@@ -45,7 +45,7 @@ except ImportError:
 WRAPPED_TOAST_CHARS = 60
 MIN_TOAST_CHARS = 16
 # Room the toast's margins, Undo and close buttons take, in pixels.
-TOAST_BUTTONS_WIDTH = 200
+TOAST_BUTTONS_WIDTH = 240
 
 
 def _focus_when_opened(row):
@@ -655,7 +655,7 @@ class Window(Adw.ApplicationWindow):
         layout.set_attributes(bold)
         wide = layout.get_pixel_size()[0]
         if (room > 0 and wide > room) or (room <= 0 and len(text) > WRAPPED_TOAST_CHARS):
-            fits = len(text) * room // wide if room > 0 else WRAPPED_TOAST_CHARS
+            fits = room // _bold_char_width(self.toasts) if room > 0 else WRAPPED_TOAST_CHARS
             toast.set_custom_title(
                 _wrapping_title(text, max(MIN_TOAST_CHARS, min(WRAPPED_TOAST_CHARS, fits)))
             )
@@ -663,6 +663,15 @@ class Window(Adw.ApplicationWindow):
             if hasattr(self.toasts, "announce"):
                 self.toasts.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         self.toasts.add_toast(toast)
+
+
+def _bold_char_width(widget):
+    """The width GTK gives each of a bold label's max-width-chars, in pixels."""
+    context = widget.get_pango_context()
+    font = context.get_font_description()
+    font.set_weight(Pango.Weight.BOLD)
+    width = context.get_metrics(font, None).get_approximate_char_width()
+    return max(1, -(-width // Pango.SCALE))
 
 
 def _wrapping_title(text, chars):

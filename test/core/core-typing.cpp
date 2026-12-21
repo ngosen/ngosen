@@ -3506,6 +3506,23 @@ namespace {
         return app->text();
     }
 
+    void testMacroInOffLeavesCommandsAndAppsSetToOff() {
+        FakeResources resources;
+        resources.setMacros({{"ko", "không"}});
+        std::string text = typedWhileOff(resources, makeField("wayland", true, "org.kde.konsole"), {}, "ko ");
+        check(text == "ko ", "English mode: a terminal gets an abbreviation as typed", text);
+        text = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "ko ");
+        check(text == "không ", "English mode: an editor expands an abbreviation", text);
+        const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
+        text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
+        check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
+
+        for (const bool terminal : {true, false}) {
+            text = typedWhileOff(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = terminal}, "ko ");
+            check(text == "ko ", std::string("English mode: a code editor's ") + (terminal ? "terminal" : "text") + " gets an abbreviation as typed", text);
+        }
+    }
+
     void testMacroInOffFollowsTheField() {
         FakeResources resources;
         resources.setMacros({{"abcd", "X"}});
@@ -9780,6 +9797,7 @@ int main() {
     testFcitx4FirefoxBackspacesOvertakeOnce();
     testFcitx4FirefoxBackspaceErasesWholeCommit();
     testMacroInOffTakesTheKeysTyped();
+    testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();
     testMacroInOffThroughFirefoxResets();

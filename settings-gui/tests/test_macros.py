@@ -42,10 +42,10 @@ class MacroTableTest(unittest.TestCase):
         fake = FakeDBusHandler()
         table = macros.MacroTable(fake)
         table.load()
-        table.options["EnableMacroInOffMode"] = True
+        table.options["ChatShorthandInTerminals"] = True
         table.entries.append({"Key": "vn", "Value": "Việt Nam"})
         self.assertTrue(table.save())
-        self.assertEqual(fake.values["EnableMacroInOffMode"], "True")
+        self.assertEqual(fake.values["ChatShorthandInTerminals"], "True")
         self.assertEqual(fake.sub_configs["ngosen-macro"], [{"Key": "vn", "Value": "Việt Nam"}])
         self.assertFalse(table.is_modified())
 
@@ -53,7 +53,7 @@ class MacroTableTest(unittest.TestCase):
         fake = FakeDBusHandler({"CapitalizeMacro": "False"})
         table = macros.MacroTable(fake)
         table.load()
-        table.options["EnableMacroInOffMode"] = True
+        table.options["ChatShorthandInTerminals"] = True
         self.assertTrue(table.save())
         self.assertEqual(fake.values["CapitalizeMacro"], "False")
 
@@ -93,7 +93,7 @@ class MacroTableTest(unittest.TestCase):
 
     def test_reset_goes_back_to_the_defaults(self):
         fake = FakeDBusHandler(
-            {"EnableMacroInOffMode": "True"},
+            {"ChatShorthandInTerminals": "True"},
             {"ngosen-macro": [{"Key": "kg", "Value": "khô gà"}]},
         )
         table = macros.MacroTable(fake)

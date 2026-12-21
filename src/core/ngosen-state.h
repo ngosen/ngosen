@@ -122,6 +122,10 @@ namespace ngosen {
         }
         // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
         void setLatexOn(bool on);
+        // The user picked Off for the app in the mode menu, as for a game: its keys go through untouched.
+        void setAppKeptOff(bool off) {
+            appKeptOff_ = off;
+        }
         bool latexOn() const {
             return latexOn_;
         }
@@ -320,6 +324,7 @@ namespace ngosen {
 
         bool                           shortTypingOn_ = false; ///< whether the engine was given the short typing options
         bool                           teencodeOn_    = false; ///< true when the user turned teencode on for the app
+        bool                           appKeptOff_    = false; ///< true when the mode menu set the app to Off
 
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word
 

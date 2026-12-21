@@ -73,17 +73,12 @@ class MacroEditorPage(BaseEditorPage):
         toggles_layout = QVBoxLayout()
         self._hinted = {}
         self.cb_enable = QCheckBox(_("Enable Macro"))
-        self.cb_enable_off_mode = QCheckBox(_("Macro in Off Mode"))
         self.cb_enable.toggled.connect(self._on_item_changed)
         self.cb_enable.toggled.connect(lambda _checked: self._apply_locks())
         # The chat abbreviations do not follow this switch, so the engine is not asked for them.
         self.cb_enable.toggled.connect(lambda _checked: BaseEditorPage.refresh_status(self))
         self.cb_enable.toggled.connect(lambda _checked: self._paint_rows())
-        self.cb_enable_off_mode.toggled.connect(self._on_item_changed)
         toggles_layout.addWidget(self.cb_enable)
-        for box, key in ((self.cb_enable_off_mode, "EnableMacroInOffMode"),):
-            self._hinted[key] = with_hint_below(box, _(HINTS[key]))[0]
-            toggles_layout.addWidget(self._hinted[key])
 
         self.search_input = QLineEdit()
         without_auto_capitals(self.search_input)
@@ -246,7 +241,6 @@ class MacroEditorPage(BaseEditorPage):
         self.update_button_states()
         self.controls = {
             "EnableMacro": self.cb_enable,
-            "EnableMacroInOffMode": self.cb_enable_off_mode,
             "ChatShorthand": self.cb_chat,
             "ChatShorthandInTerminals": self.cb_chat_terminals,
             "TimeFormat": self.input_time_format,
@@ -704,7 +698,6 @@ class MacroEditorPage(BaseEditorPage):
         self.macros.follow(value_of)
         for key, box in (
             ("EnableMacro", self.cb_enable),
-            ("EnableMacroInOffMode", self.cb_enable_off_mode),
             ("ChatShorthand", self.cb_chat),
             ("ChatShorthandInTerminals", self.cb_chat_terminals),
         ):
@@ -754,7 +747,6 @@ class MacroEditorPage(BaseEditorPage):
     def _show_options(self):
         options = self.macros.options
         self.cb_enable.setChecked(options["EnableMacro"])
-        self.cb_enable_off_mode.setChecked(options["EnableMacroInOffMode"])
         self.cb_chat.setChecked(options["ChatShorthand"])
         self.cb_chat_terminals.setChecked(options["ChatShorthandInTerminals"])
         for combo, key in (
@@ -767,7 +759,6 @@ class MacroEditorPage(BaseEditorPage):
     def _shown_options(self):
         return {
             "EnableMacro": self.cb_enable.isChecked(),
-            "EnableMacroInOffMode": self.cb_enable_off_mode.isChecked(),
             "ChatShorthand": self.cb_chat.isChecked(),
             "ChatShorthandInTerminals": self.cb_chat_terminals.isChecked(),
             "TimeFormat": self.input_time_format.currentData(),

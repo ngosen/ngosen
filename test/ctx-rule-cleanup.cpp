@@ -18,6 +18,7 @@
 #include "ngosen-utils.h"
 #include "test-input-context.h"
 
+#include <algorithm>
 #include <fcitx/candidatelist.h>
 
 #include <filesystem>
@@ -26,6 +27,8 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -227,6 +230,102 @@ namespace {
         return failures;
     }
 
+    // Off for the game comes from its rule, not from the switch key, so English abbreviations stay out of it.
+    int shellAppKeptOff(const char* testName) {
+        configureTestPaths(testName);
+        TestInstance        testInstance;
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        fcitx::RawConfig    config;
+        config.setValueByPath("Mode", "Preedit");
+        config.setValueByPath("VietnameseOn", "False");
+        config.setValueByPath("InputMethod", "Telex");
+        config.setValueByPath("EnableMacro", "True");
+        config.setValueByPath("EnableMacroInOffMode", "True");
+        engine.setConfig(config);
+        fcitx::RawConfig macros;
+        macros.setValueByPath("Macro/0/Key", "ko");
+        macros.setValueByPath("Macro/0/Value", "không");
+        engine.setSubConfig("ngosen-macro", macros);
+        fcitx::RawConfig rules;
+        rules.setValueByPath("Rules/0/App", "game.desktop");
+        rules.setValueByPath("Rules/0/Mode", "0");
+        engine.setSubConfig("app_rules", rules);
+
+        auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+        context->focusIn();
+        fcitx::InputMethodEntry  entry("ngosen", "Ngó Sen", "vi", "ngosen");
+        fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
+        engine.activate(entry, focus);
+        const auto expands = [&](const char* app) {
+            engine.shellFocusedAppChanged(app);
+            const auto before = context->commits().size();
+            // The expansion reaches the field with the next key, so the last Space sends it.
+            for (const auto sym : {FcitxKey_space, FcitxKey_k, FcitxKey_o, FcitxKey_space, FcitxKey_space}) {
+                fcitx::KeyEvent down(context.get(), fcitx::Key(sym), false);
+                engine.keyEvent(entry, down);
+                fcitx::KeyEvent up(context.get(), fcitx::Key(sym), true);
+                engine.keyEvent(entry, up);
+            }
+            const auto& commits = context->commits();
+            return std::any_of(commits.begin() + before, commits.end(), [](const std::string& text) { return text.find("không") != std::string::npos; });
+        };
+
+        int  failures = 0;
+        auto press    = [&](fcitx::KeySym sym) {
+            fcitx::KeyEvent down(context.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, down);
+            fcitx::KeyEvent up(context.get(), fcitx::Key(sym), true);
+            engine.keyEvent(entry, up);
+        };
+        // Keys left in one app are no abbreviation in the next.
+        engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+        press(FcitxKey_space);
+        press(FcitxKey_k);
+        press(FcitxKey_o);
+        engine.shellFocusedAppChanged("org.gnome.Notes.desktop");
+        const auto before = context->commits().size();
+        press(FcitxKey_space);
+        press(FcitxKey_space);
+        if (std::any_of(context->commits().begin() + before, context->commits().end(), [](const std::string& text) { return text.find("không") != std::string::npos; })) {
+            std::cerr << "[shell app kept off] keys typed in another app expanded\n";
+            ++failures;
+        }
+        // A field that names its own app keeps what it is typing when the shell's report comes late.
+        auto named = std::make_unique<TestInputContext>(&testInstance.instance, "org.gnome.TextEditor", "ibus");
+        named->focusIn();
+        fcitx::InputContextEvent namedFocus(named.get(), fcitx::EventType::InputContextFocusIn);
+        engine.activate(entry, namedFocus);
+        const auto namedPress = [&](fcitx::KeySym sym) {
+            fcitx::KeyEvent down(named.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, down);
+            fcitx::KeyEvent up(named.get(), fcitx::Key(sym), true);
+            engine.keyEvent(entry, up);
+        };
+        namedPress(FcitxKey_space);
+        namedPress(FcitxKey_k);
+        namedPress(FcitxKey_o);
+        engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+        const auto namedBefore = named->commits().size();
+        namedPress(FcitxKey_space);
+        namedPress(FcitxKey_space);
+        if (std::none_of(named->commits().begin() + namedBefore, named->commits().end(), [](const std::string& text) { return text.find("không") != std::string::npos; })) {
+            std::cerr << "[shell app kept off] a late report dropped what a named field was typing\n";
+            ++failures;
+        }
+        named.reset();
+        context->focusIn();
+        engine.activate(entry, focus);
+
+        for (const auto& [app, wanted] :
+             std::vector<std::pair<const char*, bool>>{{"org.gnome.TextEditor.desktop", true}, {"game.desktop", false}, {"org.gnome.TextEditor.desktop", true}}) {
+            if (expands(app) != wanted) {
+                std::cerr << "[shell app kept off] " << app << (wanted ? " should" : " should not") << " expand ko\n";
+                ++failures;
+            }
+        }
+        return failures;
+    }
+
     std::string vimLabel(TestInputContext& context) {
         auto list = std::dynamic_pointer_cast<fcitx::CommonCandidateList>(context.inputPanel().candidateList());
         for (int i = 0; list && i < list->totalSize(); ++i) {
@@ -294,5 +393,6 @@ namespace {
 
 int main() {
     return pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "") + pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gnome-shell") +
-        pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gtk3-im:") + shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim");
+        pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gtk3-im:") + shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim") +
+        shellAppKeptOff("fcitx5-ngosen-ctx-rule-cleanup-kept-off");
 }

@@ -312,7 +312,7 @@ class QtPageTest(unittest.TestCase):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)
         self.assertTrue(shown(page.chat_offer_button))
-        self.assertFalse(shown(page.cb_enable_off_mode))
+        self.assertFalse(shown(page.input_time_format))
         page.cb_chat.setChecked(True)
         self.assertTrue(page.cb_chat.isEnabled())
         self.assertTrue(shown(page.cb_chat))

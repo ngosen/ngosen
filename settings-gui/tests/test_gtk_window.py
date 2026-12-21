@@ -1565,15 +1565,6 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.advanced.rows["GuessDiacritics"].get_active())
         self.assertEqual(fake.values, written)
 
-    def test_fixing_saved_outside_the_window_shows_what_it_unlocks(self):
-        fake = FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "False"})
-        w = self.window(fake)
-        self.assertFalse(w.advanced.rows["GuessInTerminals"].get_visible())
-        fake.values["FixTypos"] = "True"
-        w._refresh_statuses()
-        self.assertTrue(w.typing.rows["FixTypos"].get_active())
-        self.assertTrue(w.advanced.rows["GuessInTerminals"].get_visible())
-
     def test_fixing_is_one_switch(self):
         w = self.window(FakeDBusHandler())
         for key in ("GuessFixStrength", "WideFixing"):

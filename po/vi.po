@@ -801,10 +801,6 @@ msgstr "Việc này sẽ thay thế mọi phím sẵn có với "
 msgid ". Are you sure?"
 msgstr ". Bạn có chắc chắn?"
 
-#: settings-gui/ui/pages/macro_editor.py:61
-msgid "Macro in Off Mode"
-msgstr "Gõ tắt trong chế độ \"Tắt\""
-
 #: settings-gui/ui/pages/macro_editor.py:93
 msgid "Search macros..."
 msgstr "Tìm từ gõ tắt..."
@@ -2280,10 +2276,6 @@ msgstr "Chưa có tác dụng: hãy chọn Custom ở {}."
 msgid "Not in use now: Cứu dấu works only with Unicode."
 msgstr "Chưa có tác dụng: Cứu dấu chỉ chạy với Unicode."
 
-#: settings-gui/core/catalog.py
-msgid "Abbreviations also expand while the mode is Off."
-msgstr "Từ viết tắt vẫn được bung ra khi chế độ gõ là Tắt."
-
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Abbreviation:"
 msgstr "Từ viết tắt:"
@@ -2666,10 +2658,6 @@ msgstr "Học thế nào, lưu ở đâu"
 #: settings-gui/core/defaults.py
 msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
 msgstr "Những gì Đoán dấu đã học vẫn được giữ, cùng công tắc học; muốn xoá thì bấm Quên hết ở trang Gõ chữ."
-
-#: settings-gui/core/catalog.py
-msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back what you typed, so changes there are wrong more often and Backspace cannot bring back what you typed."
-msgstr "Thêm dấu và sửa chữ gõ sai cả trong terminal. Terminal không cho Ngó Sen đọc lại chữ đã gõ, nên ở đó chữ bị đổi sai nhiều hơn và Backspace không trả lại được chữ như đã gõ."
 
 #: settings-gui/core/catalog.py
 msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim. Backspace right after a fixed word puts it back as typed."

@@ -1337,7 +1337,10 @@ namespace ngosen {
             }
             default: {
                 noteKeyWhileOff(keyEvent);
-                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro) {
+                // A command typed in English is not an abbreviation. A code editor's terminal is one of its own
+                // fields, and keys going straight to it leave nothing to tell it from the others.
+                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() &&
+                    !ngosen::isElectronCodeEditor(host_->field())) {
                     handleOffModeMacro(keyEvent, currentSym);
                 }
                 break;

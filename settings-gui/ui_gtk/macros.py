@@ -15,7 +15,6 @@ from ui_gtk.status_row import show_status, status_row
 
 SWITCHES = {
     "EnableMacro": N_("Enable Macro"),
-    "EnableMacroInOffMode": N_("Macro in Off Mode"),
 }
 # Pixels of macro list shown before it scrolls.
 LIST_HEIGHT = 400

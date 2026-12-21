@@ -163,12 +163,12 @@ class EditorPageTest(unittest.TestCase):
         fake = FakeDBusHandler({"EnableMacro": "True", "EnableDictionary": "False"})
         macro, dictionary = MacroEditorPage(fake), self.dict_page(fake)
         fake.values.update(
-            EnableMacro="False", EnableMacroInOffMode="True", EnableDictionary="True"
+            EnableMacro="False", ChatShorthandInTerminals="True", EnableDictionary="True"
         )
         macro.refresh_status()
         dictionary.refresh_status()
         self.assertFalse(macro.cb_enable.isChecked())
-        self.assertTrue(macro.cb_enable_off_mode.isChecked())
+        self.assertTrue(macro.cb_chat_terminals.isChecked())
         self.assertFalse(shown(macro.input_time_format))
         self.assertFalse(macro.is_modified())
         self.assertTrue(dictionary.cb_enable.isChecked())
@@ -202,11 +202,11 @@ class EditorPageTest(unittest.TestCase):
         changed.assert_not_called()
 
     def test_a_switch_fcitx5_does_not_report_keeps_its_value(self):
-        fake = FakeDBusHandler({"EnableMacroInOffMode": "True"})
+        fake = FakeDBusHandler({"ChatShorthandInTerminals": "True"})
         page = MacroEditorPage(fake)
         with mock.patch("core.settings_model.SettingsModel.value_of", return_value=None):
             page.refresh_status()
-        self.assertTrue(page.cb_enable_off_mode.isChecked())
+        self.assertTrue(page.cb_chat_terminals.isChecked())
         self.assertFalse(page.is_modified())
 
     def test_the_line_hides_without_fcitx5(self):

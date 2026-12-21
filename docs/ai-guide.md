@@ -111,7 +111,8 @@ invalid words) on.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
   shows and `Enter` retypes it. Words with no Telex key (`toi go phim`) are only offered marks, with Đoán dấu,
-  Fix mistyped words or Learning on, and not in a terminal unless "Đoán cả trong terminal" is on. Text that
+  Fix mistyped words or Learning on, and not in a terminal unless `GuessInTerminals` was
+  turned on in an earlier version. Text that
   would not change at all (`hello world`) gets nothing. Nothing is kept from password fields.
 - **Cứu dấu:** select a word and type a tone key to add, change or remove its mark: `nhanh` + `s` gives
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
@@ -128,8 +129,11 @@ invalid words) on.
 
 - **Gõ tắt** (Macros): at the top of "Gõ nhanh" (Quick typing). By default a macro follows capitals: with `ko` →
   `không`, `Ko` gives `Không` (`CapitalizeMacro=False` in `ngosen.conf` turns this off). The same page has
-  "Bật gõ tắt" and "Gõ tắt trong chế độ "Tắt"", and the formats of `$DATE` and `$TIME`, which a macro types
-  as today's date and the time.
+  "Bật gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
+  Macros also expand after the switch key turns Vietnamese off, except in a terminal and in an app set to
+  "Tắt" in the `` ` `` menu. Nor in a code editor such as VS Code, whose own terminal cannot be told from its
+  other fields. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
+  `ngosen.conf`).
 - **Từ điển tuỳ chỉnh** (Custom Dictionary), tab "Từ điển" (Dictionary) of "Từ điển & sơ đồ phím"
   (Dictionary & keymap). Open it with "Từ điển tuỳ chỉnh…" (Custom dictionary…) under "Từ điển và sơ đồ phím"
   (Dictionary and keymap) on "Nâng cao". These are words that keep their marks although Auto restore would

@@ -35,6 +35,8 @@ HIDDEN_DEFAULTS = {
     "FreeMarking": "True",
     "CapitalizeMacro": "True",
     "RawWordAfterSlash": "True",
+    "EnableMacroInOffMode": "True",
+    "GuessInTerminals": "False",
 }
 # Choices shown as one checkbox: the value it sets when ticked, and when not.
 ON_OFF_ENUMS = {"LockWordModifier": ("Ctrl", "Disabled")}
@@ -87,7 +89,6 @@ SETTINGS_MAP = {
         # Not in DEPENDS among themselves: Cứu dấu and the lock key work with guessing off.
         FIXING_GROUP: [
             "GuessDiacritics",
-            "GuessInTerminals",
             "AutoNonVnRestore",
             "RetoneSelection",
             "LockWordModifier",
@@ -183,7 +184,6 @@ HINTS = {
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),
-    "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
         " To keep one as typed, turn off Expand for it in the macro list."
@@ -232,11 +232,6 @@ HINTS = {
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim."
         " Backspace right after a fixed word puts it back as typed."
-    ),
-    "GuessInTerminals": N_(
-        "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
-        " what you typed, so changes there are wrong more often and Backspace cannot bring back"
-        " what you typed."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"
@@ -314,20 +309,13 @@ TYPING_EXAMPLES = {
 
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
-    "GuessInTerminals": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
     "TrayImageEnglish": ("TrayIconKind", "Custom image"),
-    "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
     "DateFormat": ("EnableMacro", "True"),
-}
-
-# Other settings that also make one in DEPENDS count.
-ALSO_DEPENDS = {
-    "GuessInTerminals": [("FixTypos", "True")],
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.
@@ -369,9 +357,6 @@ def locked_by(key, value_of):
     controller, needed = DEPENDS.get(key, (None, None))
     if controller is None:
         return None
-    for also, also_needed in ALSO_DEPENDS.get(key, ()):
-        if not locked_by(also, value_of) and _holds(also, also_needed, value_of):
-            return None
     # A controller locked itself cannot be changed, so what locks it comes first.
     return locked_by(controller, value_of) or (
         None if _holds(controller, needed, value_of) else controller

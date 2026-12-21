@@ -702,10 +702,6 @@ msgstr ""
 msgid ". Are you sure?"
 msgstr ""
 
-#: settings-gui/ui/pages/macro_editor.py:61
-msgid "Macro in Off Mode"
-msgstr ""
-
 #: settings-gui/ui/pages/macro_editor.py:93
 msgid "Search macros..."
 msgstr ""
@@ -1908,10 +1904,6 @@ msgstr ""
 msgid "Not in use now: Cứu dấu works only with Unicode."
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "Abbreviations also expand while the mode is Off."
-msgstr ""
-
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Abbreviation:"
 msgstr ""
@@ -2115,10 +2107,6 @@ msgstr ""
 
 #: settings-gui/core/defaults.py
 msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back what you typed, so changes there are wrong more often and Backspace cannot bring back what you typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

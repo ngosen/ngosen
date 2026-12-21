@@ -64,7 +64,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Gõ chữ, Gõ nhanh, Nâng cao, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
-  Sửa chữ holds Đoán dấu, Đoán cả trong terminal, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
+  Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
   App chọn riêng opens Theo từng app. Chế độ và menu \` holds the default mode, the mode menu key,
   the switch scope, then one checkbox (GTK: switch row) each for Teencode, Vim mode and LaTeX,
   which add that item to the mode menu. Each hint says the item's key, what it does and which apps

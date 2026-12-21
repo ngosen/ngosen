@@ -9,7 +9,6 @@ from core import sub_tables
 
 DEFAULTS = {
     "EnableMacro": True,
-    "EnableMacroInOffMode": False,
     "ChatShorthand": False,
     "ChatShorthandInTerminals": False,
     "TimeFormat": "%H:%M",

@@ -1105,6 +1105,7 @@ namespace fcitx {
         stateFor(ic)->setVimKeys(vimModeFor(appName));
         stateFor(ic)->setLatexOn(latexOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
+        stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
@@ -1386,6 +1387,7 @@ namespace fcitx {
             state->setEngine();
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
             state->setLatexOn(latexOnFor(getProgramName(ic)));
+            state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
                 // reset it to the global mode.
@@ -2204,6 +2206,7 @@ namespace fcitx {
         if (ic != nullptr) {
             if (auto* state = stateFor(ic)) {
                 state->clearAllBuffers();
+                state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
             }
             ic->updateUserInterface(UserInterfaceComponent::StatusArea);
         }
@@ -2276,11 +2279,15 @@ namespace fcitx {
     }
 
     std::string NgoSenEngine::getProgramName(InputContext* ic) const {
+        return programNameWith(ic, shellFocusedApp_);
+    }
+
+    std::string NgoSenEngine::programNameWith(InputContext* ic, const std::string& shellApp) const {
         if (ic == nullptr) {
             return "unknown-app";
         }
         // The same app reaches fcitx5 by D-Bus without IBus's prefix; one name keeps its rules together.
-        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellFocusedApp_));
+        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellApp));
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 
@@ -2297,11 +2304,11 @@ namespace fcitx {
     }
 
     void NgoSenEngine::shellFocusedAppChanged(const std::string& app) {
-        shellFocusedApp_ = app;
+        const std::string previousApp = std::exchange(shellFocusedApp_, app);
         if (!factory_.registered())
             return;
         // The app's focus can reach us after the field's, which then got the previous app's mode.
-        instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+        instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
             // The menu's label and items were built for the app it opened in.
@@ -2310,6 +2317,12 @@ namespace fcitx {
             if (ic == activeContext_) {
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
+                stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+                // Keys typed in English in the app left behind are no abbreviation here.
+                if (realMode == NgoSenMode::Off && programNameWith(ic, previousApp) != appName) {
+                    stateFor(ic)->reset();
+                    stateFor(ic)->forgetKeysWhileOff();
+                }
             }
             applyAppMode(ic, appName);
             return true;

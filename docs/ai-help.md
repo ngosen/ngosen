@@ -148,7 +148,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
-- "Đoán cả trong terminal" (Guess in terminals too) under "Sửa chữ" on "Nâng cao" works with either switch on.
+- Neither works in a terminal. Someone who turned on "Đoán cả trong terminal" (Guess in terminals too) in an
+  earlier version keeps it; it is `GuessInTerminals` in `~/.config/fcitx5/conf/ngosen.conf`.
   "Học từ chữ bạn gõ" (Learn from what you type) under "Học" (Learning) on "Gõ chữ" works with both off too:
   it then keeps the words typed with marks and changes none. Outside terminals, erasing a whole slip before
   Space and retyping the right word the same way twice in a row can teach the correction, for example

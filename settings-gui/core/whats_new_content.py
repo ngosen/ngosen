@@ -63,7 +63,7 @@ FEATURES = [
     },
     {
         "version": "1.18",
-        "title": N_("The Modes page"),
+        "title": N_("Modes in Advanced"),
         "how": N_(
             "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it"
             " lists after the typing modes. Each extra is turned on for an app on its own."

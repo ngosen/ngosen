@@ -1923,8 +1923,8 @@ msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a smal
 msgstr "Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3 hay VNI, bạn sẽ thấy chấm cam nhỏ ở góc dưới bên phải biểu tượng khay. Chế độ tiếng Anh và Unicode tổ hợp hiện biểu tượng thường. Nếu đã chọn ảnh riêng cho biểu tượng khay, khay hiện ảnh đó."
 
 #: settings-gui/core/whats_new_content.py
-msgid "The Modes page"
-msgstr "Trang Chế độ"
+msgid "Modes in Advanced"
+msgstr "Chế độ trong Nâng cao"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."

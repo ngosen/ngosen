@@ -1578,7 +1578,7 @@ msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a smal
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "The Modes page"
+msgid "Modes in Advanced"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

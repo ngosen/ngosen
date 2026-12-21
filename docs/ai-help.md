@@ -174,8 +174,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 ## Known problems
 
-Details and fixes are in the README under
-["Khắc phục sự cố thường gặp"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Common problems):
+Some of these, with fixes, are in the README under
+["Khắc phục sự cố"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Troubleshooting):
 
 - GNOME drops keys, or does not remember the typing mode per app: the section on the GNOME extension.
 - If a word in "Gạch chân" (Preedit) in a native Wayland app disappears on a window switch on GNOME 48 or

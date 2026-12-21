@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest import mock
 
-from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
+from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS, MORE
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
@@ -126,7 +126,7 @@ class TypingPageTest(unittest.TestCase):
         hint = next(
             label
             for label in page.findChildren(QLabel)
-            if label.text().startswith("Keep Unicode unless")
+            if label.text().startswith("Opens a menu to pick a mode")
         )
         self.assertGreaterEqual(hint.height(), 2 * hint.fontMetrics().lineSpacing())
         # The page may still scroll for other reasons; the hint must not be what forces it.
@@ -506,7 +506,8 @@ class HintTest(unittest.TestCase):
         for category in SETTINGS_MAP:
             page = DynamicSettingsPage(FakeDBusHandler(), category=category)
             # A per-app switch also names the apps it is on in, on a line of its own.
-            shown = {label.text().split("\n")[0] for label in page.findChildren(QLabel)}
+            labels = page.findChildren(QLabel)
+            shown = {(getattr(x, "search_text", None) or x.text()).split("\n")[0] for x in labels}
             for keys in SETTINGS_MAP[category].values():
                 for key in keys:
                     if key in self.NO_HINT:
@@ -517,6 +518,25 @@ class HintTest(unittest.TestCase):
                         hint = page_status.hint_with_saving(page.model, key)
                     with self.subTest(key=key):
                         self.assertIn(hint, shown)
+
+    def test_a_long_hint_shows_the_rest_in_place(self):
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        short, more = HINTS["GuessDiacritics"], MORE["GuessDiacritics"]
+        hint = next(
+            x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+        )
+        self.assertNotIn(more, hint.text())
+        self.assertIn("Learn more", hint.text())
+        hint.linkActivated.emit("more")
+        self.assertEqual(hint.text(), f"{short} {more}")
+        self.assertEqual(hint.focusPolicy(), Qt.NoFocus)
+
+    def test_every_rest_of_a_hint_has_a_vietnamese_line(self):
+        catalog = vietnamese_catalog()
+        for key, text in MORE.items():
+            with self.subTest(key=key):
+                self.assertIn(key, HINTS)
+                self.assertTrue(catalog.get(text), text)
 
     def test_every_mode_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

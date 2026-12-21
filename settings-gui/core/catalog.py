@@ -122,6 +122,35 @@ SETTINGS_MAP = {
     },
 }
 
+# The rest of a hint, shown in place on asking, so the line under a setting stays short.
+MORE = {
+    "GuessDiacritics": N_(
+        "tôi khong biet becomes tôi không biết. Once a sentence has a word you typed with marks, a plain word that is a word as it is"
+        " stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you"
+        " typed: nothing before it tells which it needs. Made for everyday typing; do not expect"
+        " much from whole sentences typed without marks or tricky sentences made to be hard to"
+        " guess. A word can change again as the next ones come; Backspace right after a word puts"
+        " it back as typed. Never in password fields. Tap Ctrl right after a space and the words it"
+        " changed in the sentence go back as typed; tap again for its words. In a sentence typed"
+        " without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does"
+        " this while it is the key to keep a word as typed."
+    ),
+    "FixTypos": N_(
+        "mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key"
+        " next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it"
+        " changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed"
+        " without marks, such as mac, is given none."
+    ),
+    "LearnDiacritics": N_(
+        "This goes on while adding marks and fixing typos are off. A word you put back twice, with"
+        " Backspace or Ctrl, is then typed as it was. Never in password fields."
+    ),
+    "OutputCharset": N_(
+        "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps"
+        " handle badly. Cứu dấu works only with Unicode."
+    ),
+}
+
 # Rows that open a page of their own, as (page name, button, hint): the tables need the room.
 PAGE_LINKS = {
     APPS_GROUP: [
@@ -172,9 +201,7 @@ HINTS = {
         "GTK matches GNOME, Cinnamon and Xfce, Qt matches KDE and most other desktops."
     ),
     "OutputCharset": N_(
-        "Keep Unicode unless an old document or app needs another one, such as TCVN3 (ABC). "
-        "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps "
-        "handle badly. Cứu dấu works only with Unicode."
+        "Keep Unicode unless an old document or app needs another one, such as TCVN3 (ABC)."
     ),
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
@@ -199,25 +226,12 @@ HINTS = {
         "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
     ),
     "GuessDiacritics": N_(
-        "Adds marks to words typed without them: toi di hoc becomes toi đi học,"
-        " tôi khong biet becomes tôi không biết. It also changes words meant without marks, such as"
-        " mac, so it is off by default. Once a sentence has a word you"
-        " typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay."
-        " The first word of a sentence keeps the marks you typed: nothing before it tells which"
-        " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
-        " or tricky sentences made to be hard to guess. A word can change again as the next ones"
-        " come; Backspace right after a word puts it back as typed. Never in password fields. Tap"
-        " Ctrl right after a space and the words it changed in the sentence go back as typed; tap"
-        " again for its words. In a sentence typed without marks only the words it fixed go back,"
-        " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+        "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes"
+        " words meant without marks, such as mac, so it is off by default."
     ),
     "FixTypos": N_(
-        "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim,"
-        " mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key"
-        " next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it"
-        " changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed"
-        " without marks, such as mac, is given none. Backspace right after a fixed word puts it back"
-        " as typed."
+        "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim."
+        " Backspace right after a fixed word puts it back as typed."
     ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
@@ -225,9 +239,8 @@ HINTS = {
         " what you typed."
     ),
     "LearnDiacritics": N_(
-        "Words you type with marks are kept on this computer so guesses fit how you write, even"
-        " while adding marks and fixing typos are off. A word you put back twice, with Backspace"
-        " or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
+        "Words you type with marks are kept on this computer so guesses fit how you write. Never"
+        " sent anywhere."
     ),
     "ModeMenuKey": N_(
         "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "

@@ -20,7 +20,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Bảng chữ của Đoán dấu bỏ 39 cụm chữ viết liền không dấu như `khoahoc`, `dulich`, `sinhvien`. Gõ những chữ đó vẫn ra như cũ; chúng chỉ không còn được coi là một chữ có sẵn, nên Ngó Sen học chúng từ chính cách bạn gõ. Tên trang như `tuoitre`, `thanhnien` vẫn giữ. (#PR)
+- Bảng chữ của Đoán dấu bỏ 39 cụm chữ viết liền không dấu như `khoahoc`, `dulich`, `sinhvien`. Gõ những chữ đó vẫn ra như cũ; chúng chỉ không còn được coi là một chữ có sẵn, nên Ngó Sen học chúng từ chính cách bạn gõ. Tên trang như `tuoitre`, `thanhnien` vẫn giữ. (#1548)
 - Khi bật **Đoán dấu**, đưa con trỏ về cuối chữ đã có dấu rồi gõ tiếp nay vẫn giữ dấu: sau `bá` gõ `n` ra `bán`, trước đây hiện `ban` cho tới khi bấm dấu cách. (#1522)
 - Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra lại dấu ngoặc đó: `[[` ra `[`, `t[[` ra `t[`, trước đây ra `ơ[` và `tơ[`. Chữ gõ tiếp sau dấu ngoặc là chữ mới, nên `[[toois]` ra `[tối]`. Nếu chọn Trong từ, dấu ngoặc ở đầu chữ vẫn giữ nguyên như cũ. (#1521)
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)

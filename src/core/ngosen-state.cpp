@@ -1337,10 +1337,10 @@ namespace ngosen {
             }
             default: {
                 noteKeyWhileOff(keyEvent);
-                // A command typed in English is not an abbreviation. An editor's field is taken for its terminal
-                // until it shows a typed letter.
-                const bool mayBeEditorTerminal = ngosen::isElectronCodeEditor(host_->field()) && !sinceFocus_.letterShown;
-                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() && !mayBeEditorTerminal) {
+                // A command typed in English is not an abbreviation. A code editor's terminal is one of its own
+                // fields, and keys going straight to it leave nothing to tell it from the others.
+                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() &&
+                    !ngosen::isElectronCodeEditor(host_->field())) {
                     handleOffModeMacro(keyEvent, currentSym);
                 }
                 break;
@@ -1996,11 +1996,6 @@ namespace ngosen {
         resetField(isFocusOut, true);
     }
 
-    void TypingState::resetInSameField() {
-        flushComposedCommit();
-        resetField(false, true, false, false, true);
-    }
-
     std::string TypingState::logged(const std::string& text) const {
         return host_->field().hidesText() ? std::string("(hidden)") : text;
     }
@@ -2081,7 +2076,7 @@ namespace ngosen {
         return word && *word.get() != 0 && !endsBeforeCursor(s, word.get(), false);
     }
 
-    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun, bool sameField) {
+    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
         forgetTypedBreak();
         // The field shows whether the run is still there; Firefox resets after each commit.
@@ -2148,7 +2143,7 @@ namespace ngosen {
         }
         if (host_->field().frontend != "dbus")
             clearAllBuffers(keepOpenWord, keepRun);
-        if (!isFocusOut && !keepOpenWord && !sameField && host_->field().frontend == "wayland" && marksEachField())
+        if (!isFocusOut && !keepOpenWord && host_->field().frontend == "wayland" && marksEachField())
             resetLetterCheckOnFieldChange();
         shouldCapitalize_ = keepCapitalize;
 

@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Trang **Có gì mới & mẹo** có thêm 4 thẻ về cửa sổ cài đặt gọn hơn, bỏ gợi ý emoji và gợi ý chữ, menu khay và menu `` ` `` cố định, khôi phục tệp sao lưu Ngó Sen cho Windows. Thông báo mở trang này hiện một lần sau khi cập nhật lên version 1.20. (#1560)
 - **Sửa chữ gõ sai** nay tắt sẵn khi mới cài. Ai đang dùng vẫn giữ như cũ. (#1556)
 - Gõ tắt nay mặc định bung cả khi gõ tiếng Anh, trừ terminal, trình soạn code và app chọn Tắt trong menu `` ` ``. Bỏ mục **Gõ tắt trong chế độ Tắt**, ai đang dùng vẫn giữ như cũ. (#1546, ngosen/ibus-ngosen#276)
 - Bỏ mục **Đoán cả trong terminal**, Đoán dấu và Sửa chữ gõ sai vẫn mặc định tắt trong terminal. Ai đang dùng vẫn giữ như cũ. (#1546, ngosen/ibus-ngosen#276)

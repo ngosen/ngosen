@@ -17,6 +17,48 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.20",
+        "title": N_("A simpler settings window"),
+        "how": N_(
+            "Typing now holds the settings most people change, Quick typing starts with your macros, and"
+            " the rest of Advanced sits in groups you open when you need them. Every setting you had"
+            " stays as it was."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
+        "version": "1.20",
+        "title": N_("No more emoji and word suggestions"),
+        "how": N_(
+            "Ngó Sen no longer suggests emoji, words or phrases, and Cứu dấu no longer adds marks to a"
+            " whole selected sentence. For emoji, use your desktop's emoji picker, or add macros for the"
+            " ones you use often."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.20",
+        "title": N_("Fixed tray and ` menus"),
+        "how": N_(
+            "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for"
+            " the typing modes, then t, v and l for the extras you show on the Advanced page."
+        ),
+        "example": "",
+        "target": ("setting", "ShowModeTeencode"),
+    },
+    {
+        "version": "1.20",
+        "title": N_("Backups from Windows"),
+        "how": N_(
+            "Restore… also takes a backup made by Ngó Sen for Windows: settings, macros, your own words"
+            " and learned words."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
         "version": "1.19",
         "title": N_("Short typing"),
         "how": N_(

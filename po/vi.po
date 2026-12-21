@@ -394,8 +394,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. See What's new for more."
-msgstr "Version 1.19: trang Gõ nhanh mới có nhóm Gõ ngắn cho Telex và VNI, tắt sẵn. Xem thêm ở trang Có gì mới."
+msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. Your settings stay as they were. See What's new for more."
+msgstr "Version 1.20: cửa sổ cài đặt gọn hơn, bỏ gợi ý emoji và từ. Mọi cài đặt của bạn vẫn giữ nguyên. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1187,6 +1187,38 @@ msgstr "Đang bớt khoảng {} số phím so với gõ đủ chữ."
 #: settings-gui/core/page_status.py
 msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+msgid "A simpler settings window"
+msgstr "Cửa sổ cài đặt gọn hơn"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Typing now holds the settings most people change, Quick typing starts with your macros, and the rest of Advanced sits in groups you open when you need them. Every setting you had stays as it was."
+msgstr "Trang Gõ chữ nay chứa các mục nhiều người hay chỉnh. Trang Gõ nhanh đưa gõ tắt lên đầu. Các mục còn lại ở trang Nâng cao được gom thành nhóm, mở khi cần. Mọi cài đặt của bạn vẫn giữ nguyên."
+
+#: settings-gui/core/whats_new_content.py
+msgid "No more emoji and word suggestions"
+msgstr "Không còn gợi ý emoji và từ"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen no longer suggests emoji, words or phrases, and Cứu dấu no longer adds marks to a whole selected sentence. For emoji, use your desktop's emoji picker, or add macros for the ones you use often."
+msgstr "Ngó Sen không còn gợi ý emoji, từ hay cụm từ. Cứu dấu cũng không còn thêm dấu cho cả câu bôi đen. Bạn có thể dùng bảng chọn emoji của desktop hoặc thêm gõ tắt cho những emoji hay dùng."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Fixed tray and ` menus"
+msgstr "Menu khay và menu ` cố định"
+
+#: settings-gui/core/whats_new_content.py
+msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras you show on the Advanced page."
+msgstr "Menu khay luôn có cùng 6 mục. Trong menu `, các phím 1, q và e dùng để chọn chế độ gõ, còn t, v và l dành cho các mục bật thêm mà bạn chọn hiển thị ở trang Nâng cao."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Backups from Windows"
+msgstr "Sao lưu từ Windows"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, macros, your own words and learned words."
+msgstr "Khôi phục… nay dùng được cả tệp sao lưu từ Ngó Sen trên Windows, gồm cài đặt, gõ tắt, chữ của tôi và chữ đã học."
 
 #: settings-gui/core/whats_new_content.py
 #, no-python-format

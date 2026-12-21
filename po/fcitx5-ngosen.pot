@@ -309,7 +309,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. See What's new for more."
+msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. Your settings stay as they were. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp

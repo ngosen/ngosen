@@ -60,44 +60,53 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Window: sidebar list on the left, page on the right. Below about 620px wide the form labels go
   above their fields.
-- Sidebar: the wordmark, a search field, then ten pages with a small line icon each:
-  Gõ chữ, Gõ nhanh, Đoán chữ, Gõ tắt & Từ điển, Phím, Chế độ, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
+- Sidebar: the wordmark, a search field, then seven pages with a small line icon each:
+  Gõ chữ, Gõ nhanh, Nâng cao, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
-- Chế độ: two tabs. The first holds the mode menu key, then one checkbox (GTK: switch row) each for
-  Teencode, Vim mode and LaTeX, which add that item to the mode menu. Each hint says the item's key,
-  what it does and which apps have it on, or why the engine leaves it out of the menu. The second tab is Theo từng app.
+- Nâng cao: groups start folded. A line under the title says that search finds every setting.
+  Sửa chữ holds Đoán dấu, Đoán cả trong terminal, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
+  App chọn riêng opens Theo từng app. Chế độ và menu \` holds the default mode, the mode menu key,
+  the switch scope, then one checkbox (GTK: switch row) each for Teencode, Vim mode and LaTeX,
+  which add that item to the mode menu. Each hint says the item's key, what it does and which apps
+  have it on, or why the engine leaves it out of the menu. Bảng mã holds the output charset.
+  Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
+  Từ điển and Keymap. Gõ tắt holds Hai gạch nối thành gạch dài.
+  Giao diện holds the interface language, settings window and tray icon settings.
 - Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
   language the switch key remembered (only when the switch is per app) and Teencode,
-  each with a button that takes it off with Undo, and Vim mode shown without one.
+  each with a button that takes it off with Undo, and Vim mode and LaTeX shown without one.
   Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
-  The Gõ chữ page shows only one line for Teencode per app: the apps by name (three or fewer) or how many, and a Xem button to this page.
+  The Chế độ và menu \` group on Nâng cao shows one line for Teencode per app: the apps by name (three
+  or fewer) or how many, with a Xem button (GTK: a row) to this page. Mở danh sách app… in App chọn
+  riêng opens it too. Both it and the Từ điển & sơ đồ phím page have a back button to Nâng cao.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.
-  It is the third tab of Phím, after Phím tắt and Keymap: a hotkey with its settings, set once
-  and rarely opened again.
-- Gõ nhanh: everything that saves keys while typing a word or a sentence, except the macro list, which
-  has its own page and a button here. What keeps a word as typed is in Sửa chữ on Gõ chữ.
+  Chép kết quả copies the converted text. It is a page of its own, set once and rarely opened again.
+- Gõ nhanh: the macro switches, date and time formats, macro table and chat abbreviations come first.
+  Macros can be brought in with Thêm từ tệp… and saved with Lưu ra tệp… (GTK: Thêm… and Lưu…). The
+  built-in chat abbreviations have a preview and a switch for terminals.
+  Below them are Phím gõ, Gõ ngắn and Dấu câu và viết hoa. What keeps a word as typed is in Sửa chữ
+  on Nâng cao.
   With Telex and VNI, each setting says about how many keys it saves and the top line gives the total for what
   is on (`core/key_savings.py`). Gõ ngắn needs a setting of another page, so with another Kiểu gõ it
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
-- Đoán chữ: everything that guesses words for the user, one switch per job, so a later guesser
-  gets a row here rather than a new page.
+- Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa chữ gõ sai) and Học.
+  Học holds Học từ chữ bạn gõ and the learned words list. Đoán dấu is in Sửa chữ on Nâng cao.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing
   on it is a control, so the search field skips it. Gõ chữ shows one tip, picked at random, above
   its form.
 - Page: title in the system font (semibold, about 1.3× body), then a form layout (`QFormLayout`):
   labels right-aligned with a colon, controls left-aligned. Groups are separated by a thin line,
-  the group name in the label column ("Cách bỏ dấu:", "Dấu câu và viết hoa:"). A group with no checkbox to
+  the group name in the label column ("Sửa lỗi gõ:", "Dấu câu và viết hoa:"). A group with no checkbox to
   carry the name ("Phím gõ:") gets a line of its own.
-- The most common changes come first on Gõ chữ: Chế độ gõ, Kiểu gõ, Bảng mã.
 - A setting that does nothing because of a switch next to it is hidden, keeping its value
   (`DEPENDS` in `core/catalog.py`), and comes back right under that switch when it is turned on.
-  Search still finds it, and it and "Mở cài đặt" land on that switch. The exception is a mode's key
-  on Chế độ: it stays in the list, disabled, so the list keeps its order and shape. Lists the user
-  writes (macros, dictionary, keymap) stay editable, so they can be filled before being turned on.
+  Search still finds it, and it and "Mở cài đặt" land on that switch. Search also finds settings on
+  pages opened from Nâng cao and opens folded groups. Lists the user writes (macros, dictionary,
+  keymap) stay editable, so they can be filled before being turned on.
 - Bottom bar: Đưa về mặc định… on the left; Sao lưu… and Khôi phục… on the right. Only on pages with
-  settings: Có gì mới, Kiểm tra máy and Giới thiệu have nothing there to reset or back up.
+  settings: Có gì mới & mẹo, Kiểm tra máy and Giới thiệu have nothing there to reset or back up.
 
 ## Colour
 
@@ -113,7 +122,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Vietnamese, short. Use "test" and "lỗi"; keep common tech terms in English (app, preedit,
   surrounding text, backspace).
-- A setting's hint says what the user sees ("Gõ windows vẫn ra windows"), one line, muted.
+- A setting's hint says what the user sees ("Gõ windows vẫn ra windows"), one line, muted. The longer
+  hints for Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ and Bảng mã show the rest with Tìm hiểu thêm.
 
 ## Check before merging a GUI change
 
@@ -129,7 +139,7 @@ settings only through `settings-gui/core/`, so both windows save the same values
 
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
-- **Stock widgets.** `AdwNavigationSplitView` with the eleven pages in the sidebar, as in GNOME
+- **Stock widgets.** `AdwNavigationSplitView` with the seven pages in the sidebar, as in GNOME
   Settings; below about 600sp only one side shows. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A
   hint is the row's subtitle. No CSS beyond the brand marks and the accent colour.

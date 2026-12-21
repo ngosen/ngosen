@@ -66,20 +66,20 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Gõ thẳng không gạch chân (Gõ Sen):** Chữ đi thẳng vào app ngay khi gõ; thanh địa chỉ và ô tìm kiếm hiện gợi ý tức thì.
 - **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **92,9%** ngay khi gõ, **96,9%** sau phím Space). Muốn giữ từ trùng cách gõ Việt thì gõ đúp dấu (`thiss` → `this`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
-- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc (có thể chỉnh thành **nhớ riêng từng app** trong cài đặt).
+- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Nâng cao → Chế độ và menu \` → Phím chuyển áp dụng cho** và chọn **Từng app**.
 - **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`).
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
 - **Cứu chữ:** Quên bật tiếng Việt và lỡ gõ `tieengs vieetj`? Bấm phím chuyển sang tiếng Việt, chữ tự đổi thành `tiếng việt` (`Tab`/`Esc` để hoàn tác). Không ghi nhớ gì trong ô mật khẩu.
 - **Cứu dấu:** Bôi đen từ rồi bấm phím dấu để đổi dấu (`nhanh` + `s` → `nhánh`). Ở chế độ Gõ Sen, chỉ cần bấm chuột ngay sau từ (`nhanh|` + `s`).
-- **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Phím → Chuyển mã**.
+- **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc
-- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn, tích chọn ở trang **Chế độ** để hiện trong menu.
+- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn, tích chọn ở **Nâng cao → Chế độ và menu \`** để hiện trong menu.
 - **Chữ viết tắt khi chat (tắt sẵn):** Ở trang **Gõ nhanh**, bấm **Viết tắt chat có sẵn…** để xem từng chữ, bỏ tích chữ không muốn rồi bật, sau đó gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
 - **Sửa chữ gõ sai (bật sẵn):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
-- **Đoán dấu (tắt sẵn):** Bật trong trang **Đoán chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
+- **Đoán dấu (tắt sẵn):** Bật trong **Nâng cao → Sửa chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
 - **Trang "Kiểm tra máy":** Tự rà soát lỗi thiết lập của desktop và có nút sửa nhanh từng lỗi.
 
 <a id="doan-chu-hoc-gi"></a>
@@ -87,13 +87,13 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 <details>
 <summary><b>🔒 Chi tiết về việc "Đoán chữ học gì" và quyền riêng tư</b></summary>
 
-Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát cách viết hơn (bật sẵn, tắt được ở trang **Đoán chữ**). **Không gửi bất kỳ dữ liệu nào đi đâu.**
+Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát cách viết hơn (bật sẵn, tắt được ở **Gõ chữ → Học**). **Không gửi bất kỳ dữ liệu nào đi đâu.**
 
 - **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, và tên riêng/từ không dấu bạn gõ lặp lại từ 3 lần. Không học gõ tắt.
 - **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn tự bật **Đoán cả trong terminal**).
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.
-- **Toàn quyền kiểm soát:** Trong trang **Đoán chữ**, bạn có thể xem danh sách, **Quên** từng chữ, **Quên hết**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
+- **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ, **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
 
 </details>
 
@@ -107,7 +107,7 @@ Chi tiết từng phiên bản xem tại [CHANGELOG.md](CHANGELOG.md).
 2. **Preedit (Gạch chân):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
 
 > [!TIP]
-> Vào cài đặt Ngó Sen → **Gõ chữ** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và kiểm thử hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
+> Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và menu \`** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
 
 <a id="cai-dat"></a>
 <a id="cài"></a>

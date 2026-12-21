@@ -12,11 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Arch: gói AUR mới `fcitx5-ngosen-bin` tải thẳng gói đã dựng sẵn của release, không phải build trên máy. (#PRNUM, ngosen/ibus-ngosen#276)
+- Arch: gói AUR mới `fcitx5-ngosen-bin` tải thẳng gói đã dựng sẵn của release, không phải build trên máy. (#1564, ngosen/ibus-ngosen#276)
 
 ### Thay đổi
 
-- Arch: gói AUR `fcitx5-ngosen` nay build nhanh hơn nhờ dùng Ninja và không chạy lại bộ test đã chạy trước khi phát hành. (#PRNUM, ngosen/ibus-ngosen#276)
+- Arch: gói AUR `fcitx5-ngosen` nay build nhanh hơn nhờ dùng Ninja và không chạy lại bộ test đã chạy trước khi phát hành. (#1564, ngosen/ibus-ngosen#276)
 
 ### Sửa
 

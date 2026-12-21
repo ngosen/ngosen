@@ -24,6 +24,12 @@ class SettingsModelTest(unittest.TestCase):
         self.assertEqual(self.fake.values["InputMethod"], "VNI")
         self.assertFalse(self.model.is_modified())
 
+    def test_a_hidden_setting_off_its_default_offers_a_reset(self):
+        self.assertFalse(self.model.is_modified_from_default())
+        self.fake.values["FreeMarking"] = "False"
+        self.model.load()
+        self.assertTrue(self.model.is_modified_from_default())
+
     def test_unsaved_values_count_as_changes(self):
         self.model.load({**DEFAULTS, "InputMethod": "VNI"})
         self.assertEqual(self.model.modified, {"InputMethod": "VNI"})
@@ -34,18 +40,6 @@ class SettingsModelTest(unittest.TestCase):
         self.model.load()
         self.assertTrue(self.model.is_modified_from_default())
         self.assertEqual(self.model.defaults()["InputMethod"], "Telex")
-
-    def test_duplicate_shortcut_among_shown_modes(self):
-        self.model.set("ShortcutEmoji", "q")
-        (message, keys), *rest = self.model.shortcut_conflicts()
-        self.assertEqual(rest, [])
-        self.assertEqual(sorted(keys), ["ShortcutEmoji", "ShortcutPreedit"])
-        self.assertIn("'q'", message)
-
-    def test_hidden_mode_shortcut_does_not_conflict(self):
-        self.model.set("ShortcutEmoji", "q")
-        self.model.set("ShowModeEmoji", "False")
-        self.assertEqual(self.model.shortcut_conflicts(), [])
 
     def test_the_large_tray_preview_matches_what_the_engine_shows(self):
         self.model.set("TrayIconSize", "Large")

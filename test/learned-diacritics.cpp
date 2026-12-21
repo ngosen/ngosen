@@ -154,10 +154,12 @@ namespace {
     // Backspace gives an expansion back without counting it; the Macros page keeps a key as typed.
     void keepsChatShorthandAsPicked(const std::filesystem::path& kept) {
         const fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
+        fcitx::RawConfig              expanding = config(false);
+        expanding.setValueByPath("ChatShorthand", "True");
         {
             TestInstance        testInstance;
             fcitx::NgoSenEngine engine(&testInstance.instance);
-            engine.setConfig(config(false));
+            engine.setConfig(expanding);
             TestInputContext context(&testInstance.instance, "kate");
             context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
             context.focusIn();
@@ -180,7 +182,7 @@ namespace {
         }
         TestInstance        testInstance;
         fcitx::NgoSenEngine engine(&testInstance.instance);
-        engine.setConfig(config(false));
+        engine.setConfig(expanding);
         TestInputContext context(&testInstance.instance, "kate");
         context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
         context.focusIn();

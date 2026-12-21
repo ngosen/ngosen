@@ -476,9 +476,8 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
-    config.setValueByPath("WaitSurroundingEvent", "True");
     // Longer than the GNOME forward wait, so waiting for a report stays distinguishable from the fixed wait.
-    config.setValueByPath("WaitSurroundingShortMs", "70");
+    engine.optionsForTest().waitSurroundingShortMs = 70;
     engine.setConfig(config);
 
     fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");

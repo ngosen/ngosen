@@ -98,9 +98,7 @@ class LearnedWords(QWidget):
         box = QWidget()
         layout = QVBoxLayout(box)
         layout.setContentsMargins(0, 8, 0, 0)
-        layout.addWidget(
-            _hint(_("Your words: Đoán dấu and suggestions know them, and they never fade."))
-        )
+        layout.addWidget(_hint(_("Your words: Đoán dấu knows them, and they never fade.")))
         add = QHBoxLayout()
         self.phrase = QLineEdit()
         without_auto_capitals(self.phrase)

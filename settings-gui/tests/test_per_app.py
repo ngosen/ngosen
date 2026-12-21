@@ -12,7 +12,7 @@ import unittest
 # isort: off
 from fake_fcitx import FakeDBusHandler
 from core import per_app, sub_tables
-from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, SUGGEST, TEENCODE, VIM
+from core.per_app import LANGUAGE, LATEX, MODE, TEENCODE, VIM
 
 # isort: on
 
@@ -61,7 +61,7 @@ class ReadTest(unittest.TestCase):
 
     def test_a_name_saved_with_the_ibus_prefix_is_the_same_app(self):
         both = self.read(
-            suggest_apps=[{"App": "gtk3-im:org.mozilla.firefox"}, {"App": "org.mozilla.firefox"}]
+            teencode_apps=[{"App": "gtk3-im:org.mozilla.firefox"}, {"App": "org.mozilla.firefox"}]
         )
         self.assertEqual([a.name for a in both.apps], ["org.mozilla.firefox"])
         alone = self.read(app_rules=[rule("gtk3-im:org.mozilla.firefox", 5)])
@@ -79,7 +79,7 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(modes, {"a": "Off", "b": "Sen", "c": "Off", "d": "Preedit"})
 
     def test_windows_without_a_name_are_left_out(self):
-        found = self.read(app_rules=[rule("ctx_0x55aa", 5)], emoji_apps=[{"App": "ctx_0x1"}])
+        found = self.read(app_rules=[rule("ctx_0x55aa", 5)], teencode_apps=[{"App": "ctx_0x1"}])
         self.assertEqual(found.apps, [])
 
     def test_the_first_language_of_an_app_counts(self):
@@ -88,7 +88,7 @@ class ReadTest(unittest.TestCase):
 
     def test_vim_mode_comes_from_the_file(self):
         self.vim("kate", "foo.desktop")
-        found = self.read(emoji_apps=[{"App": "foo"}])
+        found = self.read(teencode_apps=[{"App": "foo"}])
         self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
         self.assertEqual(found.app("foo").shown(VIM), [("foo.desktop", True)])
 
@@ -100,9 +100,9 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.app("obsidian").shown(VIM), [])
 
     def test_a_table_the_running_ngosen_lacks_is_absent_not_empty(self):
-        dbus = FakeDBusHandler(absent_tables=(SUGGEST,))
+        dbus = FakeDBusHandler(absent_tables=(TEENCODE,))
         found = per_app.read(dbus, self.config)
-        self.assertEqual(found.absent, {SUGGEST})
+        self.assertEqual(found.absent, {TEENCODE})
 
     def test_an_older_ngosen_without_languages_still_reads(self):
         dbus = FakeDBusHandler(absent_tables=(LANGUAGE,), sub_configs={MODE: [rule("kate", 5)]})
@@ -111,7 +111,7 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.app("kate").shown(MODE), [(None, "Preedit")])
 
     def test_a_failed_read_is_not_an_empty_list(self):
-        dbus = FakeDBusHandler(failing_tables=(EMOJI,))
+        dbus = FakeDBusHandler(failing_tables=(TEENCODE,))
         with self.assertRaises(sub_tables.ReadFailed):
             per_app.read(dbus, self.config)
 
@@ -221,38 +221,38 @@ class RemoveTest(unittest.TestCase):
         self.assertEqual(dbus.sub_configs[LANGUAGE], [switch("bar", True), switch("foo", False)])
 
     def test_nothing_is_written_when_the_table_cannot_be_read(self):
-        dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}]})
+        dbus = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "foo"}]})
         app = per_app.read(dbus, self.config).app("foo")
-        dbus.failing_tables = {EMOJI}
+        dbus.failing_tables = {TEENCODE}
         counting(dbus)
-        self.assertEqual(per_app.remove(dbus, EMOJI, app), (False, None))
+        self.assertEqual(per_app.remove(dbus, TEENCODE, app), (False, None))
         self.assertEqual(dbus.writes, [])
-        self.assertEqual(dbus.sub_configs[EMOJI], [{"App": "foo"}])
+        self.assertEqual(dbus.sub_configs[TEENCODE], [{"App": "foo"}])
 
     def test_undo_fails_when_ngosen_no_longer_has_the_table(self):
-        dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}]})
-        saved, undo = self.remove(dbus, EMOJI, "foo")
-        dbus.absent_tables.add(EMOJI)
+        dbus = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "foo"}]})
+        saved, undo = self.remove(dbus, TEENCODE, "foo")
+        dbus.absent_tables.add(TEENCODE)
         counting(dbus)
         self.assertEqual(undo(), (False, []))
         self.assertEqual(dbus.writes, [])
 
     def test_an_app_the_keyboard_already_took_off_has_nothing_to_undo(self):
-        dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}, {"App": "bar"}]})
+        dbus = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "foo"}, {"App": "bar"}]})
         app = per_app.read(dbus, self.config).app("foo")
-        dbus.sub_configs[EMOJI] = [{"App": "bar"}]
+        dbus.sub_configs[TEENCODE] = [{"App": "bar"}]
         counting(dbus)
-        self.assertEqual(per_app.remove(dbus, EMOJI, app), (True, None))
+        self.assertEqual(per_app.remove(dbus, TEENCODE, app), (True, None))
         self.assertEqual(dbus.writes, [])
 
     def test_undo_writes_nothing_when_the_table_cannot_be_read(self):
-        dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}, {"App": "bar"}]})
-        saved, undo = self.remove(dbus, EMOJI, "foo")
-        dbus.failing_tables = {EMOJI}
+        dbus = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "foo"}, {"App": "bar"}]})
+        saved, undo = self.remove(dbus, TEENCODE, "foo")
+        dbus.failing_tables = {TEENCODE}
         counting(dbus)
         self.assertEqual(undo(), (False, []))
         self.assertEqual(dbus.writes, [])
-        self.assertEqual(dbus.sub_configs[EMOJI], [{"App": "bar"}])
+        self.assertEqual(dbus.sub_configs[TEENCODE], [{"App": "bar"}])
 
 
 if __name__ == "__main__":

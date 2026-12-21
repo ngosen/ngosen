@@ -11,9 +11,8 @@ from ui_gtk.focus import focus_when_laid_out
 
 # Sidebar pages the tips point at, named as they are in the window.
 PAGE_TITLES = {
-    "macros": _("Macros"),
+    "macros": _("Quick typing"),
     "check": _("Check my machine"),
-    "emoji": _("Emoji"),
 }
 
 

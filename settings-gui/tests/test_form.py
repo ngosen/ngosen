@@ -7,35 +7,29 @@ import time
 import unittest
 from unittest import mock
 
-from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt
-from qtpy.QtGui import QKeyEvent
-from qtpy.QtTest import QTest
+from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS, MORE
+from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import (
-    QApplication,
     QCheckBox,
-    QComboBox,
     QFormLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QMessageBox,
-    QPushButton,
     QStyle,
-    QWidget,
 )
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened, shown
 from ui import toolkit_switch
-from ui.components import SingleKeyCaptureWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
     HINTS,
-    MENU_ENTRIES,
     NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
+    GroupHeader,
     SettingsCategory,
 )
+
+from core import key_savings, page_status
 
 
 def form_of(page):
@@ -56,15 +50,35 @@ class TypingPageTest(unittest.TestCase):
     def setUp(self):
         self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
 
+    def advanced(self):
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
+        self.addCleanup(page.close)
+        return page
+
     def test_common_settings_come_first(self):
         self.assertEqual(
-            row_labels(form_of(self.page))[:3], ["Mode:", "Input Method:", "Output Charset:"]
+            row_labels(form_of(self.page))[:3],
+            ["Input Method:", "Switch Between English and Vietnamese:", "Try it:"],
         )
 
+    def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
+        fake = FakeDBusHandler({"LockWordModifier": "Shift"})
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
+        box = page.control_for("LockWordModifier")
+        self.assertEqual(box.text(), "Tap Shift to keep the word as typed")
+        self.assertTrue(box.isChecked())
+        box.setChecked(False)
+        self.assertEqual(page.model.value_of("LockWordModifier"), "Disabled")
+        box.setChecked(True)
+        self.assertEqual(page.model.value_of("LockWordModifier"), "Ctrl")
+        self.assertEqual(box.text(), "Tap Ctrl to keep the word as typed")
+        self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["LockWordModifier"], "Ctrl")
+
     def test_groups_keep_their_order(self):
-        labels = row_labels(form_of(self.page))
-        groups = ["Fixing words:", "Tone marks:", "Teencode:"]
-        self.assertEqual([label for label in labels if label in groups], groups)
+        page = self.advanced()
+        headers = [header.accessibleName() for header in page.findChildren(GroupHeader)]
+        self.assertEqual(headers, list(SETTINGS_MAP[SettingsCategory.ADVANCED]))
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.QUICK)
@@ -76,45 +90,43 @@ class TypingPageTest(unittest.TestCase):
                 "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư:",
                 "Short typing:",
                 "Punctuation and capitals:",
-                "Macros:",
-                "Try it:",
             ],
         )
 
     def test_hint_sits_under_its_setting(self):
         cb = next(
-            c for c in self.page.findChildren(QCheckBox) if c.text() == "Auto Restore Invalid Words"
+            c
+            for c in self.advanced().findChildren(QCheckBox)
+            if c.text() == "Auto Restore Invalid Words"
         )
         hints = [w.text() for w in cb.parentWidget().findChildren(QLabel)]
         self.assertIn("Typing windows still gives windows.", hints)
 
     def test_hints_take_one_line(self):
+        page = self.advanced()
         # Wide enough for these hints beside the labels with any font.
-        self.page.resize(1000, 900)
-        self.page.show()
+        page.resize(1000, 900)
+        page.show()
         app.processEvents()
         hints = [
             label
-            for label in self.page.findChildren(QLabel)
-            if label.text()
-            in (
-                "Typing windows still gives windows.",
-                "Tone marks can also go at the end of the word.",
-            )
+            for label in page.findChildren(QLabel)
+            if label.text() == "Typing windows still gives windows."
         ]
-        self.assertEqual(len(hints), 2)
+        self.assertEqual(len(hints), 1)
         for hint in hints:
             self.assertLess(hint.height(), 2 * hint.fontMetrics().lineSpacing(), hint.text())
 
     def test_long_hint_wraps_instead_of_scrolling(self):
+        page = self.advanced()
         # Narrow enough to wrap whether the labels sit beside or above the fields.
-        self.page.resize(600, 900)
-        self.page.show()
+        page.resize(600, 900)
+        page.show()
         app.processEvents()
         hint = next(
             label
-            for label in self.page.findChildren(QLabel)
-            if label.text().startswith("z in Telex (0 in VNI)")
+            for label in page.findChildren(QLabel)
+            if label.text().startswith("Opens a menu to pick a mode")
         )
         self.assertGreaterEqual(hint.height(), 2 * hint.fontMetrics().lineSpacing())
         # The page may still scroll for other reasons; the hint must not be what forces it.
@@ -123,8 +135,14 @@ class TypingPageTest(unittest.TestCase):
 
     def test_has_a_field_to_try_typing(self):
         form = form_of(self.page)
-        last = form.itemAt(form.rowCount() - 1, QFormLayout.FieldRole).widget()
-        self.assertIsInstance(last, QLineEdit)
+        rows = [
+            form.itemAt(row, QFormLayout.FieldRole).widget()
+            for row in range(form.rowCount())
+            if form.itemAt(row, QFormLayout.LabelRole)
+            and form.itemAt(row, QFormLayout.LabelRole).widget().text() == "Try it:"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertIsInstance(rows[0], QLineEdit)
 
     def test_labels_go_above_fields_in_a_narrow_window(self):
         self.page.resize(500, 600)
@@ -194,22 +212,10 @@ class TypingPageTest(unittest.TestCase):
         scroll_bar = wide.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
         self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
-        self.assertEqual(form_of(shown(1.4, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        self.assertEqual(form_of(shown(2.0, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
 
 
 class ModesPageTest(unittest.TestCase):
-    def test_mode_keys_fit_in_the_list(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-        page.resize(800, 600)
-        page.show()
-        for _ in range(3):
-            app.processEvents()
-        for modes in page.findChildren(QListWidget, "ModeList"):
-            view = modes.viewport()
-            for button in modes.findChildren(SingleKeyCaptureWidget):
-                corner = button.mapTo(view, button.rect().bottomRight())
-                self.assertLessEqual(corner.x(), view.width())
-
     def modes_page(self, values=None, sub_configs=None):
         with tempfile.TemporaryDirectory() as config:
             os.makedirs(os.path.join(config, "fcitx5", "conf"))
@@ -217,162 +223,48 @@ class ModesPageTest(unittest.TestCase):
                 f.write("code\n")
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
                 fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
-                return fake, DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+                return fake, opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
 
     def test_each_switch_says_which_apps_have_it(self):
-        _fake, page = self.modes_page(sub_configs={"emoji_apps": [{"App": "zalo"}]})
-        status = {mode: label.text() for mode, label in page._mode_status.items()}
-        self.assertEqual(status["Emoji"], "On in zalo")
-        self.assertEqual(status["Vim"], "On in code")
-        self.assertEqual(status["Latex"], "Not on in any app.")
-        self.assertNotIn("Sen", status)
+        _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        last = {key: hint.text().split("\n")[-1] for key, hint in page._switch_hints.items()}
+        self.assertEqual(
+            last,
+            {
+                "ShowModeTeencode": "On in zalo",
+                "ShowModeVim": "On in code",
+                "ShowModeLatex": "Not on in any app.",
+            },
+        )
 
     def test_long_app_names_fit_a_narrow_window(self):
         apps = [{"App": f"org.example.LongApplicationName{n}"} for n in range(3)]
-        _fake, page = self.modes_page(sub_configs={"emoji_apps": apps})
+        _fake, page = self.modes_page(sub_configs={"teencode_apps": apps})
         page.resize(750, 900)
         page.show()
         for _ in range(5):
             app.processEvents()
-        status = page._mode_status["Emoji"]
+        status = page._switch_hints["ShowModeTeencode"]
         self.assertIn("LongApplicationName2", status.text())
         needed = status.fontMetrics().boundingRect(
             0, 0, status.width(), 10000, Qt.TextWordWrap, status.text()
         )
         self.assertLessEqual(needed.height(), status.height())
 
-    def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
-        fake, page = self.modes_page(
-            values={"EmojiSuggestions": "False", "AutoNonVnRestore": "True", "FixTypos": "True"}
-        )
-        page.show()
-        shown = {m: (n.isVisibleTo(page), t.text()) for m, (n, t) in page._mode_notes.items()}
-        self.assertEqual(
-            shown["Emoji"], (True, "Not in the mode menu while Suggest emoji while typing is off.")
-        )
-        self.assertEqual(shown["Teencode"], (False, ""))
-        self.assertEqual(shown["Suggest"], (False, ""))
-        window = mock.Mock()
-        with mock.patch.object(page, "window", return_value=window):
-            page._open_hidden_setting("Emoji")
-        window.open_setting.assert_called_once_with("EmojiSuggestions")
-        fake.values["EmojiSuggestions"] = "True"
+    def test_a_switch_the_menu_leaves_out_says_why(self):
+        fake, page = self.modes_page(values={"AutoNonVnRestore": "False"})
+        hint = page._switch_hints["ShowModeTeencode"]
+        why = "Not in the mode menu while Auto Restore Invalid Words is off."
+        self.assertTrue(hint.text().endswith(why))
+        fake.values["AutoNonVnRestore"] = "True"
         page.refresh_status()
-        self.assertFalse(page._mode_notes["Emoji"][0].isVisibleTo(page))
+        self.assertNotIn(why, hint.text())
 
-    default_order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
-
-    @staticmethod
-    def shown_order(page):
-        return [lw.item(i).data(Qt.UserRole) for lw in page.list_widgets for i in range(lw.count())]
-
-    def keyboard_page(self):
-        fake = FakeDBusHandler()
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.show()
-        page.activateWindow()
-        QApplication.setActiveWindow(page)
-        app.processEvents()
-        self.addCleanup(page.close)
-        return fake, page
-
-    def test_alt_arrows_move_a_mode_and_keep_focus(self):
-        fake, page = self.keyboard_page()
-        shown = page._controls["ShowModeEmoji"]
-        shown.setFocus()
-        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+    def test_a_switch_saves(self):
+        fake, page = self.modes_page()
+        page.control_for("ShowModeVim").setChecked(True)
         self.assertTrue(page.save_data())
-        self.assertEqual(
-            fake.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
-        )
-        self.assertIs(QApplication.focusWidget(), shown)
-        key = page._controls["ShortcutEmoji"]
-        key.setFocus()
-        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
-        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
-        self.assertTrue(page.save_data())
-        self.assertEqual(
-            fake.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
-        )
-        self.assertIs(QApplication.focusWidget(), key)
-
-    def test_alt_down_stops_at_the_end_of_its_group(self):
-        _fake, page = self.keyboard_page()
-        QTest.keyClick(page._controls["ShowModeOff"], Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_alt_down_while_recording_a_key_moves_nothing(self):
-        _fake, page = self.keyboard_page()
-        key = page._controls["ShortcutEmoji"]
-        key.setChecked(True)
-        QTest.keyClick(key, Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_a_held_arrow_after_recording_moves_nothing(self):
-        _fake, page = self.keyboard_page()
-        key = page._controls["ShortcutEmoji"]
-        key.setChecked(True)
-        QTest.keyPress(key, Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(key.current_key, "Down")
-        repeat = QKeyEvent(QEvent.KeyPress, Qt.Key_Down, Qt.AltModifier, "", True)
-        QApplication.sendEvent(key, repeat)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_a_moved_mode_is_scrolled_into_view(self):
-        _fake, page = self.keyboard_page()
-        page.resize(600, 395)
-        app.processEvents()
-        shown = page._controls["ShowModeEmoji"]
-        viewport = page.scroll.viewport()
-        # Emoji's checkbox sits on the bottom edge, so a step down leaves the view.
-        top = shown.mapTo(page.scroll.widget(), QPoint(0, 0)).y()
-        page.scroll.verticalScrollBar().setValue(top + shown.height() - viewport.height())
-        app.processEvents()
-        shown.setFocus()
-        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
-        app.processEvents()
-        where = QRect(shown.mapTo(viewport, QPoint(0, 0)), shown.size())
-        self.assertTrue(viewport.rect().contains(where), where)
-
-    def test_tab_follows_the_new_order(self):
-        fake = FakeDBusHandler(values={"EmojiSuggestions": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.show()
-        page.activateWindow()
-        QApplication.setActiveWindow(page)
-        app.processEvents()
-        self.addCleanup(page.close)
-        QTest.keyClick(page._controls["ShowModeEmoji"], Qt.Key_Down, Qt.AltModifier)
-        app.processEvents()
-        stops = [
-            control
-            for list_widget in page.list_widgets
-            for i in range(list_widget.count())
-            for control in list_widget.itemWidget(list_widget.item(i)).findChildren(QWidget)
-            if control.isVisibleTo(page) and control.focusPolicy() & Qt.TabFocus
-        ]
-        self.assertIn("Open setting", [c.text() for c in stops if isinstance(c, QPushButton)])
-        for key, step in ((Qt.Key_Tab, 1), (Qt.Key_Backtab, -1)):
-            walk = stops if step == 1 else stops[::-1]
-            walk[0].setFocus()
-            for expected in walk[1:]:
-                QTest.keyClick(QApplication.focusWidget(), key)
-                self.assertIs(QApplication.focusWidget(), expected)
-
-    def test_a_tall_window_keeps_the_hints_at_their_height(self):
-        # A maximized window has room to spare, which went into the hints under the mode list.
-        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
-        window.resize(1000, 1700)
-        window.show()
-        window.show_page("modes")
-        for _ in range(30):
-            app.processEvents()
-        lists = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
-        self.assertEqual(len(lists), 2)
-        for modes in lists:
-            card = modes.parentWidget()
-            for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
-                self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
+        self.assertEqual(fake.values["ShowModeVim"], "True")
 
 
 def wait_until(condition, seconds=5):
@@ -387,14 +279,18 @@ def wait_until(condition, seconds=5):
 
 class AppearancePageTest(unittest.TestCase):
     def setUp(self):
-        self.fake = FakeDBusHandler({"ShowMenuCharset": "True"})
-        self.page = DynamicSettingsPage(self.fake, category=SettingsCategory.APPEARANCE)
+        self.fake = FakeDBusHandler()
+        self.page = opened(DynamicSettingsPage(self.fake, category=SettingsCategory.ADVANCED))
 
-    def test_language_stays_first(self):
-        self.assertEqual(row_labels(form_of(self.page))[0], "Interface Language:")
+    def test_language_heads_the_look_of_the_window(self):
+        form = self.page.form
 
-    def menu_checkbox(self, text):
-        return next(c for c in self.page.findChildren(QCheckBox) if c.text() == text)
+        def row(key):
+            return form.getWidgetPosition(self.page._fields[key])[0]
+
+        self.assertLess(row("UiLanguage"), row("TrayIconKind"))
+        headers = [header.accessibleName() for header in self.page.findChildren(GroupHeader)]
+        self.assertEqual(headers[-1], "Appearance")
 
     def test_switching_reopens_in_gtk_when_it_is_installed(self):
         button = self.page.control_for("SettingsToolkit")
@@ -459,16 +355,6 @@ class AppearancePageTest(unittest.TestCase):
         switch.assert_not_called()
         box.close()
 
-    def test_menu_entries_follow_the_tray_icon(self):
-        labels = row_labels(form_of(self.page))
-        self.assertLess(labels.index("Tray icon:"), labels.index("Show in the tray menu:"))
-
-    def test_checkboxes_name_the_menu_entries(self):
-        texts = [c.text() for c in self.page.findChildren(QCheckBox)]
-        for name in ("Input Method", "Charset", "Custom Dictionary"):
-            self.assertIn(name, texts)
-        self.assertNotIn("Show Charset in the tray menu", texts)
-
     def test_tray_preview_follows_the_icon_settings(self):
         preview = self.page.findChild(QLabel, "TrayIconPreview")
         self.assertIsNotNone(preview)
@@ -494,22 +380,14 @@ class AppearancePageTest(unittest.TestCase):
             (("fcitx-ngosen-default", "fcitx-ngosen-off-default"), True),
         )
 
-    def test_language_comes_first_and_names_itself(self):
-        form = form_of(self.page)
-        self.assertEqual(row_labels(form)[0], "Interface Language:")
-        field = form.itemAt(0, QFormLayout.FieldRole).widget()
-        combo = field if isinstance(field, QComboBox) else field.findChild(QComboBox)
+    def test_language_names_itself(self):
+        combo = self.page.control_for("UiLanguage")
         self.assertEqual(
             [combo.itemText(i) for i in range(combo.count())], ["Tiếng Việt", "English"]
         )
         self.assertEqual(combo.currentData(), "Vietnamese")
         combo.setCurrentIndex(1)
         self.assertEqual(self.page.modified_values["UiLanguage"], "English")
-
-    def test_unticking_hides_the_entry(self):
-        self.menu_checkbox("Charset").click()
-        self.assertEqual(self.page.modified_values["ShowMenuCharset"], "False")
-        self.assertEqual(self.page.change_label(), "Show Charset in the tray menu")
 
 
 class SidebarTest(unittest.TestCase):
@@ -540,12 +418,14 @@ def vietnamese_catalog():
                 msgstr += line[1:-1]
     if msgid:
         entries[msgid] = msgstr
-    return {k.replace('\\"', '"'): v for k, v in entries.items()}
+    return {k.replace('\\"', '"').replace("\\\\", "\\"): v for k, v in entries.items()}
 
 
 class ModeHintTest(unittest.TestCase):
     def page(self, fake=None):
-        return DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.TYPING)
+        return opened(
+            DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        )
 
     def button(self, page, mode):
         return page._mode_buttons[mode]
@@ -582,18 +462,8 @@ class ModeHintTest(unittest.TestCase):
         self.assertTrue(self.button(page, "Preedit").isChecked())
         self.assertEqual(page._mode_hint.text(), MODE_HINTS["Preedit"])
 
-    def test_fixing_saved_outside_the_window_shows_and_unlocks(self):
-        fake = FakeDBusHandler({"FixTypos": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
-        self.addCleanup(page.close)
-        self.assertFalse(page.control_for("GuessInTerminals").isVisibleTo(page))
-        fake.values["FixTypos"] = "True"
-        page.refresh_status()
-        self.assertTrue(page.control_for("FixTypos").isChecked())
-        self.assertTrue(page.control_for("GuessInTerminals").isVisibleTo(page))
-
     def test_fixing_is_one_switch(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.GUESSING)
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         for key in ("GuessFixStrength", "WideFixing"):
             self.assertIsNone(page.control_for(key), key)
@@ -617,27 +487,46 @@ class ModeHintTest(unittest.TestCase):
 
 
 class HintTest(unittest.TestCase):
-    # The input method shows a typing example, the mode line follows the picked mode, the mode keys
-    # share one line under their list, and the menu entries are named by their checkboxes.
+    # The input method shows a typing example, the mode line follows the picked mode.
     # The Vietnamese image's hint covers the English one below it.
-    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish", *MENU_ENTRIES}
+    # ConvertFrom's hint covers ConvertTo; the case choices name themselves.
+    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish", "ConvertTo", "ConvertCase"}
 
     def test_every_option_explains_itself(self):
-        for category in (
-            SettingsCategory.TYPING,
-            SettingsCategory.GUESSING,
-            SettingsCategory.SHORTCUTS,
-            SettingsCategory.MODES,
-            SettingsCategory.APPEARANCE,
-        ):
+        for category in SETTINGS_MAP:
             page = DynamicSettingsPage(FakeDBusHandler(), category=category)
-            shown = {label.text() for label in page.findChildren(QLabel)}
+            # A per-app switch also names the apps it is on in, on a line of its own.
+            labels = page.findChildren(QLabel)
+            shown = {(getattr(x, "search_text", None) or x.text()).split("\n")[0] for x in labels}
             for keys in SETTINGS_MAP[category].values():
                 for key in keys:
-                    if key in self.NO_HINT or key.startswith("Shortcut"):
+                    if key in self.NO_HINT:
                         continue
+                    hint = HINTS.get(key)
+                    if key in key_savings.KEYS:
+                        # These hints also say how many keys the setting saves.
+                        hint = page_status.hint_with_saving(page.model, key)
                     with self.subTest(key=key):
-                        self.assertIn(HINTS.get(key), shown)
+                        self.assertIn(hint, shown)
+
+    def test_a_long_hint_shows_the_rest_in_place(self):
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        short, more = HINTS["GuessDiacritics"], MORE["GuessDiacritics"]
+        hint = next(
+            x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+        )
+        self.assertNotIn(more, hint.text())
+        self.assertIn("Learn more", hint.text())
+        hint.linkActivated.emit("more")
+        self.assertEqual(hint.text(), f"{short} {more}")
+        self.assertEqual(hint.focusPolicy(), Qt.NoFocus)
+
+    def test_every_rest_of_a_hint_has_a_vietnamese_line(self):
+        catalog = vietnamese_catalog()
+        for key, text in MORE.items():
+            with self.subTest(key=key):
+                self.assertIn(key, HINTS)
+                self.assertTrue(catalog.get(text), text)
 
     def test_every_mode_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()
@@ -646,67 +535,58 @@ class HintTest(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.assertTrue(catalog.get(text), text)
 
-    def test_mode_keys_say_when_they_work(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-        shown = {label.text() for label in page.findChildren(QLabel)}
-        self.assertIn(HINTS["ModeOrder"], shown)
-
-    def mode_lists(self, values=None):
-        handler = FakeDBusHandler(values=values)
-        page = DynamicSettingsPage(handler, category=SettingsCategory.MODES)
-        return handler, page, page.findChildren(QListWidget, "ModeList")
-
-    def test_each_mode_group_has_its_own_list(self):
-        _handler, _page, lists = self.mode_lists({"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
-        shown = [[lw.item(i).data(Qt.UserRole) for i in range(lw.count())] for lw in lists]
-        self.assertEqual(
-            shown, [["Sen", "Off", "Preedit"], ["Emoji", "Vim", "Suggest", "Teencode", "Latex"]]
-        )
-
-    def test_moving_a_switch_saves_both_lists(self):
-        handler, page, (styles, switches) = self.mode_lists()
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 4, QModelIndex(), 0))
-        self.assertTrue(page.save_data())
-        self.assertEqual(
-            handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Suggest,Teencode,Vim"
-        )
-
-    def test_a_move_right_after_a_reload_saves_the_new_lists(self):
-        handler, page, _lists = self.mode_lists()
-        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Emoji,Suggest,Teencode,Latex"
-        page.load_config()
-        # The old lists are only deleted once the event loop runs.
-        _styles, switches = page.list_widgets
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 5))
-        self.assertTrue(page.save_data())
-        self.assertEqual(
-            handler.values["ModeOrder"], "Preedit,Sen,Off,Emoji,Suggest,Teencode,Latex,Vim"
-        )
-
-    def test_the_key_button_fits_its_recording_label(self):
-        catalog = vietnamese_catalog()
-        with mock.patch("ui.components._", lambda text: catalog.get(text) or text):
-            page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-            page.show()
-            self.addCleanup(page.close)
-            # A larger font chosen after the page is built must still fit.
-            font = page.font()
-            font.setPointSize(16)
-            page.setFont(font)
-            key = page._controls["ShortcutEmoji"]
-            key.setChecked(True)
-            app.processEvents()
-        label = next(label for label in key.findChildren(QLabel) if label.text().startswith("["))
-        self.assertEqual(label.text(), "[ Nhấn phím... ]")
-        self.assertGreaterEqual(label.width(), label.sizeHint().width())
-        key.setChecked(False)
-        self.assertEqual(key.width(), 100)
-
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()
         for key, text in HINTS.items():
             with self.subTest(key=key):
                 self.assertTrue(catalog.get(text), text)
+
+
+class FoldedGroupsTest(unittest.TestCase):
+    def page(self, values=None):
+        return DynamicSettingsPage(FakeDBusHandler(values), category=SettingsCategory.ADVANCED)
+
+    def header(self, page, title):
+        return next(h for h in page.findChildren(GroupHeader) if h.accessibleName() == title)
+
+    def test_the_advanced_page_says_what_it_holds(self):
+        texts = [label.text() for label in self.page().findChildren(QLabel)]
+        self.assertIn("Settings you seldom need. Search finds every one of them.", texts)
+
+    def test_the_advanced_page_opens_with_every_group_folded(self):
+        page = self.page()
+        self.assertFalse(any(h.isChecked() for h in page.findChildren(GroupHeader)))
+        self.assertFalse(shown(page.control_for("OutputCharset")))
+        self.assertEqual(self.header(page, "Charset").text(), "Charset · 1 setting")
+        self.header(page, "Charset").click()
+        self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
+        page = self.page({"TrayIconKind": "V / E"})
+        self.header(page, "Appearance").click()
+        self.assertTrue(shown(page.control_for("TrayIconKind")))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
+        self.header(page, "Appearance").click()
+        kind = page.control_for("TrayIconKind")
+        kind.setCurrentIndex(kind.findData("Colour icon"))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
+        self.header(page, "Appearance").click()
+        self.assertTrue(shown(page.control_for("TrayIconSize")))
+
+    def test_an_opened_group_stays_open_after_the_defaults(self):
+        page = self.page()
+        self.header(page, "Charset").click()
+        page.restore_defaults()
+        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_opening_a_setting_opens_its_group(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(window.close)
+        self.assertTrue(window.open_setting("OutputCharset"))
+        page = window.show_page("advanced")
+        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertIs(window.focusWidget(), page.control_for("OutputCharset"))
 
 
 if __name__ == "__main__":

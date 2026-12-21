@@ -2,13 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QComboBox, QPushButton, QTabWidget
-from ui.components import SingleKeyCaptureWidget
+from qtpy.QtCore import QEvent, QPoint
+from qtpy.QtWidgets import QApplication, QCheckBox, QComboBox, QScrollArea, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
+from ui.pages.dynamic_settings import GroupHeader
 
 # isort: on
 
@@ -36,16 +38,79 @@ class SearchTest(unittest.TestCase):
         box.setCurrentRow(row)
         self.window.open_search_result(box.item(row))
 
+    def test_a_quick_typing_setting_is_found_once(self):
+        self.window.search_field.setText("typing keys")
+        self.assertEqual(
+            [r for r in self.results() if r.startswith("Typing keys")],
+            ["Typing keys — Quick typing"],
+        )
+
+    def test_the_chat_offer_is_found_by_its_name(self):
+        self.window.search_field.setText("built-in chat")
+        self.open_result("Built-in chat abbreviations")
+        self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
+
+    def test_a_group_name_opens_its_folded_group(self):
+        self.window.search_field.setText("fixing words")
+        self.open_result("Fixing words")
+        page = self.window.show_page("advanced")
+        self.assertIs(self.window.focusWidget(), page.control_for("GuessDiacritics"))
+        self.assertTrue(page.control_for("GuessDiacritics").isVisible())
+
+    def test_a_group_that_opens_pages_is_found_and_opens(self):
+        self.window.search_field.setText("dictionary and keymap")
+        self.open_result("Dictionary and keymap")
+        page = self.window.show_page("advanced")
+        header = next(
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Dictionary")
+        )
+        self.assertTrue(header.isChecked())
+
+    def test_a_group_without_a_control_to_focus_still_opens(self):
+        self.window.search_field.setText("modes and the")
+        self.open_result("Modes and the")
+        page = self.window.show_page("advanced")
+        header = next(
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Modes")
+        )
+        self.assertTrue(header.isChecked())
+
+    def test_a_late_scroll_to_a_deleted_setting_does_nothing(self):
+        page = self.window.show_page("advanced")
+        target = page.control_for("OutputCharset")
+        with mock.patch("sys.excepthook") as hook:
+            self.window.reveal(target, page)
+            page.load_config()
+            QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            for _ in range(3):
+                app.processEvents()
+        hook.assert_not_called()
+
+    def test_a_setting_in_a_folded_group_is_scrolled_into_view(self):
+        self.window.resize(750, 500)
+        app.processEvents()
+        self.window.search_field.setText("keep the word as typed")
+        self.open_result("Tap Ctrl to keep the word as typed")
+        for _ in range(5):
+            app.processEvents()
+        target = self.window.focusWidget()
+        parent = target.parentWidget()
+        while not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        top = target.mapTo(parent.viewport(), QPoint(0, 0)).y()
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + target.height(), parent.viewport().height())
+
     def test_finds_a_setting_and_names_its_page(self):
-        self.window.search_field.setText("instead of")
-        self.assertIn("Use oà, uý (Instead Of òa, úy) — Typing", self.results())
+        self.window.search_field.setText("restore invalid")
+        self.assertIn("Auto Restore Invalid Words — Advanced", self.results())
         self.assertTrue(self.window.search_results.isVisible())
         self.assertFalse(self.window.sidebar.isVisible())
 
     def test_opening_a_result_shows_its_tab(self):
         self.window.search_field.setText("custom keymap")
         self.open_result("Custom Keymap")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Dictionary & keymap")
         tabs = self.window.content_stack.currentWidget()
         self.assertIsInstance(tabs, QTabWidget)
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Keymap")
@@ -62,8 +127,7 @@ class SearchTest(unittest.TestCase):
         for key, widget_type in (
             ("EnableMacro", QCheckBox),
             ("TimeFormat", QComboBox),
-            ("ShowModeSen", QCheckBox),
-            ("ShortcutSen", SingleKeyCaptureWidget),
+            ("ShowModeVim", QCheckBox),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
@@ -74,36 +138,33 @@ class SearchTest(unittest.TestCase):
             ("BracketTransform", "Quick typing"),
             ("ShortFinals", "Quick typing"),
             ("DoubleSpaceToPeriod", "Quick typing"),
-            ("DoubleHyphenToEmDash", "Quick typing"),
+            ("DoubleHyphenToEmDash", "Advanced"),
             ("AutoCapitalizeAfterPunctuation", "Quick typing"),
-            ("RawWordAfterSlash", "Typing"),
-            ("LockWordModifier", "Typing"),
+            ("LockWordModifier", "Advanced"),
+            ("ToggleKey", "Typing"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_the_macro_button_opens_the_macro_list(self):
-        page = self.window.show_page("quick")
-        button = next(
-            b for b in page.findChildren(QPushButton) if b.text() == "Open the macro list…"
-        )
-        button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
+    def test_the_macros_are_on_the_quick_typing_page(self):
+        page = self.window.show_page("macros")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Quick typing")
+        self.assertIs(page, self.window.show_page("quick"))
 
-    def test_searching_macros_skips_the_link_to_them(self):
+    def test_each_macro_switch_is_found_once_on_quick_typing(self):
         self.window.search_field.setText("macro")
-        self.assertTrue(self.results())
-        self.assertEqual([r for r in self.results() if r.endswith("— Quick typing")], [])
+        found = [r for r in self.results() if r.startswith("Enable Macro")]
+        self.assertEqual(found, ["Enable Macro — Quick typing"])
 
-    def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "FixTypos"):
+    def test_guessing_settings_open_on_their_page(self):
+        for key, page in (("GuessDiacritics", "Advanced"), ("FixTypos", "Typing")):
             self.assertTrue(self.window.open_setting(key), key)
-            self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing", key)
+            self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_a_mode_key_found_by_name_gets_the_focus(self):
-        self.window.search_field.setText("shortcut for sen")
-        self.open_result("Shortcut for Sen")
-        self.assertIsInstance(self.window.focusWidget(), SingleKeyCaptureWidget)
+    def test_a_mode_switch_found_by_name_gets_the_focus(self):
+        self.window.search_field.setText("show vim")
+        self.open_result("Show Vim mode")
+        self.assertIsInstance(self.window.focusWidget(), QCheckBox)
 
     def test_no_match_says_so(self):
         self.window.search_field.setText("zzzz")

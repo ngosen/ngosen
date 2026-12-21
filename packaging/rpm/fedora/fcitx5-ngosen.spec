@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.19.0
+Version:        1.20.0
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Tue Dec 22 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.0-1
+- Simplified the KDE and GNOME settings windows, moved the macro table to the top of the Quick typing page and fixed the tray and backtick menu layouts (#1534–#1542, ngosen/ibus-ngosen#276). Removed word and emoji suggestions, Yahoo emoticon codes, full-sentence accent recovery, the tone key option for ending words and several settings (#1520, #1530–#1533, #1536, #1546). Typo correction, automatic capitalization, chat abbreviation expansion and the Teencode, Vim mode and LaTeX menu entries are now off by default for new installations. Existing preferences are preserved except for removed options (#1523, #1528, #1535, #1556). Macros expand in English mode by default, with exceptions for terminals, code editors such as VS Code and apps set to Off (#1546). Added Ngó Sen for Windows backup import and backup support for disabled chat abbreviations (#1524, #1529). Updated the What's New page (#1560). Fixed fresh installations with multiple input method groups and macro settings on KDE and GNOME (#1553, #1554, #1557). Fixed Gõ Sen input in Chrome, VS Code and Firefox on GNOME, word recovery, short typing, bracket input, contextual tone prediction, typo correction and learned and custom dictionary handling (#1517–#1519, #1521, #1522, #1525, #1526, #1548–#1550, #1552).
+
 * Sun Dec 20 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.19.0-1
 - The Quick typing (Gõ nhanh) page groups keystroke-saving settings and keeps existing preferences (#1496). Its three Gõ ngắn options are off by default for Telex and VNI. They shorten final and initial consonants and allow skipping Space when the tone key ends the word. Some English words and numbered VNI input can change (#1500, #1501, #1504, #1505, #1512, #1513). Switching apps or between the browser address bar and web content restores direct input on GNOME with IBus. Affected editors can re-enter preedit. Untested in a real GNOME session (#1499). Fixed capitalization in settings, LaTeX expansion in readable fields and the mode menu key. Qt settings through IBus may still capitalize (#1482). Improved contextual tone prediction, typo correction, word splitting, accent placement, custom dictionary handling, technical term preservation and forgetting learned exceptions. Rare word pairs can still be joined or truncated (#1485, #1488, #1490, #1492, #1509, #1493, #1494, #1495, #1502). Fixed GTK search, lost initial keys in readable fields and macro expansion in Off mode, including Firefox (#1503, #1507, #1506, #1510). Diacritic guessing changes are untested in real Linux apps.
 

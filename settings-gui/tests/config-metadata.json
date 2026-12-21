@@ -116,18 +116,6 @@
     }
    ],
    [
-    "CycleModeKey",
-    "List|Key",
-    "Next Typing Style Hotkey",
-    "",
-    {
-     "ListConstrain": {
-      "AllowModifierLess": "True",
-      "AllowModifierOnly": "True"
-     }
-    }
-   ],
-   [
     "ConvertKey",
     "List|Key",
     "Convert Selected Text Hotkey",
@@ -273,17 +261,10 @@
     {}
    ],
    [
-    "CapitalizeMacro",
-    "Boolean",
-    "Capitalize Macro",
-    "True",
-    {}
-   ],
-   [
     "ChatShorthand",
     "Boolean",
     "Expand chat abbreviations",
-    "True",
+    "False",
     {}
    ],
    [
@@ -317,7 +298,7 @@
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
     "Capitalize the start of a sentence or line",
-    "True",
+    "False",
     {}
    ],
    [
@@ -349,13 +330,6 @@
     {}
    ],
    [
-    "ToneEndsWord",
-    "Boolean",
-    "The tone key ends the word",
-    "False",
-    {}
-   ],
-   [
     "RetoneSelection",
     "Boolean",
     "Change the tone of a selected word",
@@ -373,20 +347,6 @@
     "FixTypos",
     "Boolean",
     "Fix mistyped words",
-    "True",
-    {}
-   ],
-   [
-    "GuessInTerminals",
-    "Boolean",
-    "Guess in terminals too",
-    "False",
-    {}
-   ],
-   [
-    "GuessSayings",
-    "Boolean",
-    "Know sayings and old verse",
     "False",
     {}
    ],
@@ -398,147 +358,10 @@
     {}
    ],
    [
-    "RawWordAfterSlash",
-    "Boolean",
-    "Type a word that starts with / as is",
-    "True",
-    {}
-   ],
-   [
-    "PhraseSuggestions",
-    "Boolean",
-    "Phrase suggestions",
-    "True",
-    {}
-   ],
-   [
-    "EmojiSuggestions",
-    "Boolean",
-    "Suggest emoji while typing",
-    "True",
-    {}
-   ],
-   [
-    "YahooEmoticons",
-    "Boolean",
-    "Yahoo Messenger emoticons",
-    "True",
-    {}
-   ],
-   [
-    "EmojiBuiltinWords",
-    "Boolean",
-    "Built-in keywords",
-    "False",
-    {}
-   ],
-   [
-    "EnglishEmojiKeywords",
-    "Boolean",
-    "English keywords",
-    "True",
-    {}
-   ],
-   [
-    "EmojiPlacement",
-    "Enum",
-    "Put a picked emoji",
-    "After the word",
-    {
-     "EnumI18n": {
-      "0": "After the word",
-      "1": "Instead of the word"
-     },
-     "Enum": {
-      "0": "After the word",
-      "1": "Instead of the word"
-     }
-    }
-   ],
-   [
-    "EmojiOfferAt",
-    "Enum",
-    "Offer emoji",
-    "At the end of a sentence",
-    {
-     "EnumI18n": {
-      "0": "After each word",
-      "1": "At the end of a sentence"
-     },
-     "Enum": {
-      "0": "After each word",
-      "1": "At the end of a sentence"
-     }
-    }
-   ],
-   [
     "AutoNonVnRestore",
     "Boolean",
     "Auto Restore Invalid Words",
     "True",
-    {}
-   ],
-   [
-    "ModernStyle",
-    "Boolean",
-    "Use oà, uý (Instead Of òa, úy)",
-    "True",
-    {}
-   ],
-   [
-    "FreeMarking",
-    "Boolean",
-    "Allow Type With More Freedom",
-    "True",
-    {}
-   ],
-   [
-    "BackspaceRemovesTone",
-    "Boolean",
-    "Backspace Removes the Tone Mark",
-    "False",
-    {}
-   ],
-   [
-    "WaitSurroundingEvent",
-    "Boolean",
-    "Experiment: after forwarded backspaces, wait for the surrounding-text event instead of sleeping",
-    "True",
-    {}
-   ],
-   [
-    "WaitSurroundingTimeoutMs",
-    "Integer",
-    "Experiment: timeout (ms) for that wait",
-    "50",
-    {}
-   ],
-   [
-    "WaitSurroundingShortMs",
-    "Integer",
-    "Experiment: shorter timeout (ms) used after two consecutive timeouts without a matching event",
-    "40",
-    {}
-   ],
-   [
-    "WaitSurroundingProbeEvery",
-    "Integer",
-    "Experiment: when the app's snapshot is frozen during deletion, stop waiting and re-probe once every N replacements",
-    "4",
-    {}
-   ],
-   [
-    "MessengerSelectOvertype",
-    "Boolean",
-    "Experiment: select with Shift+Left and type over it in the Messenger composer",
-    "True",
-    {}
-   ],
-   [
-    "WaitSurroundingMinPerKeyMs",
-    "Integer",
-    "Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace",
-    "8",
     {}
    ],
    [
@@ -592,55 +415,6 @@
     {}
    ],
    [
-    "ShowMenuInputMethod",
-    "Boolean",
-    "Show Input Method in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuCharset",
-    "Boolean",
-    "Show Charset in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuMacro",
-    "Boolean",
-    "Show Macro in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuCapitalizeMacro",
-    "Boolean",
-    "Show Capitalize Macro in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuAutoCapitalize",
-    "Boolean",
-    "Show Auto Capitalize in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuAutoRestore",
-    "Boolean",
-    "Show Auto Restore Invalid Words in the tray menu",
-    "True",
-    {}
-   ],
-   [
-    "ShowMenuDictionary",
-    "Boolean",
-    "Show Custom Dictionary in the tray menu",
-    "True",
-    {}
-   ],
-   [
     "EnableDictionary",
     "Boolean",
     "Custom Dictionary",
@@ -655,121 +429,23 @@
     {}
    ],
    [
-    "ShowModeSen",
-    "Boolean",
-    "Show Sen",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutSen",
-    "String",
-    "Shortcut for Sen",
-    "1",
-    {}
-   ],
-   [
-    "ShowModePreedit",
-    "Boolean",
-    "Show Preedit",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutPreedit",
-    "String",
-    "Shortcut for Preedit",
-    "q",
-    {}
-   ],
-   [
-    "ShowModeEmoji",
-    "Boolean",
-    "Show emoji suggestions",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutEmoji",
-    "String",
-    "Shortcut for emoji suggestions",
-    "w",
-    {}
-   ],
-   [
-    "ShowModeSuggest",
-    "Boolean",
-    "Show word suggestions",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutSuggest",
-    "String",
-    "Shortcut for word suggestions",
-    "g",
-    {}
-   ],
-   [
     "ShowModeTeencode",
     "Boolean",
     "Show teencode",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutTeencode",
-    "String",
-    "Shortcut for teencode",
-    "t",
-    {}
-   ],
-   [
-    "ShowModeOff",
-    "Boolean",
-    "Show OFF",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutOff",
-    "String",
-    "Shortcut for OFF",
-    "e",
+    "False",
     {}
    ],
    [
     "ShowModeVim",
     "Boolean",
     "Show Vim mode",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutVim",
-    "String",
-    "Shortcut for Vim mode",
-    "v",
+    "False",
     {}
    ],
    [
     "ShowModeLatex",
     "Boolean",
     "Show LaTeX symbols",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutLatex",
-    "String",
-    "Shortcut for LaTeX symbols",
-    "l",
-    {}
-   ],
-   [
-    "EnableMacroInOffMode",
-    "Boolean",
-    "Allow Macro in Off Mode",
     "False",
     {}
    ],
@@ -778,13 +454,6 @@
     "Boolean",
     "Use Surrounding Text if possible",
     "False",
-    {}
-   ],
-   [
-    "ModeOrder",
-    "String",
-    "Mode Order",
-    "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex",
     {}
    ],
    [

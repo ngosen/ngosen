@@ -8,8 +8,8 @@ import os
 from i18n import _
 
 from core.catalog import (
+    HIDDEN_DEFAULTS,
     KEPT_ON_RESET,
-    MODE_SHORTCUT_TO_VISIBILITY,
     TRAY_IMAGE_KEYS,
     TRAY_LETTERS,
     locked_by,
@@ -61,8 +61,11 @@ class SettingsModel:
         # Another page may have changed a kept setting since this one loaded.
         latest = (self.dbus.get_config() or {}).get("values", self.current)
         return {
-            key: latest.get(key, value) if key in KEPT_ON_RESET else value
-            for key, value in defaults.items()
+            **HIDDEN_DEFAULTS,
+            **{
+                key: latest.get(key, value) if key in KEPT_ON_RESET else value
+                for key, value in defaults.items()
+            },
         }
 
     def default(self, key, fallback=""):
@@ -92,6 +95,8 @@ class SettingsModel:
         return self.current != self.saved
 
     def is_modified_from_default(self):
+        if any(str(self.current.get(k, v)) != v for k, v in HIDDEN_DEFAULTS.items()):
+            return True
         for key, val in self.current.items():
             meta = self.metadata.get(key)
             # Restoring defaults would not change it.
@@ -105,22 +110,6 @@ class SettingsModel:
             elif str(val) != str(default_val):
                 return True
         return False
-
-    def shortcut_conflicts(self):
-        """Returns (message, keys) for each shortcut used by more than one shown mode."""
-        by_shortcut = {}
-        for shortcut_key, visibility_key in MODE_SHORTCUT_TO_VISIBILITY.items():
-            shown = self.current.get(visibility_key, self.default(visibility_key, "True"))
-            if str(shown).lower() != "true":
-                continue
-            shortcut = self.current.get(shortcut_key, self.default(shortcut_key))
-            if shortcut:
-                by_shortcut.setdefault(shortcut, []).append(shortcut_key)
-        return [
-            (_("Duplicate shortcut '{}' used for multiple enabled modes.").format(shortcut), keys)
-            for shortcut, keys in by_shortcut.items()
-            if len(keys) > 1
-        ]
 
     def save(self):
         """Writes the changed settings over the latest saved ones, so other changes stay."""

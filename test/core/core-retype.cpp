@@ -73,7 +73,7 @@ namespace {
         state.activate(Mode::Sen, false);
         state.offerRetype();
         loop.pump(150);
-        if (!host->candidates())
+        if (!host->showsCandidates())
             return host->status().empty() ? "(no offer)" : "(retyped)";
         return host->labels().empty() ? "(empty)" : host->labels()[0];
     }
@@ -174,7 +174,7 @@ namespace {
         realMode = Mode::Sen;
         state.offerRetype();
         loop.pump(150);
-        if (!host->candidates())
+        if (!host->showsCandidates())
             return host->status().empty() ? "(no offer)" : "(retyped)";
         return host->labels().empty() ? "(empty)" : host->labels()[0];
     }
@@ -220,7 +220,7 @@ namespace {
         noteWhileOff(state, "vieetj");
         state.activate(Mode::Sen, true);
         state.offerRetype();
-        check(!host->candidates(), "focus coming in does not offer old text", "offered");
+        check(!host->showsCandidates(), "focus coming in does not offer old text", "offered");
     }
 
     // Types text in the app while Ngó Sen types English, switches Vietnamese on, then presses keys.
@@ -441,7 +441,7 @@ namespace {
             state.activate(Mode::Sen, false);
             state.offerRetype();
             loop.pump(150);
-            const std::string offer = !host->candidates() ? "(no offer)" : (host->labels().empty() ? "(empty)" : host->labels()[0]);
+            const std::string offer = !host->showsCandidates() ? "(no offer)" : (host->labels().empty() ? "(empty)" : host->labels()[0]);
             if (prompt)
                 check(offer == "(no offer)", "a hidden prompt drops the English typed before it", offer);
             else
@@ -469,7 +469,7 @@ namespace {
                 state.activate(Mode::Sen, false);
                 state.offerRetype();
                 loop.pump(150);
-                const std::string offer = !host->candidates() ? "(no offer)" : (host->labels().empty() ? "(empty)" : host->labels()[0]);
+                const std::string offer = !host->showsCandidates() ? "(no offer)" : (host->labels().empty() ? "(empty)" : host->labels()[0]);
                 check(offer == "(no offer)",
                       hiddenWhileTyping ? "keys typed at a hidden prompt in another input method are not offered later: " + typed :
                                           "text typed before a prompt is not retyped into it: " + typed,
@@ -664,7 +664,7 @@ namespace {
         state.activate(Mode::Sen, false);
         state.offerRetype();
         loop.pump(150);
-        return host->status().empty() && !host->candidates() ? "(no offer)" : "(offered)";
+        return host->status().empty() && !host->showsCandidates() ? "(no offer)" : "(offered)";
     }
 
     // A macro typed in English in a field that deletes only through its surrounding text. Returns the

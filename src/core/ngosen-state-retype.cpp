@@ -68,6 +68,11 @@ namespace ngosen {
         typedWhileOff_.clear();
     }
 
+    void TypingState::leaveApp() {
+        forgetKeysWhileOff();
+        dropRetype();
+    }
+
     void TypingState::fieldResetWhileOff() {
         // Firefox resets after every key. Where the field reports its text, offerRetype checks it instead.
         if (!reportsTextInTime())
@@ -195,13 +200,10 @@ namespace ngosen {
         }
         NGOSEN_INFO("Offer retype: " + logged(typed) + " -> " + logged(marked));
         retype_ = Retype{.typed = typed, .marked = marked};
-        host_->showCandidates(
-            {typed + " → " + marked}, 1,
-            [this](size_t) {
-                if (retype_ && !retype_->applied)
-                    acceptRetype(host_->translate("Tab or Esc: put back what was typed"));
-            },
-            ngosen::CandidateLayout::Column);
+        host_->showCandidates({typed + " → " + marked}, 1, [this](size_t) {
+            if (retype_ && !retype_->applied)
+                acceptRetype(host_->translate("Tab or Esc: put back what was typed"));
+        });
         host_->setStatus(host_->translate("Enter: retype in Vietnamese, Tab or Esc: keep"));
         host_->refreshPanel();
     }
@@ -238,10 +240,6 @@ namespace ngosen {
         applyRetype();
         // Undone like a retype at once: only Tab or Esc takes it back, and the next Enter reaches the app.
         retype_->atOnce = true;
-        if (asksRun()) {
-            showRunAsk();
-            return;
-        }
         host_->setStatus(hint);
         host_->refreshPanel();
     }
@@ -258,9 +256,7 @@ namespace ngosen {
     void TypingState::reopenTypedKey() {
         // The field still shows the retoned word, so the next key replaces it with the key and itself.
         // A key inside the word has no place at its end, where the cursor now is.
-        // After a run the engine still holds the key as typed, which the field shows changed.
-        if (!retype_->run)
-            EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
+        EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
         oldPreBuffer_ = retype_->marked + retype_->after;
         dropRetype();
     }
@@ -280,28 +276,6 @@ namespace ngosen {
         retype_timer_.reset();
     }
 
-    // Left and Right change the asked word, Enter keeps it and asks about the next, Tab, Esc or the key
-    // again put the key back. True when the key was handled here, whether taken or passed on.
-    bool TypingState::handleRunAskKey(ngosen::KeyPress& keyEvent) {
-        const uint32_t    sym   = keyEvent.sym();
-        const bool        plain = !keyEvent.hasModifier();
-        const std::string text  = host_->keyText(sym);
-        const bool        step  = plain && (sym == ngosen::key::Left || sym == ngosen::key::Right || ngosen::key::isEnter(sym));
-        const bool        back  = (plain && (sym == ngosen::key::Escape || sym == ngosen::key::Tab)) || (!isShortcut(keyEvent) && !text.empty() && text == retype_->key);
-        if (step || back) {
-            keyEvent.accept();
-            retype_->moved = retype_->moved || step;
-            queueRunAskStep({.sym = sym});
-            return true;
-        }
-        // Once a spelling was picked, a letter starts a new word after the run.
-        if (retype_->moved && !isShortcut(keyEvent) && isWordKey(text)) {
-            closeRunAsk();
-            return true;
-        }
-        return false;
-    }
-
     bool TypingState::handleRetypeKey(ngosen::KeyPress& keyEvent) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
@@ -311,8 +285,6 @@ namespace ngosen {
             return false;
         }
         const uint32_t sym = keyEvent.sym();
-        if (asksRun() && handleRunAskKey(keyEvent))
-            return keyEvent.accepted();
         if (retype_->atOnce) {
             // Before the deletion check: a letter is the user's even while the retone is on its way.
             if (retype_->retone && retype_->applied && !isShortcut(keyEvent) && isWordKey(host_->keyText(sym)))
@@ -320,10 +292,6 @@ namespace ngosen {
             if (is_deleting_.load(std::memory_order_acquire))
                 return false;
             if ((sym == ngosen::key::Escape || sym == ngosen::key::Tab) && !keyEvent.hasModifier()) {
-                if (retype_->run && retype_->applied && !runStillShown()) {
-                    dropRetype();
-                    return false;
-                }
                 keyEvent.accept();
                 if (retype_->applied)
                     applyRetype();

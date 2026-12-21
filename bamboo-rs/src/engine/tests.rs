@@ -3209,6 +3209,25 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
 }
 
+/// z takes tones off, so it makes no tone a later fix could be told by.
+#[test]
+fn a_z_touched_near_s_still_gives_its_tone_to_a_later_fix() {
+    let mut e = engine_on(&shared_dictionary());
+    e.set_whole_run(true);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    for c in "phimz raats ".chars() {
+        let near = if c == 'z' { vec![(b's', 0.05)] } else { vec![] };
+        e.next_tap = Some(near.into_iter().collect());
+        e.process_key_event(c as u32, 0);
+        if c == ' ' {
+            commit_into(&mut e, &mut field);
+            apply_changes(e.pull_changes(), &mut field);
+        }
+    }
+    assert_eq!(field, ["phím", "rất"]);
+}
+
 #[test]
 fn a_later_word_gives_no_marks_to_a_word_left_plain() {
     let mut e = engine_on(&shared_dictionary());
@@ -4318,81 +4337,6 @@ fn text_typed_without_marks_gets_them_for_cuu_chu() {
 }
 
 #[test]
-fn a_selection_keeps_what_lies_between_its_words() {
-    let pieces = diacritics::selection_pieces("Toi, go  phim! 12 ab", |words| {
-        (words.iter())
-            .map(|w| diacritics::Piece::Word {
-                typed: w.to_string(),
-                shown: w.to_uppercase(),
-                sure: true,
-                choices: vec![w.to_string()],
-            })
-            .collect()
-    });
-    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
-    assert_eq!(text, "TOI, GO  PHIM! 12 AB");
-    let kept: Vec<&str> = (pieces.iter())
-        .filter_map(|p| match p {
-            diacritics::Piece::Kept(t) => Some(t.as_str()),
-            diacritics::Piece::Word { .. } => None,
-        })
-        .collect();
-    assert_eq!(kept, [", ", "  ", "! 12 "]);
-}
-
-#[test]
-fn a_selection_leaves_its_chat_words_as_they_are() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
-    let table = timsen::Table::open(path).unwrap();
-    let dictionary = Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
-        table,
-    ))));
-    let e = engine_on(&dictionary);
-    let pieces = e.restore_selection("tôi huông rồi").unwrap();
-    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
-    assert_eq!(text, "tôi huông rồi");
-    let huong = pieces.iter().find(|p| p.text() == "huông");
-    assert!(
-        matches!(huong, Some(diacritics::Piece::Word { choices, .. }) if choices.is_empty()),
-        "{huong:?}"
-    );
-}
-
-#[test]
-fn a_selection_gets_marks_and_says_which_words_to_ask_about() {
-    let mut e = engine_on(&shared_dictionary());
-    let pieces = e.restore_selection("toi go phim.").unwrap();
-    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
-    assert_eq!(text, "tôi gõ phím.");
-    assert!(pieces.iter().all(|p| match p {
-        diacritics::Piece::Word { sure, choices, .. } => *sure && !choices.is_empty(),
-        diacritics::Piece::Kept(_) => true,
-    }));
-    e.set_private(true);
-    assert_eq!(
-        e.restore_selection("toi go phim"),
-        None,
-        "never in a private field"
-    );
-    let mut viqr = engine_on(&shared_dictionary());
-    viqr.set_output_charset("VIQR".to_string());
-    assert_eq!(viqr.restore_selection("yoga."), None, "Unicode output only");
-    assert_eq!(
-        new_test_engine(&[], false).restore_selection("toi"),
-        None,
-        "needs a table"
-    );
-}
-
-#[test]
-fn a_selected_word_with_a_combining_mark_stays_as_it_is() {
-    let e = engine_on(&shared_dictionary());
-    let pieces = e.restore_selection("toi go\u{303} phim").unwrap();
-    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
-    assert_eq!(text, "tôi go\u{303} phím", "no second tone");
-}
-
-#[test]
 fn restoring_text_needs_diacritics() {
     let e = new_test_engine(&[], false);
     assert_eq!(e.restore_text("toi go phim"), None);
@@ -4426,12 +4370,12 @@ fn knows(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, word: &str) -> 
 }
 
 #[test]
-fn a_plain_word_nothing_knows_is_learned_the_third_time_it_is_left_alone() {
+fn a_plain_word_nothing_knows_is_learned_the_second_time_it_is_left_alone() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
     assert!(!knows(&dictionary, "khum"));
-    type_alone(&mut d, "khum", 2);
-    assert!(dictionary.lock().unwrap().is_empty(), "twice is not meant");
+    type_alone(&mut d, "khum", 1);
+    assert!(dictionary.lock().unwrap().is_empty(), "once is not meant");
     // The count is the user's, whichever field and whichever capitals.
     type_alone(&mut counting(&dictionary, &learning), "Khum", 1);
     assert!(knows(&dictionary, "khum"));
@@ -4523,12 +4467,12 @@ fn a_learned_plain_word_counts_on_only_where_new_plain_words_would() {
 fn backspace_after_a_learned_plain_word_keeps_the_sightings_before_it() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
-    type_alone(&mut d, "gemini", 2);
+    type_alone(&mut d, "gemini", 1);
     // Learned in another field meanwhile, then typed here once more and erased.
     dictionary.lock().unwrap().learn(&[Some("gemini")]);
     type_alone(&mut d, "gemini", 1);
     d.erased_back();
-    // A fade took it out of the dictionary: the two sightings still count.
+    // A fade took it out of the dictionary: the sighting before still counts.
     *dictionary.lock().unwrap() = timsen::Dictionary::new(Arc::new(
         timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap(),
     ));
@@ -4563,14 +4507,14 @@ fn plain_words_count_only_where_asked_and_only_while_typos_are_fixed() {
 fn the_counts_of_plain_words_end_with_a_forget_and_with_learning_off() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     learning.forgot();
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     assert!(dictionary.lock().unwrap().is_empty(), "counted afresh");
     learning.set(false);
-    type_alone(&mut d, "khum", 3);
-    learning.set(true);
     type_alone(&mut d, "khum", 2);
+    learning.set(true);
+    type_alone(&mut d, "khum", 1);
     assert!(
         dictionary.lock().unwrap().is_empty(),
         "nothing counted while off, nor kept from before"
@@ -4589,8 +4533,8 @@ fn a_backspace_does_not_take_back_a_word_counted_after_a_forget() {
     type_alone(&mut second, "khum", 1);
     // The first field erases the word it counted before the forget.
     first.erased_back();
-    type_alone(&mut second, "khum", 2);
-    assert!(knows(&dictionary, "khum"), "three times after the forget");
+    type_alone(&mut second, "khum", 1);
+    assert!(knows(&dictionary, "khum"), "twice after the forget");
 }
 
 #[test]
@@ -4629,10 +4573,9 @@ fn a_word_reopened_and_ended_again_is_left_alone_once() {
         e.process_key_event('.' as u32, 0);
         commit_into(&mut e, &mut field);
     }
-    type_into(&mut e, &mut field, &[("khum", '.')]);
     assert!(
         dictionary.lock().unwrap().is_empty(),
-        "typed twice, however often it was ended"
+        "typed once, however often it was ended"
     );
     type_into(&mut e, &mut field, &[("khum", '.')]);
     assert!(knows(&dictionary, "khum"));
@@ -4665,7 +4608,7 @@ fn only_the_word_that_just_ended_is_taken_back() {
     d.committed("ta ", "ta ", true, &no_words_near, None);
     // The cursor went back to the earlier word, which had been left alone.
     d.taken_back("khum");
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     assert!(knows(&dictionary, "khum"));
 }
 
@@ -5252,7 +5195,7 @@ fn offered_after_toi(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> 
 }
 
 #[test]
-fn suggestions_offer_a_plain_word_typed_five_times() {
+fn suggestions_offer_a_plain_word_typed_four_times() {
     let offered = |times: usize| {
         let dictionary = shared_dictionary();
         let mut e = engine_on(&dictionary);
@@ -5262,9 +5205,9 @@ fn suggestions_offer_a_plain_word_typed_five_times() {
         offered_after_toi(&dictionary)
     };
     let learned = "gemini".to_string();
-    // Learned the third time it is left alone, then once more each time it is typed again.
-    assert!(!offered(4).contains(&learned), "{:?}", offered(4));
-    assert!(offered(5).contains(&learned), "{:?}", offered(5));
+    // Learned the second time it is left alone, then once more each time it is typed again.
+    assert!(!offered(3).contains(&learned), "{:?}", offered(3));
+    assert!(offered(4).contains(&learned), "{:?}", offered(4));
 }
 
 #[test]
@@ -5366,91 +5309,17 @@ fn a_name_is_told_whichever_tone_style_its_marks_are_in() {
     );
 }
 
-fn sayings_dictionary(sayings: bool) -> Arc<std::sync::Mutex<timsen::Dictionary>> {
+fn shipped_dictionary() -> Arc<std::sync::Mutex<timsen::Dictionary>> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
-    let mut table = timsen::Table::open(path).unwrap();
-    if sayings {
-        let list = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.sayings");
-        table
-            .load_extras(std::fs::read(list).unwrap().as_slice())
-            .unwrap();
-    }
+    let table = timsen::Table::open(path).unwrap();
     Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
         table,
     ))))
 }
 
 #[test]
-fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
-    let dictionary = sayings_dictionary(true);
-    let mut e = suggesting_on(&dictionary);
-    let mut field = Vec::new();
-    let typed = [("mot", ' '), ("con", ' '), ("sau", ' '), ("lam", ' ')];
-    type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["một", "con", "sâu", "làm"]);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("rầu nồi canh")
-    );
-    assert!(e.pick(0));
-    commit_into(&mut e, &mut field);
-    assert_eq!(field[4..], ["rầu", "nồi", "canh"]);
-    assert_eq!(e.take_back_pick().as_deref(), Some("rầu nồi canh "));
-    // A line the list holds more than once is still offered.
-    let mut e = suggesting_on(&dictionary);
-    let listed_twice = [("ba", ' '), ("cay", ' '), ("chum", ' '), ("lai", ' ')];
-    type_into(&mut e, &mut Vec::new(), &listed_twice);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("nên hòn núi cao")
-    );
-    // Variants of a line are offered side by side, in the list's order.
-    let mut e = suggesting_on(&dictionary);
-    let variants = [("cong", ' '), ("cha", ' '), ("nhu", ' '), ("nui", ' ')];
-    type_into(&mut e, &mut Vec::new(), &variants);
-    let offered = e.suggestions();
-    assert_eq!(offered[..2], ["thái sơn", "ngất trời"], "{offered:?}");
-    // A copy with a typo in the sources does not give the line a second reading.
-    let mut e = suggesting_on(&dictionary);
-    let mut field = Vec::new();
-    let kieu = [("hai", ' '), ("duong", ' '), ("la", ' '), ("ngon", ' ')];
-    type_into(&mut e, &mut field, &kieu);
-    assert_eq!(field, ["hải", "đường", "lả", "ngọn"]);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("đông lân")
-    );
-    // With no next word sure enough, the saying is offered alone.
-    let mut e = suggesting_on(&dictionary);
-    let unsure = [("khi", ' '), ("troi", ' '), ("gio", ' '), ("bao", ' ')];
-    type_into(&mut e, &mut Vec::new(), &unsure);
-    assert_eq!(e.suggestions(), ["ầm ầm"]);
-    // A one-word rest the table also offers takes one row.
-    let mut e = suggesting_on(&dictionary);
-    let one = [("rox", ' '), ("rangf", ' '), ("nhuw", ' '), ("ban", ' ')];
-    type_into(&mut e, &mut Vec::new(), &one);
-    let offered = e.suggestions();
-    assert_eq!(offered.first().map(String::as_str), Some("ngày"));
-    assert_eq!(offered.iter().filter(|w| *w == "ngày").count(), 1);
-    // A listed name the rest goes on gets its capital.
-    let mut e = suggesting_on(&dictionary);
-    let name = [("aos", ' '), ("nhung", ' '), ("trao", ' '), ("Quan", ' ')];
-    type_into(&mut e, &mut Vec::new(), &name);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("Vũ từ đây")
-    );
-    let mut e = suggesting_on(&sayings_dictionary(false));
-    type_into(&mut e, &mut Vec::new(), &typed);
-    assert!(
-        !e.suggestions().iter().any(|w| w.contains(' ')),
-        "no saying with the list off"
-    );
-}
-
-#[test]
 fn with_adding_marks_off_the_box_reads_plain_words_with_their_marks() {
-    let dictionary = sayings_dictionary(false);
+    let dictionary = shipped_dictionary();
     // Fixing on, then learning alone, where no word changes.
     for learning_only in [false, true] {
         let mut e = suggesting_on(&dictionary);
@@ -5485,7 +5354,7 @@ fn offered_marks_off(
 
 #[test]
 fn with_adding_marks_off_a_lone_first_word_stays_plain_for_phrases() {
-    let mut e = suggesting_on(&sayings_dictionary(false));
+    let mut e = suggesting_on(&shipped_dictionary());
     e.set_adding_marks(false);
     e.set_phrase_words(2);
     type_into(&mut e, &mut Vec::new(), &[("toi", ' ')]);
@@ -5496,7 +5365,7 @@ fn with_adding_marks_off_a_lone_first_word_stays_plain_for_phrases() {
 
 #[test]
 fn with_adding_marks_off_a_picked_word_is_read_as_picked() {
-    let dictionary = sayings_dictionary(false);
+    let dictionary = shipped_dictionary();
     let mut e = suggesting_on(&dictionary);
     e.set_adding_marks(false);
     let mut field = Vec::new();
@@ -5508,85 +5377,6 @@ fn with_adding_marks_off_a_picked_word_is_read_as_picked() {
     assert_eq!(field, ["cho", "nam"]);
     let marked = offered_marks_off(&dictionary, &[("cho", ' '), ("nawm", ' ')], "");
     assert_ne!(e.suggestions(), marked);
-}
-
-#[test]
-fn with_adding_marks_off_a_saying_typed_plain_is_offered() {
-    let dictionary = sayings_dictionary(true);
-    let mut e = suggesting_on(&dictionary);
-    e.set_adding_marks(false);
-    let mut field = Vec::new();
-    let typed = [("mot", ' '), ("con", ' '), ("sau", ' '), ("lam", ' ')];
-    type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["mot", "con", "sau", "lam"]);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("rầu nồi canh")
-    );
-}
-
-#[test]
-fn a_saying_typed_with_marks_is_offered_with_adding_marks_off() {
-    let mut e = suggesting_on(&sayings_dictionary(true));
-    e.set_adding_marks(false);
-    let mut field = Vec::new();
-    let typed = [("mootj", ' '), ("con", ' '), ("saau", ' '), ("lafm", ' ')];
-    type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["một", "con", "sâu", "làm"]);
-    assert_eq!(
-        e.suggestions().first().map(String::as_str),
-        Some("rầu nồi canh")
-    );
-}
-
-#[test]
-fn a_saying_is_not_offered_after_words_common_in_prose_but_one_word_on() {
-    let dictionary = sayings_dictionary(true);
-    let offered = |typed: &[(&str, char)]| {
-        let mut e = suggesting_on(&dictionary);
-        let mut field = Vec::new();
-        type_into(&mut e, &mut field, typed);
-        (field, e.suggestions())
-    };
-    let (field, words) = offered(&[("co", ' '), ("the", ' '), ("thay", ' '), ("doi", ' ')]);
-    assert_eq!(field, ["có", "thể", "thay", "đổi"]);
-    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
-    let quote = [
-        ("tien", ' '),
-        ("bac", ' '),
-        ("co", ' '),
-        ("the", ' '),
-        ("thay", ' '),
-    ];
-    let (field, words) = offered(&quote);
-    assert_eq!(field, ["tiền", "bạc", "có", "thể", "thay"]);
-    assert_eq!(words.first().map(String::as_str), Some("đổi luật pháp"));
-    let past = [
-        ("hai", ' '),
-        ("ban", ' '),
-        ("tay", ' '),
-        ("trang", ' '),
-        ("lam", ' '),
-    ];
-    let (field, words) = offered(&past);
-    assert_eq!(field, ["hai", "bàn", "tay", "trắng", "làm"]);
-    assert_eq!(words.first().map(String::as_str), Some("nên cơ đồ"));
-    // A note on a poem is no saying.
-    let (_, words) = offered(&[("la", ' '), ("mot", ' '), ("trong", ' '), ("nhung", ' ')]);
-    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
-}
-
-#[test]
-fn every_run_held_back_opens_a_listed_saying() {
-    let dictionary = sayings_dictionary(true);
-    let table = Arc::clone(dictionary.lock().unwrap().table());
-    for run in include_str!("saying-prose.txt").lines() {
-        let words: Vec<&str> = run.split(' ').collect();
-        assert!(
-            table.saying_rest(&words, timsen::ToneStyle::New).is_some(),
-            "{run}"
-        );
-    }
 }
 
 #[test]
@@ -6814,12 +6604,13 @@ fn the_word_before_a_reopened_one_counts_as_left_alone() {
     let mut e = engine_on(&dictionary);
     e.set_counting_plain_words(true);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("khum", '.'), ("khum", '.')]);
+    type_into(&mut e, &mut field, &[("khum", '.')]);
+    assert!(!learned(&dictionary, "khum"));
     type_into(&mut e, &mut field, &[("khum", ' '), ("zef", ' ')]);
     reopen(&mut e, "zè");
     assert!(
         learned(&dictionary, "khum"),
-        "the third time it was typed on"
+        "the second time it was typed on"
     );
     assert!(!learned(&dictionary, "zè"), "not ended yet");
 }

@@ -4,8 +4,8 @@
 import unittest
 
 from qtpy.QtCore import QEvent
-from qtpy.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton
-from support import FakeDBusHandler, app
+from qtpy.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
+from support import FakeDBusHandler, app, opened
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -20,11 +20,14 @@ class TypingMarksTest(unittest.TestCase):
         app.sendPostedEvents(None, QEvent.DeferredDelete)
 
     def test_mode_is_a_row_of_buttons(self):
-        buttons = {b.text(): b for b in self.page.findChildren(QPushButton) if b.isCheckable()}
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
+        self.addCleanup(page.close)
+        row = page.findChild(QWidget, "ModeButtons")
+        buttons = {b.text(): b for b in row.findChildren(QPushButton) if b.isCheckable()}
         self.assertEqual(list(buttons), ["Sen", "Preedit"])
         self.assertTrue(buttons["Sen"].isChecked())
         buttons["Preedit"].click()
-        self.assertEqual(self.page.current_values["Mode"], "Preedit")
+        self.assertEqual(page.current_values["Mode"], "Preedit")
         self.assertFalse(buttons["Sen"].isChecked())
 
     def test_example_follows_the_input_method(self):
@@ -60,7 +63,11 @@ class TypingMarksTest(unittest.TestCase):
 
     def test_typed_text_uses_the_system_font(self):
         example = self.page.findChild(QLabel, "TypingExample")
-        try_it = self.page.findChildren(QLineEdit)[-1]
+        try_it = next(
+            e
+            for e in self.page.findChildren(QLineEdit)
+            if e.placeholderText() == "Type here to test"
+        )
         self.assertTrue(uses_system_font(example))
         self.assertTrue(uses_system_font(try_it))
         self.assertEqual(example.font().pixelSize(), 16)

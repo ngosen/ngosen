@@ -326,12 +326,8 @@ namespace ngosen {
             commitComposedPreedit(word.composed);
         else
             commitBuffer();
-        // Committing a preedit clears the panel, the emoji list with it.
-        if (mode() == ngosen::Mode::Preedit)
-            dropPickableEmoji();
         // The word is already in the app; the engine only has to forget it. Off mode keeps a word for macros too.
         ResetEngine(engine);
-        hideWordOffer();
         oldPreBuffer_.clear();
         lastWord_.clear();
         hasHistory_ = false;

@@ -30,7 +30,7 @@ namespace fcitx {
         std::string convertText(const std::string& text, const std::string& from, const std::string& to, int32_t letterCase, bool stripDiacritics);
         // For a desktop shortcut; returns whether Vietnamese is on.
         bool toggleVietnamese();
-        // For the Word guessing page. Results come as values, so the window tells them from a D-Bus error.
+        // For the learned words on the Typing page. Results come as values, so the window tells them from a D-Bus error.
         std::tuple<std::string, std::string> diacriticsStatus();
         std::tuple<std::string, std::string> saveLearned();
         std::tuple<bool, std::string>        forgetLearned();

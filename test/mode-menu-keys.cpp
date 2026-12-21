@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The mode menu and the cycle key, driven by key presses: open the menu, move in it, pick a mode by
-// its shortcut, close it with Escape, type the hotkey's own character, and step to the next mode.
+// The mode menu, driven by key presses: open it, move in it, pick a mode by its key, close it with
+// Escape, and type the hotkey's own character.
 #include "ngosen-engine.h"
 #include "ngosen-utils.h"
 #include "test-input-context.h"
@@ -75,16 +75,12 @@ int main() {
     config.setValueByPath("Mode", "Preedit");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
-    config.setValueByPath("CycleModeKey/0", "F12");
     config.setValueByPath("ToggleScope", "Each app");
-    // Saved before Default Typing left the menu.
-    config.setValueByPath("ModeOrder", "Sen,Preedit,Emoji,Off,Default");
-    config.setValueByPath("ShowModeDefault", "True");
-    config.setValueByPath("ShortcutDefault", "r");
-    // The word suggestions switch joins the menu only with Đoán dấu, fixing or learning on, checked further down.
-    config.setValueByPath("GuessDiacritics", "False");
-    config.setValueByPath("FixTypos", "False");
-    config.setValueByPath("LearnDiacritics", "False");
+    // Saved when the menu's keys, order and typing styles could be changed.
+    config.setValueByPath("ModeOrder", "Off,Preedit,Sen");
+    config.setValueByPath("ShowModePreedit", "False");
+    config.setValueByPath("ShortcutOff", "x");
+    config.setValueByPath("CycleModeKey/0", "F12");
     engine.setConfig(config);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");
@@ -94,16 +90,26 @@ int main() {
     fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, focus);
 
-    // The typing styles Sen, Preedit and Off, then the emoji switch and the teencode, Vim mode and LaTeX switches (missing
-    // from the saved order, so last in their group), and "type `".
+    // A new install lists the typing styles and "type `"; the settings window adds the switches.
     press(engine, entry, *context, FcitxKey_grave);
     auto list = menu(*context);
-    check(list && list->totalSize() == 8, "menu opens with eight items", list ? std::to_string(list->totalSize()) : "no menu");
-    check(list && label(*list, 3) == "   [w] Emoji suggestions: off", "the emoji switch starts off", list ? label(*list, 3) : "no menu");
+    check(list && list->totalSize() == 4, "the menu starts without the switches", list ? std::to_string(list->totalSize()) : "no menu");
+    press(engine, entry, *context, FcitxKey_Escape);
+    press(engine, entry, *context, FcitxKey_F12);
+    check(realMode.load() == ngosen::Mode::Preedit, "the former cycle key changes no mode", modeName(realMode.load()));
+    fcitx::RawConfig switches;
+    for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+        switches.setValueByPath(key, "True");
+    engine.setConfig(switches);
+
+    // The typing styles Sen, Preedit and Off, then the teencode, Vim mode and LaTeX switches, and "type `".
+    press(engine, entry, *context, FcitxKey_grave);
+    list = menu(*context);
+    check(list && list->totalSize() == 7, "menu opens with seven items", list ? std::to_string(list->totalSize()) : "no menu");
     check(list && label(*list, 2) == "   [e] OFF", "Off follows the other typing styles", list ? label(*list, 2) : "no menu");
-    check(list && label(*list, 4) == "   [t] Teencode: off", "the teencode switch starts off", list ? label(*list, 4) : "no menu");
-    check(list && label(*list, 5) == "   [v] Vim mode: off", "the Vim mode switch starts off", list ? label(*list, 5) : "no menu");
-    check(list && label(*list, 6) == "   [l] LaTeX symbols: off", "the LaTeX switch starts off", list ? label(*list, 6) : "no menu");
+    check(list && label(*list, 3) == "   [t] Teencode: off", "the teencode switch starts off", list ? label(*list, 3) : "no menu");
+    check(list && label(*list, 4) == "   [v] Vim mode: off", "the Vim mode switch starts off", list ? label(*list, 4) : "no menu");
+    check(list && label(*list, 5) == "   [l] LaTeX symbols: off", "the LaTeX switch starts off", list ? label(*list, 5) : "no menu");
     // gedit has no rule of its own, so it follows the global Preedit.
     check(list && list->globalCursorIndex() == 1, "the app's mode is highlighted", list ? std::to_string(list->globalCursorIndex()) : "no menu");
     press(engine, entry, *context, FcitxKey_Down);
@@ -132,9 +138,8 @@ int main() {
     check(!menu(*context), "typing the hotkey closes the menu", "menu still open");
     check(context->commits() == std::vector<std::string>{"`"}, "the hotkey a second time types it", std::to_string(context->commits().size()) + " commits");
 
-    press(engine, entry, *context, FcitxKey_F12);
-    check(realMode.load() == ngosen::Mode::Preedit, "the cycle key steps from Sen to Preedit", modeName(realMode.load()));
-    check(!hasRule(engine, "gedit"), "cycling to the app's usual mode drops its rule", "rule kept");
+    press(engine, entry, *context, FcitxKey_grave);
+    press(engine, entry, *context, FcitxKey_q);
 
     // v switches Vim mode for the app and keeps the typing mode; the choice is saved for gedit.
     const auto vimApps = [] {
@@ -155,9 +160,23 @@ int main() {
     check(context->commits().size() == 1, "v types nothing", std::to_string(context->commits().size()) + " commits");
     press(engine, entry, *context, FcitxKey_grave);
     list = menu(*context);
-    check(list && label(*list, 5) == "   [v] Vim mode: on", "the menu shows Vim mode on", list ? label(*list, 5) : "no menu");
-    press(engine, entry, *context, FcitxKey_v);
-    check(vimApps().empty(), "v again turns Vim mode off", vimApps());
+    check(list && label(*list, 4) == "   [v] Vim mode: on", "the menu shows Vim mode on", list ? label(*list, 4) : "no menu");
+    press(engine, entry, *context, FcitxKey_Escape);
+    {
+        fcitx::RawConfig hidden;
+        hidden.setValueByPath("ShowModeVim", "False");
+        engine.setConfig(hidden);
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && label(*list, 4) == "   [v] Vim mode: on", "a hidden switch stays listed where it is on", list ? label(*list, 4) : "no menu");
+        press(engine, entry, *context, FcitxKey_v);
+        check(vimApps().empty(), "v again turns Vim mode off", vimApps());
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && list->totalSize() == 6, "a hidden switch leaves the menu once it is off", list ? std::to_string(list->totalSize()) : "no menu");
+        press(engine, entry, *context, FcitxKey_Escape);
+        engine.setConfig(switches);
+    }
 
     // l switches LaTeX symbols for the app and keeps the typing mode; the choice is saved for gedit.
     const auto latexApps = [] {
@@ -178,43 +197,9 @@ int main() {
     check(context->commits().size() == 1, "l types nothing", std::to_string(context->commits().size()) + " commits");
     press(engine, entry, *context, FcitxKey_grave);
     list = menu(*context);
-    check(list && label(*list, 6) == "   [l] LaTeX symbols: on", "the menu shows LaTeX symbols on", list ? label(*list, 6) : "no menu");
+    check(list && label(*list, 5) == "   [l] LaTeX symbols: on", "the menu shows LaTeX symbols on", list ? label(*list, 5) : "no menu");
     press(engine, entry, *context, FcitxKey_l);
     check(latexApps().empty(), "l again turns LaTeX symbols off", latexApps());
-
-    // w turns emoji suggestions on for the app and keeps the typing mode.
-    const auto emojiApps = [] {
-        std::ifstream file(std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-keys/config/fcitx5/conf/ngosen-emoji-apps.conf");
-        std::string   line;
-        std::string   apps;
-        while (std::getline(file, line)) {
-            if (!line.empty() && line[0] != '#')
-                apps += line + ";";
-        }
-        return apps;
-    };
-    press(engine, entry, *context, FcitxKey_grave);
-    press(engine, entry, *context, FcitxKey_w);
-    check(!menu(*context), "w closes the menu", "menu still open");
-    check(realMode.load() == ngosen::Mode::Preedit, "w keeps the typing mode", modeName(realMode.load()));
-    check(emojiApps() == "gedit;", "w saves emoji on for gedit", emojiApps());
-    check(context->commits().size() == 1, "w types nothing", std::to_string(context->commits().size()) + " commits");
-    press(engine, entry, *context, FcitxKey_grave);
-    list = menu(*context);
-    check(list && label(*list, 3) == "   [w] Emoji suggestions: on", "the menu shows emoji on", list ? label(*list, 3) : "no menu");
-    press(engine, entry, *context, FcitxKey_w);
-    check(emojiApps().empty(), "w again turns emoji off", emojiApps());
-    {
-        fcitx::RawConfig off;
-        off.setValueByPath("EmojiSuggestions", "False");
-        engine.setConfig(off);
-        press(engine, entry, *context, FcitxKey_grave);
-        list = menu(*context);
-        check(list && list->totalSize() == 7, "with emoji off everywhere the switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
-        press(engine, entry, *context, FcitxKey_Escape);
-        off.setValueByPath("EmojiSuggestions", "True");
-        engine.setConfig(off);
-    }
 
     // t turns teencode on for the app and keeps the typing mode.
     const auto teencodeApps = [] {
@@ -235,7 +220,7 @@ int main() {
     check(context->commits().size() == 1, "t types nothing", std::to_string(context->commits().size()) + " commits");
     press(engine, entry, *context, FcitxKey_grave);
     list = menu(*context);
-    check(list && label(*list, 4) == "   [t] Teencode: on", "the menu shows teencode on", list ? label(*list, 4) : "no menu");
+    check(list && label(*list, 3) == "   [t] Teencode: on", "the menu shows teencode on", list ? label(*list, 3) : "no menu");
     press(engine, entry, *context, FcitxKey_t);
     check(teencodeApps().empty(), "t again turns teencode off", teencodeApps());
     {
@@ -244,70 +229,24 @@ int main() {
         engine.setConfig(off);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 7, "without auto restore the teencode switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 6, "without auto restore the teencode switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
         press(engine, entry, *context, FcitxKey_Escape);
         off.setValueByPath("AutoNonVnRestore", "True");
         engine.setConfig(off);
     }
 
-    // With Đoán dấu on, g turns word suggestions on for the app and keeps the typing mode.
-    const auto suggestApps = [] {
-        std::ifstream file(std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-keys/config/fcitx5/conf/ngosen-suggest-apps.conf");
-        std::string   line;
-        std::string   apps;
-        while (std::getline(file, line)) {
-            if (!line.empty() && line[0] != '#')
-                apps += line + ";";
-        }
-        return apps;
-    };
-    {
-        fcitx::RawConfig guess;
-        guess.setValueByPath("LearnDiacritics", "True");
-        engine.setConfig(guess);
-        press(engine, entry, *context, FcitxKey_grave);
-        list = menu(*context);
-        check(list && list->totalSize() == 9, "with learning alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
-        press(engine, entry, *context, FcitxKey_Escape);
-        guess.setValueByPath("LearnDiacritics", "False");
-        guess.setValueByPath("FixTypos", "True");
-        engine.setConfig(guess);
-        press(engine, entry, *context, FcitxKey_grave);
-        list = menu(*context);
-        check(list && list->totalSize() == 9, "with fixing alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
-        press(engine, entry, *context, FcitxKey_Escape);
-        guess.setValueByPath("FixTypos", "False");
-        guess.setValueByPath("GuessDiacritics", "True");
-        engine.setConfig(guess);
-        press(engine, entry, *context, FcitxKey_grave);
-        list = menu(*context);
-        check(list && list->totalSize() == 9, "with Đoán dấu on the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
-        check(list && label(*list, 4) == "   [g] Word suggestions: off", "the word suggestions switch starts off", list ? label(*list, 4) : "no menu");
-        press(engine, entry, *context, FcitxKey_g);
-        check(!menu(*context), "g closes the menu", "menu still open");
-        check(realMode.load() == ngosen::Mode::Preedit, "g keeps the typing mode", modeName(realMode.load()));
-        check(suggestApps() == "gedit;", "g saves word suggestions on for gedit", suggestApps());
-        press(engine, entry, *context, FcitxKey_grave);
-        list = menu(*context);
-        check(list && label(*list, 4) == "   [g] Word suggestions: on", "the menu shows word suggestions on", list ? label(*list, 4) : "no menu");
-        press(engine, entry, *context, FcitxKey_g);
-        check(suggestApps().empty(), "g again turns word suggestions off", suggestApps());
-        guess.setValueByPath("GuessDiacritics", "False");
-        engine.setConfig(guess);
-    }
-
-    // A window without a name keeps its emoji switch through a settings reload, and loses it when it closes.
+    // A window without a name keeps its teencode switch through a settings reload, and loses it when it closes.
     auto unnamed = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell");
     unnamed->focusIn();
     fcitx::InputContextEvent unnamedFocus(unnamed.get(), fcitx::EventType::InputContextFocusIn);
     context->focusOut();
     engine.activate(entry, unnamedFocus);
     press(engine, entry, *unnamed, FcitxKey_grave);
-    press(engine, entry, *unnamed, FcitxKey_w);
+    press(engine, entry, *unnamed, FcitxKey_t);
     engine.reloadConfig();
     press(engine, entry, *unnamed, FcitxKey_grave);
     list = menu(*unnamed);
-    check(list && label(*list, 3) == "   [w] Emoji suggestions: on", "a reload keeps emoji on for a window without a name", list ? label(*list, 3) : "no menu");
+    check(list && label(*list, 3) == "   [t] Teencode: on", "a reload keeps teencode on for a window without a name", list ? label(*list, 3) : "no menu");
     press(engine, entry, *unnamed, FcitxKey_Escape);
     const void* closed = unnamed.get();
     unnamed->focusOut();
@@ -319,7 +258,7 @@ int main() {
         engine.activate(entry, reopenedFocus);
         press(engine, entry, *reopened, FcitxKey_grave);
         list = menu(*reopened);
-        check(list && label(*list, 3) == "   [w] Emoji suggestions: off", "a new window at a closed one's address starts with emoji off", list ? label(*list, 3) : "no menu");
+        check(list && label(*list, 3) == "   [t] Teencode: off", "a new window at a closed one's address starts with teencode off", list ? label(*list, 3) : "no menu");
         press(engine, entry, *reopened, FcitxKey_Escape);
     } else {
         std::cerr << "note: the new window got another address, so window was not checked\n";
@@ -473,20 +412,10 @@ int main() {
     engine.activate(entry, desktopFocus);
     check(realMode.load() == ngosen::Mode::Preedit, "the .desktop name stays on its usual mode", modeName(realMode.load()));
 
-    // With English as the global setting the app is in OFF, so Preedit is not its usual mode.
-    fcitx::RawConfig english = config;
-    english.setValueByPath("VietnameseOn", "False");
-    engine.setConfig(english);
     auto notes = std::make_unique<TestInputContext>(&testInstance.instance, "notes");
     notes->focusIn();
     fcitx::InputContextEvent notesFocus(notes.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, notesFocus);
-    press(engine, entry, *notes, FcitxKey_F12);
-    press(engine, entry, *notes, FcitxKey_F12);
-    engine.activate(entry, quietFocus);
-    engine.activate(entry, notesFocus);
-    check(realMode.load() == ngosen::Mode::Preedit, "with English everywhere, the cycle key's Preedit holds for the app", modeName(realMode.load()));
-    check(hasRule(engine, "notes"), "with English everywhere, Preedit is kept for the app", "no rule");
 
     // A key the menu does not use closes it and is typed; a modifier on its own leaves it open.
     notes->setCapabilityFlags(fcitx::CapabilityFlag::Preedit);
@@ -498,24 +427,43 @@ int main() {
     const auto typed = notes->inputPanel().clientPreedit().toString();
     check(typed == "b", "the key that closed the menu is typed", typed);
 
-    // A hotkey with a modifier types nothing, so pressing it again is the way to close the menu.
-    {
-        fcitx::RawConfig ctrlGrave;
-        ctrlGrave.setValueByPath("ModeMenuKey/0", "Control+grave");
-        engine.setConfig(ctrlGrave);
-        const auto pressCtrlGrave = [&] {
-            const fcitx::Key key(FcitxKey_grave, fcitx::KeyState::Ctrl);
+    // A hotkey with a modifier types nothing, so pressing it again is the way to close the menu,
+    // even when its letter is an item's key.
+    for (const auto& [hotkey, sym] : {std::pair{"Control+grave", FcitxKey_grave}, std::pair{"Control+1", FcitxKey_1}, std::pair{"Control+Return", FcitxKey_Return}}) {
+        fcitx::RawConfig ctrlKey;
+        ctrlKey.setValueByPath("ModeMenuKey/0", hotkey);
+        engine.setConfig(ctrlKey);
+        const auto pressCtrlKey = [&, sym = sym] {
+            const fcitx::Key key(sym, fcitx::KeyState::Ctrl);
             fcitx::KeyEvent  down(notes.get(), key, false);
             engine.keyEvent(entry, down);
             fcitx::KeyEvent up(notes.get(), key, true);
             engine.keyEvent(entry, up);
         };
-        pressCtrlGrave();
-        check(menu(*notes) != nullptr, "Ctrl+` opens the menu", "no menu");
-        pressCtrlGrave();
-        check(!menu(*notes), "Ctrl+` again closes the menu", "menu still open");
-        ctrlGrave.setValueByPath("ModeMenuKey/0", "grave");
-        engine.setConfig(ctrlGrave);
+        const auto before = realMode.load();
+        pressCtrlKey();
+        check(menu(*notes) != nullptr, std::string(hotkey) + " opens the menu", "no menu");
+        // Off the current mode, so picking the highlighted item would show.
+        press(engine, entry, *notes, FcitxKey_Down);
+        pressCtrlKey();
+        check(!menu(*notes), std::string(hotkey) + " again closes the menu", "menu still open");
+        check(realMode.load() == before, std::string(hotkey) + " again picks nothing", modeName(realMode.load()));
+        ctrlKey.setValueByPath("ModeMenuKey/0", "grave");
+        engine.setConfig(ctrlKey);
+    }
+
+    // An app shortcut pressed with the menu open goes to the app and types nothing.
+    {
+        press(engine, entry, *notes, FcitxKey_grave);
+        const auto       commits = notes->commits().size();
+        const fcitx::Key key(FcitxKey_grave, fcitx::KeyState::Ctrl);
+        fcitx::KeyEvent  down(notes.get(), key, false);
+        engine.keyEvent(entry, down);
+        check(!menu(*notes), "Ctrl+grave closes the menu", "menu still open");
+        check(!down.filtered(), "Ctrl+grave reaches the app", "filtered");
+        check(notes->commits().size() == commits, "Ctrl+grave types nothing", std::to_string(notes->commits().size() - commits) + " commits");
+        fcitx::KeyEvent up(notes.get(), key, true);
+        engine.keyEvent(entry, up);
     }
 
     // A plain hotkey that is also the LaTeX key is typed with another key, so l still switches LaTeX.

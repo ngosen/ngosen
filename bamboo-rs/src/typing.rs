@@ -147,9 +147,6 @@ pub struct Settings {
     /// One key for a two-letter onset in Telex: `z` for đ, `f` for ph, `j` for gi, `q` for qu; the
     /// Linux "ShortOnsets".
     pub short_onsets: bool,
-    /// The tone key ends a word in Telex, so the next letter starts another (`cosnhaf` for có nhà);
-    /// the Linux "ToneEndsWord". The caller asks `tone_ends_word_before` at each key.
-    pub tone_ends_word: bool,
     /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
     pub w2u: W2uMode,
     /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
@@ -173,7 +170,6 @@ impl Default for Settings {
             teencode: false,
             short_finals: false,
             short_onsets: false,
-            tone_ends_word: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
@@ -207,8 +203,8 @@ impl Fixing {
     }
 }
 
-/// How Đoán dấu guesses where a store is set. The default is the Linux addon's: mistyped
-/// syllables are fixed at `Fixing::Cautious` and no marks are added.
+/// How Đoán dấu guesses where a store is set. By default mistyped syllables are fixed at
+/// `Fixing::Cautious` and no marks are added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
@@ -276,6 +272,8 @@ pub struct Typing {
     counting_plain: bool,
     /// None unless a word that starts with `/` is typed as it is.
     raw_word: Option<RawWord>,
+    /// Where `raw_word` stood before the last swipe, for a swipe taken back.
+    raw_before_swipe: Option<RawWord>,
 }
 
 enum SpaceCommits {
@@ -309,7 +307,6 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.teencode = settings.teencode;
     engine.short_finals = settings.short_finals;
     engine.short_onsets = settings.short_onsets;
-    engine.tone_ends_word = settings.tone_ends_word;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
@@ -335,6 +332,7 @@ impl Typing {
             dropped: None,
             counting_plain: true,
             raw_word: settings.raw_after_slash.then(RawWord::new),
+            raw_before_swipe: None,
         }
     }
 
@@ -372,13 +370,6 @@ impl Typing {
             .collect();
         self.engine.next_tap = Some(near);
         self.key(key)
-    }
-
-    /// Whether the tone key ended the word shown and `key` starts another: type
-    /// `Key::Char(' ')` as if the user had, then `key`. Always false with
-    /// `Settings::tone_ends_word` off.
-    pub fn tone_ends_word_before(&self, key: Key) -> bool {
-        self.engine.tone_ends_word_before(key.key_value(), 0)
     }
 
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
@@ -433,7 +424,7 @@ impl Typing {
             .map(|&key| match (key, &space) {
                 (Key::Char(' '), Some(SpaceCommits::Word(word))) => Some(Tried::Ends {
                     word: word.clone(),
-                    guessed: !self.engine.private_field,
+                    guessed: !self.engine.private_field && !self.engine.swiped_open(),
                 }),
                 (Key::Char(' '), _) => None,
                 _ if self.leaves_to_app(key) => None,
@@ -609,6 +600,65 @@ impl Typing {
         Some(shown)
     }
 
+    /// For a touch keyboard weighing the words a swipe may mean: how likely each of `words` is
+    /// right after the words before, as the field would get it. Only the scores of one call
+    /// compare. With `learned` false, and always in a private field, only the table counts. All 0
+    /// without a store. Call it with nothing being typed, after the Space before the word.
+    pub fn rank_words(&self, words: &[&str], learned: bool) -> Vec<f64> {
+        let Some(d) = &self.engine.diacritics else {
+            return vec![0.0; words.len()];
+        };
+        let learned = learned && !self.engine.private_field;
+        let tried: Vec<_> = (words.iter())
+            .map(|&word| {
+                Some(Tried::Ends {
+                    word: word.to_string(),
+                    guessed: false,
+                })
+            })
+            .collect();
+        d.key_weights(&tried, learned)
+    }
+
+    /// How often each of `words` occurs in the table, case and tone place aside: a swipe
+    /// decoder's prior for its whole vocabulary. 0 for a word the table lacks, and all 0 without
+    /// a store.
+    pub fn word_counts(&self, words: &[&str]) -> Vec<f64> {
+        match &self.engine.diacritics {
+            Some(d) => d.word_counts(words),
+            None => vec![0.0; words.len()],
+        }
+    }
+
+    /// Makes `word`, swiped, the word being typed, open as if typed: a tapped tone key changes its
+    /// tone and a letter goes on with it. Show `preedit`. Committed, it is never guessed and never
+    /// learned, unless `chosen` says the user picked it in place of the word swiped, which counts
+    /// as a pick. False, doing nothing, while a word is being typed or a commit is still to be
+    /// taken, in a private field, in a legacy charset, and when the word composes to other text.
+    /// Before a swipe that does not start the field or follow a space, send Space first.
+    pub fn put_swiped(&mut self, word: &str, chosen: bool) -> bool {
+        let raw_before = self.raw_word;
+        if self.reads_field().is_none() || !self.engine.put_swiped(word, chosen) {
+            return false;
+        }
+        self.dropped = None;
+        self.set_at_word_start(false);
+        self.raw_before_swipe = raw_before;
+        true
+    }
+
+    /// For Backspace right after a swipe, or right after `put_swiped` again in its place: drops
+    /// the swiped word, which nothing has been typed into, and returns the preedit it showed:
+    /// clear it. None on any later key.
+    pub fn take_back_swipe(&mut self) -> Option<String> {
+        let shown = self.engine.take_back_swipe()?;
+        self.dropped = None;
+        if self.raw_word.is_some() {
+            self.raw_word = self.raw_before_swipe;
+        }
+        Some(shown)
+    }
+
     /// For Backspace right after the key that committed a word Đoán dấu changed: makes the word as
     /// typed the word being typed again, and returns what the field shows from it to the cursor
     /// (`đi `): replace it with `preedit`. Committed again unchanged, the word stays as typed. None
@@ -689,6 +739,19 @@ impl Typing {
         } else {
             self.reset();
         }
+    }
+
+    /// Call when the field sends its text, as a chat's send button does, in place of `reset` and
+    /// after `commit_word` put the last word in the field: that word then counts as left alone
+    /// toward being learned, which a reset cannot tell.
+    pub fn message_sent(&mut self) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(false);
+        }
+        self.engine.message_sent();
+        self.engine.dropped_word.clear();
+        self.engine.accept_expansion();
+        self.dropped = None;
     }
 
     /// Forgets the word being typed, as when the cursor moves away.

@@ -17,6 +17,8 @@ def toolkit_row(model, hint):
     button = Gtk.Button(label=_("Switch to {}…").format("Qt"), valign=Gtk.Align.CENTER)
     button.connect("clicked", lambda _b: _check(button, model))
     row.add_suffix(button)
+    # Its title says which window this is; search also finds it by the setting's name.
+    row.search_title = _("Settings Window")
     return row
 
 

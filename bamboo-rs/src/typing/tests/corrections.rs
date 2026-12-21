@@ -24,7 +24,7 @@ pub(super) fn correcting(store: &Store) -> Typing {
 
 /// Types `keys` and Space, then, as the front end does on Backspace right after, reopens the word
 /// committed and erases it.
-fn erase_after(t: &mut Typing, keys: &str) {
+pub(super) fn erase_after(t: &mut Typing, keys: &str) {
     let word = typed(t, &format!("{keys} "));
     let word = word.trim_end();
     t.reopen_committed(word);

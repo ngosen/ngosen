@@ -8,7 +8,7 @@ Main window assembling all configuration tabs with a modern layout.
 import os
 from datetime import datetime
 
-from core.catalog import locked_by
+from core.catalog import SUBPAGES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
 from qtpy.QtCore import QEvent, Qt, QTimer
@@ -70,7 +70,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self._save_timer.timeout.connect(self.save_pending)
         self._undo_to = None
         self._undo_fix = None
-        self._showing_conflict = False
         self._check_item = None
 
         self._setup_ui()
@@ -121,7 +120,18 @@ class NgoSenSettingsWindow(QMainWindow):
         self.content_stack = QStackedWidget()
 
         main_h_layout.addWidget(self._setup_navigation())
-        main_h_layout.addWidget(self.content_stack, 1)
+        content = QVBoxLayout()
+        content.setSpacing(0)
+        # Shown above a page opened from a row of another, to go back to that one.
+        back = QIcon.fromTheme("go-previous", self.style().standardIcon(QStyle.SP_ArrowBack))
+        self.back_button = QPushButton(back, "")
+        self.back_button.setFlat(True)
+        self.back_button.setContentsMargins(0, 0, 0, 0)
+        self.back_button.clicked.connect(lambda: self.show_page(self.back_button.page_name))
+        self.back_button.hide()
+        content.addWidget(self.back_button, 0, Qt.AlignLeft)
+        content.addWidget(self.content_stack, 1)
+        main_h_layout.addLayout(content, 1)
 
         main_v_layout.addLayout(main_h_layout, 1)
 
@@ -131,7 +141,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self.message_bar = MessageBar(self.content_stack, self.undo)
         self.message_label = self.message_bar.label
         self.btn_undo = self.message_bar.undo_button
-        self.message_bar.gone.connect(self._on_message_gone)
 
         # Pages Mapping
         self._setup_pages()
@@ -225,12 +234,17 @@ class NgoSenSettingsWindow(QMainWindow):
     def reveal(self, target, page):
         """Shows the page and tab holding a widget, scrolls to it and puts the focus on it."""
         self._select(page)
-        getattr(page, "open_to", lambda _control: None)(target)
+        getattr(page, "open_group_of", lambda _widget: None)(target)
         parent = target.parentWidget()
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()
         if parent:
             parent.ensureWidgetVisible(target)
+            # Again once a group just opened has its height; the timer goes with the target.
+            again = QTimer(target, singleShot=True, interval=0)
+            again.timeout.connect(lambda: parent.ensureWidgetVisible(target))
+            again.timeout.connect(again.deleteLater)
+            again.start()
         target.setFocus(Qt.OtherFocusReason)
 
     def open_setting(self, key):
@@ -317,21 +331,9 @@ class NgoSenSettingsWindow(QMainWindow):
 
         layout.addWidget(container)
 
-    def _show_message(self, text, undo=False, error=False, keep=False, closable=True, action=None):
+    def _show_message(self, text, undo=False, error=False, keep=False, action=None):
         self._undo_fix = None
-        self._showing_conflict = False
-        self.message_bar.show_message(
-            text, undo=undo, error=error, keep=keep, closable=closable, action=action
-        )
-
-    def _show_conflict(self):
-        # Nothing saves until it is fixed, so it can be neither closed nor outlived.
-        self._show_message(self.validation_message(), error=True, closable=False)
-        self._showing_conflict = True
-
-    def _on_message_gone(self):
-        if self.has_validation_errors():
-            self._show_conflict()
+        self.message_bar.show_message(text, undo=undo, error=error, keep=keep, action=action)
 
     def _setup_pages(self):
         def create_typing():
@@ -347,38 +349,24 @@ class NgoSenSettingsWindow(QMainWindow):
 
         def create_quick():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.QUICK)
-
-        def create_macros():
             from ui.pages.macro_editor import MacroEditorPage
 
-            return MacroEditorPage(self.dbus_handler)
+            macros = MacroEditorPage(self.dbus_handler)
+            quick = DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.QUICK, embedded=True
+            )
+            macros.add_section(quick)
+            return macros, quick
 
         def create_dict():
             from ui.pages.dict_editor import DictEditorPage
 
             return DictEditorPage(self.dbus_handler)
 
-        def create_emoji():
-            from ui.pages.emoji_page import EmojiPage
-
-            return EmojiPage(self.dbus_handler)
-
         def create_keymap():
             from ui.pages.keymap_editor import KeymapEditorPage
 
             return KeymapEditorPage(self.dbus_handler)
-
-        def create_shortcuts():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.SHORTCUTS)
-
-        def create_modes():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.MODES)
 
         def create_per_app():
             from ui.pages.per_app import PerAppPage
@@ -390,15 +378,12 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.CONVERT)
 
-        def create_appearance():
+        def create_advanced():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.APPEARANCE)
-
-        def create_guessing():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.GUESSING)
+            return DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.ADVANCED, open_page=self.show_page
+            )
 
         def create_about():
             from ui.pages.about import AboutPage
@@ -422,53 +407,19 @@ class NgoSenSettingsWindow(QMainWindow):
             _("Quick typing"),
             ("media-seek-forward", "media-seek-forward-symbolic"),
             (None, create_quick),
-            names=["quick"],
+            names=["quick", "macros"],
         )
         self._add_page(
-            _("Word guessing"),
-            ("tools-check-spelling", "tools-check-spelling-symbolic"),
-            (None, create_guessing),
-            names=["guessing"],
+            _("Advanced"),
+            ("configure", "preferences-other-symbolic", "preferences-system"),
+            (None, create_advanced),
+            names=["advanced"],
         )
         self._add_page(
-            _("Macros & Dictionary"),
-            "accessories-text-editor",
-            (_("Macros"), create_macros),
-            (_("Dictionary"), create_dict),
-            names=["macros", "dictionary"],
-        )
-        self._add_page(
-            _("Emoji"),
-            # Breeze has face-smile; Adwaita ships only symbolic emote and emoji icons.
-            ("face-smile", "face-smile-symbolic", "emoji-people-symbolic"),
-            (None, create_emoji),
-            names=["emoji"],
-        )
-        self._add_page(
-            _("Keys"),
-            "preferences-desktop-keyboard",
-            (_("Shortcuts"), create_shortcuts),
-            (_("Keymap"), create_keymap),
-            (_("Convert"), create_convert),
-            names=["shortcuts", "keymap", "convert"],
-        )
-        self._add_page(
-            _("Modes"),
-            ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
-            (_("Modes"), create_modes),
-            (_("Per app"), create_per_app),
-            names=["modes", "per-app"],
-        )
-        self._add_page(
-            _("Appearance"),
-            # Adwaita ships only the symbolic one; Yaru may have neither.
-            (
-                "preferences-desktop-theme",
-                "preferences-desktop-appearance-symbolic",
-                "preferences-system",
-            ),
-            (None, create_appearance),
-            names=["appearance"],
+            _("Convert"),
+            ("view-refresh", "view-refresh-symbolic"),
+            (None, create_convert),
+            names=["convert"],
         )
         self._add_page(
             _("What's new & tips"),
@@ -484,6 +435,15 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["check"],
             bottom_bar=False,
         )
+        # Opened from rows of the Advanced page, so out of the sidebar.
+        self._add_page(
+            _("Dictionary & keymap"),
+            None,
+            (_("Dictionary"), create_dict),
+            (_("Keymap"), create_keymap),
+            names=["dictionary", "keymap"],
+        )
+        self._add_page(_("Per app"), None, (None, create_per_app), names=["per-app"])
         self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),
@@ -515,11 +475,12 @@ class NgoSenSettingsWindow(QMainWindow):
                 _("Could not restore every default. Check that fcitx5 is running."),
             )
 
-    def _replace_all(self, write, done, failed, note=None):
+    def _replace_all(self, write, done, failed, note=None, with_kept=False):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
-        note() gives a line to add once the write is done."""
+        note() gives a line to add once the write is done. with_kept says that the write replaces
+        the chat abbreviations turned off."""
         # Without it there is no way back from the write.
-        before = settings_snapshot.take(self.dbus_handler)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=with_kept)
         if before is None:
             self._show_message(failed, error=True)
             return
@@ -537,37 +498,16 @@ class NgoSenSettingsWindow(QMainWindow):
         return [p for p in self._pages if hasattr(p, "is_modified") and p.is_modified()]
 
     def on_changed(self):
-        """Saves the change once the user pauses, unless a setting is invalid."""
+        """Saves the change once the user pauses."""
         self.update_reset_button_state()
-        if self.has_validation_errors():
-            self._save_timer.stop()
-            self._show_conflict()
-            return
-        if self._showing_conflict:
-            self._showing_conflict = False
-            self.message_bar.dismiss()
         if self._modified_pages():
             self._save_timer.start()
-
-    def has_validation_errors(self):
-        return any(
-            hasattr(p, "has_validation_errors") and p.has_validation_errors() for p in self._pages
-        )
-
-    def validation_message(self):
-        messages = []
-        for page in self._pages:
-            if hasattr(page, "validation_message"):
-                message = page.validation_message()
-                if message:
-                    messages.append(message)
-        return "\n".join(messages)
 
     def save_pending(self):
         """Saves every changed page now; one saved message covers them all. False if one failed."""
         self._save_timer.stop()
         pages = self._modified_pages()
-        if not pages or self.has_validation_errors():
+        if not pages:
             return
         label = None
         if len(pages) == 1:
@@ -575,7 +515,8 @@ class NgoSenSettingsWindow(QMainWindow):
             label = page.change_label() if hasattr(page, "change_label") else None
             label = label or self._page_titles.get(page)
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus_handler)
+        kept = any(getattr(page, "keeps_words_on_save", lambda: False)() for page in pages)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=kept)
         for page in pages:
             if page.save_data() is False:
                 # Show what fcitx5 kept, so the window does not suggest an unsaved change took.
@@ -717,9 +658,10 @@ class NgoSenSettingsWindow(QMainWindow):
             return
         self._replace_all(
             lambda: backup.apply(self.dbus_handler, data),
-            _("Restored from {}.").format(os.path.basename(path)),
+            backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus_handler, data),
+            with_kept="kept_shorthand" in data,
         )
 
     def closeEvent(self, event):
@@ -738,6 +680,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 self.save_pending()
             widget = self._page_for_item(item)
             self.bottom_bar.setVisible(item.data(Qt.UserRole + 3))
+            self._show_back_button(SUBPAGES.get(item.data(Qt.UserRole + 4)))
             self._refresh_statuses()
             if widget:
                 self.content_stack.setCurrentWidget(widget)
@@ -748,6 +691,13 @@ class NgoSenSettingsWindow(QMainWindow):
             # Don't allow selecting headers, move to next item
             if index + 1 < self.sidebar.count():
                 self.sidebar.setCurrentRow(index + 1)
+
+    def _show_back_button(self, parent):
+        self.back_button.setVisible(parent is not None)
+        if parent:
+            row, _index = self._page_names[parent]
+            self.back_button.setText(self.sidebar.item(row).text())
+            self.back_button.page_name = parent
 
     def _leave_room_for_message(self, page):
         layout = page.findChild(QScrollArea).widget().layout()
@@ -761,6 +711,9 @@ class NgoSenSettingsWindow(QMainWindow):
         widget = item.data(Qt.UserRole + 2)
         if widget is None:
             parts = [(tab, factory()) for tab, factory in item.data(Qt.UserRole + 1)]
+            # A factory may give pages shown inside the first one, to be saved and searched too.
+            inner = [page for _tab, made in parts if isinstance(made, tuple) for page in made[1:]]
+            parts = [(tab, made[0] if isinstance(made, tuple) else made) for tab, made in parts]
             if len(parts) == 1:
                 widget = parts[0][1]
             else:
@@ -777,6 +730,10 @@ class NgoSenSettingsWindow(QMainWindow):
                 self._pages.append(page)
                 self._leave_room_for_message(page)
                 self._page_titles[page] = tab or item.text()
+                self._page_rows[page] = self.sidebar.row(item)
+            for page in inner:
+                self._pages.append(page)
+                self._page_titles[page] = item.text()
                 self._page_rows[page] = self.sidebar.row(item)
             self.content_stack.addWidget(widget)
             item.setData(Qt.UserRole + 2, widget)
@@ -832,7 +789,7 @@ class NgoSenSettingsWindow(QMainWindow):
 
         `names` gives the parts internal names for show_page, one per part.
         """
-        icon_names = (icon_name,) if isinstance(icon_name, str) else icon_name
+        icon_names = (icon_name,) if isinstance(icon_name, str) else icon_name or ()
         icon = next((QIcon.fromTheme(n) for n in icon_names if QIcon.hasThemeIcon(n)), QIcon())
         item = QListWidgetItem(icon, title)
         item.setData(Qt.UserRole, "page")
@@ -841,6 +798,8 @@ class NgoSenSettingsWindow(QMainWindow):
         item.setData(Qt.UserRole + 3, bottom_bar)
 
         self.sidebar.addItem(item)
+        item.setData(Qt.UserRole + 4, names[0] if names else None)
+        item.setHidden(names[0] in SUBPAGES)
         if "check" in names:
             self._check_item = item
             self.sidebar.setItemWidget(item, self._badge_overlay())

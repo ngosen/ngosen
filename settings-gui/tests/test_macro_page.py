@@ -77,25 +77,23 @@ class WordsTest(unittest.TestCase):
         self.assertIs(buddies["Abbreviation:"], self.page.input_key)
         self.assertIs(buddies["Expanded Text:"], self.page.input_val)
 
-    def test_the_hints_hide_with_their_switch(self):
+    def test_the_hint_hides_with_its_switch(self):
         hints = [
             label
             for label in self.page.findChildren(QLabel)
-            if label.text().startswith(("kg gives", "Abbreviations also", "Macros support"))
+            if label.text().startswith("Macros support")
         ]
-        self.assertEqual(len(hints), 3)
+        self.assertEqual(len(hints), 1)
         self.page.cb_enable.setChecked(False)
-        self.assertEqual([shown(hint) for hint in hints], [False] * 3)
+        self.assertFalse(shown(hints[0]))
         self.page.cb_enable.setChecked(True)
-        self.assertEqual([shown(hint) for hint in hints], [True] * 3)
+        self.assertTrue(shown(hints[0]))
 
     def test_new_texts_have_a_vietnamese_text(self):
         po = os.path.join(os.path.dirname(__file__), "..", "..", "po", "vi.po")
         with open(po, encoding="utf-8") as f:
             text = f.read()
         for msgid in (
-            "kg gives khô gà, Kg gives Khô gà, KG gives KHÔ GÀ.",
-            "Abbreviations also expand while the mode is Off.",
             "Abbreviation:",
             "Expanded Text:",
         ):
@@ -242,7 +240,7 @@ class WheelTest(unittest.TestCase):
     def test_the_wheel_changes_no_combo_box_in_the_window(self):
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
         self.addCleanup(window.close)
-        window.show_page("quick")
+        window._build_all_pages()
         combos = [c for c in window.findChildren(QComboBox) if c.count() > 1 and c.isEnabled()]
         self.assertGreater(len(combos), 3)
         for combo in combos:
@@ -263,6 +261,17 @@ class ScrollTest(unittest.TestCase):
         self.addCleanup(page.close)
         app.processEvents()
         self.assertGreater(page.input_date_format.y(), page.input_time_format.y())
+
+    def test_the_entry_boxes_show_their_whole_hint_at_the_smallest_window(self):
+        page = MacroEditorPage(FakeDBusHandler())
+        page.resize(550, 400)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        for box in (page.input_key, page.input_val):
+            with self.subTest(hint=box.placeholderText()):
+                hint = box.fontMetrics().horizontalAdvance(box.placeholderText())
+                self.assertGreaterEqual(box.width(), hint + 24)
 
     def test_every_control_can_be_reached_at_the_smallest_window(self):
         self.assert_every_control_can_be_reached()

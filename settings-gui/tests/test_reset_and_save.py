@@ -7,8 +7,8 @@ import unittest
 from unittest import mock
 
 from qtpy.QtCore import QEvent
-from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
-from support import DEFAULTS, FakeDBusHandler, app
+from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton, QWidget
+from support import DEFAULTS, FakeDBusHandler, app, opened
 from ui.components import HotkeyEditorWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dict_editor import DictEditorPage
@@ -25,11 +25,13 @@ def checkbox(page, text):
 
 class ResetTest(unittest.TestCase):
     def test_reset_shows_and_saves_defaults(self):
-        fake = FakeDBusHandler({"ModernStyle": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        fake = FakeDBusHandler({"AutoNonVnRestore": "False", "ModernStyle": "False"})
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         page.restore_defaults()
-        self.assertTrue(checkbox(page, "Use oà, uý (Instead Of òa, úy)").isChecked())
+        self.assertTrue(checkbox(page, "Auto Restore Invalid Words").isChecked())
         self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["AutoNonVnRestore"], "True")
+        # The window no longer shows it, but a reset still puts it back.
         self.assertEqual(fake.values["ModernStyle"], "True")
 
     def test_reset_covers_a_switch_changed_outside_the_window(self):
@@ -76,7 +78,7 @@ class ResetTest(unittest.TestCase):
 
     def test_reset_covers_pages_not_opened(self):
         fake = FakeDBusHandler(
-            {"ModernStyle": "False"},
+            {"AutoNonVnRestore": "False"},
             {
                 "app_rules": [{"App": "firefox", "Mode": "5"}],
                 "ngosen-macro": [{"Key": "kg", "Value": "khô gà"}],
@@ -86,7 +88,7 @@ class ResetTest(unittest.TestCase):
         with mock.patch("ui.main_window.confirm", return_value=True):
             window.on_restore_defaults()
         window.save_pending()
-        self.assertEqual(fake.values["ModernStyle"], "True")
+        self.assertEqual(fake.values["AutoNonVnRestore"], "True")
         self.assertEqual(fake.sub_configs["app_rules"], [])
         self.assertEqual(fake.sub_configs["ngosen-macro"], [])
 
@@ -292,9 +294,9 @@ class MacroTest(unittest.TestCase):
         fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
         page = MacroEditorPage(fake)
         self.assertFalse(page.read_failed_line.isHidden())
-        page.cb_capitalize.setChecked(False)
+        page.cb_chat_terminals.setChecked(True)
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["CapitalizeMacro"], "False")
+        self.assertEqual(fake.values["ChatShorthandInTerminals"], "True")
         page.upsert_row("vn", "Việt Nam")
         self.assertFalse(page.save_data())
         self.assertEqual(fake.sub_configs["ngosen-macro"], old)
@@ -374,7 +376,7 @@ class KeymapTest(unittest.TestCase):
 class HotkeyTest(unittest.TestCase):
     def test_editing_first_hotkey_keeps_the_others(self):
         fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         editor = page.findChildren(HotkeyEditorWidget)[0]
         editor.hotkey_capture.textChanged.emit("F12")
         self.assertTrue(page.save_data())
@@ -383,12 +385,27 @@ class HotkeyTest(unittest.TestCase):
 
 class ToggleKeyTest(unittest.TestCase):
     def page(self, fake):
-        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         page.show()
         return page
 
     def offer(self, page):
         return next(b for b in page.findChildren(QPushButton) if b.text() == "Use Ctrl+Shift")
+
+    def test_the_ctrl_shift_offer_never_shows_as_a_window_of_its_own(self):
+        alone = []
+        show = QWidget.setVisible
+
+        def watch(widget, visible):
+            if visible and widget.parentWidget() is None:
+                alone.append(widget)
+            show(widget, visible)
+
+        fake = FakeDBusHandler({"ToggleKey": {"0": "Control+space"}})
+        with mock.patch.object(QWidget, "setVisible", watch):
+            page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        self.assertFalse(self.offer(page).isHidden())
+        self.assertEqual(alone, [])
 
     def test_toggle_key_comes_first(self):
         page = self.page(FakeDBusHandler())

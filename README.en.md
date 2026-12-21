@@ -5,8 +5,8 @@
 Ngó Sen is a Vietnamese input method for fcitx5 on Linux that types like UniKey on Windows.
 fcitx5 runs on GNOME, KDE, Xfce, Sway and Hyprland and uses little RAM.
 [The IBus version](https://github.com/ngosen/ibus-ngosen) runs on IBus, GNOME's built-in input method, and on
-Cinnamon, Xfce and KDE Plasma set up with IBus. Both versions share the same typing core, so they currently
-have the same features; pick whichever you prefer. New features reach the IBus version a little later.
+Cinnamon, Xfce and KDE Plasma set up with IBus. Both versions share the same typing core; pick
+whichever you prefer. Changes reach the IBus version a little later.
 
 The settings window comes in two versions: Qt and GTK (styled like GNOME apps). GNOME, Linux Mint
 (Cinnamon) and Xfce open the GTK version; other desktops open Qt. On KDE and GNOME, the window follows the system's
@@ -40,50 +40,17 @@ Qt version on KDE Plasma:
   OnlyOffice does not support it yet, because the app reports neither surrounding text nor selected
   text to the input method. Tested with OnlyOffice 10.0.0 Document Editor on X11. Typing a tone key
   replaces the selected text as normal typing would. Ctrl+Z restores the text.
-  - In Sen, to add missing marks across a sentence, select two or more words on one line and press `w`
-    (Telex) or either `7` or `8` (VNI), as in `toi go phim` → `tôi gõ phím`. If the suggestion box appears next
-    to the cursor, use `←` or `→` to change the current word, press `Enter` to keep it and move on,
-    or click a suggestion.
 - Per-app mode menu: press `` ` `` to open a menu next to the cursor.
   Choose "Gõ Sen" (key 1), "Gạch chân" (preedit with an underline, q) or "Tắt" (off, e); Ngó Sen
-  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app, "Gợi ý chữ" (g) word suggestions. Select the app's original mode again
+  remembers the choice for that app. Select the app's original mode again
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
-- Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`; 😂 Tab 🤣 1. 😄 …` after
-  `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
-  alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
-  on, or "Bật hết" for one emoji, on the Emoji page.
-- Word suggestions: need Đoán dấu (adding marks to words typed without them), "Sửa chữ gõ sai" (Fix mistyped
-  words) or "Học từ chữ bạn gõ" (Learn from what you type) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
-  up to five words it may become, going by the words before it. A sentence's first word typed without marks,
-  which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
-  starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
-  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). With Đoán dấu off,
-  the list reads the words before typed without marks as if they had them, so `toi di` then `h` still offers
-  `học`, while the field keeps them as typed. Right after a word
-  and a space (or a pick), when the words that usually follow are likely enough, the list shows them before
-  any letter is typed: `;` or Tab takes one, Esc hides the list, and typing on changes it to the word being
-  typed. It does not show after a full stop. While typing, `;` takes the highlighted first word, Tab the
-  second, and 1, 2 and 3 the third to fifth. Digits pick only once two letters are typed, so `x2` and `t5` stay
-  as typed. A key the input method types marks with, such as a digit in VNI, picks nothing. A click takes any
-  word. To type a digit right after a word while the list shows, tap the word lock key (Ctrl by default) first. After Backspace takes back a pick made with a digit, digits type until the word ends. On the
-  "Đoán chữ" (Word guessing) settings page, "Gợi ý cụm chữ" (Phrase suggestions, on by default) adds up to four
-  phrases right after the first word (which stays a single word), where Tab takes the first (with no other word, a phrase takes the first row): the word being typed with a word that often follows
-  it (`cong` offers `công ty`, `cộng hoà`; `troi` offers `trời ơi`, `trời đất`). Phrases do not show for a word that is one of your macros (Tab still expands it), show from the second letter
-  on, and a sentence's
-  first word left without marks does not count as context. The word comes
-  with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
-  Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The
-  list does not show in terminals, password fields or address bars. On GNOME Wayland it does not show in apps
-  that type through GNOME Shell's IBus either: they report their text too late to pick a word safely. Firefox
-  on KDE Wayland does not report its text again after a pick, so there Backspace right after a pick only
-  deletes the space.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
-  all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were
-  active. Choose Each app under Switch Applies To on the Shortcuts page to keep a separate choice for each
-  app, as before. Apps set to OFF in the ` menu stay in English.
+  all apps at once, and the choice survives logouts. In English mode, keys go to the app as typed; on new
+  installs macros still expand there, except in terminals, code editors such as VS Code and apps set to OFF.
+  Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep a separate
+  choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
   default settings on 9,884 common English words: 92.9% are correct before Space and 96.9% after Space.
@@ -95,57 +62,50 @@ Qt version on KDE Plasma:
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
-  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" on the "Đoán chữ"
-  (Word guessing) settings page. Upgrading turns Đoán dấu off in saved settings, even if it was on.
+  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
+  (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading from a version before 1.15.3 turned it off
+  once, even if it was on.
   When it is on, typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives `tôi không biết`.
   The first word of a sentence keeps the marks you typed, as nothing before it tells which it needs.
   Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so
   (`tôi thay pin` keeps `thay`): someone who types marks left it plain on purpose.
   Names of people and places of two words or more, typed with each word
   capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
-  With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
-  typed without marks take theirs from a list of about 43,000 lines once four words in a row match
-  (`ai ai cung tuong bau hien` gives `ai ai cũng tưởng bậu hiền`); it is off by default, as it takes about
-  8 MB more memory. With suggestions on, the box offers the rest of a line once four words of it in a
-  row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
-  (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
-  prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  The sayings switch works with Đoán dấu off too, as long as Fix mistyped words or Learning is on: a line
-  then keeps the marks typed, and the box still offers the rest of a line typed with marks (`một con sâu làm`
-  offers `rầu nồi canh`).
   Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
   Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
-- "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
-  Word guessing page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
+- "Sửa chữ gõ sai" (Fix mistyped words) is off on new installs; people who upgrade keep it as it was. It is in "Sửa lỗi gõ" (Fixing typos) on the
+  "Gõ chữ" (Typing) page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
   the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards
   (`rhyws` gives `thứ`). Now and then it changes a word that was right (`env` to `ven`); in most apps, Backspace
-  right after the space gives it back. If you had turned
-  Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
+  right after the space gives it back. With only Fix mistyped words on, a fix keeps
   the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
   fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
-  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). To use either switch in
-  terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).
-  There Ngó Sen cannot correct earlier words, so it guesses wrong more often. Both features learn
+  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). Neither works in terminals
+  or old X11 apps using XIM, where Ngó Sen cannot correct earlier words, unless "Đoán cả trong terminal"
+  was turned on in an earlier version. Both features learn
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
-- Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`;
+- Macros: by default a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
-  On the Macros page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  Macros also expand after the switch key turns Vietnamese off, except in terminals and in apps set to
+  OFF in the ` menu; existing installs keep what they had. Nor in a code editor such as VS Code, whose
+  own terminal cannot be told from its other fields.
+  On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
-- Tray menu: switch quickly between Telex and VNI, or toggle individual automatic capitalization options,
-  useful when typing terminal commands. You can hide less-used items on the "Giao diện" (Appearance) page;
-  "Cài đặt" (Settings) and "Lưu nhật ký gõ" (save typing log) are always shown.
-- Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Gõ tắt" (Macro), "Phím"
-  (Keys), "Giao diện" (Appearance), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
-  and "Giới thiệu" (About). "Phím" includes the "Phím tắt" (Shortcuts) tab. Options on the "Gõ chữ" page,
-  the "Phím tắt" tab of the "Phím" page, and the "Giao diện" page have short explanations, often with
-  examples. The "Giao diện" page has a tray icon preview and an interface language selector. "Có gì mới &
-  mẹo" explains new features and typing tips. After an update to a version with new features, a notification
-  appears once to open this page. The "Giao diện" page has a button to switch to the other settings window
-  (Qt or GTK) and install it if needed. GTK requires libadwaita 1.5 or later (Ubuntu 24.04, Linux Mint 22,
-  Debian 13); Debian 12 only has the Qt version.
+- Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
+  typing log, or open the settings.
+- Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
+  "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
+  on every page, including "Theo từng app" (Per app) and "Từ điển & sơ đồ phím" (Dictionary & keymap),
+  which open from "Nâng cao". Options have short explanations, often with examples.
+  The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface
+  language selector. "Có gì mới & mẹo" explains new features and typing tips. After an update to a version
+  with new features, a notification appears once to open this page. The "Giao diện" group has a button to
+  switch to the other settings window (Qt or GTK) and install it if needed. GTK requires libadwaita 1.5 or
+  later (Ubuntu 24.04, Linux Mint 22, Debian 13); Debian 12 only has the Qt version.
 - "Kiểm tra máy" page: shows setup steps, the number of issues still to fix, and buttons to fix each one
   or "Sửa cả N việc" (fix all N issues). It includes a typing field, a way to test an app with a typing log,
   and options to send results through Facebook or GitHub, or copy them.
@@ -160,12 +120,11 @@ time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
   put back as typed with Backspace twice after a wrong guess (the count
-  is kept in memory only), and words you pick from the suggestion box, with marks or without, unless
-  Backspace right after takes the pick back. Words it marked itself only once you leave them so through
+  is kept in memory only). Words it marked itself only once you leave them so through
   the next run. Not text from macros.
-- Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as the
-  name `gemini`, is learned the third time you type it and go on typing, so fixing typos leaves it alone;
-  each later time counts again, and from the fifth time the suggestion box can offer it. Only words of 2
+- Words typed without marks on purpose, while Fix mistyped words is on: a word without marks that Ngó Sen
+  does not know, such as the name `gemini`, is learned the second time you type it and go on typing, so fixing typos leaves it alone;
+  each later time counts again. Only words of 2
   to 10 letters from a to z, and not in a terminal or a field that may be a command line. Until a word is
   learned, its count stays in memory and starts again when fcitx5 restarts.
 - Fading: words the guessing table lacks, such as the name `gemini`, fade, with marks or without. Once
@@ -177,13 +136,13 @@ time it learns, a desktop notification says so once.
   started and ended. Put together, they can show short sentences you typed.
 - When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
   syllables. Text typed and then deleted with Backspace may still have been learned.
-- Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
-  not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
-  (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode or with learning off.
+- Never: in password or private fields, or in a terminal unless "Đoán cả trong terminal" was turned on in
+  an earlier version. Words typed over
+  (below) are learned in a terminal with "Cả trong terminal, kèm sửa phím gõ nhầm" (Also in terminals, with
+  slip fixes) on the "Gõ nhanh" (Quick typing) page instead. Nothing in Off mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
-- Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
+- Used lately: Ngó Sen also notes when
   each learned word was last learned, counted in words learned since rather than in time, in
   `~/.local/share/ngosen/learned-diacritics.recent`. It keeps at most 10,000 words, dropping the ones
   least lately used first and the ones faded from the file above, and is saved and removed together
@@ -198,32 +157,34 @@ time it learns, a desktop notification says so once.
   of four keys or more (not in terminals). Backspace right after the change gives back what you typed and stops it.
   Only where Đoán dấu or Fix mistyped words runs, the output is Unicode and the text is for people: not in
   address bars or password fields, as for chat abbreviations; in a terminal only with the slip fix switch
-  on the "Gõ tắt" page on, and only into words with marks. The words it changes are kept in
+  on the "Gõ nhanh" page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
-  words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
-  (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
-- View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
-  chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
-- Forget one word, your own words, save to a file: "Chữ mới đã học" (New words it learned) lists the
-  learned words the table lacks (names, foreign words, and slips learned by mistake), with a search box and
+  words; with learning off it stops changing them but keeps the list. Under "Học" (Learning) on "Gõ chữ",
+  "Xem chữ được thay" (View the words it changes; "Chữ được thay" in GTK) lists them, and "Thôi thay" (Stop changing) drops one.
+- View, forget, turn off: the "Học" (Learning) group on the "Gõ chữ" (Typing) page has "Xem" (View),
+  "Quên hết…" (Forget all…) and the "Học từ chữ bạn gõ" (Learn from what you type) switch. Restoring defaults
+  keeps what was learned and the switch.
+- Forget one word, your own words, save to a file: "Xem chữ mới" (View the new words) in Qt or
+  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks (names,
+  foreign words, and slips learned by mistake), with a search box and
   a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
-  add: Đoán dấu and suggestions know them at once, they never fade, and Forget all keeps them. They are kept
+  add: Đoán dấu knows them at once, they never fade, and Forget all keeps them. They are kept
   in `~/.local/share/ngosen/my-words`. "Lưu ra tệp…" (Save to a file) writes what was learned and your words
   to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
-  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
-- Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
-  and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
-  abbreviations were taken back and how many times in a row, nothing else you type. It counts while
-  learning is on, with Đoán dấu on or off; "Quên hết" clears it too, and the "Gõ tắt" (Macro) page can
-  make each one expand again.
+  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu, Fix mistyped words or learning on.
+- Chat abbreviations: Backspace right after one expands gives back the keys for that word only. To stop
+  one expanding for good, untick its "Bung" (Expand) box in the macro table on the "Gõ nhanh" (Quick
+  typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only which ones
+  are turned off, nothing else you type.
 
 ## Which mode to use
 
 Ngó Sen has two modes: Gõ Sen and Preedit. Use Gõ Sen as your main mode: open Ngó Sen settings,
-go to "Gõ chữ" and select "Gõ Sen" in the "Chế độ gõ" (typing mode) row.
+go to "Nâng cao" (Advanced), open "Chế độ và menu \`" (Modes and the \` menu) and select "Gõ Sen" in the
+"Chế độ gõ" (Mode) row.
 
 Gõ Sen sends text straight to the app, without an underline. Suggestions in address bars and search
 fields update with each key. Browsers, terminals, Zalo and LibreOffice all use Gõ Sen; Ngó Sen detects
@@ -266,7 +227,7 @@ The command adds Ngó Sen to the input method list and sets it up for your deskt
 On other desktops, log out and back in after installation. Press and release Ctrl+Shift, as in UniKey, to switch
 between English and Vietnamese; the tray icon shows V while Vietnamese is enabled. If you installed
 Ngó Sen before, your existing toggle key remains (usually Ctrl+Space). To change it, open settings,
-go to "Phím", then the "Phím tắt" tab.
+go to "Gõ chữ" (Typing) and find "Phím chuyển Anh/Việt" (Switch Between English and Vietnamese).
 Setup only applies to the account running the command. Other accounts on the same machine need to
 log in and run the installer again.
 
@@ -283,7 +244,7 @@ With `--yes`, the installer skips the question and installs the fcitx5 version. 
 Ctrl+Shift to switch between English and Vietnamese.
 
 The [IBus version](https://github.com/ngosen/ibus-ngosen) (package `ibus-ngosen`) has the fcitx5
-version's features: Gõ Sen, emoji suggestions, Teencode, Vim mode, Cứu chữ, text conversion, macros, custom
+version's features: Gõ Sen, Teencode, Vim mode, Cứu chữ, text conversion, macros, custom
 dictionary, custom keymap and per-app typing modes (press `` ` `` to choose). New features reach it a little
 later. Two small things only the fcitx5 version has: Cứu dấu on selected text in every app (the IBus version
 does it in X11 apps only), and converting selected text in LibreOffice.

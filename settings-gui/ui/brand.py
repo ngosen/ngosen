@@ -108,10 +108,10 @@ def sized_font(pixel_size):
     return font
 
 
-def theme_icon(name, fallback=None):
+def theme_icon(name):
     """The theme's icon, or its symbolic variant for themes like Adwaita that ship only that."""
-    for candidate in (name, f"{name}-symbolic", fallback):
-        if candidate and QIcon.hasThemeIcon(candidate):
+    for candidate in (name, f"{name}-symbolic"):
+        if QIcon.hasThemeIcon(candidate):
             return QIcon.fromTheme(candidate)
     return QIcon()
 

@@ -32,6 +32,25 @@ fn restores_exactly_like_the_python_model() {
 }
 
 #[test]
+fn counts_words_case_and_tone_place_aside() {
+    let t = table();
+    // `research.fixture` repeats its corpus six times.
+    for (word, count) in [
+        ("tôi", 12.0),
+        ("Tôi", 12.0),
+        ("gõ", 30.0),
+        ("gỗ", 18.0),
+        ("hoà", 6.0),
+        ("hòa", 6.0),
+        ("toi", 0.0),
+        ("xyz", 0.0),
+        ("</s>", 0.0),
+    ] {
+        assert_eq!(t.count(word), count, "{word}");
+    }
+}
+
+#[test]
 fn restores_through_a_long_trigram_group_like_the_python_model() {
     let t = Table::open(fixture("long.timsen")).unwrap();
     let runs = std::fs::read_to_string(fixture("long.runs")).unwrap();

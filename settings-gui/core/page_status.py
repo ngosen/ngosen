@@ -6,7 +6,7 @@
 from i18n import _
 
 from core import key_savings
-from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS
+from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS, SettingsCategory
 from core.settings_model import SettingsModel
 
 
@@ -27,6 +27,17 @@ def _off(model, key):
 
 def _name(model, key):
     return model.label(key) or key
+
+
+def running_line(model):
+    """The Typing page opens with this: typing works, and in which way; model is None when
+    fcitx5 did not answer."""
+    if model is None:
+        return _("Ngó Sen is not running.")
+    method = model.value_of("InputMethod")
+    if not method:
+        return _("Ngó Sen is running.")
+    return _("Ngó Sen is running, typing {method}.").format(method=_(method))
 
 
 def _turn_on(model, keys):
@@ -63,7 +74,7 @@ def custom_without_keys_line(model, dbus):
         "custom_keymap", "CustomKeymap"
     ):
         return ""
-    return _("Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap.")
+    return _("Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.")
 
 
 def retone_line(model):
@@ -102,8 +113,16 @@ def hint_with_saving(model, key):
     return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
 
 
+# Settings a newer engine dropped: a running fcitx5 that still describes one keeps its old behaviour.
+RETIRED = {SettingsCategory.ADVANCED: ("CycleModeKey",)}
+
+
 def older_fcitx_line(model, category):
     # Updating the package does not restart fcitx5, which then has no metadata for newer settings.
+    if any(key in model.metadata for key in RETIRED.get(category, ())):
+        return _(
+            "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
+        )
     keys = [key for keys in SETTINGS_MAP.get(category, {}).values() for key in keys]
     if all(key in model.metadata for key in keys):
         return ""

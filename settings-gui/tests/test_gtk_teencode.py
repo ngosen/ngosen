@@ -14,8 +14,7 @@ CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
     from gi.repository import Adw
-    from test_gtk_emoji import _settle
-    from test_gtk_window import isolate
+    from test_gtk_window import isolate, settle_until
     from ui_gtk import window
 
 
@@ -28,8 +27,8 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()
-        _settle()
-        self.page = self.window.typing
+        settle_until()
+        self.page = self.window.advanced
 
     def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
         line = self.page.teencode
@@ -37,8 +36,7 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.assertTrue(line.row.get_focusable())
         # What Enter or Space on the focused row does.
         line.row.activate()
-        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
-        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.dbus.sub_configs["teencode_apps"].append({"App": "zalo"})
@@ -55,8 +53,7 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.assertTrue(line.row.get_focusable())
         self.assertEqual(line.row.get_tooltip_text(), window._("View on the Per app page"))
         line.row.activate()
-        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
-        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
         self.dbus.sub_configs["teencode_apps"] = []
         self.page.refresh_status()
         self.assertFalse(line.row.get_activatable())

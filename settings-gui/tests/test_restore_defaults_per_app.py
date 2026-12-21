@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 from qtpy.QtCore import QEvent
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -17,26 +17,23 @@ from core import defaults
 
 PER_APP = {
     "teencode_apps": [{"App": "zalo"}],
-    "suggest_apps": [{"App": "firefox"}],
 }
 RULE = [{"App": "kate", "Mode": "Preedit"}]
 
 
 class CoreDefaultsTest(unittest.TestCase):
-    def test_teencode_and_suggestions_per_app_are_cleared(self):
+    def test_teencode_per_app_is_cleared(self):
         fake = FakeDBusHandler(sub_configs=dict(PER_APP))
         self.assertTrue(defaults.restore(fake))
         self.assertEqual(fake.sub_configs["teencode_apps"], [])
-        self.assertEqual(fake.sub_configs["suggest_apps"], [])
 
     def test_an_older_ngosen_without_those_tables_still_restores(self):
-        fake = FakeDBusHandler(absent_tables=("teencode_apps", "suggest_apps"))
+        fake = FakeDBusHandler(absent_tables=("teencode_apps",))
         written = []
         write = fake.set_sub_config_list
         fake.set_sub_config_list = lambda *a: written.append(a[:2]) or write(*a)
         self.assertTrue(defaults.restore(fake))
         self.assertIn(("teencode_apps", "Apps"), written)
-        self.assertIn(("suggest_apps", "Apps"), written)
 
     def test_the_warning_says_vim_mode_stays(self):
         self.assertIn("except Vim mode and LaTeX symbols", defaults.warning(_model()))
@@ -87,15 +84,13 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.reset(window)
         self.assertEqual(fake.sub_configs["app_rules"], [])
 
-    def test_teencode_and_suggestions_per_app_are_cleared_and_undone(self):
+    def test_teencode_per_app_is_cleared_and_undone(self):
         fake = FakeDBusHandler(sub_configs=dict(PER_APP))
         window = self.window(fake)
         self.reset(window)
         self.assertEqual(fake.sub_configs["teencode_apps"], [])
-        self.assertEqual(fake.sub_configs["suggest_apps"], [])
         window.undo()
         self.assertEqual(fake.sub_configs["teencode_apps"], PER_APP["teencode_apps"])
-        self.assertEqual(fake.sub_configs["suggest_apps"], PER_APP["suggest_apps"])
 
     def test_the_button_sees_teencode_turned_on_for_an_app(self):
         window = self.window(FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]}))
@@ -109,26 +104,19 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.come_back(window)
         self.assertTrue(window.btn_reset.isEnabled())
 
-    def test_the_button_sees_emoji_turned_on_while_the_window_was_away(self):
-        fake = FakeDBusHandler()
-        window = self.window(fake)
-        fake.sub_configs["emoji_apps"] = [{"App": "zalo"}]
-        self.come_back(window)
-        self.assertTrue(window.btn_reset.isEnabled())
-
     def test_nothing_is_written_without_a_way_back(self):
-        fake = FakeDBusHandler({"FreeMarking": "False"})
+        fake = FakeDBusHandler({"RetoneSelection": "False"})
         window = self.window(fake)
         with mock.patch("ui.main_window.settings_snapshot.take", return_value=None):
             self.reset(window)
-        self.assertEqual(fake.values["FreeMarking"], "False")
+        self.assertEqual(fake.values["RetoneSelection"], "False")
 
     def test_pages_keep_their_controls_when_fcitx5_stops_answering(self):
         fake = FakeDBusHandler()
         window = self.window(fake)
         window.show()
         window._build_all_pages()
-        control = control_of(window, "FreeMarking")
+        control = control_of(window, "RetoneSelection")
         errors = []
         fake.get_config = lambda: {}
         with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
@@ -140,52 +128,41 @@ class QtRestoreDefaultsTest(unittest.TestCase):
                 window.resize(window.width() + 7, window.height())
                 app.processEvents()
         self.assertEqual(errors, [])
-        self.assertIs(control_of(window, "FreeMarking"), control)
-
-    def test_the_emoji_page_is_not_drawn_twice_after_a_failed_reload(self):
-        from ui.pages.emoji_page import EmojiPage
-
-        fake = FakeDBusHandler()
-        page = EmojiPage(fake)
-        self.addCleanup(page.close)
-        rows = page.form.rowCount()
-        fake.get_config = lambda: {}
-        page.load_data()
-        self.assertEqual(page.form.rowCount(), rows)
+        self.assertIs(control_of(window, "RetoneSelection"), control)
 
     def test_a_page_whose_first_read_failed_follows_fcitx5_coming_back(self):
         fake = FakeDBusHandler()
         answer = fake.get_config
         fake.get_config = lambda: {}
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         fake.get_config = answer
         page.refresh_status()
 
     def test_a_change_that_could_not_be_saved_stops_the_reset(self):
-        fake = FakeDBusHandler({"FreeMarking": "False", "ModernStyle": "False"})
+        fake = FakeDBusHandler({"RetoneSelection": "False", "AutoNonVnRestore": "False"})
         window = self.window(fake)
-        control_of(window, "ModernStyle").setChecked(True)
+        control_of(window, "AutoNonVnRestore").setChecked(True)
         fake.set_config = lambda values: False
         self.reset(window)
-        self.assertEqual(fake.values["FreeMarking"], "False")
+        self.assertEqual(fake.values["RetoneSelection"], "False")
         self.assertIn("Could not save", window.message_label.text())
 
     def test_a_partial_reset_keeps_undo(self):
-        fake = FakeDBusHandler({"FreeMarking": "False"})
+        fake = FakeDBusHandler({"RetoneSelection": "False"})
         window = self.window(fake)
 
         def part_of_it(dbus):
-            dbus.set_config({"FreeMarking": "True"})
+            dbus.set_config({"RetoneSelection": "True"})
             return False
 
         with mock.patch("core.defaults.restore", side_effect=part_of_it):
             self.reset(window)
         self.assertIn("Could not restore every default", window.message_label.text())
-        self.assertTrue(control_of(window, "FreeMarking").isChecked())
+        self.assertTrue(control_of(window, "RetoneSelection").isChecked())
         self.assertIsNotNone(window._undo_to)
         window.undo()
-        self.assertEqual(fake.values["FreeMarking"], "False")
+        self.assertEqual(fake.values["RetoneSelection"], "False")
 
 
 if __name__ == "__main__":

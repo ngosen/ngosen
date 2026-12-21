@@ -58,7 +58,7 @@ a careful human wrote it, and the person sending it must be able to explain ever
   (`src/core/ngosen-key.h`). New code in `src/core/ngosen-state.cpp` calls `host_` instead of the
   `InputContext`, and checks for how an app behaves go in `src/core/ngosen-app-quirks.cpp`, reading
   the field `host_` reports. Settings and what all fields share (dictionary, macro table, custom
-  keymap, emoji list) come from `engine_`, an `ngosen::EngineResources`
+  keymap) come from `engine_`, an `ngosen::EngineResources`
   (`src/core/ngosen-engine-resources.h`); a new setting is added to `ngosen::Options` and copied in
   `NgoSenEngine::syncOptions`. UTF-8, the clock and logging use `src/core/ngosen-utf8.h`,
   `src/core/ngosen-clock.h` and `src/core/ngosen-log.h`.
@@ -106,6 +106,7 @@ the README: people who install from a repository or a package file only get thos
 Each such PR adds a line under `## [Chưa phát hành]` in [CHANGELOG.md](CHANGELOG.md): what
 changed for the user, with the PR number. The changelog is written in Vietnamese, since most of its
 readers are Vietnamese users; keep English tech terms as in "Writing issues and PR text" below.
+Users skim it to learn what is different for them, so each entry is short (see "Changelog entries").
 A PR that adds, changes or removes an entry under "Khắc phục sự cố thường gặp" in the README updates
 [docs/ai-help.md](docs/ai-help.md) too: users hand that page to an AI assistant.
 Refer to issues in other repositories as `owner/repo#123`, since a bare `#123` links to this one.
@@ -122,6 +123,25 @@ To other projects:
 - **CI must pass** (clang-format, build, tests) before asking for review.
 - **Say what was not tested** (other desktops, X11, other browsers). Never tick a checklist box that
   was not actually run.
+
+## Changelog entries
+
+Users said long entries were hard to read. An entry under `## [Chưa phát hành]`:
+
+- Is one or two short sentences: what the user now sees or can do, not how it was found or built.
+- Names a setting in **bold** as the settings window shows it, so it can be found.
+- Has at most one example, in backticks, when it makes the change clear.
+- Says in one clause that existing users keep their setting, when a default changes.
+- Leaves out timings, code paths, test notes ("not tested in a real app") and lists of every
+  sub-option; those belong in the PR.
+- Ends with its PR reference: `(#1517)` or `(#1546, ngosen/ibus-ngosen#276)`.
+
+Too long: "Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay
+ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên…"
+Short: "**Gõ ngắn**: gõ `fairb` rồi bấm Backspace nay ra lại `phải`. (#1517)"
+
+`misc/check-changelog.py` fails CI when an entry is over 250 characters, not counting code spans
+and the PR reference.
 
 ## Writing issues and PR text
 

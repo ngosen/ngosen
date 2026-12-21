@@ -15,8 +15,8 @@ use crate::learned::DiacriticsStore;
 pub struct Store(pub(super) Arc<DiacriticsStore>);
 
 impl Store {
-    /// `table` holds the shipped `diacritics.timsen`, `extras` the `diacritics.names` or
-    /// `diacritics.sayings` beside it, or nothing. What is learned is kept in the file `path`,
+    /// `table` holds the shipped `diacritics.timsen`, `extras` the `diacritics.names` beside it, or
+    /// nothing. What is learned is kept in the file `path`,
     /// with files of its own beside it, in a directory that exists. Learning starts off.
     ///
     /// Fails when `table` does not load or `path` is a directory. A personal file that does not
@@ -53,7 +53,7 @@ impl Store {
         if !extras.is_empty() {
             let _ = table.load_extras(extras);
         }
-        let store = DiacriticsStore::open(table, String::new(), path);
+        let store = DiacriticsStore::open(table, path);
         Ok(Store(Arc::new(store)))
     }
 
@@ -145,6 +145,24 @@ impl Store {
     /// for a settings page to list.
     pub fn new_words(&self) -> Vec<(String, u64)> {
         self.0.new_words()
+    }
+
+    /// The words the user typed by hand without marks and left alone often enough to be learned,
+    /// such as names, whether the table has them or not, with how many times each was learned:
+    /// what a swipe could give besides the table's common words. Syllables are left out.
+    pub fn typed_words(&self) -> Vec<(String, u64)> {
+        (self.0.plain_learned_words().into_iter())
+            .filter(|(word, _)| crate::engine::no_syllable(word))
+            .collect()
+    }
+
+    /// A number that changes whenever [`Store::typed_words`] may give something else, so a caller
+    /// builds its own list again only then. It may change when the list does not.
+    pub fn typed_words_generation(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        self.0.plain_learned_words().hash(&mut hasher);
+        hasher.finish()
     }
 
     /// Forgets a learned word the table lacks and every run of words holding it, and writes the

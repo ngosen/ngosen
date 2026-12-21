@@ -485,7 +485,7 @@ def _input_panel_findings(facts):
     state = facts.input_panel_state
     if state == "ACTIVE":
         return [Finding(OK, _("Menu and hints show in GNOME's search box"))]
-    title = _("Emoji lists can cover the text being typed; menus do not show in GNOME's search box")
+    title = _("Menus do not show in GNOME's search box")
     # Only this extension draws fcitx5's popups inside GNOME Shell.
     if not state:
         fix = _("Install Input Method Panel from {}, then log out and back in.").format(
@@ -511,7 +511,7 @@ def _charset_findings(facts):
     fix = _(
         "Most apps expect Unicode. With another charset, terminals and web pages can show stray "
         "tone marks or lose letters. Keep it only for an old document or app that needs it; "
-        "otherwise choose Unicode under Typing › Output Charset."
+        "otherwise choose Unicode under Advanced › Output Charset."
     )
     return [Finding(TIP, title, fix)]
 
@@ -959,7 +959,7 @@ def collect(dbus_handler, ngosen_version="", env=None):
     facts.input_methods = names or []
     facts.ngosen_loaded = dbus_handler.has_input_method("ngosen") is not False
     facts.apps = parse_debug_info(dbus_handler.debug_info())
-    facts.output_charset = (dbus_handler.get_config().get("values") or {}).get(
+    facts.output_charset = ((dbus_handler.get_config() or {}).get("values") or {}).get(
         "OutputCharset", "Unicode"
     )
     return facts

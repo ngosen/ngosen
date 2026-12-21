@@ -65,7 +65,7 @@ class Dictionary:
     def bundled_words(self):
         try:
             return read_words(self.bundled())
-        except OSError:
+        except (OSError, ValueError):
             return []
 
     def reset(self):
@@ -100,7 +100,7 @@ class Dictionary:
         if config_data:
             values = config_data.get("values", {})
             previous = values.get("EnableDictionary")
-            # The tray menu may have changed the switch since this page read it.
+            # Another window may have changed the switch since this page read it.
             if self.enabled != self.saved_state["EnableDictionary"]:
                 values["EnableDictionary"] = "True" if self.enabled else "False"
             if not self.dbus.set_config(values):
@@ -127,10 +127,10 @@ class Dictionary:
             if os.path.exists(local):
                 os.remove(local)
         else:
-            _write_atomically(local, self.words)
+            write_words(local, self.words)
 
 
-def _write_atomically(path, words):
+def write_words(path, words):
     folder = os.path.dirname(path)
     os.makedirs(folder, exist_ok=True)
     tf = tempfile.NamedTemporaryFile("w", dir=folder, encoding="utf-8", delete=False)

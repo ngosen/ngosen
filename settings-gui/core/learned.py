@@ -42,7 +42,7 @@ def how_it_learns(file=None):
     return [
         _(
             "It learns words Ngó Sen put into a field: words you typed with marks, words you"
-            " picked from Word suggestions, words you put back as typed with Backspace as many"
+            " put back as typed with Backspace as many"
             " times as set, and words typed without marks that Đoán dấu only added marks to and"
             " you left as they were. A guess is left as it was once you type on after it"
             " without putting it back, erasing or changing it; it is usually learned when you"
@@ -50,8 +50,9 @@ def how_it_learns(file=None):
             " guess changed in other ways, such as a fixed typo, and not text from macros."
         ),
         _(
-            "A word without marks that Ngó Sen does not know, such as the name gemini, is learned"
-            " once you typed it and went on typing three times, so fixing typos leaves it alone;"
+            "While Fix mistyped words is on, a word without marks that Ngó Sen does not know, such"
+            " as the name gemini, is learned once you typed it and went on typing twice, so fixing"
+            " typos leaves it alone;"
             " after that, each time you type it and go on counts again. Only words of 2 to 10"
             " letters, and not in a terminal or a field that may be a command line. Until a word"
             " is learned, its count stays in memory and starts again when fcitx5 restarts."
@@ -90,11 +91,11 @@ def how_it_learns(file=None):
         _(
             "Backspace right after a chat abbreviation gives back what you typed that once; it"
             " still expands the next time. To keep one as typed, turn off Expand for it on the"
-            " Macros page. Those are kept in {}, and Forget all leaves them."
+            " Quick typing page. Those are kept in {}, and Forget all leaves them."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
         _(
-            "A word you erase right after typing it and type over the same way twice, such as"
-            " cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+            "While Đoán dấu or Fix mistyped words is on, a word you erase right after typing it and"
+            " type over the same way twice, such as cvais becoming cái, can become that word from then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".corrections")),
         _(
             "A word Đoán dấu changed that you put back as many times as set stays as typed from"

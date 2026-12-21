@@ -22,8 +22,9 @@ def find(pages, query):
     for name, widget in pages:
         first_rows = {}
         for row in _rows(widget):
-            first_rows.setdefault(row.get_ancestor(Adw.PreferencesGroup), row)
-            _match(found, words, row, row, name)
+            first_rows.setdefault(_fold_of(row) or row.get_ancestor(Adw.PreferencesGroup), row)
+            if not getattr(row, "group_only", False):
+                _match(found, words, row, row, name)
         for group, row in first_rows.items():
             if group is not None:
                 _match(groups, words, group, row, name)
@@ -31,10 +32,17 @@ def find(pages, query):
     return found + [g for g in groups if (g[0], g[2]) not in shown]
 
 
+def _fold_of(row):
+    fold = row.get_ancestor(Adw.ExpanderRow)
+    return fold if getattr(fold, "folds", False) else None
+
+
 def _match(found, words, titled, row, name):
-    title = (titled.get_title() or "").strip().rstrip(":")
-    if title and len(title) <= 80 and all(w in fold(title) for w in words):
-        found.append((title, row, name, getattr(row, "setting_key", None)))
+    for title in (titled.get_title(), getattr(titled, "search_title", None)):
+        title = (title or "").strip().rstrip(":")
+        if title and len(title) <= 80 and all(w in fold(title) for w in words):
+            found.append((title, row, name, getattr(row, "setting_key", None)))
+            return
 
 
 def _rows(widget, group=None):
@@ -44,8 +52,12 @@ def _rows(widget, group=None):
         shown = child.get_visible() or getattr(child, "locked", False)
         if shown and getattr(child, "searchable", True):
             # An expander row draws its title with a row of its own inside.
-            if isinstance(child, Adw.PreferencesRow):
-                inner = group is not None and child.get_title() == group.get_title()
+            if isinstance(child, Adw.PreferencesRow) and not getattr(child, "folds", False):
+                inner = (
+                    group is not None
+                    and not hasattr(child, "setting_key")
+                    and child.get_title() == group.get_title()
+                )
                 if not inner:
                     yield child
             yield from _rows(child, child if isinstance(child, Adw.ExpanderRow) else group)

@@ -1,33 +1,39 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Appearance page: the window language, the tray icon and what the tray menu shows."""
+"""The Advanced page: settings few people change, the window language and the tray icon."""
 
 import os
 
 from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
-    MENU_ENTRIES,
-    MENU_ICON_FALLBACKS,
-    TRAY_ICON,
+    LOOK_GROUP,
+    MODE_GROUP,
+    PAGE_LINKS,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     SettingsCategory,
 )
+from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from i18n import _
 
-from core import tray_image
-from ui_gtk.pages import SettingsPage
+from core import page_status, tray_image
+from ui_gtk.pages import AppsOnGroup, SettingsPage
+from ui_gtk.status_row import show_status, status_row
 from ui_gtk.toolkit_switch import toolkit_row
 
 
-class AppearancePage(SettingsPage):
-    def __init__(self, model, on_change):
+class AdvancedPage(SettingsPage):
+    def __init__(self, model, on_change, open_page=None):
+        self.open_page = open_page
+        self.links = {}
         self.preview = None
         self.image_shown = {}
+        self.retone_note = status_row()
+        self.teencode = None
 
         def changed(key, value):
             on_change(key, value)
@@ -37,12 +43,13 @@ class AppearancePage(SettingsPage):
         super().__init__(
             model,
             changed,
-            SettingsCategory.APPEARANCE,
-            _("Appearance"),
-            "preferences-desktop-appearance-symbolic",
+            SettingsCategory.ADVANCED,
+            _("Advanced"),
+            "preferences-other-symbolic",
         )
         Adw.StyleManager.get_default().connect("notify::dark", lambda *_a: self.update_preview())
         self.update_preview()
+        self.refresh_status()
 
     def _shown(self, key, value):
         # Each language is named in itself, so it can be found whichever one the window is in.
@@ -54,7 +61,17 @@ class AppearancePage(SettingsPage):
             return [self.rows[item[0]]]
         if item[0] in TRAY_IMAGE_KEYS:
             return [self._image_row(item[0], item[2])]
-        return super()._rows_for(item)
+        rows = super()._rows_for(item)
+        if item[0] == "RetoneSelection":
+            rows.append(self.retone_note)
+        return rows
+
+    def refresh_status(self):
+        super().refresh_status()
+        model = page_status.read(self.model.dbus)
+        show_status(self.retone_note, page_status.retone_line(model) if model else "")
+        if self.teencode:
+            self.teencode.refresh()
 
     def _image_row(self, key, label):
         row = Adw.ActionRow(title=_(label), use_markup=False)
@@ -127,17 +144,26 @@ class AppearancePage(SettingsPage):
         super()._show_values()
         self.update_preview()
 
-    def _switch_title(self, key, label):
-        return _(MENU_ENTRIES[key][0]) if key in MENU_ENTRIES else _(label)
-
-    def _switch_row(self, key, label):
-        row = super()._switch_row(key, label)
-        if key in MENU_ENTRIES:
-            row.add_prefix(_menu_icon(MENU_ENTRIES[key][1]))
-        return row
-
     def _add_extras(self, title, group):
-        if title != TRAY_ICON:
+        for page, label, hint in PAGE_LINKS.get(title, []) if self.open_page else []:
+            row = Adw.ActionRow(
+                title=_(label).rstrip("…"), subtitle=_(hint), activatable=True, use_markup=False
+            )
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", lambda _r, page=page: self.open_page(page))
+            # Only its group is found: the page it opens is searched for its own settings.
+            row.group_only = True
+            self.links[page] = row
+            group.add(row)
+        if title == MODE_GROUP:
+            self.teencode = AppsOnGroup(
+                TeencodeApps(self.model.dbus).read,
+                lambda: toggle_hint(
+                    self.value_of("ModeMenuKey"), self.value_of("ShowModeTeencode")
+                ),
+                group,
+            )
+        if title != LOOK_GROUP:
             return
         self.preview = Gtk.Box(spacing=8, css_classes=["tray-preview"], valign=Gtk.Align.CENTER)
         self.preview.update_property(
@@ -164,17 +190,6 @@ class AppearancePage(SettingsPage):
 
 def _theme():
     return Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-
-
-def _menu_icon(name):
-    # Themes like Adwaita ship only the symbolic variant.
-    for candidate in (name, f"{name}-symbolic", MENU_ICON_FALLBACKS.get(name)):
-        if candidate and _theme().has_icon(candidate):
-            return Gtk.Image(icon_name=candidate)
-    # Keeps the text in line with the entries that have an icon.
-    blank = Gtk.Image()
-    blank.set_size_request(16, 16)
-    return blank
 
 
 def _tray_icon(name, size=22):

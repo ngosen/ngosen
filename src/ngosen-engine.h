@@ -200,6 +200,11 @@ namespace fcitx {
             return options_;
         }
 
+        // For tests that need a value no setting gives; setConfig leaves those alone.
+        ngosen::Options& optionsForTest() {
+            return options_;
+        }
+
         std::vector<ngosen::KeymapEntry> customKeymap() const override;
 
         /**
@@ -228,7 +233,7 @@ namespace fcitx {
         uintptr_t diacritics() const override {
             return options_.opensDiacritics() ? diacritics_.handle() : 0;
         }
-        uintptr_t         selectionDiacritics() override;
+        uintptr_t         shellDiacritics() override;
 
         ngosen::Recorder& recorder() override {
             return recorder_;
@@ -275,6 +280,7 @@ namespace fcitx {
 
         // The name an app's rule and switch are kept under; ctx_<address> for a window without one.
         std::string getProgramName(InputContext* ic) const;
+        std::string programNameWith(InputContext* ic, const std::string& shellApp) const;
         // Takes the app GNOME Shell has focused, empty when unknown, and applies that app's mode.
         void shellFocusedAppChanged(const std::string& app);
         // GNOME Shell's extension saw a mouse button go down, so the next key starts a new word. The
@@ -284,16 +290,8 @@ namespace fcitx {
         void shellClicksUntoldChanged(bool untold);
         // The mode appName types in: its toggle-key switch, else its menu rule, else the last switch.
         NgoSenMode modeFor(const std::string& appName) const;
-        // Whether the field offers emoji, which the app's entry in the emoji menu decides.
-        bool emojiOnIn(InputContext* ic);
 
       private:
-        // A tray menu entry and the option that shows it; nullptr means always shown.
-        struct MenuEntry {
-            SimpleAction*       action;
-            const Option<bool>* shown;
-        };
-
         ngosen::TypingState*                        stateFor(InputContext* ic);
 
         Instance*                                   instance_;
@@ -305,10 +303,7 @@ namespace fcitx {
         ngosen::CGoObject                           macroTableObject_;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
-        mutable ngosenAppNames                      emojiAppsTable_;    ///< emojiApps_ as the settings window reads it
         mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
-        mutable ngosenAppNames                      suggestAppsTable_;  ///< suggestApps_ as the settings window reads it
-        ngosenEmojiWords                            emojiWordsTable_;
 
         FactoryFor<TypingStateProperty>             factory_;
         std::vector<std::string>                    imNames_;
@@ -322,15 +317,11 @@ namespace fcitx {
         std::unique_ptr<Menu>                       charsetMenu_;
 
         std::unique_ptr<SimpleAction>               macroAction_;
-        std::unique_ptr<SimpleAction>               capitalizeMacroAction_;
-        std::unique_ptr<SimpleAction>               autoCapitalizeAction_;
-        std::unique_ptr<SimpleAction>               autoNonVnRestoreAction_;
-        std::unique_ptr<SimpleAction>               enableDictionaryAction_;
         std::unique_ptr<SimpleAction>               vietnameseAction_;
         std::unique_ptr<SimpleAction>               settingsAction_;
         std::unique_ptr<SimpleAction>               saveLogAction_;
         ngosen::Recorder                            recorder_;
-        std::vector<MenuEntry>                      menuEntries_;
+        std::vector<SimpleAction*>                  menuEntries_; ///< the tray menu, top to bottom
         std::vector<ScopedConnection>               connections_;
         ngosen::CGoObject                           dictionary_;
         ngosen::CGoObject                           englishWords_;
@@ -344,9 +335,7 @@ namespace fcitx {
         std::string                                 vimAppsPath_;
         std::string                                 latexAppsPath_;
         std::string                                 webTerminalAppsPath_;
-        std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
-        std::string                                 suggestAppsPath_;
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
@@ -354,7 +343,7 @@ namespace fcitx {
         uint64_t                         toggleTapTime_   = 0;
         bool                             retypeOnRelease_ = false;
         std::string                      currentConfigureApp_;
-        std::unique_ptr<EventSourceTime> cycleModeNotificationTimer_;
+        std::unique_ptr<EventSourceTime> modePanelTimer_;
         std::unique_ptr<EventSourceTime> announceTimer_;
         std::unique_ptr<EventSourceTime> announceLearningTimer_;
         bool                             awaitsShorthandUse_ = false;
@@ -366,7 +355,7 @@ namespace fcitx {
         uint32_t                  pinnedOffNotificationId_ = 0;
         std::string               iconCacheName_;
         std::string               iconCachePath_;
-        static constexpr uint64_t CYCLE_MODE_NOTIFICATION_TIMEOUT_USEC = 800000; // 800ms in microseconds
+        static constexpr uint64_t MODE_NOTICE_TIMEOUT_USEC = 800000; // 800ms in microseconds
         // The panel picks an item on button press, so a click on the menu itself is handled first.
         static constexpr uint64_t MODE_MENU_CLICK_DELAY_USEC = 100000;
         // A report this soon after the menu opens or a key answers the commit or the key, not a click.
@@ -383,18 +372,10 @@ namespace fcitx {
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         FCITX_ADDON_DEPENDENCY_LOADER(notifications, instance_->addonManager());
 #endif
-        mutable std::mutex                     appRulesMutex_;
-        std::unordered_map<KeySym, NgoSenMode> modeMenuMapping_;
-        std::unordered_set<std::string>        vimApps_; ///< Apps whose fields follow Vim's normal-mode keys
-        KeySym                                 vimMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        emojiApps_; ///< Apps where the user turned emoji suggestions on
-        KeySym                                 emojiMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        teencodeApps_; ///< Apps where the user turned teencode on
-        KeySym                                 teencodeMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        suggestApps_; ///< Apps where the user turned word suggestions on
-        KeySym                                 suggestMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        latexApps_; ///< Apps where the user turned LaTeX symbols on
-        KeySym                                 latexMenuKey_ = FcitxKey_None;
+        mutable std::mutex              appRulesMutex_;
+        std::unordered_set<std::string> vimApps_;      ///< Apps whose fields follow Vim's normal-mode keys
+        std::unordered_set<std::string> teencodeApps_; ///< Apps where the user turned teencode on
+        std::unordered_set<std::string> latexApps_;    ///< Apps where the user turned LaTeX symbols on
         // A Wayland click reaches the IM only as a surrounding text update.
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
@@ -494,7 +475,7 @@ namespace fcitx {
         bool selectionTableTried_ = false;
         // The table Đoán dấu opened; its lists sit beside it.
         std::string diacriticsTable_;
-        std::string extrasBesideTable(bool sayings) const;
+        std::string namesBesideTable() const;
 
         /**
          * @brief Saves application-specific mode rules.
@@ -513,19 +494,10 @@ namespace fcitx {
         void                       loadLatexApps();
         void                       saveLatexApps() const;
         void                       toggleLatex(InputContext* ic);
-        bool                       emojiOnFor(const std::string& appName) const;
-        void                       loadEmojiApps();
-        void                       enlargePanelFont();
-        void                       saveEmojiApps() const;
-        void                       toggleEmoji(InputContext* ic);
         bool                       teencodeOnFor(const std::string& appName) const;
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
         void                       toggleTeencode(InputContext* ic);
-        bool                       suggestOnFor(const std::string& appName) const;
-        void                       loadSuggestApps();
-        void                       saveSuggestApps() const;
-        void                       toggleSuggest(InputContext* ic);
         std::optional<NgoSenMode>  findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
@@ -570,25 +542,15 @@ namespace fcitx {
          */
         void showAppModeMenu(InputContext* ic);
 
-        // One line of the mode menu, before the menu drops hidden modes.
-        enum class MenuSwitch {
-            None,
-            Vim,
-            Emoji,
-            Teencode,
-            Suggest,
-            Latex
-        };
         struct ModeMenuItem {
             NgoSenMode  mode;
             std::string label;
             KeySym      key;
-            bool        visible;
-            // A switch for the app rather than a typing mode.
-            MenuSwitch toggles = MenuSwitch::None;
+            // Set for a switch, which leaves the typing mode as it is.
+            void (NgoSenEngine::*toggle)(InputContext*) = nullptr;
         };
-        // Every mode in the configured order, then the ones the order leaves out.
-        std::vector<ModeMenuItem> modeMenuItems();
+        std::vector<ModeMenuItem> modeMenuItems() const;
+        void                      pickMenuItem(InputContext* ic, const ModeMenuItem& item);
         // Adds the item that types the menu hotkey's own character, when it is a plain key.
         void appendTypeHotkeyItem(CommonCandidateList& candidateList);
 
@@ -620,18 +582,15 @@ namespace fcitx {
         void openModeMenu(InputContext* ic);
         // Focus changes and timers can clear the panel, so the menu is open only while ic's panel still shows it.
         bool isModeMenuOpen(InputContext* ic) const;
-        // The modes the cycle key steps through, in the configured order.
-        std::vector<NgoSenMode> cycleModes(const std::string& appName);
-        void                    cycleMode(InputContext* ic);
         // False when the key should reach the app, as in a password field.
         bool convertSelection(InputContext* ic);
 
         /**
-         * @brief Shows a brief notification of the cycled mode.
-         * @param mode The mode that was cycled to.
+         * @brief Shows a brief notice of the mode just picked.
+         * @param mode The mode that was picked.
          * @param ic Current input context.
          */
-        void showCycleModeNotification(NgoSenMode mode, InputContext* ic);
+        void showModeNotice(NgoSenMode mode, InputContext* ic);
 
         /**
          * @brief Sets the current input mode.

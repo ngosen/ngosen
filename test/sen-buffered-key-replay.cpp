@@ -52,7 +52,7 @@ namespace {
         config.setValueByPath("Mode", "Sen");
         config.setValueByPath("VietnameseOn", "True");
         config.setValueByPath("InputMethod", "Telex");
-        config.setValueByPath("FoldReplayReplacement", fold ? "True" : "False");
+        engine.optionsForTest().foldReplayReplacement = fold;
         engine.setConfig(config);
         const size_t firstCommit  = context.commits().size();
         const int    firstRequest = listener.requests();

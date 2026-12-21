@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=9
+SettingsVersion=14
 
 LearningAnnounced=False
 
@@ -55,11 +55,10 @@ BracketTransform=Disabled
 # Enable Macro
 EnableMacro=True
 
-# Capitalize Macro
 CapitalizeMacro=True
 
 # Expand chat abbreviations
-ChatShorthand=True
+ChatShorthand=False
 
 # Also in terminals, with slip fixes
 ChatShorthandInTerminals=False
@@ -69,7 +68,7 @@ ChatShorthandInTerminals=False
 LockWordModifier=Ctrl
 
 # Capitalize the start of a sentence or line
-AutoCapitalizeAfterPunctuation=True
+AutoCapitalizeAfterPunctuation=False
 
 # Double Space to Period
 DoubleSpaceToPeriod=False
@@ -83,82 +82,30 @@ ShortFinals=False
 # One key for đ, ph, gi and qu at the start of a word
 ShortOnsets=False
 
-# The tone key ends the word
-ToneEndsWord=False
-
 RetypeAfterSwitch=True
 
 # Change the tone of a selected word
 RetoneSelection=True
 
-# Type a word that starts with / as is
 RawWordAfterSlash=True
 
 # Add marks to words typed without them
 GuessDiacritics=False
 
 # Fix mistyped words
-FixTypos=True
+FixTypos=False
 
-# Guess in terminals too
 GuessInTerminals=False
-
-# Know sayings and old verse
-GuessSayings=False
 
 # Learn from what you type
 LearnDiacritics=True
 
-# Phrase suggestions
-PhraseSuggestions=True
-
-# Suggest emoji while typing
-EmojiSuggestions=True
-
-# Yahoo Messenger emoticons
-YahooEmoticons=True
-
-# Built-in keywords
-EmojiBuiltinWords=False
-
-# English keywords
-EnglishEmojiKeywords=True
-
-# Put a picked emoji
-# Values: After the word | Instead of the word
-EmojiPlacement="After the word"
-
-# Offer emoji
-# Values: After each word | At the end of a sentence
-EmojiOfferAt="At the end of a sentence"
-
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
 
-# Use oà, uý (Instead Of òa, úy)
 ModernStyle=True
 
-# Allow Type With More Freedom
 FreeMarking=True
-
-# Backspace Removes the Tone Mark
-BackspaceRemovesTone=False
-
-WaitSurroundingEvent=True
-
-WaitSurroundingTimeoutMs=50
-
-WaitSurroundingShortMs=40
-
-WaitSurroundingProbeEvery=4
-
-MessengerSelectOvertype=True
-
-CopyWaitRecovery=True
-
-FoldReplayReplacement=True
-
-WaitSurroundingMinPerKeyMs=8
 
 # Tray Icon Size
 # Values: Normal | Large
@@ -174,86 +121,22 @@ TrayImageVietnamese=
 # Tray image for English
 TrayImageEnglish=
 
-# Show Input Method in the tray menu
-ShowMenuInputMethod=True
-
-# Show Charset in the tray menu
-ShowMenuCharset=True
-
-# Show Macro in the tray menu
-ShowMenuMacro=True
-
-# Show Capitalize Macro in the tray menu
-ShowMenuCapitalizeMacro=True
-
-# Show Auto Capitalize in the tray menu
-ShowMenuAutoCapitalize=True
-
-# Show Auto Restore Invalid Words in the tray menu
-ShowMenuAutoRestore=True
-
-# Show Custom Dictionary in the tray menu
-ShowMenuDictionary=True
-
 # Custom Dictionary
 EnableDictionary=False
 
 # Custom Keymap
 EnableCustomKeymap=False
 
-# Show Sen
-ShowModeSen=True
-
-# Shortcut for Sen
-ShortcutSen=1
-
-# Show Preedit
-ShowModePreedit=True
-
-# Shortcut for Preedit
-ShortcutPreedit=q
-
-# Show emoji suggestions
-ShowModeEmoji=True
-
-# Shortcut for emoji suggestions
-ShortcutEmoji=w
-
-# Show word suggestions
-ShowModeSuggest=True
-
-# Shortcut for word suggestions
-ShortcutSuggest=g
-
 # Show teencode
-ShowModeTeencode=True
-
-# Shortcut for teencode
-ShortcutTeencode=t
-
-# Show OFF
-ShowModeOff=True
-
-# Shortcut for OFF
-ShortcutOff=e
+ShowModeTeencode=False
 
 # Show Vim mode
-ShowModeVim=True
-
-# Shortcut for Vim mode
-ShortcutVim=v
+ShowModeVim=False
 
 # Show LaTeX symbols
-ShowModeLatex=True
+ShowModeLatex=False
 
-# Shortcut for LaTeX symbols
-ShortcutLatex=l
-
-# Allow Macro in Off Mode
-EnableMacroInOffMode=False
-
-# Mode Order
-ModeOrder=Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex
+EnableMacroInOffMode=True
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)
@@ -285,10 +168,6 @@ SettingsToolkit=Auto
 # Mode Menu Hotkey
 [ModeMenuKey]
 0=grave
-
-# Next Typing Style Hotkey
-[CycleModeKey]
-# 0=
 
 # Convert Selected Text Hotkey
 [ConvertKey]

@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app, shown
+from support import FakeDBusHandler, app, shown, opened
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QLabel
@@ -109,7 +109,7 @@ class TranslationTest(unittest.TestCase):
             "Not in use now: turn on {} and choose Custom in {}.",
             "Not in use now: choose Custom in {}.",
             "Not in use now: Cứu dấu works only with Unicode.",
-            "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap.",
+            "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.",
         ):
             self.assertRegex(text, f'msgid "{re.escape(msgid)}"\nmsgstr "[^"]+"')
 
@@ -162,11 +162,13 @@ class EditorPageTest(unittest.TestCase):
     def test_the_switch_follows_a_change_from_the_tray(self):
         fake = FakeDBusHandler({"EnableMacro": "True", "EnableDictionary": "False"})
         macro, dictionary = MacroEditorPage(fake), self.dict_page(fake)
-        fake.values.update(EnableMacro="False", CapitalizeMacro="False", EnableDictionary="True")
+        fake.values.update(
+            EnableMacro="False", ChatShorthandInTerminals="True", EnableDictionary="True"
+        )
         macro.refresh_status()
         dictionary.refresh_status()
         self.assertFalse(macro.cb_enable.isChecked())
-        self.assertFalse(macro.cb_capitalize.isChecked())
+        self.assertTrue(macro.cb_chat_terminals.isChecked())
         self.assertFalse(shown(macro.input_time_format))
         self.assertFalse(macro.is_modified())
         self.assertTrue(dictionary.cb_enable.isChecked())
@@ -200,11 +202,11 @@ class EditorPageTest(unittest.TestCase):
         changed.assert_not_called()
 
     def test_a_switch_fcitx5_does_not_report_keeps_its_value(self):
-        fake = FakeDBusHandler({"CapitalizeMacro": "True"})
+        fake = FakeDBusHandler({"ChatShorthandInTerminals": "True"})
         page = MacroEditorPage(fake)
         with mock.patch("core.settings_model.SettingsModel.value_of", return_value=None):
             page.refresh_status()
-        self.assertTrue(page.cb_capitalize.isChecked())
+        self.assertTrue(page.cb_chat_terminals.isChecked())
         self.assertFalse(page.is_modified())
 
     def test_the_line_hides_without_fcitx5(self):
@@ -220,7 +222,10 @@ class TypingPageTest(unittest.TestCase):
     def page(self, fake):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
-    def test_the_quick_page_follows_a_change_from_the_tray(self):
+    def advanced(self, fake):
+        return opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
+
+    def test_the_quick_page_follows_a_change_made_elsewhere(self):
         key = "AutoCapitalizeAfterPunctuation"
         fake = FakeDBusHandler({key: "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)
@@ -237,18 +242,18 @@ class TypingPageTest(unittest.TestCase):
             return [w.text() for w in page.findChildren(QLabel) if not w.isHidden()]
 
         note = page.findChild(QLabel, "SavingsNote")
-        box = page.control_for("ToneEndsWord")
+        box = page.control_for("ShortFinals")
         self.assertIn("1%", note.text())
         box.setChecked(True)
-        self.assertIn("11%", note.text())
-        self.assertTrue(any("about 10% of the keys" in line for line in text()))
-        self.assertTrue([line for line in text() if "cosnhaf" in line])
-        fake.values.update(InputMethod="VNI", ToneEndsWord="True")
+        self.assertIn("4%", note.text())
+        self.assertTrue(any("about 3% of the keys" in line for line in text()))
+        self.assertTrue([line for line in text() if "khoog" in line])
+        fake.values.update(InputMethod="VNI", ShortFinals="True")
         page.model.modified.clear()
         page.refresh_status()
-        self.assertIn("11%", note.text())
-        self.assertTrue([line for line in text() if "co1nha2" in line])
-        self.assertFalse([line for line in text() if "cosnhaf" in line or "choose" in line])
+        self.assertIn("4%", note.text())
+        self.assertTrue([line for line in text() if "kho6g" in line])
+        self.assertFalse([line for line in text() if "khoog" in line or "choose" in line])
         fake.values["InputMethod"] = "Telex + VNI"
         page.refresh_status()
         self.assertTrue(note.isHidden())
@@ -257,9 +262,11 @@ class TypingPageTest(unittest.TestCase):
         self.assertTrue(shown(box) and box.isEnabled())
 
     def test_retone_note_follows_the_charset(self):
-        page = DynamicSettingsPage(
-            FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
-            category=SettingsCategory.GUESSING,
+        page = opened(
+            DynamicSettingsPage(
+                FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
+                category=SettingsCategory.ADVANCED,
+            )
         )
         self.assertTrue(hint_shown(page, "RetoneNote"))
         page.control_for("RetoneSelection").setChecked(False)
@@ -267,7 +274,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_retone_note_follows_a_charset_saved_from_the_typing_page(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.assertFalse(hint_shown(page, "RetoneNote"))
         fake.values["OutputCharset"] = "VIQR"
         page.refresh_status()
@@ -288,7 +295,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_the_controls_follow_a_change_from_the_tray(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "OutputCharset": "Unicode"})
-        page = self.page(fake)
+        page = self.advanced(fake)
         written = dict(fake.values)
         fake.values.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         written.update(AutoNonVnRestore="False", OutputCharset="VIQR")
@@ -299,21 +306,21 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(fake.values, written)
 
     def test_a_choice_waiting_to_be_saved_is_not_overwritten(self):
-        fake = FakeDBusHandler({"OutputCharset": "Unicode", "ModernStyle": "True"})
-        page = self.page(fake)
+        fake = FakeDBusHandler({"OutputCharset": "Unicode", "AutoNonVnRestore": "True"})
+        page = self.advanced(fake)
         page.control_for("OutputCharset").setCurrentIndex(
             page.control_for("OutputCharset").findData("VIQR")
         )
-        fake.values["ModernStyle"] = "False"
+        fake.values["AutoNonVnRestore"] = "False"
         page.refresh_status()
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
-        self.assertTrue(page.control_for("ModernStyle").isChecked())
+        self.assertTrue(page.control_for("AutoNonVnRestore").isChecked())
 
     def test_refreshing_keeps_the_page_widgets(self):
-        page = self.page(FakeDBusHandler())
-        control = page.control_for("ModernStyle")
+        page = self.advanced(FakeDBusHandler())
+        control = page.control_for("AutoNonVnRestore")
         page.refresh_status()
-        self.assertIs(page.control_for("ModernStyle"), control)
+        self.assertIs(page.control_for("AutoNonVnRestore"), control)
 
 
 class WindowStatusTest(unittest.TestCase):
@@ -351,8 +358,8 @@ class WindowStatusTest(unittest.TestCase):
     def test_changing_page_saves_first_so_the_next_page_reads_the_change(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "EnableDictionary": "True"})
         window = self.window(fake)
-        typing = window.show_page("typing")
-        typing.control_for("AutoNonVnRestore").setChecked(False)
+        advanced = window.show_page("advanced")
+        advanced.control_for("AutoNonVnRestore").setChecked(False)
         self.assertTrue(window._save_timer.isActive())
         window.show_page("macros")
         self.assertEqual(fake.values["AutoNonVnRestore"], "False")
@@ -395,12 +402,32 @@ class WindowStatusTest(unittest.TestCase):
         self.assertTrue(page.status_line.isHidden())
 
 
+class OldModeKeys(FakeDBusHandler):
+    """An fcitx5 still running a Ngó Sen whose mode menu keys could be changed."""
+
+    def get_config(self):
+        config = super().get_config()
+        config["metadata"][0][1].append(
+            ["CycleModeKey", "List|Key", "Next Typing Style Hotkey", {}, {}]
+        )
+        return config
+
+
 class OlderFcitxTest(unittest.TestCase):
     def test_the_line_names_a_restart_when_settings_are_missing(self):
         old = page_status.read(OlderFcitx())
         self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.CONVERT))
         self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
         self.assertEqual(page_status.older_fcitx_line(model_of({}), SettingsCategory.CONVERT), "")
+
+    def test_the_line_names_a_restart_when_fcitx5_has_the_old_mode_keys(self):
+        old = page_status.read(OldModeKeys())
+        self.assertIn(
+            "Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.ADVANCED)
+        )
+        self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
+        current = page_status.read(FakeDBusHandler())
+        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.ADVANCED), "")
 
     def test_the_convert_page_says_fcitx5_is_older(self):
         page = DynamicSettingsPage(OlderFcitx(), category=SettingsCategory.CONVERT)

@@ -5,7 +5,7 @@
 
 An optional link is a (label, url) pair opened in the browser.
 A target names what the "Open setting" button shows: ("setting", key) for a setting on the
-Typing, Keys or Appearance page, ("page", name) for a whole page, or None.
+settings pages, ("page", name) for a whole page, or None.
 """
 
 import random
@@ -17,13 +17,54 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.20",
+        "title": N_("A simpler settings window"),
+        "how": N_(
+            "Typing now holds the settings most people change, Quick typing starts with your macros, and"
+            " the rest of Advanced sits in groups you open when you need them. Your settings stay as they"
+            " were, apart from a few options that were removed."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
+        "version": "1.20",
+        "title": N_("No more emoji and word suggestions"),
+        "how": N_(
+            "Ngó Sen no longer suggests emoji, words or phrases, and Cứu dấu no longer adds marks to a"
+            " whole selected sentence. For emoji, use your desktop's emoji picker, or add macros for the"
+            " ones you use often."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.20",
+        "title": N_("Fixed tray and ` menus"),
+        "how": N_(
+            "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for"
+            " the typing modes, then t, v and l for the extras you show on the Advanced page."
+        ),
+        "example": "",
+        "target": ("setting", "ShowModeTeencode"),
+    },
+    {
+        "version": "1.20",
+        "title": N_("Backups from Windows"),
+        "how": N_(
+            "Restore… also takes a backup made by Ngó Sen for Windows: settings, macros, your own words"
+            " and learned words."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
         "version": "1.19",
         "title": N_("Short typing"),
         "how": N_(
-            "A new group on the Quick typing page, with three settings that are all off, for Telex and"
-            " VNI. khoog (VNI kho6g) gives không, zuowcj (zuo7c5) gives được, and cosnhaf (co1nha2) gives"
-            " có nhà if you type the tone last. A few English words change too, such as log to long. All"
-            " three with w for ư take about 16% fewer keys on sample texts, with the tone typed last."
+            "A new group on the Quick typing page, with two settings that are both off, for Telex and VNI."
+            " khoog (VNI kho6g) gives không, and zuowcj (zuo7c5) gives được. A few English words change"
+            " too, such as log to long. Both with w for ư take about 6% fewer keys on sample texts."
         ),
         "example": "",
         "target": ("setting", "ShortFinals"),
@@ -32,9 +73,9 @@ FEATURES = [
         "version": "1.19",
         "title": N_("The Quick typing page"),
         "how": N_(
-            "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"
-            " Typing to Quick typing. Keep words after / as typed and the key that keeps a word as"
-            " typed are in Fixing words on the Typing page. Your settings stay as they were."
+            "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to"
+            " Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing"
+            " words, both on the Advanced page. Your settings stay as they were."
         ),
         "example": "",
         "target": ("setting", "W2U"),
@@ -64,11 +105,10 @@ FEATURES = [
     },
     {
         "version": "1.18",
-        "title": N_("The Modes page"),
+        "title": N_("Modes in Advanced"),
         "how": N_(
-            "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app."
-            " Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and"
-            " press Alt+↑ or Alt+↓ to move it within its list."
+            "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it"
+            " lists after the typing modes. Each extra is turned on for an app on its own."
         ),
         "example": "",
         "target": ("setting", "ModeMenuKey"),
@@ -77,13 +117,13 @@ FEATURES = [
         "version": "1.18",
         "title": N_("LaTeX symbols"),
         "how": N_(
-            "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press"
-            " Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
+            "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the `"
+            " menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
             " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
             " what you type. It works in apps that let Ngó Sen read the text in the field."
         ),
         "example": "\\alpha → α",
-        "target": ("setting", "ShortcutLatex"),
+        "target": ("setting", "ShowModeLatex"),
     },
     {
         "version": "1.17",
@@ -101,7 +141,7 @@ FEATURES = [
         "version": "1.17",
         "title": N_("Macros with symbols"),
         "how": N_(
-            "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or"
+            "On the Quick typing page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or"
             " symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press"
             " Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right"
             " before it. Terminals and password fields keep what you typed."
@@ -113,7 +153,7 @@ FEATURES = [
         "version": "1.16",
         "title": N_("Import and export macros"),
         "how": N_(
-            "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros"
+            "On the Quick typing page, click “Add from a file…” (“Add…” in the GTK window) to import macros"
             " from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all"
             " three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless"
             " you choose “Use the File's Text”. Click “Undo” to restore the previous list."
@@ -126,9 +166,9 @@ FEATURES = [
         "title": N_("Marks as you type"),
         "how": N_(
             "Đoán dấu adds marks to words typed without them and learns from what you type. It is off "
-            "by default, as it also changes words meant without marks; turn it on on the Word "
-            "guessing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a "
-            "switch of its own there. In most apps, Backspace right after the space gives back what "
+            "by default, as it also changes words meant without marks; turn it on on the Advanced "
+            "page. Fixing slipped keys, such as xem phmi to xem phim, has a switch of its own on the "
+            "Typing page. In most apps, Backspace right after the space gives back what "
             "you typed."
         ),
         "example": "toi di hoc → toi đi học",
@@ -136,48 +176,15 @@ FEATURES = [
     },
     {
         "version": "1.15",
-        "title": N_("Word suggestions"),
-        "how": N_(
-            "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words "
-            "for the one you are "
-            "typing, and the word that often comes next after a space. ; takes the first, Tab the "
-            "second. Turn on Know sayings and old verse to get the rest of a line once four words of it "
-            "are typed."
-        ),
-        "example": "",
-        "target": ("setting", "GuessSayings"),
-    },
-    {
-        "version": "1.15",
         "title": N_("Chat abbreviations"),
         "how": N_(
-            "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace "
-            "right after the space gives back what you typed that once. They are listed with your "
-            "macros on the Macros page, where you can turn each one off."
+            "On the Quick typing page, Built-in chat abbreviations… lists the abbreviations people "
+            "type in chat, such as ko for không; untick the ones you do not want and turn the rest "
+            "on, and they expand as you type. Backspace right after the space gives back what you "
+            "typed that once. They are listed with your macros, where you can turn each one off."
         ),
         "example": "",
         "target": ("page", "macros"),
-    },
-    {
-        "version": "1.15",
-        "title": N_("Marks for a whole sentence"),
-        "how": N_(
-            "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán "
-            "dấu is not sure of stay as typed and are offered in a box to choose from."
-        ),
-        "example": "toi go phim → tôi gõ phím",
-        "target": None,
-    },
-    {
-        "version": "1.14",
-        "title": N_("Emoji in the apps you choose"),
-        "how": N_(
-            "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. "
-            "; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, "
-            "the list hides."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
     },
     {
         "version": "1.14",
@@ -220,22 +227,10 @@ FEATURES = [
             "New installs start in Vietnamese, and the switch key now changes all apps at once, "
             "as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu "
             "to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies "
-            "To on the Shortcuts page."
+            "To on the Advanced page."
         ),
         "example": "",
         "target": ("setting", "ToggleScope"),
-    },
-    {
-        "version": "1.13",
-        "title": N_("Emoji at the end of a sentence"),
-        "how": N_(
-            "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key "
-            "shown beside one. On GNOME without the Input Method Panel extension they "
-            "show right in the field. English words such as cat or thumbs up count too, and the Emoji "
-            "page can export and import your words."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
     },
     {
         "version": "1.13",
@@ -252,11 +247,11 @@ FEATURES = [
         "version": "1.13",
         "title": N_("Teencode for chosen apps"),
         "how": N_(
-            "Turn teencode on for one app with the teencode key in the ` menu. Words like zậy, đag "
-            "and nhưg then keep their marks. It is off by default."
+            "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu."
+            " Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
         ),
         "example": "nhuwgx → nhữg",
-        "target": ("setting", "ShortcutTeencode"),
+        "target": ("setting", "ShowModeTeencode"),
     },
     {
         "version": "1.13",
@@ -267,16 +262,6 @@ FEATURES = [
         ),
         "example": "",
         "target": None,
-    },
-    {
-        "version": "1.12",
-        "title": N_("Emoji while typing"),
-        "how": N_(
-            "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the "
-            "key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
     },
     {
         "version": "1.12",
@@ -294,7 +279,7 @@ FEATURES = [
         "title": N_("Convert selected text"),
         "how": N_(
             "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to "
-            "change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, "
+            "change it to the charset you chose. Set the hotkey on the Convert page, "
             "which also converts text pasted into it."
         ),
         "example": "",
@@ -334,12 +319,12 @@ FEATURES = [
         "version": "1.10",
         "title": N_("Vim mode"),
         "how": N_(
-            "Turn on Vim mode for an app from the ` menu: Vim commands after Esc go through as "
+            "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as "
             "typed, and the first word after entering insert mode gets its marks. For nvim, "
             "Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
         ),
         "example": "",
-        "target": ("setting", "ShortcutVim"),
+        "target": ("setting", "ShowModeVim"),
     },
     {
         "version": "1.10",
@@ -349,7 +334,7 @@ FEATURES = [
             "for chat commands and paths in a terminal."
         ),
         "example": "/cost, cd /usr/share",
-        "target": ("setting", "RawWordAfterSlash"),
+        "target": None,
     },
     {
         "version": "1.10",
@@ -396,7 +381,7 @@ FEATURES = [
         "version": "1.7",
         "title": N_("GTK look for GNOME"),
         "how": N_(
-            "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Appearance page."
+            "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Advanced page."
         ),
         "example": "",
         "target": ("setting", "SettingsToolkit"),
@@ -438,9 +423,7 @@ FEATURES = [
 
 TIPS = [
     {
-        "text": N_(
-            "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
-        ),
+        "text": N_("Press ` to pick Sen, Preedit or OFF for the app in use."),
         "target": ("setting", "ModeMenuKey"),
     },
     {
@@ -464,23 +447,12 @@ TIPS = [
         "target": ("setting", "DoubleHyphenToEmDash"),
     },
     {
-        "text": N_(
-            "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto "
-            "Capitalize pauses it."
-        ),
+        "text": N_("A capital letter after . ! ? and Enter. Off by default."),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
-    },
-    {
-        "text": N_("hoà or hòa? Pick with “Use oà, uý (Instead Of òa, úy)”."),
-        "target": ("setting", "ModernStyle"),
     },
     {
         "text": N_("$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."),
         "target": ("page", "macros"),
-    },
-    {
-        "text": N_("With the word list showing, tap Ctrl first to type ; right after a word."),
-        "target": ("setting", "PhraseSuggestions"),
     },
     {
         "text": N_("Typing wrong in some app? The Check my machine page says why."),

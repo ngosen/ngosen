@@ -8,15 +8,17 @@ from i18n import _
 from core.app_list import AppList, menu_key
 
 
-def toggle_hint(menu_keys, teencode_key):
-    """How to turn teencode on for one app, with the keys the user set (ModeMenuKey, ShortcutTeencode)."""
+def toggle_hint(menu_keys, shown):
+    """How to turn teencode on for one app (ModeMenuKey, ShowModeTeencode)."""
     menu = menu_key(menu_keys)
-    if not menu or not teencode_key:
-        return _("Set a mode menu key and a teencode key on the Modes page to turn teencode on.")
+    if not menu or str(shown).lower() != "true":
+        return _(
+            "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
+        )
     return _(
         "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the"
-        " app you are typing in, press {menu} then {key} to turn it on or off for that app."
-    ).format(menu=menu, key=teencode_key)
+        " app you are typing in, press {menu} then t to turn it on or off for that app."
+    ).format(menu=menu)
 
 
 class TeencodeApps(AppList):

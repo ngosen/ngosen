@@ -5,7 +5,7 @@ import unittest
 
 from qtpy.QtGui import QColor, QPalette
 from qtpy.QtWidgets import QLabel, QWidget
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened
 from ui import brand
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -30,7 +30,9 @@ class ThemeSwitchTest(unittest.TestCase):
     def setUp(self):
         old = app.palette()
         self.addCleanup(lambda: app.setPalette(old))
-        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+        self.page = opened(
+            DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        )
         self.addCleanup(self.page.close)
         self.page.show()
         app.processEvents()

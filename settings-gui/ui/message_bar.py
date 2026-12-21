@@ -4,7 +4,7 @@
 """The one message over the bottom of the pages: what was saved, or what went wrong."""
 
 from i18n import _
-from qtpy.QtCore import QEvent, QPoint, QSize, Qt, QTimer, Signal
+from qtpy.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from qtpy.QtGui import QIcon, QPainter
 from qtpy.QtWidgets import (
     QApplication,
@@ -40,8 +40,6 @@ class MessageLabel(QLabel):
 
 class MessageBar(QFrame):
     """Floats over `host` instead of taking room in a layout, so showing it moves no control."""
-
-    gone = Signal()
 
     def __init__(self, host, on_undo):
         super().__init__(host.parentWidget())
@@ -84,7 +82,7 @@ class MessageBar(QFrame):
         host.installEventFilter(self)
         QApplication.instance().focusChanged.connect(self._keep_focus_clear)
 
-    def show_message(self, text, undo=False, error=False, keep=False, closable=True, action=None):
+    def show_message(self, text, undo=False, error=False, keep=False, action=None):
         """Errors and `keep` messages stay until closed; the rest leave by themselves.
 
         `action` is a (label, callback) pair for a button beside Undo.
@@ -106,7 +104,6 @@ class MessageBar(QFrame):
         self.action_button.setText(action[0] if action else "")
         self.action_button.setVisible(action is not None)
         self.undo_button.setVisible(undo)
-        self.close_button.setVisible(closable)
         self.show()
         self.raise_()
         self.place()
@@ -118,7 +115,6 @@ class MessageBar(QFrame):
     def dismiss(self):
         self.timer.stop()
         self.hide()
-        self.gone.emit()
 
     def room_needed(self):
         """Height a page must keep free at its end, so its last control can clear one line."""

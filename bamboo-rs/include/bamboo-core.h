@@ -37,7 +37,6 @@ typedef struct {
     bool        teencode;
     bool        shortFinals;
     bool        shortOnsets;
-    bool        toneEndsWord;
 } FcitxBambooEngineOption;
 
 extern void      Init(void);
@@ -90,18 +89,12 @@ extern void      EngineTypedOn(uintptr_t engine);
 extern void      EngineErasedBack(uintptr_t engine);
 extern void      EngineGuessChanged(uintptr_t engine, const char* word);
 extern void      EngineEditDropped(uintptr_t engine);
-extern void      EngineSetSuggesting(uintptr_t engine, uint8_t on);
-extern void      EngineSetPhraseWords(uintptr_t engine, uint8_t words);
-extern char**    EngineSuggestions(uintptr_t engine);
-extern uint8_t   EnginePick(uintptr_t engine, uint32_t index);
-extern char*     EngineTakeBackPick(uintptr_t engine);
 extern char*     EngineUndoFix(uintptr_t engine);
 extern char*     EngineEarlierFixShown(uintptr_t engine);
 extern char*     EngineUndoEarlierFix(uintptr_t engine);
 extern void      EngineSetMovesSlippedKeys(uintptr_t engine, uint8_t on);
 extern void      EngineSetSpaceSlipAtOnce(uintptr_t engine, uint8_t on);
 extern uint8_t   EnginePrepareSlips(uintptr_t engine, uint32_t budgetUs);
-extern uint8_t   EngineToneEndsWordBefore(uintptr_t engine, uint32_t keyVal, uint32_t state);
 extern uint8_t   EngineSpaceSlipMoved(uintptr_t engine);
 extern char*     EngineSpaceSlipShown(uintptr_t engine);
 extern char*     EngineUndoSpaceSlip(uintptr_t engine);
@@ -109,7 +102,6 @@ extern void      EngineSetRevertScope(uintptr_t engine, int scope);
 extern char*     EngineRevertShown(uintptr_t engine);
 extern char*     EngineRevert(uintptr_t engine);
 extern char*     EngineRestoreText(uintptr_t engine, cchar* text);
-extern char**    EngineRestoreSelection(uintptr_t engine, cchar* text);
 extern void      EngineSetDiacritics(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetPrivate(uintptr_t engine, uint8_t on);
 extern void      EngineSetCorrecting(uintptr_t engine, uint8_t on);
@@ -122,7 +114,6 @@ extern char*     DiacriticsProblem(uintptr_t diacritics);
 extern uint8_t   DiacriticsSave(uintptr_t diacritics, uint8_t wait);
 extern void      DiacriticsSetLearning(uintptr_t diacritics, uint8_t on);
 extern void      DiacriticsSetKeptAfter(uintptr_t diacritics, uint8_t times);
-extern uint8_t   DiacriticsSetExtras(uintptr_t diacritics, const char* extras);
 extern char*     DiacriticsSaveNow(uintptr_t diacritics, uint8_t* written);
 extern char*     DiacriticsForget(uintptr_t diacritics);
 extern char*     DiacriticsCorrections(uintptr_t diacritics);
@@ -136,7 +127,6 @@ extern uint8_t   EngineKeptAtLastKey(uintptr_t engine);
 extern uint8_t   EngineShownAsTyped(uintptr_t engine);
 // 1 when the input method can compose a word with the key, as VNI does with digits.
 extern uint8_t EngineComposesWith(uintptr_t engine, uint32_t keyVal);
-extern uint8_t EngineClosePick(uintptr_t engine, uint32_t keyVal);
 // 1 when text is one correctly spelled Vietnamese syllable exactly as written, marks included.
 extern uint8_t IsVietnameseSyllable(cchar* text);
 

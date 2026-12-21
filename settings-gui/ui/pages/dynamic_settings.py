@@ -5,40 +5,36 @@
 Dynamic Settings Page with Card-based Layout matching modern guidelines.
 """
 
+import html
 import os
 
 from core.catalog import (
     CONVERT_CHARSETS,
     DEPENDS,
+    FOLDED,
     GROUPS_WITH_NAME_LINE,
-    HIDDEN_FROM_MENU,
     HINTS,
     LANGUAGE_NAMES,
     LEARNING_GROUP,
-    MENU_ENTRIES,
-    MENU_ICON_FALLBACKS,
+    LOOK_GROUP,
     MODE_BUTTON_ORDER,
+    MODE_GROUP,
     MODE_HINTS,
-    MODE_KEY_TO_INTERNAL_NAME,
-    MODE_LIST_HELP,
-    MODE_LIST_HINTS,
-    MODE_LISTS,
-    MODE_SHORTCUT_KEYS,
-    MODE_SHORTCUT_TO_VISIBILITY,
-    MODE_SWITCHES,
+    MORE,
+    ON_OFF_ENUMS,
+    PAGE_LINES,
+    PAGE_LINKS,
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
-    SUGGESTIONS_GROUP,
-    TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
-    TRAY_MENU,
     TYPING_EXAMPLES,
+    TYPING_GROUP,
     SettingsCategory,
-    menu_entry_count,
-    mode_order,
+    group_size,
+    on_off_label,
     shown_mode,
 )
 from core.corrections import Corrections
@@ -46,12 +42,10 @@ from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
-from core.suggest_apps import SuggestApps
-from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
-from qtpy.QtCore import QCoreApplication, QEvent, QModelIndex, QSize, Qt, QTimer
-from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette, QPixmap
+from qtpy.QtCore import QSize, Qt, QTimer
+from qtpy.QtGui import QFontDatabase, QIcon
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
     QAbstractItemView,
@@ -65,7 +59,6 @@ from qtpy.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
-    QListWidget,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -86,13 +79,12 @@ from ui.components import (
     Lines,
     NoWheelComboBox,
     Row,
-    SingleKeyCaptureWidget,
 )
 from ui.confirm import confirm
 from ui.convert_box import ConvertBox
 from ui.pages.learned_words import LearnedWords
 from ui.toolkit_switch import toolkit_field
-from ui.typography import emphasize, mute, page_title
+from ui.typography import mute, page_title
 
 # Below this width the labels go above their fields.
 NARROW_WIDTH = 620
@@ -208,6 +200,45 @@ def with_hint_below(widget, text):
     return wrapper, hint
 
 
+def _offer_more(hint, short, more):
+    """Ends a hint with a link that shows the rest of it in place."""
+    plain = hint.textInteractionFlags()
+    hint.setTextFormat(Qt.RichText)
+    hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
+    hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+    hint.search_text = short
+
+    def show_all(_link):
+        hint.setTextFormat(Qt.PlainText)
+        hint.setText(f"{short} {more}")
+        # With no link left it is no longer a Tab stop.
+        hint.setTextInteractionFlags(plain)
+
+    hint.linkActivated.connect(show_all)
+
+
+class GroupHeader(QToolButton):
+    """Opens and folds the rows of one group; the arrow shows which it does."""
+
+    def __init__(self, title, size):
+        super().__init__()
+        self.setObjectName("GroupHeader")
+        self.setCheckable(True)
+        self.setAutoRaise(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.setText(f"{title} · {size}")
+        self.setAccessibleName(title)
+        font = self.font()
+        font.setBold(True)
+        self.setFont(font)
+        self.toggled.connect(self._point)
+        self._point(False)
+
+    def _point(self, opened):
+        self.setArrowType(Qt.DownArrow if opened else Qt.RightArrow)
+
+
 class TipLine(QToolButton):
     """One typing tip on one line; the whole tip is in the tooltip and on the What's new page."""
 
@@ -273,8 +304,13 @@ class DynamicSettingsPage(QWidget):
         parent=None,
         tip=None,
         on_tip=None,
+        embedded=False,
+        open_page=None,
     ):
         super().__init__(parent)
+        self._open_page = open_page
+        # An embedded page sits in another page's scroll area instead of its own.
+        self._embedded = embedded
         self.dbus = dbus_handler
         self.category = category
         # A tip from the What's new page, shown above the form; clicking it opens that page.
@@ -282,24 +318,22 @@ class DynamicSettingsPage(QWidget):
         self._on_tip = on_tip
         self.model = SettingsModel(dbus_handler)
         self.button_groups = []
-        self.shortcut_labels = {}
-        self.shortcut_warning_labels = {}
-        self.validation_errors = []
-        self.list_widgets = []  # Track list widgets for layout refresh
         self._controls = {}
         self._fields = {}
         self._hidden_rows = []
         self._tray_image_shows = []
-        self._menu_toggle = None
         self._custom_hint = None
         self._retone_note = None
+        self._running_line = None
         self._convert_box = None
         self._teencode = None
-        self._suggest = None
         self._learned = None
         self._following = False
-        self._mode_status = {}
-        self._mode_notes = {}
+        self._switch_hints = {}
+        # Rows of each folded group by its header, and which groups the user opened.
+        self._groups = {}
+        self._wanted = {}
+        self._opened = set()
 
         self._setup_ui()
         self.load_config()
@@ -326,42 +360,37 @@ class DynamicSettingsPage(QWidget):
     def showEvent(self, event):
         """Force layout refresh when page becomes visible to fix initialization overflow."""
         super().showEvent(event)
-        QTimer.singleShot(0, self._refresh_list_layouts)
         # A page sized while hidden measured a scroll area that had not been laid out yet.
         QTimer.singleShot(0, self._measure_shown_page)
         # Text typed in this window since, such as in Try it, is learned too.
         if self._learned is not None:
             self._show_learned()
 
-    def _refresh_list_layouts(self):
-        """Recalculate heights for all QListWidgets once the window has final dimensions."""
-        for lw in self.list_widgets:
-            total_h = 0
-            for i in range(lw.count()):
-                item = lw.item(i)
-                widget = lw.itemWidget(item)
-                if widget:
-                    h = widget.sizeHint().height()
-                    item.setSizeHint(QSize(100, h))
-                    total_h += lw.visualItemRect(item).height()
-            lw.setFixedHeight(total_h + 2 * lw.frameWidth())
-            lw.update()
-
     def _setup_ui(self):
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(0, 0, 0, 0)
 
+        self.container = QWidget()
+        self.container_layout = QVBoxLayout(self.container)
+        self.container_layout.setSpacing(20)
+        if self._embedded:
+            self.container_layout.setContentsMargins(0, 0, 0, 0)
+            self.layout.addWidget(self.container)
+            return
+        self.container_layout.setContentsMargins(30, 20, 30, 20)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
-
-        self.container = QWidget()
-        self.container_layout = QVBoxLayout(self.container)
-        self.container_layout.setContentsMargins(30, 20, 30, 20)
-        self.container_layout.setSpacing(20)
-
         self.scroll.setWidget(self.container)
         self.layout.addWidget(self.scroll)
+
+    def _scroll_area(self):
+        if not self._embedded:
+            return self.scroll
+        parent = self.parentWidget()
+        while parent and not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        return parent
 
     def load_config(self, values=None):
         """Shows the saved settings, or `values` as unsaved changes on top of them.
@@ -383,24 +412,21 @@ class DynamicSettingsPage(QWidget):
             # A reload that fails leaves no form; a resize or show must not reach the deleted one.
             self.form = None
             self.button_groups.clear()
-            self.shortcut_labels.clear()
-            self.shortcut_warning_labels.clear()
-            self.list_widgets.clear()
-            self._mode_status = {}
-            self._mode_notes = {}
+            self._switch_hints = {}
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
+            self._groups = {}
+            self._wanted = {}
             self._tray_image_shows = []
-            self._menu_toggle = None
             self._custom_hint = None
             self._retone_note = None
+            self._running_line = None
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
             self._convert_box = None
             self._teencode = None
-            self._suggest = None
             self._learned = None
             self._mode_hint = None
             self._mode_buttons = {}
@@ -408,18 +434,28 @@ class DynamicSettingsPage(QWidget):
             if not loaded:
                 return False
 
-            if not self.property("inTab"):
+            if not self.property("inTab") and not self._embedded:
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
                 self.container_layout.addWidget(page_title(_(title)))
+                if self.category in PAGE_LINES:
+                    line = mute(HintLabel(_(PAGE_LINES[self.category])))
+                    # About the page, not a setting.
+                    line.searchable = False
+                    self.container_layout.addWidget(line)
+            if self.category == SettingsCategory.TYPING:
+                self._render_running_line()
             if self._tip:
                 line = TipLine(_("Tip: {}").format(_(self._tip["text"])))
                 if self._on_tip:
                     line.clicked.connect(self._on_tip)
-                row = QHBoxLayout()
+                # In a widget of its own, so a reload removes the button with it.
+                holder = QWidget()
+                row = QHBoxLayout(holder)
+                row.setContentsMargins(0, 0, 0, 0)
                 row.addWidget(line)
                 row.addStretch()
-                self.container_layout.addLayout(row)
-            if self.category == SettingsCategory.GUESSING:
+                self.container_layout.addWidget(holder)
+            if LEARNING_GROUP in SETTINGS_MAP.get(self.category, {}):
                 self._table_note = HintLabel(
                     _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")
                 )
@@ -445,27 +481,29 @@ class DynamicSettingsPage(QWidget):
             self._update_wrap_policy()
             self.container_layout.addWidget(form_widget)
 
+            folded = self.category in FOLDED
             for index, (group, keys) in enumerate(SETTINGS_MAP.get(self.category, {}).items()):
                 if index:
                     self.form.addRow(self._separator())
-                if group in MODE_LISTS:
-                    self._render_mode_list(
-                        _(group) + ":", MODE_LISTS[group], MODE_LIST_HINTS[group]
-                    )
-                    continue
                 group_label = _(group) + ":"
                 name_line = None
                 shown = [k for k in keys if k in self.all_metadata]
-                if group in GROUPS_WITH_NAME_LINE and shown:
+                if folded:
+                    size = len(shown) + len(PAGE_LINKS.get(group, []))
+                    header = GroupHeader(_(group), group_size(size))
+                    # Found by the group's name, it leads to the first setting, as the label did.
+                    header.search_text = _(group)
+                    self.form.addRow(header)
+                    first_row = self.form.rowCount()
+                    # The header names the group.
+                    group_label = ""
+                elif group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
                     beside = QWidget()
                     if group == SHORT_TYPING_GROUP:
                         beside = self._short_typing_note = mute(HintLabel(""))
                         beside.searchable = False
                     self.form.addRow(name_line, beside)
-                    group_label = ""
-                if group == TRAY_MENU and shown:
-                    self._render_menu_toggle(group_label)
                     group_label = ""
                 for k in keys:
                     item = self.all_metadata.get(k)
@@ -481,6 +519,9 @@ class DynamicSettingsPage(QWidget):
                         self._render_mode_buttons(item)
                     elif k in TRAY_IMAGE_KEYS:
                         self._render_tray_image(item)
+                    elif k in ON_OFF_ENUMS:
+                        self._render_on_off(item, group_label)
+                        group_label = ""
                     elif "Enum" in item[4]:
                         self._render_combobox(item)
                     elif item[1] == "Boolean":
@@ -489,27 +530,21 @@ class DynamicSettingsPage(QWidget):
                 if name_line:
                     # Search opens the group at its first setting.
                     name_line.setBuddy(self._controls.get(shown[0]))
-                if group == TRAY_ICON:
+                for page, label, hint in PAGE_LINKS.get(group, []):
+                    self._render_page_link(page, label, hint)
+                if group == LOOK_GROUP:
                     self._render_tray_preview()
-                if group == TRAY_MENU:
-                    self._show_menu_count()
                 if group == CONVERT_CHARSETS:
                     self._render_swap()
                 if group == LEARNING_GROUP:
                     self.form.addRow(_("Learned") + ":", self._learned_section())
-                if group == SUGGESTIONS_GROUP:
-                    # The phrase switch above already carries the group name when fcitx5 has it.
-                    self.form.addRow(group_label, self._suggest_section())
+                if group == TYPING_GROUP and self.category == SettingsCategory.TYPING:
+                    self._render_try_it()
+                if group == MODE_GROUP:
+                    self.form.addRow(_("Teencode") + ":", self._teencode_section())
+                if folded:
+                    self._fold(header, group, first_row)
 
-            if self.category == SettingsCategory.TYPING:
-                self.form.addRow(self._separator())
-                self.form.addRow(_("Teencode") + ":", self._teencode_section())
-                self.form.addRow(self._separator())
-                self._render_try_it()
-            if self.category == SettingsCategory.QUICK:
-                self.form.addRow(self._separator())
-                self._render_macro_link()
-                self._render_try_it()
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)
@@ -523,6 +558,22 @@ class DynamicSettingsPage(QWidget):
             return True
         finally:
             self.blockSignals(False)
+
+    def _render_page_link(self, page, label, hint):
+        if self._open_page is None:
+            return
+        field = QWidget()
+        layout = QVBoxLayout(field)
+        layout.setContentsMargins(0, 0, 0, 0)
+        button = QPushButton(_(label))
+        button.page_name = page
+        button.clicked.connect(lambda _c=False, page=page: self._open_page(page))
+        layout.addWidget(button, 0, Qt.AlignLeft)
+        note = mute(HintLabel(_(hint)))
+        # The page it opens is searched on its own.
+        note.searchable = False
+        layout.addWidget(note)
+        self.form.addRow("", field)
 
     def _form_labels(self):
         items = (
@@ -542,8 +593,50 @@ class DynamicSettingsPage(QWidget):
             vertical = label.alignment() & Qt.AlignVertical_Mask
             label.setAlignment(vertical | (side & Qt.AlignHorizontal_Mask))
 
+    def _fold(self, header, group, first_row):
+        rows = []
+        for row in range(first_row, self.form.rowCount()):
+            label = self.form.itemAt(row, QFormLayout.LabelRole)
+            field = self.form.itemAt(row, QFormLayout.FieldRole) or self.form.itemAt(
+                row, QFormLayout.SpanningRole
+            )
+            if field and field.widget():
+                rows.append((label.widget() if label else None, field.widget()))
+        self._groups[header] = rows
+        keys = SETTINGS_MAP[self.category][group]
+        header.setting_key = next((key for key in keys if self.control_for(key)), None)
+        header.setChecked(group in self._opened)
+        header.toggled.connect(lambda opened: self._open_group(header, group, opened))
+        self._open_group(header, group, header.isChecked())
+
+    def _open_group(self, header, group, opened):
+        (self._opened.add if opened else self._opened.discard)(group)
+        for label, field in self._groups[header]:
+            shown = opened and self._wanted.get(field, True)
+            field.setVisible(shown)
+            if label:
+                label.setVisible(shown)
+        self._update_wrap_policy()
+
+    def _folded(self, field):
+        return any(
+            not header.isChecked() and any(field is f for _l, f in rows)
+            for header, rows in self._groups.items()
+        )
+
+    def open_group_of(self, widget):
+        """Opens the folded group holding a widget, so the window can scroll to it."""
+        for header, rows in self._groups.items():
+            if header is widget or any(
+                field is widget or field.isAncestorOf(widget) for _l, field in rows
+            ):
+                header.setChecked(True)
+                self.container_layout.activate()
+
     def _show_row(self, field, visible):
         """Shows or hides a form row with its label; the form closes up the space either way."""
+        self._wanted[field] = visible
+        visible = visible and not self._folded(field)
         field.setVisible(visible)
         label = self.form.labelForField(field)
         if label:
@@ -552,12 +645,20 @@ class DynamicSettingsPage(QWidget):
             self._hidden_rows.append(field)
 
     def _side_by_side_needs(self):
-        # Rows a switch can bring back count too, or turning it on could overflow the window.
-        width = self.container.minimumSizeHint().width()
-        hidden = [field for field in self._hidden_rows if field.isHidden()]
+        labels = self._form_labels()
+        label_width = max((label.sizeHint().width() for label in labels), default=0)
+        # Side by side, the label column is pinned wide enough for hidden labels too, which a
+        # rebuilt form has not done yet.
+        in_use = max(
+            (lb.minimumSizeHint().width() for lb in labels if not lb.isHidden()), default=0
+        )
+        width = self.container.minimumSizeHint().width() + max(0, label_width - in_use)
+        # Rows a switch or a folded group can bring back count too, or showing them could
+        # overflow the window.
+        folded = [field for rows in self._groups.values() for _label, field in rows]
+        hidden = [field for field in self._hidden_rows + folded if field.isHidden()]
         if not hidden:
             return width
-        label_width = max((label.sizeHint().width() for label in self._form_labels()), default=0)
 
         def needs(field):
             # A field-only row still sits in the field column, right of the labels.
@@ -591,43 +692,6 @@ class DynamicSettingsPage(QWidget):
         super().resizeEvent(event)
         self._update_wrap_policy()
 
-    def eventFilter(self, watched, event):
-        if event.type() == QEvent.KeyPress and self._moves_a_mode(watched, event):
-            return True
-        # The list keeps each row's width from when the row was laid out, so a resized window cuts off the key buttons.
-        if event.type() == QEvent.Resize:
-            for list_widget in self.list_widgets:
-                if list_widget.viewport() is watched:
-                    self._fit_mode_rows(list_widget)
-        return super().eventFilter(watched, event)
-
-    def _moves_a_mode(self, watched, event):
-        """Alt+Up and Alt+Down move the mode whose checkbox or key button has focus."""
-        mode = watched.property("modeName")
-        steps = {Qt.Key_Up: -1, Qt.Key_Down: 1}
-        if not mode or event.modifiers() != Qt.AltModifier or event.key() not in steps:
-            return False
-        if isinstance(watched, SingleKeyCaptureWidget):
-            # A key button waiting for a key takes Alt+Up as the key.
-            if watched.isChecked():
-                return False
-            # The arrow just recorded may still be held down.
-            if event.isAutoRepeat():
-                return True
-        for list_widget in self.list_widgets:
-            names = [list_widget.item(i).data(Qt.UserRole) for i in range(list_widget.count())]
-            if mode in names:
-                row = names.index(mode)
-                to = row + steps[event.key()]
-                if 0 <= to < len(names):
-                    # moveRow inserts before the destination, so a step down skips one more row.
-                    list_widget.model().moveRow(QModelIndex(), row, QModelIndex(), to + (to > row))
-                    watched.setFocus(Qt.OtherFocusReason)
-                    # Rows are placed lazily; the scroll needs the moved row where it now is.
-                    list_widget.doItemsLayout()
-                    self.scroll.ensureWidgetVisible(watched)
-        return True
-
     def _measure_shown_page(self):
         self._update_wrap_policy()
         if self.form is not None:
@@ -640,8 +704,11 @@ class DynamicSettingsPage(QWidget):
         # Measured side by side only, since labels above fields need less width.
         if self.form.rowWrapPolicy() == QFormLayout.DontWrapRows:
             self._side_by_side_width = self._side_by_side_needs()
-        room = self.scroll.viewport().width()
-        if not self.scroll.verticalScrollBar().isVisible():
+        scroll = self._scroll_area()
+        if scroll is None:
+            return
+        room = scroll.viewport().width()
+        if not scroll.verticalScrollBar().isVisible():
             # A row a switch brings back can make the page scroll, and the scroll bar takes room.
             room -= self.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         too_wide = room < getattr(self, "_side_by_side_width", 0)
@@ -662,9 +729,14 @@ class DynamicSettingsPage(QWidget):
         if not hint_text:
             return widget
         wrapper, hint = with_hint_below(widget, _(hint_text))
+        if key in MORE:
+            _offer_more(hint, _(hint_text), _(MORE[key]))
         layout = wrapper.layout()
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
+        if key in mode_page.SWITCH_TABLES:
+            hint.setTextFormat(Qt.PlainText)
+            self._switch_hints[key] = hint
         if key == "RetoneSelection":
             self._retone_note = HintLabel("")
             self._retone_note.setContentsMargins(hint.contentsMargins())
@@ -682,18 +754,24 @@ class DynamicSettingsPage(QWidget):
             *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
         )
 
-    def _render_macro_link(self):
-        button = QPushButton(_("Open the macro list…"))
-        button.clicked.connect(
-            lambda: getattr(self.window(), "show_page", lambda _name: None)("macros")
+    def _render_running_line(self):
+        line = self._running_line = HintLabel(page_status.running_line(self.model))
+        line.setObjectName("RunningLine")
+        line.searchable = False
+        link = HintLabel(f'<a href="check">{html.escape(_("Typing goes wrong in an app?"))}</a>')
+        link.setObjectName("CheckLink")
+        link.searchable = False
+        link.linkActivated.connect(
+            lambda _url: getattr(self.window(), "show_page", lambda _name: None)("check")
         )
-        row = QHBoxLayout()
-        row.addWidget(button)
-        row.addStretch()
-        label = QLabel(_("Macros") + ":")
-        # Search leads to the macro page itself.
-        label.searchable = False
-        self.form.addRow(label, row)
+        # In a widget, so a reload deletes the labels with it.
+        box = QWidget()
+        row = QVBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(2)
+        row.addWidget(line)
+        row.addWidget(link)
+        self.container_layout.addWidget(box)
 
     def _render_try_it(self):
         try_it = QLineEdit()
@@ -703,16 +781,9 @@ class DynamicSettingsPage(QWidget):
 
     def _teencode_section(self):
         self._teencode = AppsOnLine(
-            TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShortcutTeencode")
+            TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShowModeTeencode")
         )
         return self._teencode
-
-    def _suggest_section(self):
-        self._suggest = AppsOnLine(
-            SuggestApps(self.dbus).read,
-            self._menu_hint(suggest_hint, "ShortcutSuggest", "LockWordModifier"),
-        )
-        return self._suggest
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -919,30 +990,31 @@ class DynamicSettingsPage(QWidget):
 
     def refresh_status(self):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
-        self._show_mode_status()
+        self._show_switch_hints()
         if self._learned is not None:
             self._show_learned()
-        sections = [s for s in (self._teencode, self._suggest) if s is not None]
-        if sections:
-            # The Keys page keeps its own copy of the settings, so ask fcitx5.
-            values = (self.dbus.get_config() or {}).get("values")
-            for section in sections:
-                section.refresh(values)
+        if self._teencode is not None:
+            # Another page keeps its own copy of the settings, so ask fcitx5.
+            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # A switch can be turned on from another window while this one is open, and the
-        # settings it shows or hides have to follow. The mode keys are only greyed, and their
-        # buttons are not redrawn here.
-        follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
-        # The tray menu turns automatic capitals on and off.
+        # settings it shows or hides have to follow.
+        follows = any(key in self._controls for key in DEPENDS)
+        # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
-        if self._custom_hint is None and self._retone_note is None and not follows:
+        notes = (self._custom_hint, self._retone_note, self._running_line)
+        if all(note is None for note in notes) and not follows:
             return
         model = page_status.read(self.dbus)
+        # What fcitx5 uses, so a change not saved yet, or refused, is not reported as running.
+        running = page_status.running_line(model)
         if model is not None:
             if self.model.modified:
                 model.current.update(self.model.modified)
             else:
                 self.model.follow(model)
                 self._show_values()
+        if self._running_line is not None:
+            self._running_line.setText(running)
         self._show_savings()
         for label, line in (
             (self._custom_hint, lambda: page_status.custom_without_keys_line(model, self.dbus)),
@@ -969,7 +1041,10 @@ class DynamicSettingsPage(QWidget):
         self._following = True
         for key, control in self._controls.items():
             value = self.model.value_of(key)
-            if isinstance(control, QCheckBox):
+            if key in ON_OFF_ENUMS:
+                control.setChecked(value != ON_OFF_ENUMS[key][1])
+                control.setText(on_off_label(key, value))
+            elif isinstance(control, QCheckBox):
                 control.setChecked(str(value).lower() == "true")
             elif isinstance(control, QComboBox) and control.findData(str(value)) >= 0:
                 control.setCurrentIndex(control.findData(str(value)))
@@ -977,7 +1052,6 @@ class DynamicSettingsPage(QWidget):
         for show in self._tray_image_shows:
             show()
         self._update_tray_preview()
-        self._show_menu_count()
         self._following = False
         self._apply_locks()
 
@@ -985,16 +1059,8 @@ class DynamicSettingsPage(QWidget):
         for key in DEPENDS:
             if key not in self._controls:
                 continue
-            free = self.model.locked_by(key) is None
             field = self._fields.get(key, self._controls[key])
-            if key not in MODE_SHORTCUT_KEYS:
-                self._show_row(field, free)
-                continue
-            # The mode list keeps its shape, so a key comes back where the user last saw it.
-            field.setEnabled(free)
-            for label in (self.form.labelForField(field), self.shortcut_labels.get(key)):
-                if label:
-                    label.setEnabled(free)
+            self._show_row(field, self.model.locked_by(key) is None)
 
     def _render_hotkey(self, item):
         key, type_str, label, default, annotations = item
@@ -1032,8 +1098,9 @@ class DynamicSettingsPage(QWidget):
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
         offer_layout.addStretch(1)
-        offer.setVisible(not model.toggle_is_ctrl_shift(key))
+        # Placed first: a widget shown before it has a parent opens as a window of its own.
         layout.addWidget(offer)
+        offer.setVisible(not model.toggle_is_ctrl_shift(key))
 
         def choose_ctrl_shift():
             model.use_ctrl_shift(key)
@@ -1185,65 +1252,26 @@ class DynamicSettingsPage(QWidget):
 
         cb = QCheckBox(_(label))
         self._controls[key] = cb
-        if key in MENU_ENTRIES:
-            text, icon_name = MENU_ENTRIES[key]
-            cb.setText(_(text))
-            icon = brand.theme_icon(icon_name, MENU_ICON_FALLBACKS.get(icon_name))
-            if icon.isNull():
-                # Keep the text in line with the entries that have an icon.
-                blank = QPixmap(cb.iconSize())
-                blank.fill(Qt.transparent)
-                icon = QIcon(blank)
-            cb.setIcon(icon)
         cb.setChecked(str(val).lower() == "true")
         cb.toggled.connect(
             lambda checked, k=key: self.update_config(k, "True" if checked else "False")
         )
         field = self._with_hint(cb, key)
-        if key in MENU_ENTRIES and self._menu_toggle is not None:
-            self._menu_box.layout().addWidget(field)
-        else:
-            self.form.addRow(group_label, field)
+        self.form.addRow(group_label, field)
 
-    def _render_menu_toggle(self, label):
-        toggle = QToolButton()
-        toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        toggle.setArrowType(Qt.RightArrow)
-        toggle.setCheckable(True)
-        toggle.setAutoRaise(True)
-        toggle.toggled.connect(self._show_menu_entries)
-        self._menu_toggle = toggle
-        self.form.addRow(label, toggle)
-        # One row for all entries: Qt 5 keeps the spacing of each hidden form row.
-        self._menu_box = QWidget()
-        box = QVBoxLayout(self._menu_box)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(self.form.verticalSpacing())
-        self.form.addRow("", self._menu_box)
-        self._show_row(self._menu_box, False)
+    def _render_on_off(self, item, group_label):
+        key, _kind, _label, default, _annotations = item
+        value = self.current_values.get(key, default)
+        cb = QCheckBox(on_off_label(key, value))
+        self._controls[key] = cb
+        cb.setChecked(value != ON_OFF_ENUMS[key][1])
+        cb.toggled.connect(lambda checked, k=key: self._toggle_on_off(k, checked))
+        self.form.addRow(group_label, self._with_hint(cb, key))
 
-    def _show_menu_entries(self, on):
-        self._menu_toggle.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
-        self._show_row(self._menu_box, on)
-
-    def _show_menu_count(self):
-        if self._menu_toggle is None:
-            return
-        keys = [key for key in MENU_ENTRIES if key in self._controls]
-        shown = sum(str(self.model.value_of(key)).lower() == "true" for key in keys)
-        text = menu_entry_count(shown, len(keys))
-        self._menu_toggle.setText(text)
-        self._menu_toggle.setAccessibleName(f"{_(TRAY_MENU)}, {text}")
-
-    def open_to(self, control):
-        """Opens the closed group holding a control, so it can be scrolled to and focused."""
-        if self._menu_toggle is None:
-            return
-        entries = [self._controls.get(key) for key in MENU_ENTRIES]
-        if control is self._menu_toggle or control in entries:
-            self._menu_toggle.setChecked(True)
-            # The window scrolls to the control next, which needs the opened group's geometry.
-            QCoreApplication.sendPostedEvents(None, QEvent.LayoutRequest)
+    def _toggle_on_off(self, key, checked):
+        on, off = ON_OFF_ENUMS[key]
+        self.update_config(key, on if checked else off)
+        self._controls[key].setText(on_off_label(key, on if checked else off))
 
     def _tray_icon_names(self):
         return self.model.tray_icons(brand.is_dark(self))
@@ -1320,254 +1348,14 @@ class DynamicSettingsPage(QWidget):
             return
         self.update_config(key, copy)
 
-    def _render_string(self, item, layout):
-        key, type_str, label, default, annotations = item
-        val = str(self.current_values.get(key, default))
-
-        wrapper = QVBoxLayout()
-        wrapper.setSpacing(2)
-        wrapper.setContentsMargins(0, 0, 0, 0)
-
-        row_layout = QHBoxLayout()
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.setSpacing(8)
-
-        visibility_key = MODE_SHORTCUT_TO_VISIBILITY[key]
-        visibility_val = self.current_values.get(visibility_key, "True")
-        cb = QCheckBox()
-        self._controls[visibility_key] = cb
-        cb.setChecked(str(visibility_val).lower() == "true")
-        cb.toggled.connect(
-            lambda checked, k=visibility_key: self.update_config(k, "True" if checked else "False")
-        )
-        row_layout.addWidget(cb)
-
-        label_widget = QLabel(_(label))
-        mode = MODE_KEY_TO_INTERNAL_NAME[key]
-        if mode in mode_page.SWITCH_TABLES:
-            # Under the name, so long app names wrap instead of being cut off.
-            text = QVBoxLayout()
-            text.setSpacing(0)
-            text.addWidget(label_widget)
-            status = mute(HintLabel(""))
-            status.setTextFormat(Qt.PlainText)
-            # App names are the user's own, not settings to find.
-            status.searchable = False
-            text.addWidget(status)
-            self._mode_status[mode] = status
-            row_layout.addLayout(text, 1)
-        else:
-            row_layout.addWidget(label_widget)
-            row_layout.addStretch()
-
-        capture_btn = SingleKeyCaptureWidget(val)
-        capture_btn.fit_width(100)
-        self._controls[key] = capture_btn
-        label_widget.setBuddy(capture_btn)
-        capture_btn.textChanged.connect(lambda text, k=key: self.update_config(k, text))
-        row_layout.addWidget(capture_btn)
-        for control in (cb, capture_btn):
-            control.setProperty("modeName", mode)
-            control.installEventFilter(self)
-
-        wrapper.addLayout(row_layout)
-        if mode in HIDDEN_FROM_MENU:
-            wrapper.addWidget(self._hidden_note(mode))
-
-        warning = QLabel()
-        warning.setObjectName("ShortcutWarning")
-        brand.follow_theme(warning, self._color_warning)
-        warning.setWordWrap(True)
-        warning.hide()
-        wrapper.addWidget(warning)
-        self.shortcut_labels[key] = label_widget
-        self.shortcut_warning_labels[key] = warning
-
-        layout.addLayout(wrapper)
-
-    def _color_warning(self, warning):
-        palette = warning.palette()
-        palette.setColor(QPalette.WindowText, QColor(brand.pick(warning, brand.ERROR_BORDER)))
-        warning.setPalette(palette)
-
-    def _hidden_note(self, mode):
-        note = QWidget()
-        line = QHBoxLayout(note)
-        line.setContentsMargins(0, 0, 0, 0)
-        text = mute(HintLabel(""))
-        text.searchable = False
-        button = QPushButton(_("Open setting"))
-        button.clicked.connect(lambda _c=False, m=mode: self._open_hidden_setting(m))
-        line.addWidget(text, 1)
-        line.addWidget(button)
-        note.hide()
-        self._mode_notes[mode] = (note, text)
-        return note
-
-    def _open_hidden_setting(self, mode):
-        found = mode_page.hidden_note(mode, self._fresh_values())
-        window = self.window()
-        if found and hasattr(window, "open_setting"):
-            window.open_setting(found[1])
-
-    def _fresh_values(self):
-        # Those settings live on other pages, which save without telling this one.
-        return (self.dbus.get_config() or {}).get("values") or self.current_values
-
-    def _show_mode_status(self):
-        if not self._mode_status and not self._mode_notes:
+    def _show_switch_hints(self):
+        if not self._switch_hints:
             return
-        apps = mode_page.switch_apps(self.dbus)
-        for mode, label in self._mode_status.items():
-            label.setText(apps.get(mode, ""))
-        values = self._fresh_values()
-        for mode, (note, text) in self._mode_notes.items():
-            found = mode_page.hidden_note(mode, values)
-            text.setText(found[0] if found else "")
-            note.setVisible(found is not None)
-        for list_widget in self.list_widgets:
-            self._fit_mode_rows(list_widget)
-
-    def _render_mode_list(self, label, names, hint):
-        from qtpy.QtWidgets import QListWidgetItem
-
-        card = CardWidget()
-        card.main_layout.setContentsMargins(0, 0, 0, 0)
-        card.content_layout.setSpacing(4)
-
-        list_widget = QListWidget()
-        # Each group has a list of its own, so a row cannot be dropped among the other group.
-        list_widget.setObjectName("ModeList")
-        list_widget.setDragDropMode(QAbstractItemView.InternalMove)
-        list_widget.setResizeMode(QListWidget.Adjust)
-        list_widget.setSelectionMode(QAbstractItemView.SingleSelection)
-        list_widget.setFocusPolicy(Qt.NoFocus)
-        list_widget.setFrameShape(QFrame.NoFrame)
-        list_widget.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        list_widget.viewport().setAutoFillBackground(False)
-
-        # The addon renames old mode names before it hands the config out.
-        order = [n for n in mode_order(self.current_values.get("ModeOrder", "")) if n in names]
-
-        # Map internal name back to shortcut key
-        internal_to_key = {v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}
-
-        for name in order:
-            key = internal_to_key.get(name)
-            if not key:
-                continue
-
-            item_meta = self.all_metadata.get(key)
-            if not item_meta:
-                continue
-
-            list_item = QListWidgetItem(list_widget)
-            container = QWidget()
-            row_layout = QHBoxLayout(container)
-            row_layout.setContentsMargins(4, 2, 4, 2)
-            row_layout.setSpacing(4)
-
-            # Drag handle icon with fallback
-            handle = QLabel()
-            icon = QIcon.fromTheme("list-drag-handle")
-            if icon.isNull():
-                icon = QIcon.fromTheme("view-restore")
-            if icon.isNull():
-                icon = QIcon.fromTheme("grabber")
-
-            if not icon.isNull():
-                handle.setPixmap(icon.pixmap(16, 16))
-            else:
-                handle.setText("☰")
-                mute(handle)
-
-            handle.setFixedSize(24, 24)
-            handle.setAlignment(Qt.AlignCenter)
-            row_layout.addWidget(handle)
-
-            # Use the existing render logic but into our row
-            self._render_string(item_meta, row_layout)
-
-            list_widget.addItem(list_item)
-            list_widget.setItemWidget(list_item, container)
-
-            # Store internal name in the item's data for reordering
-            list_item.setData(Qt.UserRole, name)
-
-        self._fit_mode_rows(list_widget)
-        list_widget.viewport().installEventFilter(self)
-        self.list_widgets.append(list_widget)
-        list_widget.model().rowsMoved.connect(lambda *args: self._update_mode_order())
-
-        card.content_layout.addWidget(list_widget)
-        group_hint = mute(HintLabel(_(hint)))
-        card.content_layout.addWidget(group_hint)
-        if names == MODE_SWITCHES:
-            instructions = mute(HintLabel(_(MODE_LIST_HELP)))
-            card.content_layout.addWidget(instructions)
-            # Room a tall window gives this row goes below the hints, not into them.
-            card.content_layout.addStretch()
-        else:
-            card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
-        self.form.addRow(label, card)
-
-    @staticmethod
-    def _fit_mode_rows(list_widget):
-        # Item heights are fixed, so a row only grows for its warning when told to.
-        total_height = 0
-        for i in range(list_widget.count()):
-            item = list_widget.item(i)
-            row = list_widget.itemWidget(item)
-            # A warning hidden just now still counts until the layout recomputes.
-            row.layout().activate()
-            height = row.sizeHint().height()
-            item.setSizeHint(QSize(list_widget.viewport().width(), height))
-            total_height += height
-        list_widget.setFixedHeight(total_height + 2 * list_widget.frameWidth())
-
-    def _update_mode_order(self):
-        # A reload leaves the old lists alive until the event loop deletes them.
-        shown = [
-            lw.item(i).data(Qt.UserRole) for lw in self.list_widgets for i in range(lw.count())
-        ]
-        self.update_config("ModeOrder", ",".join(mode_order(",".join(shown))))
-        self._chain_mode_tabs()
-
-    def _chain_mode_tabs(self):
-        # Tab keeps the order the rows were built in unless told the new one.
-        controls = []
-        for list_widget in self.list_widgets:
-            for i in range(list_widget.count()):
-                row = list_widget.itemWidget(list_widget.item(i))
-                if row is not None:
-                    controls += [
-                        c for c in row.findChildren(QWidget) if c.focusPolicy() & Qt.TabFocus
-                    ]
-        for before, after in zip(controls, controls[1:]):
-            QWidget.setTabOrder(before, after)
-
-    def _validate_mode_shortcuts(self):
-        """Check for duplicate shortcuts among enabled modes."""
-        self.validation_errors.clear()
-
-        # Reset warnings and styles
-        for key in MODE_SHORTCUT_KEYS:
-            if key in self.shortcut_warning_labels:
-                self.shortcut_warning_labels[key].hide()
-            if key in self.shortcut_labels:
-                self.shortcut_labels[key].setFont(self.font())
-
-        for message, keys in self.model.shortcut_conflicts():
-            self.validation_errors.append(message)
-            for key in keys:
-                if key in self.shortcut_warning_labels:
-                    self.shortcut_warning_labels[key].setText(message)
-                    self.shortcut_warning_labels[key].show()
-                if key in self.shortcut_labels:
-                    emphasize(self.shortcut_labels[key])
-        for list_widget in self.list_widgets:
-            self._fit_mode_rows(list_widget)
+        # Auto restore is set on another page, which saves without telling this one.
+        values = (self.dbus.get_config() or {}).get("values") or self.current_values
+        hints = mode_page.switch_hints(self.dbus, values)
+        for key, hint in self._switch_hints.items():
+            hint.setText(hints[key])
 
     def load_data(self):
         """Standardized reload method (alias for load_config)."""
@@ -1583,18 +1371,8 @@ class DynamicSettingsPage(QWidget):
         finally:
             self.blockSignals(False)
 
-    def has_validation_errors(self):
-        self._validate_mode_shortcuts()
-        return bool(self.validation_errors)
-
-    def validation_message(self):
-        return "\n".join(self.validation_errors)
-
     def save_data(self) -> bool:
         """Commits all staged changes to DBus."""
-        if self.has_validation_errors():
-            return False
-
         return self.model.save()
 
     def change_label(self):
@@ -1613,18 +1391,12 @@ class DynamicSettingsPage(QWidget):
             self.refresh_status()
         if key in key_savings.KEYS:
             self._show_savings()
-        if key in MENU_ENTRIES:
-            self._show_menu_count()
         if key in TRAY_KEYS:
             self._update_tray_preview()
             for show in self._tray_image_shows:
                 show()
         if key in convert.SETTING_KEYS and self._convert_box is not None:
             self._convert_box.refresh()
-
-        # Real-time validation if it's a shortcut
-        if key in MODE_SHORTCUT_KEYS or key in MODE_SHORTCUT_TO_VISIBILITY.values():
-            self._validate_mode_shortcuts()
 
         # Notify the parent window (NgoSenSettingsWindow) if it exists
         main_win = self.window()

@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "ngosen-app-quirks.h"
 #include "ngosen-clock.h"
 #include "ngosen-globals.h"
 #include "ngosen-log.h"
@@ -28,7 +29,7 @@ namespace ngosen {
         }
     } // namespace
 
-    bool TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
+    void TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
         const int64_t     now    = nowMs();
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
@@ -51,8 +52,11 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
-            checkWordAfterBounce_ = true;
+            checkWordAfterBounce_ = !oldPreBuffer_.empty();
             wordAtBounce_         = oldPreBuffer_;
+            // Tab can move to a field that never redraws after deletion.
+            if (isFocusIn && lastKeyLeftText_ && !resume && ngosen::surroundingTextLags(host_->field()))
+                redrawBounces_ = 0;
             // Only a bounce right after a key or our own edit tells that the field redraws.
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
             if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
@@ -72,7 +76,6 @@ namespace ngosen {
             lastKeyLeftText_      = false;
             checkWordAfterBounce_ = false;
             wordAtBounce_.clear();
-            emojiMuted_ = false;
             if (isFocusIn) {
                 // A GNOME app's new context gets a copy of the previous window's text before focus-in, so
                 // that copy is not text this field showed.
@@ -126,7 +129,6 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
-        return bounce;
     }
 
     void TypingState::deactivate(bool isFocusOut) {
@@ -160,6 +162,9 @@ namespace ngosen {
         lastDeactivateTime_ = nowMs();
         if (mode() == ngosen::Mode::Preedit && !isFocusOut) {
             commitBuffer();
+            // The next input method owns the panel, so a later drop must not clear it.
+            retype_.reset();
+            retype_timer_.reset();
             return;
         }
         // The word stays until activate() knows whether focus only bounced.
@@ -168,8 +173,6 @@ namespace ngosen {
         jumpedFrom_.reset();
         echoedFrom_.reset();
         retype_.reset();
-        emojiOffer_.reset();
-        emojiRecheck_.reset();
         dropRetoneKey();
         // Keys typed while another input method is active never reach us to take the selection.
         // On focus out, activate() decides once it knows whether focus only bounced.

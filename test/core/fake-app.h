@@ -50,7 +50,6 @@ namespace ngosen::test {
         bool keepsOneForwardedKey   = false; // applies only the first of the backspaces forwarded between edits, as LibreOffice's X11 interface does over XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
         bool erasesOnPreedit        = false; // erases a selection when a preedit shows, as GTK 4 does, not on the commit
-        bool reportsErasedSelection = false; // reports a selection erased by a commit before the commit's text
         int  commitLagMs            = 0;     // applies commits this late but typed keys at once, as Firefox does over D-Bus
         int  dropsCommitNumber      = 0;     // drops the nth non-empty commit, as voz.vn's editor in Brave drops one amid backspaces
         int  backspaceLagMs         = 0;     // applies forwarded backspaces this late but commits at once, as Antigravity's editor on GNOME sometimes does
@@ -200,10 +199,6 @@ namespace ngosen::test {
         void setIgnoresSurroundingDel(bool ignores) {
             quirks_.ignoresSurroundingDel = ignores;
         }
-        // Shows a changed hint this late, after keys sent at the same time, as GNOME Shell does for Chrome.
-        void setHintLag(int ms) {
-            hintLagMs_ = ms;
-        }
         // Lets a test slow down how fast the app applies edits for a stretch, as a starved app does.
         void setLag(int ms) {
             quirks_.lagMs = ms;
@@ -241,8 +236,8 @@ namespace ngosen::test {
         // Leaves focus for ms and takes it back, as WPS does when it opens a window on a double click.
         void leaveFocus(int ms);
         void bounceReportingEmpty(int ms);
-        // Sends one report without text, as a field that stops declaring it does.
-        void reportNoText();
+        // A field can lose its copy for one report or for the rest of the edit.
+        void reportNoText(bool keepMissing = false);
         // Commits the preedit itself and resets, as an IBus client does with a preedit sent to be committed;
         // this models xterm.js only.
         void resetCommittingPreedit();
@@ -305,22 +300,6 @@ namespace ngosen::test {
         const std::string& status() const {
             return status_;
         }
-        // The text shown after the cursor that is never committed.
-        const std::string& hint() const {
-            return hint_;
-        }
-        // The hint the input method last asked for, which a lagging app may not show yet.
-        const std::string& askedHint() const {
-            return askedHint_;
-        }
-        // Commits, deletions and forwarded keys sent while the hint showed.
-        int editsUnderHint() const {
-            return editsUnderHint_;
-        }
-        // Candidate lists shown between a replacement's first forwarded backspace and its commit.
-        int panelsMidReplacement() const {
-            return panelsMidReplacement_;
-        }
         // The longest time from forwarding a replacement's first backspace to its commit.
         int slowestCommitMs() const {
             return slowestCommitMs_;
@@ -357,13 +336,6 @@ namespace ngosen::test {
         void showPreedit(const std::string& text, bool /*underline*/) override;
         void clearPreedit() override;
         void dropPreedit();
-        void showHint(const std::string& text) override {
-            askedHint_ = text;
-            if (hintLagMs_ > 0)
-                later(hintLagMs_, [this, text] { hint_ = text; });
-            else
-                hint_ = text;
-        }
         // fcitx5 drops the candidate list along with the rest of the panel.
         void resetPanel() override {
             hideCandidates();
@@ -375,44 +347,11 @@ namespace ngosen::test {
         }
         void refreshPanel() override {}
 
-        void showCandidates(const std::vector<std::string>& labels, int /*pageSize*/, std::function<void(size_t)> onPick, CandidateLayout layout) override {
-            if (forwardedAt_ > 0)
-                ++panelsMidReplacement_;
-            labels_      = labels;
-            onPick_      = std::move(onPick);
-            inRow_       = layout == CandidateLayout::Row;
-            highlighted_ = inRow_ ? -1 : 0;
-        }
-        bool labelsInRow() const {
-            return inRow_;
+        void showCandidates(const std::vector<std::string>& labels, int /*pageSize*/, std::function<void(size_t)> /*onPick*/) override {
+            labels_ = labels;
         }
         void hideCandidates() override {
-            if (!labels_.empty())
-                ++candidatesHidden_;
             labels_.clear();
-            onPick_ = nullptr;
-        }
-        std::optional<CandidatePage> candidates() const override {
-            if (labels_.empty())
-                return std::nullopt;
-            return CandidatePage{.total = static_cast<int>(labels_.size())};
-        }
-        void highlightCandidate(int index) override {
-            highlighted_ = index;
-        }
-        int highlighted() const {
-            return highlighted_;
-        }
-        void nextCandidatePage() override {}
-        void prevCandidatePage() override {}
-        // A click on an item of the list.
-        void pickCandidate(int index) override {
-            if (onPick_ && index >= 0 && static_cast<size_t>(index) < labels_.size())
-                onPick_(static_cast<size_t>(index));
-        }
-        // How many times a shown candidate list was taken away.
-        int candidatesHidden() const {
-            return candidatesHidden_;
         }
         void setStatus(const std::string& text) override {
             status_ = text;
@@ -428,13 +367,9 @@ namespace ngosen::test {
         std::string keyText(uint32_t sym) const override;
 
       private:
-        int                                 highlighted_      = 0;
-        int                                 candidatesHidden_ = 0;
         bool                                reportsEmptyOnce_ = false;
         bool                                hidesSpace_       = false;
         bool                                reportsNoText_    = false;
-        bool                                inRow_            = false;
-        std::function<void(size_t)>         onPick_;
         void                                insert(const std::u32string& text, bool typed = false);
         void                                noteTypedKey();
         void                                goSilentAfterDelete();
@@ -492,7 +427,6 @@ namespace ngosen::test {
         int                                 slowestCommitMs_   = 0;
         int                                 shortcuts_         = 0;
 
-        int                                 panelsMidReplacement_ = 0;
         std::u32string                      text_;
         std::optional<std::string>          announced_;
         size_t                              cursor_      = 0;
@@ -501,11 +435,6 @@ namespace ngosen::test {
         size_t                              shownAnchor_ = 0;
         std::vector<std::string>            labels_;
         std::string                         status_;
-        std::string                         hint_;
-        int                                 editsUnderHint_ = 0;
-        int                                 hintLagMs_      = 0;
-
-        std::string                         askedHint_;
         std::u32string                      previousText_;
         size_t                              previousCursor_ = 0;
         std::u32string                      reportedText_;

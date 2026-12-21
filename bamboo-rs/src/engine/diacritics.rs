@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
+use bamboo_core::advanced::{EffectType, Rule};
 use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, FixScoring, Held, NEARBY_SHARE, Nearby,
     RAW_CONFIDENCE, Reach, Run, Table, ToneStyle, shows_keys_at, stored_spelling,
@@ -21,12 +22,15 @@ use super::recency::Recency;
 use crate::dry::is_dry;
 use crate::syllable::misspells_syllable;
 use crate::text::{
-    has_any_vietnamese_rune, has_any_vietnamese_vowel, only_adds_tone, without_diacritics,
+    has_any_vietnamese_rune, has_any_vietnamese_vowel, only_adds_tone, tone_of, without_diacritics,
 };
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
-const MEANT_AFTER: u8 = 3;
+const MEANT_AFTER: u8 = 2;
+/// Below this count a table word that is no syllable is rare enough that typing it by hand says
+/// the user means it, as a name the corpora barely hold.
+const RARE_TABLE_COUNT: f64 = 1000.0;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 2;
@@ -55,25 +59,6 @@ const READ_BACK: usize = 6;
 /// How likely the first word after a space must be for the box to show before a letter: below
 /// it the box mostly offers words the user did not mean.
 const NEXT_SURE: f64 = 0.2;
-/// Runs of a listed saying that ordinary text mostly goes on from otherwise.
-const SAYING_PROSE: &str = include_str!("saying-prose.txt");
-
-/// Whether the box holds back a saying after `context`: its last words are common in prose.
-fn opens_prose(context: &[&str]) -> bool {
-    static RUNS: OnceLock<Vec<Vec<&str>>> = OnceLock::new();
-    let runs = RUNS.get_or_init(|| {
-        SAYING_PROSE
-            .lines()
-            .map(|l| l.split(' ').collect())
-            .collect()
-    });
-    runs.iter().any(|run| {
-        context.len() >= run.len()
-            && (context[context.len() - run.len()..].iter())
-                .zip(run)
-                .all(|(typed, listed)| timsen::stored_spelling(typed) == *listed)
-    })
-}
 
 /// How likely the word after a run's first word must be for the box to offer the name the two make.
 const PAIR_SURE: f64 = 0.4;
@@ -126,6 +111,11 @@ fn carries_mark_key(keys: &str) -> bool {
 }
 
 /// Whether a word could be meant as typed: plain letters, neither one alone nor a long string.
+/// Whether `word` cannot be read as one Vietnamese syllable, as `gpt` or `vscode`.
+pub(crate) fn no_syllable(word: &str) -> bool {
+    !has_any_vietnamese_vowel(word) || misspells_syllable(word)
+}
+
 fn could_be_meant(word: &str) -> bool {
     (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
 }
@@ -677,8 +667,11 @@ impl Learning {
         self.frozen
             .store(mode == LearningMode::Frozen, Ordering::SeqCst);
         let on = mode == LearningMode::Learn;
-        if self.on.swap(on, Ordering::SeqCst) != on {
+        // A frozen field only pauses counting: the sightings other fields made stay.
+        if mode == LearningMode::Off {
             self.left_alone().clear();
+        }
+        if self.on.swap(on, Ordering::SeqCst) != on {
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -743,6 +736,9 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Where in `typed` the words whose keys made a mark are.
     typed_marks: Vec<usize>,
+    /// Where in `typed` the words are whose only mark keys are tone keys that made no tone, with
+    /// the tones of those keys: they may be slips (`jhong` for khong).
+    unmade_tones: Vec<(usize, Vec<u8>)>,
     /// Where in `typed` the words whose keys compose a syllable with no tone are, with it.
     toneless: Vec<(usize, String)>,
     /// What the keys of the next word pushed compose, when it has no tone.
@@ -751,12 +747,16 @@ pub struct Diacritics {
     left_typed: Vec<usize>,
     /// The next word pushed is left as typed.
     leave_next_typed: bool,
+    /// The words of the commit being taken in that are left as typed, in lowercase.
+    leave_words: Vec<String>,
     /// How many words of the run came before the last commit's: their own end is past, so no
     /// change gives them marks.
     own_ends: usize,
     /// The input method's keys with rules and its tone keys, which tell those words.
     rule_keys: Vec<char>,
     tone_keys: Vec<char>,
+    /// The tones `tone_keys` make.
+    key_tones: Vec<(char, u8)>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
     /// The changes the front end last pulled, which it may still fail to show.
@@ -943,62 +943,6 @@ pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>)
     out
 }
 
-/// A stretch of a selection as Cứu dấu writes it back.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Piece {
-    /// Text kept as it is, such as what lies between the words.
-    Kept(String),
-    /// A word: as it was selected, what to write at once, whether it may stay without asking, and
-    /// up to three spellings to offer, the word as typed among them (in the tone placement set).
-    Word {
-        typed: String,
-        shown: String,
-        sure: bool,
-        choices: Vec<String>,
-    },
-}
-
-impl Piece {
-    /// The text the piece writes at once.
-    pub fn text(&self) -> &str {
-        match self {
-            Piece::Kept(text) | Piece::Word { shown: text, .. } => text,
-        }
-    }
-}
-
-/// A selection cut as `restore_runs` cuts it, each stretch of words given its marks by `select`.
-/// A stretch `select` returns the wrong number of words for is kept as it is, and so is a word next
-/// to a combining mark: the cut leaves the mark out of the word, so a mark given to the word would
-/// be a second one.
-pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece>) -> Vec<Piece> {
-    let combining = |c: char| ('\u{300}'..='\u{36f}').contains(&c);
-    let mut out = Vec::new();
-    let mut before = "";
-    for (words, gaps) in stretches(text) {
-        let picked = if words.is_empty() {
-            Vec::new()
-        } else {
-            select(&words)
-        };
-        let fits = picked.len() == words.len();
-        for (i, gap) in gaps.iter().enumerate() {
-            if let Some(word) = words.get(i) {
-                let touches = before.ends_with(combining) || gap.starts_with(combining);
-                out.push(match picked.get(i) {
-                    Some(piece) if fits && !touches => piece.clone(),
-                    _ => Piece::Kept((*word).to_string()),
-                });
-            }
-            if !gap.is_empty() {
-                out.push(Piece::Kept((*gap).to_string()));
-            }
-            before = gap;
-        }
-    }
-    out
-}
-
 /// Whether `a` then `b` make a listed name, case aside, whichever tone style their marks are in.
 pub(super) fn makes_name(table: &timsen::Table, a: &str, b: &str) -> bool {
     is_listed_name(table, &[a, b])
@@ -1059,9 +1003,14 @@ pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> 
 /// syllable begins with it (`lfam`); another rule key counts when it is no letter of a syllable
 /// (`w`, a VNI digit) or repeats one typed before it (`dd`, `aa`).
 pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
+    !mark_keys_of(keys, rule_keys, tone_keys).is_empty()
+}
+
+/// The keys of `keys` that make a mark, as `keys_type_marks` tells them.
+fn mark_keys_of(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> Vec<char> {
     const SPELLED: &str = "abcdeghiklmnopqrstuvxy";
     let keys: Vec<char> = keys.to_lowercase().chars().collect();
-    (keys.iter().enumerate()).any(|(i, &c)| {
+    let marks = |&(i, &c): &(usize, &char)| {
         let before = &keys[..i];
         rule_keys.contains(&c)
             && if tone_keys.contains(&c) {
@@ -1069,7 +1018,10 @@ pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]
             } else {
                 !SPELLED.contains(c) || before.contains(&c)
             }
-    })
+    };
+    (keys.iter().enumerate().filter(marks))
+        .map(|(_, &c)| c)
+        .collect()
 }
 
 /// `change` with the words `keep` names left as they are.
@@ -1102,10 +1054,11 @@ fn adds_only_a_tone(toneless: &[(usize, String)], k: usize, new: &str) -> bool {
 }
 
 /// `change` without the marks typing did not give: a word whose letters stay keeps what the field
-/// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`).
+/// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`), as
+/// does one whose tone is none of those its tone keys make.
 fn with_typed_marks(
     change: Change,
-    marked: impl Fn(usize) -> bool,
+    marked: impl Fn(usize, &str) -> bool,
     lacks_tone: impl Fn(usize, &str) -> bool,
 ) -> Option<Change> {
     let Change { first, old, new } = change;
@@ -1116,7 +1069,7 @@ fn with_typed_marks(
                 || lacks_tone(first + k, &new)
             {
                 old.clone()
-            } else if marked(first + k) {
+            } else if marked(first + k, &new) {
                 new
             } else {
                 plain
@@ -1188,13 +1141,16 @@ impl Diacritics {
             starts_bare: false,
             typed: Vec::new(),
             typed_marks: Vec::new(),
+            unmade_tones: Vec::new(),
             toneless: Vec::new(),
             next_toneless: None,
             left_typed: Vec::new(),
             leave_next_typed: false,
+            leave_words: Vec::new(),
             own_ends: 0,
             rule_keys: Vec::new(),
             tone_keys: Vec::new(),
+            key_tones: Vec::new(),
             changes: Vec::new(),
             pulled: Vec::new(),
             changes_forgets: run_forgets,
@@ -1295,6 +1251,17 @@ impl Diacritics {
         }
     }
 
+    /// Whether `word` is a table word that is no syllable and the table barely holds.
+    fn rare(&self, word: &str) -> bool {
+        let count = lock(&self.dictionary).table().count(word);
+        count > 0.0 && count < RARE_TABLE_COUNT && no_syllable(word)
+    }
+
+    /// Whether `word` is a rare table word typing taught already, so each sighting counts.
+    fn learned_rare(&self, word: &str) -> bool {
+        self.rare(word) && lock(&self.dictionary).snapshot().learned_count(word) > 0
+    }
+
     /// The margin runs started from now on fix syllables the table does not know by, or None
     /// for no fixing.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
@@ -1363,6 +1330,11 @@ impl Diacritics {
     /// Whether the word about to be committed is left as typed: no fix or guess changes it.
     pub(crate) fn set_leaving_next_typed(&mut self, leave: bool) {
         self.leave_next_typed = leave;
+    }
+
+    /// The words of the text about to be committed that are left as typed, in lowercase.
+    pub(crate) fn set_leaving_words(&mut self, words: Vec<String>) {
+        self.leave_words = words;
     }
 
     /// The words keys beside the next word's would have typed where their touches did not reach.
@@ -1472,10 +1444,14 @@ impl Diacritics {
     }
 
     /// The input method's keys with rules and its tone keys, which tell which keys made a mark.
-    pub fn set_mark_keys(&mut self, rule_keys: &[char], tone_keys: &[char]) {
+    pub fn set_mark_keys(&mut self, rule_keys: &[char], tone_keys: &[char], rules: &[Rule]) {
         if self.rule_keys != rule_keys || self.tone_keys != tone_keys {
             self.rule_keys = rule_keys.to_vec();
             self.tone_keys = tone_keys.to_vec();
+            self.key_tones = (rules.iter())
+                .filter(|r| r.effect_type == EffectType::ToneTransformation && r.effect != 0)
+                .map(|r| (r.key, r.effect))
+                .collect();
         }
     }
 
@@ -1493,31 +1469,6 @@ impl Diacritics {
     pub fn restore(&self, text: &str, style: ToneStyle) -> String {
         let personal = lock(&self.dictionary).snapshot();
         restore_runs(text, |words| personal.restore(words, style))
-    }
-
-    /// A selection with the marks the dictionary gives it and the words to ask about, learning
-    /// nothing; see `timsen::Table::restore_selection`.
-    pub fn restore_selection(&self, text: &str, style: ToneStyle) -> Vec<Piece> {
-        let personal = lock(&self.dictionary).snapshot();
-        selection_pieces(text, |words| {
-            (personal.restore_selection(words, style).into_iter())
-                .zip(words)
-                .map(|(s, typed)| match crate::chat_words::holds(typed) {
-                    true => Piece::Word {
-                        typed: (*typed).to_string(),
-                        shown: (*typed).to_string(),
-                        sure: true,
-                        choices: Vec::new(),
-                    },
-                    false => Piece::Word {
-                        typed: (*typed).to_string(),
-                        shown: s.shown,
-                        sure: s.sure,
-                        choices: s.choices,
-                    },
-                })
-                .collect()
-        })
     }
 
     fn margin(&self) -> Option<f64> {
@@ -1675,6 +1626,7 @@ impl Diacritics {
         self.slip_close.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.typed_marks.retain(|&k| k < self.typed.len());
+        self.unmade_tones.retain(|(k, _)| *k < self.typed.len());
         self.toneless.retain(|&(k, _)| k < self.typed.len());
         self.left_typed.retain(|&k| k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
@@ -1787,29 +1739,13 @@ impl Diacritics {
         let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
         let last = (context.last())
             .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
-        let names = |words: Vec<String>| {
-            let first = words.first().map_or("", String::as_str);
-            let makes = last.is_some_and(|last| makes_name(&table, last, first));
-            let text = words.join(" ");
-            if makes {
-                super::capitalize_first(&text)
-            } else {
-                text
-            }
-        };
-        let sayings: Vec<String> = if opens_prose(&context) {
-            Vec::new()
-        } else {
-            let rests = table.saying_rests(&context, style);
-            rests.into_iter().map(names).collect()
-        };
-        let words = (words.into_iter())
+        (words.into_iter())
             .filter(|_| sure)
-            .map(|w| names(vec![w.0]))
-            .filter(|w| !sayings.contains(w));
-        let mut offered: Vec<String> = sayings.iter().cloned().chain(words).collect();
-        offered.truncate(n);
-        offered
+            .map(|(word, _)| match last {
+                Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
+                _ => word,
+            })
+            .collect()
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,
@@ -1897,6 +1833,13 @@ impl Diacritics {
         context.pop();
         context.push(before);
         growths.exact_word_weight(dictionary.table(), None, &context, word)
+    }
+
+    /// How often each of `words` occurs in the table, case and tone place aside.
+    pub fn word_counts(&self, words: &[&str]) -> Vec<f64> {
+        let dictionary = lock(&self.dictionary);
+        let table = dictionary.table();
+        words.iter().map(|w| table.count(w)).collect()
     }
 
     /// How likely each key tried is after the words the run shows, by the words it grows into or
@@ -2536,6 +2479,7 @@ impl Diacritics {
         if open {
             self.change(false);
         }
+        self.leave_words.clear();
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
         self.word_since = None;
@@ -2665,6 +2609,16 @@ impl Diacritics {
         }
     }
 
+    /// The field sent its text: the run ends with its last word left alone, and nothing changes.
+    pub fn sent(&mut self) {
+        self.settle_revert();
+        self.end_run(true);
+        // Nothing sent can be erased any more, so guesses left alone count now.
+        self.counted_last = None;
+        self.set_aside_guesses();
+        self.learn_left_guesses();
+    }
+
     /// A reset: the cursor moved or the field lost focus, so the field no longer holds the run
     /// where its changes would go. The run ends without changing anything.
     pub fn reset(&mut self) {
@@ -2697,7 +2651,11 @@ impl Diacritics {
         let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
             let lacks_tone = |k, new: &str| adds_only_a_tone(&self.toneless, k, new);
-            change = change.and_then(|c| with_typed_marks(c, marked, lacks_tone));
+            let its_marks = |k, new: &str| {
+                let unmade = self.unmade_tones.iter().find(|(at, _)| *at == k);
+                marked(k) && unmade.is_none_or(|(_, tones)| tones.contains(&tone_of(new)))
+            };
+            change = change.and_then(|c| with_typed_marks(c, its_marks, lacks_tone));
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.
         // A listed name or saying is no guess, so its first words still take their marks once
@@ -2748,7 +2706,8 @@ impl Diacritics {
         near: Option<(WordsNear, Option<MarksNear>)>,
     ) {
         let (near, marks) = near.unzip();
-        let leave = std::mem::take(&mut self.leave_next_typed);
+        let leave = std::mem::take(&mut self.leave_next_typed)
+            || !self.leave_words.is_empty() && self.leave_words.contains(&word.to_lowercase());
         if self.over {
             self.set_aside_guesses();
             self.forget_run();
@@ -2770,6 +2729,7 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.typed.clear();
             self.typed_marks.clear();
+            self.unmade_tones.clear();
             self.toneless.clear();
             self.left_typed.clear();
             self.own_ends = 0;
@@ -2792,6 +2752,7 @@ impl Diacritics {
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word) || crate::chat_words::holds(word);
         let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
+        let rare = could_be_meant(word) && self.rare(word);
         let run = match self.run.take() {
             Some(run) => run,
             None => self.new_run(),
@@ -2810,7 +2771,10 @@ impl Diacritics {
         let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.
         let learned_only = self.run_margin.is_some() && run.learned_only(word);
-        if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
+        if typed_plain
+            && self.counts_plain
+            && (run.may_fix(word) || learned_only || rare && self.run_margin.is_some())
+        {
             self.plain.push(run.len());
         }
         // A word with marks, or keys with a mark key the engine took back, may have lost a mark
@@ -3049,6 +3013,20 @@ impl Diacritics {
                 || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys)));
         if marked {
             self.typed_marks.push(self.typed.len());
+            let typed = keys.filter(|_| !near_marks && without_diacritics(word) == word);
+            let typed = typed.map(|k| mark_keys_of(k, &self.rule_keys, &self.tone_keys));
+            if let Some(typed) = typed
+                && typed.iter().all(|c| self.tone_keys.contains(c))
+            {
+                let tones: Vec<u8> = (self.key_tones.iter())
+                    .filter(|(key, _)| typed.contains(key))
+                    .map(|&(_, tone)| tone)
+                    .collect();
+                // A key that only takes tones off (z) tells nothing of the fix's.
+                if !tones.is_empty() {
+                    self.unmade_tones.push((self.typed.len(), tones));
+                }
+            }
         }
         // A fix the keys near the ones typed made brings its tone from those keys.
         if let Some(composed) = self.next_toneless.take()
@@ -3159,7 +3137,13 @@ impl Diacritics {
             .filter(|k| !self.begun_before.contains(k))
             .collect();
         // A word only learning knows was meant before, so it counts each time, as a marked one does.
-        let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
+        let learned_rare: Vec<&str> = (counted.iter())
+            .map(|&k| self.typed[k].as_str())
+            .filter(|w| self.learned_rare(w))
+            .collect();
+        let learned_only = |w: &str| {
+            self.run.as_ref().is_some_and(|r| r.learned_only(w)) || learned_rare.contains(&w)
+        };
         // Only a sighting kept in memory is taken back by a Backspace.
         let last = counted.last().filter(|&&k| k + 1 == shown.len());
         let reopenable = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
@@ -3272,6 +3256,7 @@ impl Diacritics {
         self.over = false;
         self.typed.clear();
         self.typed_marks.clear();
+        self.unmade_tones.clear();
         self.toneless.clear();
         self.left_typed.clear();
         self.own_ends = 0;
@@ -3542,7 +3527,6 @@ mod dry_tests {
         let l = Learning::new(true);
         l.set_kept_after(2);
         l.means("xoong");
-        l.means("xoong");
         l.kept("di");
         l.count_typed_over("tset", "test");
         l.count_typed_over("teh", "the");
@@ -3550,7 +3534,7 @@ mod dry_tests {
         let before = counts(&l);
         {
             let _dry = Dry::enter();
-            assert!(l.means("xoong"), "the third time is meant");
+            assert!(l.means("xoong"), "the second time is meant");
             assert!(l.kept("di"), "the second put back keeps it");
             l.uncount("xoong");
             l.count_typed_over("tset", "test");

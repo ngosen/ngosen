@@ -21,20 +21,23 @@ atexit.register(shutil.rmtree, os.environ["XDG_DATA_HOME"], ignore_errors=True)
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="ngosen-test-state-")
 atexit.register(shutil.rmtree, os.environ["XDG_STATE_HOME"], ignore_errors=True)
 
+from core.catalog import HIDDEN_DEFAULTS  # noqa: E402
+
 with open(os.path.join(HERE, "config-metadata.json"), encoding="utf-8") as f:
     METADATA = json.load(f)
 
 DEFAULTS = {item[0]: item[3] for group in METADATA for item in group[1]}
+# fcitx5 sends hidden settings with the values but leaves them out of the description.
+DEFAULTS.update(HIDDEN_DEFAULTS)
 
 
 def lock_groups():
     """Split the settings DEPENDS ties to a switch into groups whose switches can all lock, or all
     unlock, at once.
 
-    One switch can unlock one setting when on and another when off. A locked group also turns off
-    the other switches in ALSO_DEPENDS that would unlock one of its settings.
+    One switch can unlock one setting when on and another when off.
     """
-    from core.catalog import ALSO_DEPENDS, DEPENDS
+    from core.catalog import DEPENDS
 
     groups = []
     for key, (controller, needed) in DEPENDS.items():
@@ -49,11 +52,7 @@ def lock_groups():
     flip = {"True": "False", "False": "True"}
     result = []
     for unlocked, keys in groups:
-        locked = {c: flip[v] for c, v in unlocked.items()}
-        for key in keys:
-            for also, needed in ALSO_DEPENDS.get(key, ()):
-                locked.setdefault(also, flip[needed])
-        result.append((locked, unlocked, keys))
+        result.append(({c: flip[v] for c, v in unlocked.items()}, unlocked, keys))
     return result
 
 

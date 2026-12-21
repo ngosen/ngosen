@@ -53,10 +53,9 @@ int main() {
     config.setValueByPath("InputMethod", "Telex");
     // Typed text starts each field, which a new install would capitalize.
     config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
-    config.setValueByPath("WaitSurroundingEvent", "True");
     // Both timers far away, so only the report can end the wait in time.
-    config.setValueByPath("WaitSurroundingMinPerKeyMs", "1000");
-    config.setValueByPath("WaitSurroundingTimeoutMs", "5000");
+    engine.optionsForTest().waitSurroundingMinPerKeyMs = 1000;
+    engine.optionsForTest().waitSurroundingTimeoutMs   = 5000;
     engine.setConfig(config);
 
     KeySenderProbe listener;

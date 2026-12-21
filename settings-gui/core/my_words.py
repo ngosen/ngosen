@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Words and phrases the user adds for Đoán dấu and suggestions: they never fade."""
+"""Words and phrases the user adds for Đoán dấu: they never fade."""
 
 import os
 import tempfile

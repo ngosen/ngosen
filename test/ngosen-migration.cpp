@@ -180,42 +180,23 @@ namespace {
         check("a user from before SettingsVersion in OFF stays in English", value(oldOff, "VietnameseOn") == "False");
     }
 
-    void testEmojiKeywordsKeptOnUpgrade() {
-        auto saved = parse("SettingsVersion=2\n");
-        check("settings from version 2 are upgraded", ngosen::upgradeSettings(saved, true));
-        check("an upgraded user keeps the built-in emoji keywords", value(saved, "EmojiBuiltinWords") == "True");
-
-        auto chosen = parse("SettingsVersion=2\nEmojiBuiltinWords=False\n");
-        ngosen::upgradeSettings(chosen, true);
-        check("built-in keywords turned off stay off", value(chosen, "EmojiBuiltinWords") == "False");
-
-        fcitx::RawConfig fresh;
-        ngosen::upgradeSettings(fresh, false);
-        check("a fresh install starts without the built-in keywords", value(fresh, "EmojiBuiltinWords") == "<missing>");
-        check("an account added in the configtool starts without them", value(ngosen::newAccountSettings("1.15.2"), "EmojiBuiltinWords") == "<missing>");
-    }
-
-    void testPhrasesTurnedOffStayOff() {
-        auto off = parse("SettingsVersion=6\nWordPhrases=Off\n");
-        check("settings from version 6 are upgraded", ngosen::upgradeSettings(off, true));
-        check("phrases turned off stay off", value(off, "PhraseSuggestions") == "False");
-
-        for (const char* on : {"2 words", "3 words (experimental)"}) {
-            auto saved = parse(std::string("SettingsVersion=6\nWordPhrases=") + on + "\n");
-            ngosen::upgradeSettings(saved, true);
-            check(std::string("phrases of ") + on + " stay on", value(saved, "PhraseSuggestions") == "True");
-        }
-
-        // A system-wide file may carry both; the new switch is the one written for this version.
-        auto both = parse("SettingsVersion=6\nWordPhrases=Off\nPhraseSuggestions=True\n");
-        ngosen::upgradeSettings(both, true);
-        check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
-    }
-
-    void testCapitalsKeptOffOnUpgrade() {
+    void testCapitalsKeptOnUpgrade() {
         auto saved = parse("SettingsVersion=8\n");
         check("settings from version 8 are upgraded", ngosen::upgradeSettings(saved, true));
-        check("a user who never chose keeps capitals off", value(saved, "AutoCapitalizeAfterPunctuation") == "False");
+        check("a user who never chose keeps capitals off", value(saved, "AutoCapitalizeAfterPunctuation") != "True");
+
+        // Version 9 had capitals on by default, and fcitx5 leaves a default out of the file.
+        auto given = parse("SettingsVersion=9\n");
+        check("settings from version 9 are upgraded", ngosen::upgradeSettings(given, true));
+        check("a user who started with capitals on keeps them", value(given, "AutoCapitalizeAfterPunctuation") == "True");
+
+        auto turnedOff = parse("SettingsVersion=9\nAutoCapitalizeAfterPunctuation=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("a user who turned capitals off keeps them off", value(turnedOff, "AutoCapitalizeAfterPunctuation") == "False");
+
+        auto current = parse("SettingsVersion=10\n");
+        ngosen::upgradeSettings(current, true);
+        check("capitals off in the current version stay off", value(current, "AutoCapitalizeAfterPunctuation") != "True");
 
         auto chosen = parse("SettingsVersion=8\nAutoCapitalizeAfterPunctuation=True\n");
         ngosen::upgradeSettings(chosen, true);
@@ -226,15 +207,99 @@ namespace {
         check("a new install gets the default capitals", value(fresh, "AutoCapitalizeAfterPunctuation") == "<missing>");
     }
 
-    void testMenuKeyLKeptOnUpgrade() {
-        auto taken = parse("SettingsVersion=7\nShortcutPreedit=l\n");
-        check("settings from version 7 are upgraded", ngosen::upgradeSettings(taken, true));
-        check("a menu item given l keeps it", value(taken, "ShortcutPreedit") == "l");
-        check("LaTeX symbols get no key when l is taken", value(taken, "ShortcutLatex").empty());
+    void testChatShorthandKeptOnUpgrade() {
+        for (const char* version : {"2", "4", "5", "7", "9", "10"}) {
+            auto saved = parse(std::string("SettingsVersion=") + version + "\n");
+            check(std::string("settings from version ") + version + " are upgraded", ngosen::upgradeSettings(saved, true));
+            check(std::string("a user of version ") + version + " keeps chat abbreviations", value(saved, "ChatShorthand") == "True");
+        }
 
-        auto free = parse("SettingsVersion=7\nShortcutPreedit=q\n");
-        ngosen::upgradeSettings(free, true);
-        check("LaTeX symbols keep l when it is free", value(free, "ShortcutLatex") == "<missing>");
+        auto turnedOff = parse("SettingsVersion=10\nChatShorthand=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("chat abbreviations turned off stay off", value(turnedOff, "ChatShorthand") == "False");
+
+        auto current = parse("SettingsVersion=11\n");
+        ngosen::upgradeSettings(current, true);
+        check("chat abbreviations left off in the current version stay off", value(current, "ChatShorthand") == "<missing>");
+
+        for (const char* before : {"Mode=Sen\n", "SettingsVersion=1\n"}) {
+            auto older = parse(before);
+            ngosen::upgradeSettings(older, true);
+            check("a user from before chat abbreviations starts without them", value(older, "ChatShorthand") == "<missing>");
+        }
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts without chat abbreviations", value(fresh, "ChatShorthand") == "<missing>");
+    }
+
+    void testModeSwitchesKeptOnUpgrade() {
+        for (const char* before : {"Mode=Sen\n", "SettingsVersion=1\n", "SettingsVersion=10\n", "SettingsVersion=11\n"}) {
+            auto saved = parse(before);
+            check("settings from before the mode switches were hidden are upgraded", ngosen::upgradeSettings(saved, true));
+            for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+                check(std::string(key) + " stays on for an upgraded user", value(saved, key) == "True");
+        }
+
+        auto hidden = parse("SettingsVersion=11\nShowModeVim=False\n");
+        ngosen::upgradeSettings(hidden, true);
+        check("a switch the user hid stays hidden", value(hidden, "ShowModeVim") == "False");
+
+        auto current = parse("SettingsVersion=12\n");
+        ngosen::upgradeSettings(current, true);
+        check("switches left hidden in the current version stay hidden", value(current, "ShowModeVim") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts with the switches hidden", value(fresh, "ShowModeVim") == "<missing>");
+    }
+
+    void testTypoFixingKeptOnUpgrade() {
+        for (const char* version : {"", "5", "12", "13"}) {
+            auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
+            ngosen::upgradeSettings(saved, true);
+            check(std::string("a user of version ") + (*version != 0 ? version : "none") + " keeps fixing typos", value(saved, "FixTypos") == "True");
+        }
+
+        auto turnedOff = parse("SettingsVersion=13\nFixTypos=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("fixing typos turned off stays off", value(turnedOff, "FixTypos") == "False");
+
+        auto current = parse("SettingsVersion=14\n");
+        ngosen::upgradeSettings(current, true);
+        check("fixing typos left off in the current version stays off", value(current, "FixTypos") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts without fixing typos", value(fresh, "FixTypos") == "<missing>");
+    }
+
+    void testNewAccountMarkedByInstaller() {
+        const auto twoGroups = parse("[Groups/0/Items/0]\nName=keyboard-us\n[Groups/0/Items/1]\nName=ngosen\n[Groups/1/Items/0]\nName=keyboard-fr\n");
+        check("an account Ngó Sen never ran in is new", ngosen::isNewAccount(parse("[Groups/0/Items/0]\nName=keyboard-us\n"), false));
+        check("a profile listing Ngó Sen without settings is from before settings", !ngosen::isNewAccount(twoGroups, false));
+        check("one install.sh just added Ngó Sen to is new", ngosen::isNewAccount(twoGroups, true));
+        check("an fcitx5-lotus profile is never new", !ngosen::isNewAccount(parse("[Groups/0/Items/0]\nName=lotus\n"), true));
+    }
+
+    void testMacrosWhileOffKeptOnUpgrade() {
+        for (const char* version : {"", "1", "5", "11", "12"}) {
+            auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
+            ngosen::upgradeSettings(saved, true);
+            check(std::string("a user of version ") + (*version != 0 ? version : "none") + " keeps macros off while in English", value(saved, "EnableMacroInOffMode") == "False");
+        }
+
+        auto chosen = parse("SettingsVersion=12\nEnableMacroInOffMode=True\n");
+        ngosen::upgradeSettings(chosen, true);
+        check("macros turned on while in English stay on", value(chosen, "EnableMacroInOffMode") == "True");
+
+        auto current = parse("SettingsVersion=14\n");
+        ngosen::upgradeSettings(current, true);
+        check("macros while in English in the current version keep the default", value(current, "EnableMacroInOffMode") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install expands macros while in English", value(fresh, "EnableMacroInOffMode") == "<missing>");
     }
 
     void testGuessingTurnedOffOnUpgrade() {
@@ -243,7 +308,7 @@ namespace {
             auto saved = parse(before);
             check("settings from version 4 are upgraded", ngosen::upgradeSettings(saved, true));
             check("Đoán dấu is turned off on upgrade", value(saved, "GuessDiacritics") == "False");
-            check("fixing stays on for a user who had Đoán dấu on", value(saved, "FixTypos") == "<missing>");
+            check("fixing stays on for a user who had Đoán dấu on", value(saved, "FixTypos") == "True");
         }
 
         auto off = parse("SettingsVersion=4\nGuessDiacritics=False\n");
@@ -266,7 +331,7 @@ namespace {
 
         auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
         ngosen::upgradeSettings(off, true);
-        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") == "False");
+        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") != "True");
 
         auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
         ngosen::upgradeSettings(current, true);
@@ -367,11 +432,13 @@ int main() {
     testCopySwitchKeys();
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
-    testEmojiKeywordsKeptOnUpgrade();
-    testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
-    testMenuKeyLKeptOnUpgrade();
-    testCapitalsKeptOffOnUpgrade();
+    testModeSwitchesKeptOnUpgrade();
+    testMacrosWhileOffKeptOnUpgrade();
+    testNewAccountMarkedByInstaller();
+    testTypoFixingKeptOnUpgrade();
+    testCapitalsKeptOnUpgrade();
+    testChatShorthandKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();

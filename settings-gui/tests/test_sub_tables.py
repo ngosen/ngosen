@@ -13,7 +13,6 @@ import unittest
 from fake_fcitx import FakeDBusHandler
 from core import backup, settings_snapshot, sub_tables
 from core.app_list import AppList
-from core.emoji_words import EmojiWords
 
 # isort: on
 
@@ -33,8 +32,8 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(sub_tables.read(fake, "teencode_apps", "Apps"), [{"App": "discord"}])
 
     def test_a_table_an_older_ngosen_lacks(self):
-        fake = FakeDBusHandler(absent_tables={"suggest_apps"})
-        self.assertIsNone(sub_tables.read(fake, "suggest_apps", "Apps"))
+        fake = FakeDBusHandler(absent_tables={"teencode_apps"})
+        self.assertIsNone(sub_tables.read(fake, "teencode_apps", "Apps"))
 
     def test_a_table_every_ngosen_has_cannot_be_absent(self):
         fake = FakeDBusHandler(absent_tables={"app_rules"})
@@ -42,9 +41,9 @@ class ReadTest(unittest.TestCase):
             sub_tables.read(fake, "app_rules", "Rules")
 
     def test_an_addon_that_did_not_load_is_not_an_older_ngosen(self):
-        fake = NotLoaded(absent_tables={"suggest_apps"})
+        fake = NotLoaded(absent_tables={"teencode_apps"})
         with self.assertRaises(sub_tables.ReadFailed):
-            sub_tables.read(fake, "suggest_apps", "Apps")
+            sub_tables.read(fake, "teencode_apps", "Apps")
 
     def test_any_other_error_fails(self):
         fake = FakeDBusHandler(failing_tables={"teencode_apps"})
@@ -54,15 +53,10 @@ class ReadTest(unittest.TestCase):
 
 class AppListTest(unittest.TestCase):
     def test_a_failed_read_keeps_the_apps_read_before(self):
-        fake = FakeDBusHandler(
-            sub_configs={"teencode_apps": [{"App": "discord"}], "emoji_apps": [{"App": "zalo"}]}
-        )
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "discord"}]})
         apps = AppList(fake, "teencode_apps")
-        words = EmojiWords(fake)
-        fake.failing_tables.update({"teencode_apps", "emoji_apps"})
+        fake.failing_tables.add("teencode_apps")
         self.assertEqual(apps.read(), ["discord"])
-        words.reload_apps()
-        self.assertEqual(words.on_apps, ["zalo"])
 
 
 class SnapshotTest(unittest.TestCase):
@@ -71,10 +65,10 @@ class SnapshotTest(unittest.TestCase):
         self.assertIsNone(settings_snapshot.take(fake))
 
     def test_an_older_ngosen_still_gets_a_snapshot(self):
-        fake = FakeDBusHandler(absent_tables={"suggest_apps"})
+        fake = FakeDBusHandler(absent_tables={"teencode_apps"})
         snapshot = settings_snapshot.take(fake)
         self.assertIsNotNone(snapshot)
-        self.assertNotIn("suggest_apps", snapshot)
+        self.assertNotIn("teencode_apps", snapshot)
         self.assertTrue(settings_snapshot.restore(fake, snapshot))
 
     def test_undo_leaves_unchanged_tables_alone(self):
@@ -89,9 +83,9 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(fake.sub_configs["app_rules"], [])
 
     def test_undo_fails_for_a_table_ngosen_no_longer_has(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "firefox"}]})
         snapshot = settings_snapshot.take(fake)
-        fake.absent_tables.add("emoji_apps")
+        fake.absent_tables.add("teencode_apps")
         self.assertFalse(settings_snapshot.restore(fake, snapshot))
 
 
@@ -102,12 +96,12 @@ class ExportTest(unittest.TestCase):
         self.path = os.path.join(self.dir.name, "backup.json")
 
     def test_a_table_an_older_ngosen_lacks_is_left_out(self):
-        fake = FakeDBusHandler(absent_tables={"suggest_apps"})
+        fake = FakeDBusHandler(absent_tables={"teencode_apps"})
         backup.export(fake, self.path)
         with open(self.path, encoding="utf-8") as f:
             saved = json.load(f)
-        self.assertNotIn("suggest_apps", saved)
-        self.assertIn("teencode_apps", saved)
+        self.assertNotIn("teencode_apps", saved)
+        self.assertIn("switches", saved)
 
 
 if __name__ == "__main__":

@@ -12,14 +12,13 @@ use std::ffi::{CStr, c_char, c_int};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::os::fd::FromRawFd;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::LetterCase;
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Piece, RevertScope, WordList,
-    input_method_by_name,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, RevertScope, WordList, input_method_by_name,
 };
 use crate::handles::{self, Object};
 use crate::learned::DiacriticsStore;
@@ -45,7 +44,6 @@ pub struct EngineOption {
     pub teencode: bool,
     pub short_finals: bool,
     pub short_onsets: bool,
-    pub tone_ends_word: bool,
 }
 
 /// # Safety
@@ -229,7 +227,6 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.teencode = o.teencode;
         e.short_finals = o.short_finals;
         e.short_onsets = o.short_onsets;
-        e.tone_ends_word = o.tone_ends_word;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;
@@ -582,21 +579,20 @@ pub extern "C" fn EnginePullChanges(engine: usize) -> *mut c_char {
 }
 
 /// The shipped table at `table`, with the names list at `names` when one loads: listed names typed
-/// with capitals take their marks. Also says whether the list loaded.
-pub(crate) fn open_table(table: &str, names: &str) -> Option<(timsen::Table, bool)> {
+/// with capitals take their marks.
+pub(crate) fn open_table(table: &str, names: &str) -> Option<timsen::Table> {
     let mut table = timsen::Table::open(table).ok()?;
     // A list that does not load leaves the table as it was: names keep the table's reading.
-    let loaded =
-        File::open(names).is_ok_and(|file| table.load_extras(BufReader::new(file)).is_ok());
-    Some((table, loaded))
+    if let Ok(file) = File::open(names) {
+        let _ = table.load_extras(BufReader::new(file));
+    }
+    Some(table)
 }
 
-/// An extras file with nothing in it, for a table whose list is gone.
-const NO_EXTRAS: &str = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 0\n";
-
 /// Opens the shipped table at `table`, with the names list at `names`, and the personal dictionary
-/// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A dictionary file that does not load
-/// leaves it empty and never written over; `DiacriticsProblem` says why.
+/// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A
+/// dictionary file that does not load leaves it empty and never written over; `DiacriticsProblem`
+/// says why.
 ///
 /// # Safety
 /// Each pointer is null or a NUL-terminated string.
@@ -614,44 +610,11 @@ pub unsafe extern "C" fn DiacriticsOpen(
             string_from_c(dictionary),
         )
     };
-    let Some((table, loaded)) = open_table(&table, &names) else {
+    let Some(table) = open_table(&table, &names) else {
         return 0;
     };
-    let extras = if loaded { names } else { String::new() };
-    let store = DiacriticsStore::open(table, extras, std::path::PathBuf::from(dictionary));
+    let store = DiacriticsStore::open(table, std::path::PathBuf::from(dictionary));
     handles::new_handle(Object::Diacritics(Arc::new(store)))
-}
-
-/// Loads the extras file at `extras` into the table every field shares, in place of the one
-/// loaded now; a run already begun keeps the old one. Returns 0, leaving the file loaded now,
-/// when `extras` does not load.
-///
-/// # Safety
-/// `extras` is null or a NUL-terminated string.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn DiacriticsSetExtras(handle: usize, extras: *const c_char) -> u8 {
-    // SAFETY: the caller passes a valid C string or null.
-    let extras = unsafe { string_from_c(extras) };
-    handles::diacritics(handle).is_some_and(|store| set_extras(&store, extras)) as u8
-}
-
-fn set_extras(store: &DiacriticsStore, extras: String) -> bool {
-    let mut loaded = store.extras.lock().unwrap_or_else(|e| e.into_inner());
-    if *loaded == extras {
-        return true;
-    }
-    let table = Arc::clone(lock_dictionary(&store.dictionary).table());
-    let Ok(file) = File::open(&extras) else {
-        // No file means no list, as when the table opened without one.
-        let _ = table.set_extras(NO_EXTRAS.as_bytes());
-        loaded.clear();
-        return false;
-    };
-    if table.set_extras(BufReader::new(file)).is_err() {
-        return false;
-    }
-    *loaded = extras;
-    true
 }
 
 /// Turns learning on or off in every field; a run open while it changes learns nothing.
@@ -678,10 +641,6 @@ pub extern "C" fn DiacriticsProblem(handle: usize) -> *mut c_char {
         Some(problem) => c_string(&problem),
         None => std::ptr::null_mut(),
     }
-}
-
-fn lock_dictionary(d: &Mutex<timsen::Dictionary>) -> std::sync::MutexGuard<'_, timsen::Dictionary> {
-    d.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Saves what the personal dictionary learned since the last save, writing on another thread so
@@ -951,7 +910,7 @@ pub extern "C" fn EngineRevert(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Whether a word without marks that nothing knows, typed and left alone three times, is learned
+/// Whether a word without marks that nothing knows, typed and left alone twice, is learned
 /// as meant in this field. Off until asked for.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetCountingPlainWords(engine: usize, on: u8) {
@@ -991,42 +950,6 @@ pub unsafe extern "C" fn EngineGuessChanged(engine: usize, word: *const c_char) 
     handles::with_engine(engine, |e| e.guess_changed(&word));
 }
 
-/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu or typo fixing set.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {
-    handles::with_engine(engine, |e| e.set_suggesting(on != 0));
-}
-
-/// Lets the suggestion box offer phrases of up to `words` words; under 2 offers none.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineSetPhraseWords(engine: usize, words: u8) {
-    handles::with_engine(engine, |e| e.set_phrase_words(usize::from(words)));
-}
-
-/// The words the word being typed may grow into, best first, as a NULL-terminated array the
-/// caller frees; empty when there are none.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineSuggestions(engine: usize) -> *mut *mut c_char {
-    let words = handles::with_engine(engine, |e| e.suggestions()).unwrap_or_default();
-    c_string_array(&words)
-}
-
-/// Commits word `index` of the last suggestions and a space, for the front end to pull; 0 when
-/// there is no such word.
-#[unsafe(no_mangle)]
-pub extern "C" fn EnginePick(engine: usize, index: u32) -> u8 {
-    handles::with_engine(engine, |e| e.pick(index as usize)).unwrap_or(false) as u8
-}
-
-/// For Backspace right after a pick: the text the field shows from the picked word to the
-/// cursor, for the front end to replace with what was typed, now reopened; null otherwise.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineTakeBackPick(engine: usize) -> *mut c_char {
-    handles::with_engine(engine, |e| e.take_back_pick().map(|w| c_string(&w)))
-        .flatten()
-        .unwrap_or(std::ptr::null_mut())
-}
-
 /// For Backspace right after the key that committed a fixed word: the text the field shows from
 /// that word to the cursor, for the front end to check and delete, the word now reopened as
 /// typed; null when there is no fix to take back.
@@ -1056,16 +979,6 @@ pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
 pub extern "C" fn EnginePrepareSlips(engine: usize, budget_us: u32) -> u8 {
     let budget = std::time::Duration::from_micros(budget_us.into());
     handles::with_engine(engine, |e| u8::from(e.prepare_slips(budget))).unwrap_or(1)
-}
-
-/// Whether the tone key ended the word shown and this key starts another, so the front end types a
-/// Space before it.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineToneEndsWordBefore(engine: usize, key_val: u32, state: u32) -> u8 {
-    handles::with_engine(engine, |e| {
-        u8::from(e.tone_ends_word_before(key_val, state))
-    })
-    .unwrap_or(0)
 }
 
 /// Whether the last key moved a key typed across a Space, with the change still to pull: with no
@@ -1135,42 +1048,6 @@ pub unsafe extern "C" fn EngineRestoreText(engine: usize, text: *const c_char) -
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// For Cứu dấu on a selection: `text` with the marks Đoán dấu gives it, in the output charset, as a
-/// NULL-terminated array the caller frees, six strings to a piece in text order: the kind (`k` text
-/// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text as selected,
-/// the text to write at once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu, in
-/// a private field, with an output charset other than Unicode, or out of memory. Learns nothing.
-///
-/// # Safety
-/// `text` is null or a NUL-terminated string.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn EngineRestoreSelection(
-    engine: usize,
-    text: *const c_char,
-) -> *mut *mut c_char {
-    // SAFETY: the caller passes a valid C string or null.
-    let text = unsafe { string_from_c(text) };
-    let Some(pieces) = handles::with_engine(engine, |e| e.restore_selection(&text)).flatten()
-    else {
-        return std::ptr::null_mut();
-    };
-    let mut out: Vec<String> = Vec::with_capacity(pieces.len() * 6);
-    for piece in pieces {
-        let (kind, typed, choices) = match &piece {
-            Piece::Kept(text) => ("k", text, &[][..]),
-            Piece::Word {
-                typed,
-                sure,
-                choices,
-                ..
-            } => (if *sure { "s" } else { "a" }, typed, &choices[..]),
-        };
-        out.extend([kind.to_string(), typed.clone(), piece.text().to_string()]);
-        out.extend((0..3).map(|i| choices.get(i).cloned().unwrap_or_default()));
-    }
-    c_string_array(&out)
-}
-
 /// The word as shown before the last key split it, dropped its tail, or expanded it as a chat
 /// abbreviation; empty otherwise.
 #[unsafe(no_mangle)]
@@ -1182,13 +1059,6 @@ pub extern "C" fn EnginePullDroppedWord(engine: usize) -> *mut c_char {
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineKeptAtLastKey(engine: usize) -> u8 {
     handles::with_engine(engine, |e| e.kept_at_last_key()).unwrap_or(false) as u8
-}
-
-/// 1 when a closing mark typed right after a pick took the place of the pick's space; the commit
-/// and the changes then read as if the mark followed the word.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineClosePick(engine: usize, key_val: u32) -> u8 {
-    handles::with_engine(engine, |e| e.close_pick(key_val)).unwrap_or(false) as u8
 }
 
 /// 1 when the input method can compose a word with the key, as VNI does with digits.

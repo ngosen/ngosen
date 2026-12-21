@@ -40,8 +40,6 @@ namespace ngosen {
         diacritics_   = 0;
         shorthand_    = 0;
         shellFixing_  = 0;
-        suggesting_   = false;
-        phraseWords_  = 0;
         privateField_ = false;
         setOption();
         tracking_modifier_tap_ = false;
@@ -73,7 +71,6 @@ namespace ngosen {
     }
 
     void TypingState::setOption() {
-        runKeys_.clear();
         shortTypingOn_ = mode() != ngosen::Mode::Off;
         if (bambooEngine_)
             setOption(bambooEngine_.handle());
@@ -159,10 +156,10 @@ namespace ngosen {
         const bool             here    = o.chatShorthand && (forPeople || (mayExpand && inShell));
         const uintptr_t        wanted  = here ? engine_->chatShorthand() : 0;
         EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
-        // The table opens even with Đoán dấu off, as for Cứu dấu, and learns nothing from a command line.
+        // The table opens even with Đoán dấu off, and learns nothing from a command line.
         // Backspace gives a fix back by rebuilding the word, which Unicode tổ hợp does not allow.
         const bool      rebuilds = o.outputCharset == "Unicode";
-        const uintptr_t fixing   = here && !forPeople && rebuilds ? engine_->selectionDiacritics() : 0;
+        const uintptr_t fixing   = here && !forPeople && rebuilds ? engine_->shellDiacritics() : 0;
         if (fixing != shellFixing_) {
             EngineSetShellFixing(bambooEngine_.handle(), fixing);
             shellFixing_ = fixing;
@@ -232,61 +229,9 @@ namespace ngosen {
             .teencode            = teencodeOn_,
             .shortFinals         = shortTyping && engine_->options().shortFinals,
             .shortOnsets         = shortTyping && engine_->options().shortOnsets,
-            .toneEndsWord        = shortTyping && engine_->options().toneEndsWord,
         };
 
         EngineSetOption(engine, &option);
-    }
-
-    namespace {
-        // The Space the user left out after a tone key.
-        class SpacePress final : public KeyPress {
-          public:
-            uint32_t sym() const override {
-                return key::space;
-            }
-            uint32_t states() const override {
-                return 0;
-            }
-            bool isRelease() const override {
-                return false;
-            }
-            bool isModifier() const override {
-                return false;
-            }
-            bool isBareShift() const override {
-                return false;
-            }
-            uint32_t code() const override {
-                return 0;
-            }
-            uint32_t time() const override {
-                return 0;
-            }
-            bool hasModifier() const override {
-                return false;
-            }
-            bool isCursorMove() const override {
-                return false;
-            }
-            std::string name() const override {
-                return "space";
-            }
-            void replaceSym(uint32_t /*sym*/) override {}
-            void accept() override {
-                accepted_ = true;
-            }
-            bool accepted() const override {
-                return accepted_;
-            }
-
-          private:
-            bool accepted_ = false;
-        };
-    } // namespace
-
-    bool TypingState::startsWordAfterTone(uint32_t sym, uint32_t states) const {
-        return EngineToneEndsWordBefore(bambooEngine_.handle(), sym, states) != 0U;
     }
 
     void TypingState::handlePreeditMode(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -294,30 +239,16 @@ namespace ngosen {
             return;
         if (putBackPreeditKey(keyEvent, currentSym))
             return;
-        const bool splits = startsWordAfterTone(currentSym, keyEvent.states());
-        if (splits) {
-            SpacePress space;
-            handlePreeditMode(space, ngosen::key::space);
-            // The letter goes after the Space, so Backspace no longer takes the word back.
-            lastWord_.clear();
-            droppedWord_.clear();
-            changedEarlierWords_ = false;
-            // A symbol macro can only start at the letter.
-            symbolRunShown_.clear();
-        }
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
-            (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
-             reopenWordInPreedit(keyEvent)))
+            (undoSpaceSlipInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
             return;
         // Backspace reopening a word compares against this, so only a key that went on is a word's start.
-        if (startsWord) {
-            wordStartReport_    = beforeKey;
-            splitAfterToneAtUs_ = splits ? ngosen::monotonicUs() : 0;
-        }
+        if (startsWord)
+            wordStartReport_ = beforeKey;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -359,9 +290,6 @@ namespace ngosen {
                     holdEnterAfterCommit(keyEvent);
             }
         }
-        // No offer follows a modifier, so the one cleared here must not take the next key.
-        if (keyEvent.isModifier())
-            dropPickableEmoji();
         host_->resetPanel();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
@@ -560,18 +488,13 @@ namespace ngosen {
         if (vimOn() && vimState_ != VimState::Insert && readVimKey(keyEvent, currentSym))
             return;
 
-        if (startsWordAfterTone(currentSym, keyEvent.states())) {
-            startWordAfterTone(keyEvent, currentSym);
-            return;
-        }
-
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone && removeToneMark(keyEvent))
             return;
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (undoSpaceSlipInField(keyEvent) || takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) ||
-                    restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
+                if (undoSpaceSlipInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
+                    replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -611,7 +534,7 @@ namespace ngosen {
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            commitWord(keyEvent, currentSym, keyUtf8, commitF.get());
+            commitWord(keyEvent, currentSym, keyUtf8, commitF.get(), processed);
             return;
         }
         if (startsWord && processed && moveSpaceSlipAtOnce(keyEvent, false))
@@ -941,7 +864,7 @@ namespace ngosen {
         host_->refreshPreedit();
     }
 
-    void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit) {
+    void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
         const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
         const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit);
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
@@ -970,6 +893,9 @@ namespace ngosen {
                 commit(addedPart);
                 NGOSEN_INFO("Commit: " + logged(addedPart));
                 keyEvent.accept();
+            } else if (addedPart.empty() && engineTook) {
+                // A second bracket ends `la]` as it shows, so the app must not type it.
+                keyEvent.accept();
             } else {
                 keyEvent.passToApp();
             }
@@ -981,43 +907,6 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
-    }
-
-    // The Space and the letter go out in one commit, so neither can overtake or replace the other.
-    void TypingState::startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        const uintptr_t engine = bambooEngine_.handle();
-        EngineSetDropKeptTail(engine, mayFixKeptWord(false, ngosen::key::space) ? 1 : 0);
-        EngineSetMovesSlippedKeys(engine, fieldShowsWordsBefore() ? 1 : 0);
-        EngineProcessKeyEvent(engine, ngosen::key::space, 0);
-        EngineSetMovesSlippedKeys(engine, 0);
-        const ngosen::UniqueCPtr<char> ended(EnginePullCommit(engine));
-        const std::string              word   = ended ? ended.get() : "";
-        const auto                     guess  = takeGuess(word, oldPreBuffer_);
-        const std::string              before = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
-        EngineEndWord(engine);
-
-        EngineProcessKeyEvent(engine, currentSym, keyEvent.states());
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
-        const std::string              letter = preedit ? preedit.get() : "";
-        std::string                    deletedPart;
-        std::string                    addedPart;
-        ngosen::utf8::compareAndSplitStrings(before, spelledAtWordEnd(guess ? guess->text : word) + letter, deletedPart, addedPart);
-        if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
-            dropGuessRun();
-            rawWord_  = false;
-            addedPart = " " + letter;
-            deletedPart.clear();
-        }
-        keyEvent.accept();
-        if (deletedPart.empty()) {
-            commit(addedPart);
-            NGOSEN_INFO("Commit: " + logged(addedPart));
-        } else {
-            performReplacement(before, deletedPart, addedPart);
-        }
-        oldPreBuffer_ = letter;
-        hasHistory_   = true;
-        realtextLen.fetch_add(2, std::memory_order_acq_rel);
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
@@ -1249,12 +1138,9 @@ namespace ngosen {
             }
             startEchoTimer(keyEvent);
         }
-        const bool typedKey = !keyEvent.isRelease() && !keyEvent.isModifier();
-        if (typedKey)
-            emojiTailAtReset_.clear();
-        const std::string wordBefore = typedKey ? openWord() : std::string();
-        emojiTookPress_              = false;
-        const uint64_t commitsBefore = commitCount_;
+        const bool        typedKey      = !keyEvent.isRelease() && !keyEvent.isModifier();
+        const std::string wordBefore    = typedKey ? openWord() : std::string();
+        const uint64_t    commitsBefore = commitCount_;
         if (typedKey)
             fixStrayBeforeKey();
         handleKey(keyEvent);
@@ -1262,16 +1148,8 @@ namespace ngosen {
             retypeStrayKey();
         if (typedKey)
             notePassedLetter(keyEvent, commitsBefore);
-        if (typedKey && !emojiTookPress_) {
-            noteTypedForEmoji(keyEvent, wordBefore);
-            updateEmojiOffer();
-        }
-        if (typedKey) {
-            const bool space = keyEvent.sym() == ngosen::key::space && !keyEvent.hasModifier();
-            nextWordsKey_    = std::exchange(pickedByKey_, false) || space;
-            updateWordOffer();
+        if (typedKey)
             scheduleSlipSearch();
-        }
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;
@@ -1396,19 +1274,15 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || handleWordOfferKey(keyEvent) ||
-            handleKeyAfterPick(keyEvent) || skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncDiacritics();
             syncShorthand();
-            syncSuggesting();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && oldPreBuffer_.empty())
             noteTailAtWordStart();
-        if (!keyEvent.isRelease() && !keyEvent.isModifier() && openWord().empty())
-            noteWordStart();
         const uint32_t currentSym = trackCapitalization(keyEvent);
         // Only plain backspaces typed after a finished commit may reopen the word; anything else changes the text after it.
         // Backspaces we press through XTEST come back here while we delete; they belong to the commit.
@@ -1463,7 +1337,10 @@ namespace ngosen {
             }
             default: {
                 noteKeyWhileOff(keyEvent);
-                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro) {
+                // A command typed in English is not an abbreviation. A code editor's terminal is one of its own
+                // fields, and keys going straight to it leave nothing to tell it from the others.
+                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() &&
+                    !ngosen::isElectronCodeEditor(host_->field())) {
                     handleOffModeMacro(keyEvent, currentSym);
                 }
                 break;
@@ -1750,7 +1627,10 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if ((!held_enter_pending_ && !keys_wait_for_enter_) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
+        // A key can overtake the first browser edit while the page still reports the old text.
+        const bool pageWait =
+            surr_wait_.pending && !surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) && ngosen::surroundingTextLags(host_->field()) && pageHidesBackspaces();
+        if ((!held_enter_pending_ && !keys_wait_for_enter_ && !pageWait) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
@@ -1871,8 +1751,42 @@ namespace ngosen {
         return false;
     }
 
+    // A printable key with no shortcut modifier, which a Backspace can simply take back.
+    static bool heldLetter(const KeyEntry& key) {
+        const bool shortcut = (key.state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+        return !shortcut && ((key.sym >= 0x20 && key.sym <= 0x7e) || (key.sym & 0xff000000U) == 0x01000000U);
+    }
+
     bool TypingState::handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!key_report_.pending || !key_report_.untilCopyFits || !ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
+        if (!key_report_.pending || !key_report_.untilCopyFits)
+            return false;
+        // A key typed in the new field must not be dropped with those from the previous one.
+        if (key_report_.expectedCopy.isValid()) {
+            const auto copy = host_->surrounding();
+            // The copy from before the edit is this field lagging, not another field.
+            const bool unknown = !copy.isValid() || (copy.anchor() == copy.cursor() && reportKey(copy) == surr_wait_.sentSnapshot);
+            if (!unknown && !(copy == key_report_.expectedCopy)) {
+                finishKeyReportWait(false, false);
+                return false;
+            }
+            if (unknown && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
+                // After a letter held since, it takes that letter back; after a held field action it waits in
+                // line behind it; alone, it cancels the pending key.
+                const bool heldSince = key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy;
+                if (heldSince && heldLetter(buffered_keys_.back()))
+                    buffered_keys_.pop_back();
+                else if (heldSince && buffered_keys_.size() < MAX_BUFFERED_KEYS)
+                    buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
+                else
+                    finishKeyReportWait(false, false);
+                keyEvent.accept();
+                return true;
+            }
+            // Other keys wait with the edit, as the copy is often missing only until the field reports again.
+            if (unknown && !key_report_.heldWithoutCopy)
+                key_report_.heldWithoutCopy = buffered_keys_.size();
+        }
+        if (!ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
             return false;
         if (holdBackspaceForCopy(keyEvent, currentSym))
             return true;
@@ -1974,9 +1888,7 @@ namespace ngosen {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
-        if (startsWordAfterTone(currentSym, keyEvent.states()))
-            noteSymbolRunKey(ngosen::key::space, " ", false);
-        const std::string run = symbolRun_;
+        const std::string run  = symbolRun_;
         noteSymbolRunKey(currentSym, text, keyEvent.hasModifier());
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
@@ -2142,52 +2054,31 @@ namespace ngosen {
         const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
-        const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
-        std::string        picked          = ownPick ? pickedWord_ : std::string();
-        std::string        emojiTail       = emojiTail_;
-        const bool         emojiMuted      = emojiMuted_;
-        // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
-        holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
-        // been committed by the app itself, and a pick has its own way back, so neither is kept.
+        // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
-        keptAfterToneSplit_ = ngosen::monotonicUs() - std::exchange(splitAfterToneAtUs_, 0) < SpaceFixResetUs && openKeys && *openKeys.get() != 0 && keepsLetterAfterTone();
-        const bool keep     = keepsWordOnAppReset() || keptAfterToneSplit_;
+        const bool                     keep = keepsWordOnAppReset();
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
-        const bool  keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        const bool  keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
         std::string offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
-        offKeysAtReset_   = std::move(offKeys);
-        holdEmojiPreview_ = false;
-        emojiMuted_       = emojiMuted;
-        lockedWord_       = std::move(locked);
+        offKeysAtReset_ = std::move(offKeys);
+        lockedWord_     = std::move(locked);
         if (ownCommit) {
             lastWord_    = std::move(committed);
             droppedWord_ = std::move(dropped);
         }
-        if (ownPick) {
-            pickedWord_  = std::move(picked);
-            pickLostRun_ = true;
-        }
-        // Firefox resets after each key it types itself, as the : of :), before it reports that key.
-        if (restoreEmojiTail(emojiTail))
-            return;
-        if (emojiTail.empty())
-            dropEmojiOffer();
-        else
-            emojiTailAtReset_ = std::move(emojiTail);
     }
 
-    // The cursor stayed if the field still ends with what was typed outside a word.
-    bool TypingState::restoreEmojiTail(std::string& tail) {
-        const Surrounding s = host_->surrounding();
-        if (tail.empty() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, tail, false))
-            return false;
-        emojiTail_ = std::move(tail);
-        updateEmojiOffer();
-        return true;
+    std::string TypingState::openWord() {
+        if (!bambooEngine_)
+            return {};
+        if (mode() != ngosen::Mode::Preedit)
+            return oldPreBuffer_;
+        ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
     }
 
     // Qt reports the field unchanged after dropping the word; GTK, Firefox and Chromium commit it themselves.
@@ -2198,11 +2089,6 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || (s.text() == fieldAtKeptReset_->first && s.cursor() == fieldAtKeptReset_->second))
             return;
-        // The report of the word before and its Space, with the cursor still where the letter goes.
-        if (keptAfterToneSplit_ && endsBeforeCursor(s, " ", false)) {
-            fieldAtKeptReset_ = std::make_pair(s.text(), s.cursor());
-            return;
-        }
         fieldAtKeptReset_.reset();
         if (!bambooEngine_)
             return;
@@ -2212,17 +2098,6 @@ namespace ngosen {
         hasHistory_ = false;
         host_->showPreedit("", false);
         host_->refreshPreedit();
-    }
-
-    // Firefox resets after each commit, so the reset for the word its tone ended comes once the next
-    // letter is open. An app that committed the letter itself shows it in the field.
-    bool TypingState::keepsLetterAfterTone() const {
-        if (mode() != ngosen::Mode::Preedit || g_mouse_clicked.load(std::memory_order_acquire))
-            return false;
-        const ngosen::UniqueCPtr<char> word(EnginePullPreedit(bambooEngine_.handle()));
-        const Surrounding              s = host_->surrounding();
-        // A selection still reported is from before our commit replaced it.
-        return word && !(s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, word.get(), false));
     }
 
     // Qt over the Wayland text-input protocol drops the preedit on a reset, so the word is lost unless
@@ -2254,8 +2129,6 @@ namespace ngosen {
             keepLastWordAtFocusOut();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
-            emojiAfterHint_ = {};
-            emojiPick_.reset();
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))
@@ -2270,12 +2143,6 @@ namespace ngosen {
         }
         // The cursor may have moved, so Enter or Esc must not replace text before it.
         dropRetype();
-        dropEmojiOffer();
-        hideWordOffer();
-        wordsMuted_  = false;
-        digitsTyped_ = false;
-        pickedWord_.clear();
-        emojiMuted_            = false;
         tracking_modifier_tap_ = false;
         lock_word_pending_     = false;
         slashWord_             = false;
@@ -2330,8 +2197,7 @@ namespace ngosen {
                 break;
             }
             case ngosen::Mode::Sen: {
-                if (!holdEmojiPreview_)
-                    host_->resetPanel();
+                host_->resetPanel();
                 break;
             }
             default: {
@@ -2422,9 +2288,6 @@ namespace ngosen {
             current_backspace_count_ = 0;
             pending_commit_string_.clear();
         }
-        emojiTail_.clear();
-        emojiTailAtReset_.clear();
-        dropEmojiOffer();
         // Keys waiting behind an Enter were typed into this field and still go out after it.
         if (!keys_wait_for_enter_)
             buffered_keys_.clear();
@@ -2465,7 +2328,6 @@ namespace ngosen {
                 commit(raw.get());
         }
         dropRetype();
-        dropEmojiOffer();
         dropRetoneKey();
         forgetKeysWhileOff();
         clearAllBuffers();

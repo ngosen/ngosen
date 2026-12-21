@@ -146,7 +146,7 @@ class GuessingPageTest(unittest.TestCase):
         os.makedirs(os.path.dirname(self.file), exist_ok=True)
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, learned.path())
-        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.GUESSING)
+        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.TYPING)
         self.page.resize(700, 900)
         self.page.show()
         app.processEvents()

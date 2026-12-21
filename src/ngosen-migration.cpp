@@ -135,6 +135,12 @@ namespace ngosen {
         return changed;
     }
 
+    bool isNewAccount(const fcitx::RawConfig& profile, bool markedNew) {
+        if (listsInputMethod(profile, LegacyInputMethod))
+            return false;
+        return markedNew || !listsInputMethod(profile, InputMethod);
+    }
+
     bool listsInputMethod(const fcitx::RawConfig& profile, const std::string& inputMethod) {
         auto groups = profile.get("Groups");
         if (!groups) {
@@ -168,29 +174,16 @@ namespace ngosen {
         return changed;
     }
 
-    // A phrase length written before the switch existed sets it; a written switch wins.
-    void keepPhrasesOff(fcitx::RawConfig& settings) {
-        const auto* phrases = settings.valueByPath("WordPhrases");
-        if (phrases != nullptr && settings.valueByPath("PhraseSuggestions") == nullptr)
-            settings.setValueByPath("PhraseSuggestions", *phrases == "Off" ? "False" : "True");
+    // For an option that was on by default: fcitx5 leaves a default out of the file, so a missing key means on.
+    static void keepOn(fcitx::RawConfig& settings, const char* key) {
+        if (settings.valueByPath(key) == nullptr)
+            settings.setValueByPath(key, "True");
     }
 
-    // Capitals became the default for new installs; people already typing keep what they had.
-    static void keepCapitalsOff(fcitx::RawConfig& settings) {
-        if (settings.valueByPath("AutoCapitalizeAfterPunctuation") == nullptr)
-            settings.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
-    }
-
-    // The LaTeX item came with l as its key; a menu item the user already gave l keeps it.
-    static void keepMenuKeyL(fcitx::RawConfig& settings) {
-        if (settings.valueByPath("ShortcutLatex") != nullptr)
-            return;
-        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutEmoji", "ShortcutSuggest", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
-            if (const auto* value = settings.valueByPath(key); value != nullptr && *value == "l") {
-                settings.setValueByPath("ShortcutLatex", "");
-                return;
-            }
-        }
+    // For an option that was off by default and now is on: a missing key meant off.
+    static void keepOff(fcitx::RawConfig& settings, const char* key) {
+        if (settings.valueByPath(key) == nullptr)
+            settings.setValueByPath(key, "False");
     }
 
     // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
@@ -210,7 +203,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 9;
+        constexpr int Version = 14;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -225,19 +218,22 @@ namespace ngosen {
             // Retyping was a hidden option, so a saved False is fcitx5's default, not the user's choice.
             settings.setValueByPath("RetypeAfterSwitch", "True");
         }
-        // New installs start without the built-in emoji keywords; users who had them keep them.
-        if (saved && from < 3 && settings.valueByPath("EmojiBuiltinWords") == nullptr)
-            settings.setValueByPath("EmojiBuiltinWords", "True");
         if (saved && from < 5)
             turnGuessingOff(settings);
         if (from < 6)
             mergeCapitalizeStart(settings);
-        if (from < 7)
-            keepPhrasesOff(settings);
-        if (saved && from < 8)
-            keepMenuKeyL(settings);
-        if (saved && from < 9)
-            keepCapitalsOff(settings);
+        if (saved && from == 9)
+            keepOn(settings, "AutoCapitalizeAfterPunctuation");
+        if (saved && from >= 2 && from < 11)
+            keepOn(settings, "ChatShorthand");
+        if (saved && from < 13)
+            keepOff(settings, "EnableMacroInOffMode");
+        if (saved && from < 14)
+            keepOn(settings, "FixTypos");
+        if (saved && from < 12) {
+            for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+                keepOn(settings, key);
+        }
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

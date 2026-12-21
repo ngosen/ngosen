@@ -44,7 +44,7 @@ def titles(found, level=None):
 
 
 class InputPanelTest(unittest.TestCase):
-    TITLE = "Emoji lists can cover the text being typed; menus do not show in GNOME's search box"
+    TITLE = "Menus do not show in GNOME's search box"
 
     def found(self, state, desktop="ubuntu:GNOME"):
         return system_check.evaluate(facts("wayland", desktop, input_panel_state=state))
@@ -100,6 +100,11 @@ class CharsetTest(unittest.TestCase):
     def test_the_charset_comes_from_the_ngosen_config(self):
         handler = FakeDBusHandler(values={"OutputCharset": "TCVN3 (ABC)"})
         self.assertEqual(system_check.collect(handler, env={}).output_charset, "TCVN3 (ABC)")
+
+    def test_no_answer_from_fcitx5_leaves_the_charset_unknown_as_unicode(self):
+        handler = FakeDBusHandler()
+        handler.get_config = lambda: None
+        self.assertEqual(system_check.collect(handler, env={}).output_charset, "Unicode")
 
 
 class EvaluateTest(unittest.TestCase):
@@ -1206,7 +1211,8 @@ class CheckPageWindowTest(unittest.TestCase):
 
     def test_sits_above_about_with_the_steps_left(self):
         window = self.window(FakeDBusHandler())
-        titles = [window.sidebar.item(r).text() for r in range(window.sidebar.count())]
+        items = [window.sidebar.item(r) for r in range(window.sidebar.count())]
+        titles = [item.text() for item in items if not item.isHidden()]
         self.assertEqual(titles[-2:], ["Check my machine", "About"])
         page = window.show_page("check")
         self.assertEqual(window.check_badge.text(), "3")

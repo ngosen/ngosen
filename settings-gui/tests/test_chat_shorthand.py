@@ -4,6 +4,7 @@
 import os
 import re
 import unittest
+from unittest import mock
 
 from chat_sample import ChatEngine
 from core.chat_shorthand import ChatShorthand, Entry
@@ -12,6 +13,7 @@ from qtpy.QtCore import Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QLabel
 from support import FakeDBusHandler, app, shown  # noqa: F401
+from ui.main_window import NgoSenSettingsWindow
 from ui.pages.macro_editor import EXPAND, KEY, SOURCE, VALUE, MacroEditorPage
 
 from core import chat_shorthand
@@ -123,6 +125,129 @@ class QtPageTest(unittest.TestCase):
         )
         return page
 
+    def test_the_offer_turns_on_only_the_ticked_ones(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        self.assertFalse(page._hinted["ChatShorthand"].isVisibleTo(page))
+        self.assertTrue(page.chat_offer.isVisibleTo(page))
+        self.assertIs(page.control_for("ChatShorthand"), page.chat_offer_button)
+        page.chat_offer_button.click()
+        self.assertEqual(
+            [box.text() for box in page.chat_boxes], ["ae → anh em", "dc → được", "ko → không"]
+        )
+        self.assertEqual(page.chat_preview_title.text(), "3 abbreviations often typed in chat")
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        self.assertEqual(page.chat_turn_on.text(), "Turn on 2")
+        page.chat_turn_on.click()
+        self.assertEqual(fake.kept, {"ko"})
+        self.assertTrue(page._shown_options()["ChatShorthand"])
+        self.assertTrue(page._hinted["ChatShorthand"].isVisibleTo(page))
+        self.assertFalse(page.chat_offer.isVisibleTo(page))
+
+    def test_unticking_all_leaves_nothing_to_turn_on(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        for box in page.chat_boxes:
+            box.click()
+        self.assertFalse(page.chat_turn_on.isEnabled())
+
+    def test_chat_stays_off_when_an_unticked_one_cannot_be_kept(self):
+        fake = ChatEngine(refuses="Permission denied")
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page.chat_boxes[0].click()
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(self.messages[-1][:2], ("Could not turn off the ones you unticked.", True))
+
+    def test_a_change_made_while_the_preview_is_open_stays(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        fake.kept.add("dc")
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual(fake.kept, {"dc", "ko"})
+
+    def test_a_list_that_comes_late_is_shown_before_anything_turns_on(self):
+        fake = ChatEngine(missing={"ChatShorthandList"})
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        self.assertEqual(page.chat_boxes, [])
+        fake.missing.clear()
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(len(page.chat_boxes), 3)
+        page.chat_offer_button.click()
+        self.assertEqual(len(self.rows(page)), 3)
+
+    def test_a_list_lost_after_the_preview_opened_turns_nothing_on(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page.chat_boxes[0].click()
+        fake.missing.add("ChatShorthandList")
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(fake.values["ChatShorthand"], "False")
+
+    def test_a_failed_save_leaves_the_unticked_words_kept(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        with mock.patch.object(page.macros, "save", return_value=False):
+            page.chat_turn_on.click()
+        self.assertEqual(fake.kept, {"ko"})
+
+    def test_turning_on_again_before_the_save_still_keeps_the_unticked(self):
+        fake = ChatEngine()
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("quick")
+        page.cb_chat.setChecked(False)
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), ({"ko"}, "True"))
+
+    def test_a_word_changed_in_the_list_shows_in_the_preview(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page._set_expands("dc", False)
+        self.assertFalse(next(b for b in page.chat_boxes if b.property("key") == "dc").isChecked())
+        self.assertEqual(page.chat_turn_on.text(), "Turn on 2")
+
+    def test_the_preview_says_they_expand_in_terminals_when_chosen_before(self):
+        fake = ChatEngine()
+        fake.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        self.assertIn("in terminals they can", page.chat_preview_text.text())
+
+    def test_undo_takes_back_the_switch_and_the_unticked_words(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("quick")
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), ({"ko"}, "True"))
+        window.undo()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), (set(), "False"))
+
     def rows(self, page):
         table = page.table
         return [
@@ -156,22 +281,22 @@ class QtPageTest(unittest.TestCase):
     def test_the_switch_is_saved_and_read_back(self):
         fake = FakeDBusHandler()
         page = MacroEditorPage(fake)
-        self.assertTrue(page.cb_chat.isChecked())
+        self.assertFalse(page.cb_chat.isChecked())
         self.assertFalse(page.is_modified())
         self.assertFalse(page.is_modified_from_default())
-        page.cb_chat.setChecked(False)
+        page.cb_chat.setChecked(True)
         self.assertTrue(page.is_modified())
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["ChatShorthand"], "False")
+        self.assertEqual(fake.values["ChatShorthand"], "True")
         again = MacroEditorPage(fake)
-        self.assertFalse(again.cb_chat.isChecked())
-        self.assertEqual(again.value_of("ChatShorthand"), False)
+        self.assertTrue(again.cb_chat.isChecked())
+        self.assertEqual(again.value_of("ChatShorthand"), True)
         self.assertIs(again.control_for("ChatShorthand"), again.cb_chat)
         again.restore_defaults()
-        self.assertTrue(again.cb_chat.isChecked())
+        self.assertFalse(again.cb_chat.isChecked())
 
     def test_the_terminal_switch_is_off_saved_and_hidden_with_the_chat_switch(self):
-        fake = FakeDBusHandler()
+        fake = FakeDBusHandler({"ChatShorthand": "True"})
         page = MacroEditorPage(fake)
         self.assertFalse(page.cb_chat_terminals.isChecked())
         page.cb_chat_terminals.setChecked(True)
@@ -179,16 +304,18 @@ class QtPageTest(unittest.TestCase):
         self.assertEqual(fake.values["ChatShorthandInTerminals"], "True")
         again = MacroEditorPage(fake)
         self.assertTrue(again.cb_chat_terminals.isChecked())
-        self.assertFalse(again.cb_chat_terminals.isHidden())
+        self.assertFalse(again._hinted["ChatShorthandInTerminals"].isHidden())
         again.cb_chat.setChecked(False)
         self.assertTrue(again._hinted["ChatShorthandInTerminals"].isHidden())
 
     def test_the_switch_does_not_wait_for_the_macro_switch(self):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)
+        self.assertTrue(shown(page.chat_offer_button))
+        self.assertFalse(shown(page.input_time_format))
+        page.cb_chat.setChecked(True)
         self.assertTrue(page.cb_chat.isEnabled())
         self.assertTrue(shown(page.cb_chat))
-        self.assertFalse(shown(page.cb_capitalize))
 
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())
@@ -354,6 +481,23 @@ class QtPageTest(unittest.TestCase):
         filters = {page.filter_box.itemData(i): i for i in range(page.filter_box.count())}
         page.filter_box.setCurrentIndex(filters["off"])
         self.assertEqual(self.shown_keys(page), ["dc"])
+
+    def test_a_change_keeps_the_scroll(self):
+        macros = [(f"m{i:02d}", f"value {i}") for i in range(40)]
+        page = self.page(engine_with_macros(macros=macros))
+        page.resize(700, 500)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        page.table.scrollToBottom()
+        app.processEvents()
+        bar = page.table.verticalScrollBar()
+        scrolled = bar.value()
+        self.assertGreater(scrolled, 0)
+        page.table.item(self.row_of(page, "ko"), EXPAND).setCheckState(Qt.Unchecked)
+        app.processEvents()
+        self.assertEqual(self.messages[-1][:2], ("Saved “ko”: kept as typed.", False))
+        self.assertEqual(bar.value(), scrolled)
 
     def test_a_refused_change_keeps_the_rows_and_the_scroll(self):
         macros = [(f"m{i:02d}", f"value {i}") for i in range(40)]

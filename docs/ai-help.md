@@ -118,58 +118,63 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 ## Not bugs
 
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
-  (Auto restore invalid words) in the settings window.
-- `oà`, `uý` instead of `òa`, `úy`: "Bỏ dấu kiểu mới (oà, uý)" in the settings window.
-- `--` becomes `—`: "Hai gạch nối thành gạch dài" in the settings window.
-- No emoji since updating to 1.14.1: suggestions are now off until turned on for an app with `` ` `` then `w`.
-  Each emoji shows the key that picks it (`; 😂 Tab 🤣 1. 😄`); a number picks only where one is shown. With VNI,
-  `;` and `Tab` pick the first two and a number picks nothing; click the others in the list. (The IBus edition still suggests
-  emoji by default and picks with a number, after `Tab` with VNI.)
-- No emoji on a new install: "Từ khoá có sẵn" starts off. Turn words on on the "Emoji" page, one at a time or with
-  "Bật hết" for an emoji, or turn "Từ khoá có sẵn" on.
+  (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
+- `òa`, `úy` instead of `oà`, `uý`: no longer in the settings window; set `ModernStyle=False` in
+  `~/.config/fcitx5/conf/ngosen.conf`, then run
+  `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,
+  or the next English/Vietnamese switch writes over the edit.
+- `--` becomes `—`: "Hai gạch nối thành gạch dài" (Double Hyphen to Em-Dash (--)) under "Gõ tắt" (Macros)
+  on "Nâng cao" (Advanced).
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
-  it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
-  "Đoán chữ" (Word guessing) page. Turning it off only stops marks being added as you type: the marks Cứu chữ
-  offers for words typed without them, "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và thơ xưa"
-  (Know sayings and old verse) need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped words) or "Học từ chữ bạn gõ"
-  (Learn from what you type) on. With Đoán dấu off, a saying keeps the marks typed, and suggestions offer the
-  rest of a line typed with marks.
+  it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) under
+  "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced). Turning it off only stops marks being added as you type:
+  the marks Cứu chữ offers for words typed without them still need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped
+  words) or "Học từ chữ bạn gõ" (Learn from what you type) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
-- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
-  "Sửa lỗi gõ" (Fixing typos) on the same page; it is only on or off, with no level to choose. If the user
-  had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
+- No emoji next to the cursor after an update: emoji suggestions and Yahoo Messenger codes were removed, and no
+  setting brings them back. The desktop has its own emoji picker (Super+`.` on KDE, Ctrl+`.` in GNOME apps). A
+  word typed often can stand for an emoji as a macro on the "Gõ nhanh" (Quick typing) page. The
+  IBus edition still suggests emoji.
+- No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
+  thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
+  what was learned work as before.
+- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
+  Turn it on under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
-- "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. "Học từ chữ bạn gõ"
-  (Learn from what you type) works with both off too: it then keeps the words typed with marks and changes
-  none. Outside terminals, erasing a whole slip before Space and retyping the right
-  word the same way twice in a row can teach the correction, for example `chweir` → `chửi`. To stop learning,
-  turn off the learning switch.
+- Neither works in a terminal. Someone who turned on "Đoán cả trong terminal" (Guess in terminals too) in an
+  earlier version keeps it; it is `GuessInTerminals` in `~/.config/fcitx5/conf/ngosen.conf`.
+  "Học từ chữ bạn gõ" (Learn from what you type) under "Học" (Learning) on "Gõ chữ" works with both off too:
+  it then keeps the words typed with marks and changes none. With Đoán dấu or Sửa chữ gõ sai on, outside terminals,
+  erasing a whole slip before Space and retyping the right word the same way twice in a row can teach the correction, for example
+  `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
-  stays until forgotten. On "Đoán chữ" (Word guessing), look under "Chữ mới đã học" (New words it learned;
-  in the Qt window press "Xem chữ mới" first) and press "Quên" (Forget) next to `ápps`.
-- `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
+  stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Xem chữ mới" (View the new words) in Qt
+  or "Chữ mới đã học" (New words it learned) in GTK and press "Quên" (Forget) next to `ápps`.
+- `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, off on a new install; people who
+  updated from 1.15–1.19 still have them on unless they turned them off. Backspace right after the
   space gives back what was typed, that time only. To keep one as typed, turn off "Bung" (Expand) for it in
-  the table on the "Gõ tắt" (Macros) page of the settings window; the table lists the built-in abbreviations
+  the table on the "Gõ nhanh" (Quick typing) page of the settings window; the table lists the built-in abbreviations
   with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. While macros are on and the
   user's own macro has the same key, its "Bung" switch is greyed out because the macro wins; remove or rename
-  that macro first. "Bung chữ
-  viết tắt khi chat" on the same page turns the feature off. In
+  that macro first. While they are off, "Viết tắt chat có sẵn…" (Built-in chat
+  abbreviations…) on the same page lists them with a box each; "Bật N chữ" (Turn on N) turns on the ticked
+  ones. Once on, "Bung chữ viết tắt khi chat" there turns them off. In
   VS Code and editors built on it they expand in the editor; the built-in terminal is recognised from the
   second word in "Gõ Sen" mode, not in "Gạch chân".
 - `nhuwg` + Space gives `nhưng`, and `tienf` + Space gives `tiền`: when the word ends and the result is a known
   word, Telex can complete a final `ng` (Unicode charset) or add a missing circumflex or horn (with "Tự khôi
-  phục từ gõ sai" and "Gõ tự do" on). Teencode keeps `nhưg`.
+  phục từ gõ sai" on). Teencode keeps `nhưg`.
 
 ## Known problems
 
-Details and fixes are in the README under
-["Khắc phục sự cố thường gặp"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Common problems):
+Some of these, with fixes, are in the README under
+["Khắc phục sự cố"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Troubleshooting):
 
 - GNOME drops keys, or does not remember the typing mode per app: the section on the GNOME extension.
 - If a word in "Gạch chân" (Preedit) in a native Wayland app disappears on a window switch on GNOME 48 or

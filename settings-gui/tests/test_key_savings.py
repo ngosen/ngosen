@@ -30,10 +30,9 @@ class KeySavingsTest(unittest.TestCase):
             ({"W2U": "Non-Start"}, 1),
             ({"W2U": "Everywhere", "BracketTransform": "Non-Start"}, 2),
             ({"ShortFinals": "True"}, 3),
-            ({"ToneEndsWord": "True"}, 10),
             ({"ShortOnsets": "True"}, 3),
-            ({"W2U": "Non-Start", "ToneEndsWord": "True"}, 11),
-            ({"W2U": "Non-Start", **dict.fromkeys(key_savings.SHORT_TYPING_KEYS, "True")}, 16),
+            ({"W2U": "Non-Start", "ShortFinals": "True"}, 4),
+            ({"W2U": "Non-Start", **dict.fromkeys(key_savings.SHORT_TYPING_KEYS, "True")}, 6),
         ):
             self.assertEqual(total(**on), percent, on)
 

@@ -53,14 +53,18 @@ class MacroEditorPage(BaseEditorPage):
         self.macros = macros.MacroTable(dbus_handler)
         self.chat = chat_shorthand.ChatShorthand(dbus_handler)
         self.chat_entries = None
+        # What the preview showed, and the words to keep as typed with the next save.
+        self._chat_seen = {}
+        self._keep_on_save = None
+        self._keep_failed = False
         self._filling = False
         self._setup_ui()
         self.load_data()
 
     def _setup_ui(self):
-        main_layout = self._scrolling_layout()
+        main_layout = self._main_layout = self._scrolling_layout()
 
-        title = page_title(_("Macros"))
+        title = page_title(_("Quick typing"))
         main_layout.addWidget(title)
         self._add_status_line(main_layout)
 
@@ -69,22 +73,12 @@ class MacroEditorPage(BaseEditorPage):
         toggles_layout = QVBoxLayout()
         self._hinted = {}
         self.cb_enable = QCheckBox(_("Enable Macro"))
-        self.cb_capitalize = QCheckBox(_("Capitalize Macro"))
-        self.cb_enable_off_mode = QCheckBox(_("Macro in Off Mode"))
         self.cb_enable.toggled.connect(self._on_item_changed)
         self.cb_enable.toggled.connect(lambda _checked: self._apply_locks())
         # The chat abbreviations do not follow this switch, so the engine is not asked for them.
         self.cb_enable.toggled.connect(lambda _checked: BaseEditorPage.refresh_status(self))
         self.cb_enable.toggled.connect(lambda _checked: self._paint_rows())
-        self.cb_capitalize.toggled.connect(self._on_item_changed)
-        self.cb_enable_off_mode.toggled.connect(self._on_item_changed)
         toggles_layout.addWidget(self.cb_enable)
-        for box, key in (
-            (self.cb_capitalize, "CapitalizeMacro"),
-            (self.cb_enable_off_mode, "EnableMacroInOffMode"),
-        ):
-            self._hinted[key] = with_hint_below(box, _(HINTS[key]))[0]
-            toggles_layout.addWidget(self._hinted[key])
 
         self.search_input = QLineEdit()
         without_auto_capitals(self.search_input)
@@ -156,8 +150,7 @@ class MacroEditorPage(BaseEditorPage):
         self.read_failed_line = read_failed_line(macros.read_failed_text(), False)
         content_layout.addWidget(self.read_failed_line)
 
-        # 1. Input Row (Top)
-        input_layout = QHBoxLayout()
+        input_layout = QGridLayout()
         self.input_key = QLineEdit()
         without_auto_capitals(self.input_key)
         self.input_key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
@@ -174,15 +167,16 @@ class MacroEditorPage(BaseEditorPage):
         self.input_key.textChanged.connect(self._update_add_button_icon)
         self.input_val.textChanged.connect(self._update_add_button_icon)
 
+        # One line each, so the boxes show their whole hint in the smallest window.
         key_label = QLabel(_("Abbreviation:"))
         key_label.setBuddy(self.input_key)
-        input_layout.addWidget(key_label)
-        input_layout.addWidget(self.input_key, 1)
+        input_layout.addWidget(key_label, 0, 0)
+        input_layout.addWidget(self.input_key, 0, 1)
         value_label = QLabel(_("Expanded Text:"))
         value_label.setBuddy(self.input_val)
-        input_layout.addWidget(value_label)
-        input_layout.addWidget(self.input_val, 2)
-        input_layout.addWidget(self.btn_add)
+        input_layout.addWidget(value_label, 1, 0)
+        input_layout.addWidget(self.input_val, 1, 1)
+        input_layout.addWidget(self.btn_add, 1, 2)
         content_layout.addLayout(input_layout)
 
         content_layout.addLayout(self._filter_line())
@@ -247,13 +241,15 @@ class MacroEditorPage(BaseEditorPage):
         self.update_button_states()
         self.controls = {
             "EnableMacro": self.cb_enable,
-            "CapitalizeMacro": self.cb_capitalize,
-            "EnableMacroInOffMode": self.cb_enable_off_mode,
             "ChatShorthand": self.cb_chat,
             "ChatShorthandInTerminals": self.cb_chat_terminals,
             "TimeFormat": self.input_time_format,
             "DateFormat": self.input_date_format,
         }
+
+    def add_section(self, widget):
+        """Puts another page's settings below the macros, in the same scroll area."""
+        self._main_layout.addWidget(widget)
 
     def _file_line(self):
         line = QHBoxLayout()
@@ -390,6 +386,8 @@ class MacroEditorPage(BaseEditorPage):
         self.cb_chat.toggled.connect(lambda _checked: self._paint_rows())
         self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
+        card.content_layout.addWidget(self._chat_offer())
+        card.content_layout.addWidget(self._chat_preview())
         self.cb_chat_terminals = QCheckBox(_("Also in terminals, with slip fixes"))
         self.cb_chat_terminals.toggled.connect(self._on_item_changed)
         self._hinted["ChatShorthandInTerminals"] = with_hint_below(
@@ -397,6 +395,136 @@ class MacroEditorPage(BaseEditorPage):
         )[0]
         card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
         return card
+
+    def _chat_offer(self):
+        """In place of the switch while it is off: a button that lists the abbreviations first."""
+        self.chat_offer_button = QPushButton(_(chat_shorthand.OFFER))
+        self.chat_offer_button.setCheckable(True)
+        self.chat_offer_button.setting_key = "ChatShorthand"
+        self.chat_offer_button.toggled.connect(self._show_chat_preview)
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.chat_offer_button)
+        line.addStretch()
+        hint = HintLabel(_(chat_shorthand.OFFER_HINT))
+        mute(hint)
+        self.chat_offer = QWidget()
+        layout = QVBoxLayout(self.chat_offer)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(row)
+        layout.addWidget(hint)
+        return self.chat_offer
+
+    def _chat_preview(self):
+        self.chat_preview = QWidget()
+        self.chat_preview.hide()
+        layout = QVBoxLayout(self.chat_preview)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.chat_preview_title = QLabel()
+        self.chat_preview_title.setObjectName("CardTitle")
+        self.chat_preview_title.searchable = False
+        layout.addWidget(self.chat_preview_title)
+        text = self.chat_preview_text = HintLabel("")
+        mute(text)
+        text.searchable = False
+        layout.addWidget(text)
+        self.chat_boxes_grid = QGridLayout()
+        layout.addLayout(self.chat_boxes_grid)
+        self.chat_boxes = []
+        buttons = QHBoxLayout()
+        self.chat_turn_on = QPushButton()
+        self.chat_turn_on.clicked.connect(self._turn_on_chat)
+        cancel = QPushButton(_("Not now"))
+        cancel.clicked.connect(lambda: self.chat_offer_button.setChecked(False))
+        note = QLabel(_(chat_shorthand.PREVIEW_NOTE))
+        note.setWordWrap(True)
+        note.searchable = False
+        mute(note)
+        buttons.addWidget(self.chat_turn_on)
+        buttons.addWidget(cancel)
+        buttons.addWidget(note, 1)
+        layout.addLayout(buttons)
+        return self.chat_preview
+
+    def _show_chat_preview(self, shown):
+        if shown:
+            # Read now: a Ngó Sen started since the page opened has the list.
+            self._show_builtin()
+            self._fill_chat_boxes(self.chat_entries or [])
+        self.chat_preview.setVisible(shown)
+
+    def _fill_chat_boxes(self, entries):
+        for box in self.chat_boxes:
+            self.chat_boxes_grid.removeWidget(box)
+            box.deleteLater()
+        self.chat_boxes = []
+        for index, entry in enumerate(entries):
+            box = QCheckBox(f"{entry.key} → {entry.text}")
+            box.searchable = False
+            box.setChecked(not entry.kept)
+            box.setProperty("key", entry.key)
+            box.toggled.connect(lambda _checked: self._count_ticked())
+            self.chat_boxes_grid.addWidget(box, index // 3, index % 3)
+            self.chat_boxes.append(box)
+        self.chat_preview_title.setText(chat_shorthand.preview_title(entries))
+        self.chat_preview_text.setText(
+            chat_shorthand.preview_text(self.cb_chat_terminals.isChecked())
+        )
+        self._chat_seen = self._ticked()
+        self._count_ticked()
+
+    def _ticked(self):
+        return {box.property("key"): box.isChecked() for box in self.chat_boxes}
+
+    def _follow_in_preview(self, key, expands):
+        """Shows a word changed in the list the same way in an open preview."""
+        for box in self.chat_boxes:
+            if box.property("key") == key:
+                with QSignalBlocker(box):
+                    box.setChecked(expands)
+                self._chat_seen[key] = expands
+        self._count_ticked()
+
+    def _count_ticked(self):
+        ticked = sum(box.isChecked() for box in self.chat_boxes) if self.chat_boxes else None
+        self.chat_turn_on.setText(chat_shorthand.turn_on_label(ticked))
+        self.chat_turn_on.setEnabled(ticked != 0)
+
+    def _turn_on_chat(self):
+        entries, why = self.chat.entries()
+        if self.chat_boxes and not entries:
+            # Without the list, the words the user unticked could not be kept as typed.
+            self._page_message(why or _("Could not turn off the ones you unticked."), error=True)
+            return
+        if entries and not self.chat_boxes:
+            # Ngó Sen answered only now: show what it holds before turning anything on.
+            self.chat_entries = None
+            self._show_builtin()
+            self._fill_chat_boxes(self.chat_entries or entries)
+            return
+        if entries:
+            self._keep_on_save = chat_shorthand.kept_after(entries, self._chat_seen, self._ticked())
+        self._keep_failed = False
+        self.cb_chat.setChecked(True)
+        # Saved now, so Undo takes back the switch and the words together.
+        saved = getattr(self.window(), "save_pending", self.save_data)()
+        if saved is False:
+            if self._keep_failed:
+                self._page_message(_("Could not turn off the ones you unticked."), error=True)
+            return
+        self.chat_offer_button.setChecked(False)
+        self.chat_entries = None
+        self._show_builtin()
+        self.cb_chat.setFocus(Qt.OtherFocusReason)
+
+    def _show_chat_switch(self):
+        """Shows the switch while chat abbreviations are on, and the offer while they are off."""
+        on = self.cb_chat.isChecked()
+        self._hinted["ChatShorthand"].setVisible(on)
+        self.chat_offer.setVisible(not on)
+        if on:
+            self.chat_offer_button.setChecked(False)
 
     def _builtin(self, row):
         """The built-in abbreviation a row shows, or None for a macro of the user's."""
@@ -507,6 +635,8 @@ class MacroEditorPage(BaseEditorPage):
                 self.chat_entries = entries
                 self._fill_builtin(entries)
         self._mark_builtin(key)
+        if done:
+            self._follow_in_preview(key, expands)
         if not undoing:
             undo = (lambda: self._set_expands(key, not expands, undoing=True)) if done else None
             self._page_message(line, error=not done, undo=undo)
@@ -557,6 +687,8 @@ class MacroEditorPage(BaseEditorPage):
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
+        if key == "ChatShorthand" and not self.cb_chat.isChecked():
+            return self.chat_offer_button
         return self.controls.get(key)
 
     def value_of(self, key):
@@ -566,8 +698,6 @@ class MacroEditorPage(BaseEditorPage):
         self.macros.follow(value_of)
         for key, box in (
             ("EnableMacro", self.cb_enable),
-            ("CapitalizeMacro", self.cb_capitalize),
-            ("EnableMacroInOffMode", self.cb_enable_off_mode),
             ("ChatShorthand", self.cb_chat),
             ("ChatShorthandInTerminals", self.cb_chat_terminals),
         ):
@@ -586,6 +716,7 @@ class MacroEditorPage(BaseEditorPage):
             self._hinted.get(key, control).setVisible(locked_by(key, self.value_of) is None)
         # The card holds only the formats and their hint.
         self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
+        self._show_chat_switch()
 
     def read_again(self):
         # A reload would drop a change waiting to be saved.
@@ -595,6 +726,7 @@ class MacroEditorPage(BaseEditorPage):
         return True
 
     def load_data(self):
+        self._keep_on_save = None
         self.blockSignals(True)
         try:
             self.macros.load()
@@ -615,8 +747,6 @@ class MacroEditorPage(BaseEditorPage):
     def _show_options(self):
         options = self.macros.options
         self.cb_enable.setChecked(options["EnableMacro"])
-        self.cb_capitalize.setChecked(options["CapitalizeMacro"])
-        self.cb_enable_off_mode.setChecked(options["EnableMacroInOffMode"])
         self.cb_chat.setChecked(options["ChatShorthand"])
         self.cb_chat_terminals.setChecked(options["ChatShorthandInTerminals"])
         for combo, key in (
@@ -629,8 +759,6 @@ class MacroEditorPage(BaseEditorPage):
     def _shown_options(self):
         return {
             "EnableMacro": self.cb_enable.isChecked(),
-            "CapitalizeMacro": self.cb_capitalize.isChecked(),
-            "EnableMacroInOffMode": self.cb_enable_off_mode.isChecked(),
             "ChatShorthand": self.cb_chat.isChecked(),
             "ChatShorthandInTerminals": self.cb_chat_terminals.isChecked(),
             "TimeFormat": self.input_time_format.currentData(),
@@ -669,9 +797,25 @@ class MacroEditorPage(BaseEditorPage):
         return not macros.is_default(*self._shown_values())
 
     def is_modified(self):
+        if self._keep_on_save is not None:
+            return True
         return macros.state(*self._shown_values()) != self.macros.saved_state
 
+    def keeps_words_on_save(self):
+        """Whether the next save also changes which built-in abbreviations expand."""
+        return self._keep_on_save is not None
+
     def save_data(self) -> bool:
+        if self._keep_on_save is not None:
+            # In the same save as the switch, after the window took what Undo goes back to; and
+            # before it, so none the user unticked ever expands.
+            keep, self._keep_on_save = self._keep_on_save, None
+            if not self.chat.keep_only(keep):
+                self._keep_failed = True
+                with QSignalBlocker(self.cb_chat):
+                    self.cb_chat.setChecked(False)
+                self._apply_locks()
+                return False
         self.macros.options, self.macros.entries = self._shown_values()
         return self.macros.save()
 

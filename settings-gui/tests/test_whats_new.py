@@ -42,7 +42,8 @@ class PageTest(unittest.TestCase):
         self.addCleanup(self.window.close)
 
     def test_sits_above_about(self):
-        titles = [self.window.sidebar.item(r).text() for r in range(self.window.sidebar.count())]
+        items = [self.window.sidebar.item(r) for r in range(self.window.sidebar.count())]
+        titles = [item.text() for item in items if not item.isHidden()]
         self.assertEqual(titles[-3:], ["What's new & tips", "Check my machine", "About"])
 
     def test_page_option_opens_it(self):
@@ -50,19 +51,23 @@ class PageTest(unittest.TestCase):
         self.assertIsInstance(page, WhatsNewPage)
         self.assertEqual(self.window.sidebar.currentItem().text(), "What's new & tips")
 
-    def test_a_switched_window_can_open_on_appearance(self):
-        self.window.show_page("appearance")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Appearance")
+    def test_a_switched_window_can_open_on_the_toolkit_switch(self):
+        self.window.show_page("advanced")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
+        self.assertIsNotNone(self.window.show_page("advanced").control_for("SettingsToolkit"))
 
-    def test_every_setting_target_has_a_control(self):
+    def test_every_target_opens(self):
         for kind, name in targets():
-            if kind == "setting":
-                self.assertTrue(self.window.open_setting(name), name)
+            with self.subTest(target=(kind, name)):
+                if kind == "setting":
+                    self.assertTrue(self.window.open_setting(name))
+                else:
+                    self.assertIsNotNone(self.window.show_page(name))
         self.assertFalse(self.window.open_setting("NoSuchSetting"))
 
     def test_open_setting_focuses_its_control(self):
         self.window.open_setting("RetoneSelection")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
         focused = app.focusWidget()
         self.assertIsInstance(focused, QCheckBox)
         self.assertEqual(focused.text(), "Change the tone of a selected word")
@@ -75,7 +80,7 @@ class PageTest(unittest.TestCase):
             if b.property("target") == ("setting", "RetoneSelection")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
         self.assertIsInstance(app.focusWidget(), QCheckBox)
 
     def test_gtk_card_links_to_pictures_of_the_gtk_window(self):
@@ -106,9 +111,7 @@ class PageTest(unittest.TestCase):
             b for b in page.findChildren(QPushButton) if b.property("target") == ("page", "macros")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
-        tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(tabs.tabText(tabs.currentIndex()), "Macros")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Quick typing")
 
     def test_show_page_selects_a_second_tab(self):
         page = self.window.show_page("dictionary")
@@ -116,13 +119,11 @@ class PageTest(unittest.TestCase):
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Dictionary")
         self.assertIs(tabs.currentWidget(), page)
 
-    def test_show_page_reaches_convert_as_the_third_keys_tab(self):
-        page = self.window.show_page("convert")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+    def test_show_page_reaches_the_keymap_as_the_second_tab(self):
+        page = self.window.show_page("keymap")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Dictionary & keymap")
         tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(
-            [tabs.tabText(i) for i in range(tabs.count())], ["Shortcuts", "Keymap", "Convert"]
-        )
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())], ["Dictionary", "Keymap"])
         self.assertIs(tabs.currentWidget(), page)
 
     def test_the_convert_tip_opens_its_hotkey(self):
@@ -134,10 +135,8 @@ class PageTest(unittest.TestCase):
         )
         self.assertEqual(button.text(), "Open setting")
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
-        tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(tabs.tabText(tabs.currentIndex()), "Convert")
-        control = tabs.currentWidget().control_for("ConvertKey")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Convert")
+        control = self.window.content_stack.currentWidget().control_for("ConvertKey")
         focus = self.window.focusWidget()
         self.assertTrue(focus is control or control.isAncestorOf(focus))
 

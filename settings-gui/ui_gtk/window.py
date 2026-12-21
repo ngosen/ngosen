@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The GTK window: pages in a sidebar, as in GNOME Settings."""
 
-import os
 from datetime import datetime
 
 import gi
@@ -12,21 +11,20 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from core.brand import APP_ID  # noqa: E402
-from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SettingsCategory, locked_by  # noqa: E402
+from core.catalog import SUBPAGES, locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
-from core.emoji_words import EmojiWords  # noqa: E402
 from core.keymap import Keymap  # noqa: E402
 from core.macros import MacroTable  # noqa: E402
 from core.settings_model import SettingsModel  # noqa: E402
 from core.whats_new_content import random_tip  # noqa: E402
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
-from ui_gtk import brand, emoji, pages, per_app, search  # noqa: E402
-from ui_gtk.appearance import AppearancePage  # noqa: E402
+from ui_gtk import brand, pages, per_app, search  # noqa: E402
+from ui_gtk.advanced import AdvancedPage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
 from ui_gtk.dictionary import DictionaryPage  # noqa: E402
@@ -35,15 +33,19 @@ from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
-from ui_gtk.shortcuts import ShortcutsPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
-
-MODE_KEYS = [*MODE_SHORTCUT_TO_VISIBILITY, *MODE_SHORTCUT_TO_VISIBILITY.values()]
 
 try:
     from version import __version__
 except ImportError:
     __version__ = "dev version"
+
+
+# The widest a toast's title gets before it wraps.
+WRAPPED_TOAST_CHARS = 60
+MIN_TOAST_CHARS = 16
+# Room the toast's margins, Undo and close buttons take, in pixels.
+TOAST_BUTTONS_WIDTH = 240
 
 
 def _focus_when_opened(row):
@@ -78,6 +80,7 @@ class Window(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.toasts.set_child(self.stack)
         self.pages = []
+        self.subpage_titles = {}
         self.search_pages = []
         self.page_titles = {}
         self._undo_to = None
@@ -113,6 +116,8 @@ class Window(Adw.ApplicationWindow):
         self.split.set_content(self.content)
         self.set_content(self.split)
 
+        # Libadwaita 1.6 sets this itself; 1.5 warns about breakpoints on a window without one.
+        self.set_size_request(360, 200)
         # Three Vietnamese tab labels do not fit side by side just above 600sp, where the sidebar
         # comes back and takes part of the width.
         self.add_breakpoint(Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 660sp")))
@@ -125,45 +130,35 @@ class Window(Adw.ApplicationWindow):
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
-        self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
-        self.modes = self.quick = None
-        self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
+        self.typing = self.quick = self.advanced = self.convert = None
+        self.macros = self.dictionary = self.keymap = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
         if self.model.load():
+            others = [n for n in (self.dbus.input_method_names() or []) if n != "ngosen"]
             self.typing = pages.TypingPage(
                 self.model,
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
-            )
-            self.quick = pages.QuickPage(self.model, self.save, lambda: self.show_page("macros"))
-            self.guessing = pages.GuessingPage(
-                self.model, self.save, show_message=self.show_check_message
-            )
-            self.appearance = AppearancePage(self.model, self.save)
-            self.convert = ConvertPage(self.model, self.save, self.dbus)
-            others = [n for n in (self.dbus.input_method_names() or []) if n != "ngosen"]
-            self.shortcuts = ShortcutsPage(self.model, self.save, bool(others))
-            self.modes = ShortcutsPage(
-                self.model,
-                self.save,
-                category=SettingsCategory.MODES,
-                dbus=self.dbus,
-                open_setting=self.open_setting,
+                show_message=self.show_check_message,
+                open_check=lambda: self.show_page("check"),
+                other_methods=bool(others),
             )
             table = MacroTable(self.dbus)
             table.load()
-            self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
-            self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
-            self.emoji = emoji.EmojiPage(
+            self.quick = pages.QuickPage(
                 self.model,
                 self.save,
-                EmojiWords(self.dbus),
-                self.save_with_undo,
-                self.show_check_message,
+                lambda page: MacroPage(
+                    table, self.save_with_undo, self.show_check_message, page=page
+                ),
             )
+            self.macros = self.quick.macros
+            self.advanced = AdvancedPage(self.model, self.save, open_page=self.show_page)
+            self.convert = ConvertPage(self.model, self.save, self.dbus)
+            self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
@@ -178,43 +173,21 @@ class Window(Adw.ApplicationWindow):
                 True,
             ),
             (
-                "guessing",
-                _("Word guessing"),
-                "tools-check-spelling-symbolic",
-                _widget(self.guessing),
+                "advanced",
+                _("Advanced"),
+                "preferences-other-symbolic",
+                _widget(self.advanced),
                 True,
             ),
+            ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
-                "macros",
-                _("Macros & Dictionary"),
+                "lists",
+                _("Dictionary & keymap"),
                 "accessories-text-editor-symbolic",
-                self._tabs("macros", macros=self.macros, dictionary=self.dictionary),
+                self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
-            ("emoji", _("Emoji"), emoji.ICON, _widget(self.emoji), True),
-            (
-                "keys",
-                _("Keys"),
-                "preferences-desktop-keyboard-symbolic",
-                self._tabs(
-                    "keys", shortcuts=self.shortcuts, keymap=self.keymap, convert=self.convert
-                ),
-                False,
-            ),
-            (
-                "modes",
-                _("Modes"),
-                per_app.ICON,
-                self._tabs("modes", modes=self.modes, **{"per-app": self.per_app}),
-                False,
-            ),
-            (
-                "appearance",
-                _("Appearance"),
-                "preferences-desktop-appearance-symbolic",
-                _widget(self.appearance),
-                True,
-            ),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
         ]
 
     def reload(self):
@@ -252,21 +225,25 @@ class Window(Adw.ApplicationWindow):
         for page in (
             self.typing,
             self.quick,
-            self.guessing,
-            self.appearance,
+            self.advanced,
             self.macros,
             self.dictionary,
             self.keymap,
-            self.emoji,
-            self.modes,
             self.per_app,
         ):
             if page:
                 page.refresh_status()
 
+    def _parent_of(self, name):
+        """The page a page is opened from, for one out of the sidebar."""
+        tabs = [tab for tab, parent in self.tab_parents.items() if parent == name]
+        return next((SUBPAGES[n] for n in [name, *tabs] if n in SUBPAGES), None)
+
     def _tabs(self, parent, **pages):
         """Pages that share a sidebar entry, as tabs like the Qt window's."""
         if None in pages.values():
+            # Still where the tabs would be, so the window places it as it would them.
+            self.tab_parents.update(dict.fromkeys(pages, parent))
             return _widget(None)
         stack = Adw.ViewStack()
         for name, page in pages.items():
@@ -298,7 +275,10 @@ class Window(Adw.ApplicationWindow):
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)
-        self.pages.append((name, title, icon))
+        if self._parent_of(name):
+            self.subpage_titles[name] = title
+        else:
+            self.pages.append((name, title, icon))
         if searchable:
             self.search_pages.append((name, widget))
             self.page_titles[name] = title
@@ -315,6 +295,12 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda *_args, run=run: run())
             self.add_action(action)
         header = Adw.HeaderBar()
+        # Shown on a page opened from a row of another, to go back to that one.
+        self.back = Gtk.Button(
+            icon_name="go-previous-symbolic", tooltip_text=_("Back"), visible=False
+        )
+        self.back.connect("clicked", lambda _b: self.show_page(self.back.page_name))
+        header.pack_start(self.back)
         header.pack_end(
             Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=_("Menu"))
         )
@@ -343,11 +329,12 @@ class Window(Adw.ApplicationWindow):
             _("Could not restore every default. Check that fcitx5 is running."),
         )
 
-    def _replace_all(self, write, done, failed, note=None):
+    def _replace_all(self, write, done, failed, note=None, with_kept=False):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
-        note() gives a line to add once the write is done."""
+        note() gives a line to add once the write is done. with_kept says that the write replaces
+        the chat abbreviations turned off."""
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus)
+        before = settings_snapshot.take(self.dbus, with_kept=with_kept)
         if before is None:
             self._show(Adw.Toast(title=failed, timeout=0))
             return
@@ -433,9 +420,10 @@ class Window(Adw.ApplicationWindow):
             return
         self._replace_all(
             lambda: backup.apply(self.dbus, data),
-            _("Restored from {}.").format(os.path.basename(path)),
+            backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus, data),
+            with_kept="kept_shorthand" in data,
         )
 
     def _sidebar(self):
@@ -522,12 +510,17 @@ class Window(Adw.ApplicationWindow):
         self.side_stack.set_visible_child_name("pages")
         if key is None or not self.open_setting(key):
             self.show_page(name)
-            focus_when_laid_out(row)
+            _focus_when_opened(row)
 
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
+        self._show_content(name, title)
+
+    def _show_content(self, name, title, parent=None):
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
+        self.back.set_visible(parent is not None)
+        self.back.page_name = parent
         self._refresh_statuses()
         if name == "check":
             self.check.run()
@@ -535,9 +528,18 @@ class Window(Adw.ApplicationWindow):
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
+        # The macros share the Quick typing page.
+        name = "quick" if name == "macros" else name
         if name in self.tabs:
             self.tabs[name].set_visible_child_name(name)
-            name = self.tab_parents[name]
+        # Without fcitx5 the tabs are missing, but not the page that holds them.
+        name = self.tab_parents.get(name, name)
+        parent = self._parent_of(name)
+        if parent:
+            # The sidebar keeps the page it came from.
+            self.show_page(parent)
+            self._show_content(name, self.subpage_titles[name], parent)
+            return
         for index, (page, _title, _icon) in enumerate(self.pages):
             if page == name:
                 row = self.sidebar.get_row_at_index(index)
@@ -549,13 +551,9 @@ class Window(Adw.ApplicationWindow):
         for name, page in (
             ("typing", self.typing),
             ("quick", self.quick),
-            ("guessing", self.guessing),
-            ("shortcuts", self.shortcuts),
-            ("modes", self.modes),
+            ("advanced", self.advanced),
             ("convert", self.convert),
-            ("appearance", self.appearance),
-            ("macros", self.macros),
-            ("emoji", self.emoji),
+            ("quick", self.macros),
         ):
             control = page.control_for(key) if page else None
             if control is not None:
@@ -611,27 +609,18 @@ class Window(Adw.ApplicationWindow):
 
     def save(self, key, value):
         self.model.set(key, value)
-        conflicts = self.model.shortcut_conflicts()
-        # Mode keys wait while two modes share one, so swapping two keys never saves the halfway
-        # state; every other change still saves.
-        held = {
-            k: self.model.modified.pop(k)
-            for k in MODE_KEYS
-            if conflicts and k in self.model.modified
-        }
         before = settings_snapshot.take(self.dbus)
         ok = self.model.save()
-        self.model.modified.update(held)
         self._refresh_statuses()
-        if key in held:
-            self._show(Adw.Toast(title=conflicts[0][0], timeout=0))
-        else:
-            self._report(ok, self.model.label(key) or key, before)
+        self._report(ok, self.model.label(key) or key, before)
 
-    def save_with_undo(self, write, label):
-        """Runs a page's write, with Undo back to what fcitx5 held just before it."""
+    def save_with_undo(self, write, label, with_kept=False):
+        """Runs a page's write, with Undo back to what fcitx5 held just before it.
+
+        with_kept says that the write also changes which built-in abbreviations expand.
+        """
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus)
+        before = settings_snapshot.take(self.dbus, with_kept=with_kept)
         ok = write()
         self._refresh_statuses()
         self._report(ok, label, before)
@@ -656,7 +645,47 @@ class Window(Adw.ApplicationWindow):
             self.toast.dismiss()
         self.toast = toast
         toast.set_use_markup(False)
+        text = toast.get_title()
+        # The overlay covers the page, not the sidebar; before it is shown, the window is all we know.
+        width = self.toasts.get_width() or self.get_width() or self.get_default_size()[0]
+        room = width - TOAST_BUTTONS_WIDTH if width > 0 else 0
+        # The overlay sizes a toast for the width its label asks for, before narrowing it to the
+        # page, so a title wider than fits beside the Undo and close buttons wraps instead.
+        layout = self.toasts.create_pango_layout(text)
+        bold = Pango.AttrList()
+        bold.insert(Pango.attr_weight_new(Pango.Weight.BOLD))
+        layout.set_attributes(bold)
+        wide = layout.get_pixel_size()[0]
+        if (room > 0 and wide > room) or (room <= 0 and len(text) > WRAPPED_TOAST_CHARS):
+            fits = room // _bold_char_width(self.toasts) if room > 0 else WRAPPED_TOAST_CHARS
+            toast.set_custom_title(
+                _wrapping_title(text, max(MIN_TOAST_CHARS, min(WRAPPED_TOAST_CHARS, fits)))
+            )
+            # The overlay reads out only the title, which a custom title replaces.
+            if hasattr(self.toasts, "announce"):
+                self.toasts.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         self.toasts.add_toast(toast)
+
+
+def _bold_char_width(widget):
+    """The width GTK gives each of a bold label's max-width-chars, in pixels."""
+    context = widget.get_pango_context()
+    font = context.get_font_description()
+    font.set_weight(Pango.Weight.BOLD)
+    width = context.get_metrics(font, None).get_approximate_char_width()
+    return max(1, -(-width // Pango.SCALE))
+
+
+def _wrapping_title(text, chars):
+    title = Gtk.Label(
+        label=text,
+        wrap=True,
+        wrap_mode=Pango.WrapMode.WORD_CHAR,
+        max_width_chars=chars,
+        xalign=0,
+    )
+    title.add_css_class("heading")
+    return title
 
 
 def without_icon(layout):

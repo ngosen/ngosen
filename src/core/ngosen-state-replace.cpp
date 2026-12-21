@@ -238,6 +238,7 @@ namespace ngosen {
     } // namespace
 
     void TypingState::deliverAfterDeletion(const char* reason, bool fromTimer) {
+        surr_wait_.deletionShown    = true;
         sinceFocus_.showedBackspace = true;
         if (deferLaggingCommit(reason))
             return;
@@ -490,6 +491,7 @@ namespace ngosen {
         expected_backspaces_     = static_cast<int>(ngosen::utf8::length(deletedPart));
         deletedChars_            = expected_backspaces_;
         editFocusOuts_           = 0;
+        surr_wait_.deletionShown = false;
     }
 
     void TypingState::performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart) {
@@ -721,6 +723,11 @@ namespace ngosen {
         return s.text().find_first_not_of(" \t\n") != std::string::npos;
     }
 
+    // Some composers put a U+200B in the line a deletion empties.
+    bool TypingState::showsTextBesidesMark(const Surrounding& s) {
+        return utf8::decode(s.text()).find_first_not_of(U" \t\n\u200b") != std::u32string::npos;
+    }
+
     std::string TypingState::reportKey(const Surrounding& s) {
         return s.isValid() ? s.text() + "\x1f" + std::to_string(s.cursor()) : std::string();
     }
@@ -923,7 +930,14 @@ namespace ngosen {
         if (stillReport_.marked)
             return false;
         const std::string before = textBeforeCursor(s);
-        if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
+        const size_t      at     = s.text().find(oldPreBuffer_, before.size());
+        if (at == std::string::npos)
+            return false;
+        // A delayed copy can still contain an earlier occurrence from before this word began.
+        if (at > before.size() && tailAtWordStart_ && ngosen::surroundingTextLags(host_->field()) && isEndsWith(*tailAtWordStart_, s.text().substr(at)))
+            return false;
+        // An echo before the caret can hide the word there while an older occurrence remains after it.
+        if (echoedFrom_ && echoedFrom_->repeatsWordEnd && echoedFrom_->key + 1 == keyCount_ && s.cursor() == echoedFrom_->cursor && s.text() == lastSurroundingText_)
             return false;
         // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
         if (wordStateShownBy(s, 0) >= 0)
@@ -1511,15 +1525,21 @@ namespace ngosen {
             // Taking back part of a commit leaves nothing to compare.
             if (passed.empty())
                 sinceFocus_.erasedSinceReport = -1;
-            else
+            else {
                 passed.pop_back();
+                if (!sinceFocus_.committedSinceReport.empty())
+                    sinceFocus_.passedAtLastCommit = std::min(sinceFocus_.passedAtLastCommit, passed.size());
+            }
             return;
         }
         if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ' || key[0] == '\x7f')
             return;
         // A late report may not show a letter typed after our commit yet, so it counts for the next one.
-        if (passed.size() >= MaxCommitsChecked)
+        if (passed.size() >= MaxCommitsChecked) {
             passed.erase(0, 1);
+            if (!sinceFocus_.committedSinceReport.empty() && sinceFocus_.passedAtLastCommit)
+                --sinceFocus_.passedAtLastCommit;
+        }
         passed += key;
         if (sinceFocus_.firstLetter == 0 && key != " ") {
             sinceFocus_.firstLetter       = key[0];
@@ -1537,6 +1557,8 @@ namespace ngosen {
             h.committedSinceReport.clear();
             h.erasedSinceReport = -1;
         }
+        if (!text.empty())
+            h.passedAtLastCommit = h.passedAfterCommit.size();
         h.committedSinceReport += text;
     }
 
@@ -1752,8 +1774,6 @@ namespace ngosen {
         if (!edit_hold_)
             return;
         edit_hold_ = false;
-        if (emojiAfterHint_)
-            std::exchange(emojiAfterHint_, {})();
         if (!is_deleting_.load(std::memory_order_acquire))
             replayBufferedKeys();
     }
@@ -1864,8 +1884,6 @@ namespace ngosen {
         // Replayed keys skip the symbol run, and a replayed Backspace may remove the Space it trusted.
         forgetTypedBreak();
         for (size_t i = 0; i < keys.size(); ++i) {
-            if (!keys[i].actsOnField && startsWordAfterTone(keys[i].sym, keys[i].state))
-                keys.insert(keys.begin() + static_cast<std::ptrdiff_t>(i), KeyEntry{.sym = ngosen::key::space, .state = 0});
             if (replayKey(keys, i, out))
                 return;
         }
@@ -2023,6 +2041,11 @@ namespace ngosen {
             }
             if (realtextLen.load(std::memory_order_acquire) > 0)
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
+            // A forwarded Backspace could arrive after the next letter and erase that instead.
+            if (!out.empty() && needsBackspaceReport()) {
+                ngosen::utf8::eraseLastCodepoint(out);
+                return false;
+            }
             // LibreOffice runs a Backspace after commits sent later, so it takes the last character itself: from the
             // text not sent yet, or through the text.
             if (ngosen::buffersTypedLetters(host_->field()) && keys[i].heldForCopy) {

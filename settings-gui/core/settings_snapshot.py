@@ -6,16 +6,15 @@
 import os
 
 from core import sub_tables
+from core.chat_shorthand import ChatShorthand
+from core.ngosen_call import CallError
 
 SUB_CONFIGS = (
     ("app_rules", "Rules"),
     ("app_switches", "Switches"),
     ("ngosen-macro", "Macro"),
     ("custom_keymap", "CustomKeymap"),
-    ("emoji_words", "Words"),
-    ("emoji_apps", "Apps"),
     ("teencode_apps", "Apps"),
-    ("suggest_apps", "Apps"),
 )
 
 # fcitx5 sets these once it told the user something; putting back an older value would tell again.
@@ -27,10 +26,12 @@ def local_dict_path():
     return os.path.join(xdg_data_home, "fcitx5/ngosen/vietnamese.cm.dict")
 
 
-def take(dbus):
+def take(dbus, with_kept=False):
     """Returns the saved settings, or None when fcitx5 cannot be read.
 
-    A table the running Ngó Sen does not have is left out.
+    A table the running Ngó Sen does not have is left out. with_kept takes the chat abbreviations
+    turned off too, for a write that replaces them: their switches save on their own, so undoing any
+    other change must leave them.
     """
     config = dbus.get_config()
     if not config:
@@ -43,6 +44,13 @@ def take(dbus):
             return None
         if rows is not None:
             snapshot[path] = rows
+    if with_kept:
+        try:
+            kept = ChatShorthand(dbus).kept()
+        except CallError:
+            return None
+        if kept is not None:
+            snapshot["kept_shorthand"] = kept
     # Bytes, so a file that is not UTF-8 is put back as it was instead of stopping the window.
     try:
         with open(local_dict_path(), "rb") as f:
@@ -60,6 +68,8 @@ def restore(dbus, snapshot):
     for path, root_key in SUB_CONFIGS:
         if path in snapshot:
             ok = _put_back(dbus, path, root_key, snapshot[path]) and ok
+    if "kept_shorthand" in snapshot:
+        ok = ChatShorthand(dbus).keep_only(snapshot["kept_shorthand"]) and ok
     dict_path = local_dict_path()
     try:
         if snapshot["dictionary"] is None:

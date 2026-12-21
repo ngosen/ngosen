@@ -8,21 +8,18 @@ import os
 from i18n import _
 
 from core import dictionary, macros, per_app, sub_tables
-from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SETTINGS_MAP, mode_order, shown_mode
+from core.catalog import HIDDEN_DEFAULTS, SETTINGS_MAP, shown_mode
 from core.settings_snapshot import local_dict_path
 
 # Settings that live on the editor pages rather than in the catalog.
 EDITOR_KEYS = {
     "Macros": [
         "EnableMacro",
-        "CapitalizeMacro",
-        "EnableMacroInOffMode",
         "ChatShorthand",
         "ChatShorthandInTerminals",
         "TimeFormat",
         "DateFormat",
     ],
-    "Mode menu": ["ModeOrder", *MODE_SHORTCUT_TO_VISIBILITY.values()],
     "Custom Dictionary": ["EnableDictionary"],
     "Keymap": ["EnableCustomKeymap"],
 }
@@ -56,16 +53,17 @@ def _show(value, kind, enum_labels):
 
 
 def _groups():
-    for groups in SETTINGS_MAP.values():
-        yield from groups.items()
-    yield from EDITOR_KEYS.items()
+    # One section per name: Advanced and the macro editor both have a Macros group.
+    merged = {}
+    for groups in (*SETTINGS_MAP.values(), EDITOR_KEYS):
+        for name, keys in groups.items():
+            merged.setdefault(name, []).extend(keys)
+    return merged.items()
 
 
 def _as_window_shows(key, value):
     if key == "Mode":
         return shown_mode(value)
-    if key == "ModeOrder":
-        return ",".join(mode_order(value))
     if key in macros.FORMATS and value not in macros.FORMATS[key]:
         return macros.DEFAULTS[key]
     return value
@@ -84,6 +82,11 @@ def global_lines(config):
             label, kind, enum_labels = entries[key]
             value = _as_window_shows(key, values[key])
             lines.append(f"{label} ({key}): {_show(value, kind, enum_labels)}")
+    # Only a value someone set by hand: the window no longer shows these.
+    hidden = [k for k, v in HIDDEN_DEFAULTS.items() if k in values and str(values[k]) != v]
+    if hidden:
+        lines.append("[Not in the window]")
+        lines += [f"{key}: {_show(values[key], 'Boolean', {})}" for key in hidden]
     return lines
 
 
@@ -116,9 +119,7 @@ def app_lines(handler, config_dir):
             per_app.LANGUAGE,
             lambda a, v: f"{a}: {'Vietnamese' if v else 'English'}",
         ),
-        ("Emoji suggestions on", per_app.EMOJI, lambda a, _v: a),
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
-        ("Word suggestions on", per_app.SUGGEST, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
         ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),
     ]
@@ -131,11 +132,6 @@ def count_lines(handler):
     macro_entries = macros.merge_keys(
         m for m in handler.get_sub_config_list("ngosen-macro", "Macro") if m.get("Key")
     )
-    words = {
-        (w.get("Emoji", ""), w.get("Keyword", "").strip())
-        for w in handler.get_sub_config_list("emoji_words", "Words")
-    }
-    words = [w for w in words if all(w)]
     own = os.path.exists(local_dict_path())
     path = local_dict_path() if own else dictionary.bundled_path()
     try:
@@ -147,7 +143,6 @@ def count_lines(handler):
         "[Counts]",
         f"Macros: {len(macro_entries)}",
         dict_line,
-        f"Emoji keyword changes: {len(words)}",
     ]
 
 

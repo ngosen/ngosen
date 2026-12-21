@@ -130,7 +130,6 @@ add_ngosen_headless_test(options_sync options-sync.cpp "integration;config")
 # docs/ngosen.conf.example; NGOSEN_RECORD_UPDATE=1 rewrites it.
 add_ngosen_headless_test(default_config_example default-config-example.cpp "integration;config")
 set_tests_properties(default_config_example PROPERTIES ENVIRONMENT "DISPLAY=;NGOSEN_CONF_EXAMPLE=${PROJECT_SOURCE_DIR}/docs/ngosen.conf.example")
-add_ngosen_headless_test(emoji_settings emoji-settings.cpp "integration;config")
 add_ngosen_headless_test(learned_diacritics learned-diacritics.cpp "integration;config")
 target_compile_definitions(learned_diacritics PRIVATE NGOSEN_TEST_DIACRITICS="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/tiny.timsen")
 add_ngosen_headless_test(diacritics_names diacritics-names.cpp "integration;config")
@@ -138,6 +137,13 @@ target_compile_definitions(diacritics_names PRIVATE NGOSEN_TEST_DIACRITICS="${PR
 if (Fcitx5ModuleDBus_FOUND)
     add_ngosen_headless_test(dbus_convert_text dbus-convert-text.cpp "unit;dbus")
     add_ngosen_headless_test(dbus_toggle_vietnamese dbus-toggle-vietnamese.cpp "integration;dbus;apprule")
+    find_program(DBUS_RUN_SESSION dbus-run-session)
+    if(DBUS_RUN_SESSION)
+        add_executable(gnome_portal gnome-portal.cpp $<TARGET_OBJECTS:ngosen_test_core>)
+        ngosen_headless_test_settings(gnome_portal)
+        add_test(NAME gnome_portal COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:gnome_portal> --private-bus)
+        set_tests_properties(gnome_portal PROPERTIES LABELS "integration;dbus;gnome" TIMEOUT 20 ENVIRONMENT "DISPLAY=")
+    endif()
 endif()
 add_ngosen_headless_test(tray_menu_items tray-menu-items.cpp "integration;config")
 add_ngosen_headless_test(ui_language ui-language.cpp "integration;config")
@@ -191,19 +197,19 @@ add_ngosen_headless_test(property_invariants
 add_bamboo_test(numeric_macro_case_preservation
     numeric-macro-case-preservation.cpp "unit;macro")
 
-add_executable(emoji_backspace_utf8
-    test-emoji-backspace.cpp
+add_executable(utf8_erase_last_codepoint
+    utf8-erase-last-codepoint.cpp
     ${PROJECT_SOURCE_DIR}/src/core/ngosen-utf8.cpp
 )
-target_include_directories(emoji_backspace_utf8 PRIVATE
+target_include_directories(utf8_erase_last_codepoint PRIVATE
     ${PROJECT_SOURCE_DIR}/src/core
 )
-target_link_libraries(emoji_backspace_utf8 PRIVATE
+target_link_libraries(utf8_erase_last_codepoint PRIVATE
     Fcitx5::Core
 )
-add_test(NAME emoji_backspace_utf8 COMMAND emoji_backspace_utf8)
-set_tests_properties(emoji_backspace_utf8 PROPERTIES
-    LABELS "unit;emoji"
+add_test(NAME utf8_erase_last_codepoint COMMAND utf8_erase_last_codepoint)
+set_tests_properties(utf8_erase_last_codepoint PROPERTIES
+    LABELS "unit"
     TIMEOUT 20
 )
 
@@ -317,6 +323,9 @@ set_tests_properties(install_apt_repo PROPERTIES LABELS "unit;packaging" TIMEOUT
 
 add_test(NAME install_distro_package COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-distro-package.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(install_distro_package PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
+
+add_test(NAME install_profile COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-profile.sh ${PROJECT_SOURCE_DIR})
+set_tests_properties(install_profile PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
 
 add_test(NAME settings_gui_install
          COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/settings-gui-install.sh ${PROJECT_BINARY_DIR} ${PROJECT_SOURCE_DIR})

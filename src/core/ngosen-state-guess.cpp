@@ -70,7 +70,7 @@ namespace ngosen {
     }
 
     bool TypingState::guessesHere() const {
-        return engine_->options().guessInTerminals || !ngosen::showsNoTypedText(host_->field());
+        return engine_->options().guessInTerminals || (!ngosen::showsNoTypedText(host_->field()) && !inEditorTerminal());
     }
 
     // The engine believes its changes reached the field; ending the run keeps it from building on them.

@@ -30,6 +30,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên fcitx5 (KDE và GNOME), Nâng cao gom Ngôn ngữ, Cửa sổ cài đặt và các mục biểu tượng khay vào nhóm Giao diện. Mục đổi `--` thành `—` dời từ Gõ nhanh sang nhóm Gõ tắt mới ở Nâng cao. Cài đặt và cách gõ giữ nguyên. (#1540, ngosen/ibus-ngosen#276)
 - Trên fcitx5 (KDE và GNOME), Từ điển & sơ đồ phím và Theo từng app dời từ cột trái sang hai nhóm Từ điển và sơ đồ phím, App chọn riêng ở Nâng cao. Có nút quay lại. Vẫn tìm được. Cài đặt giữ nguyên. (#1541, ngosen/ibus-ngosen#276)
 - Trên fcitx5, dưới Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ và Bảng mã nay hiện một dòng ngắn kèm ví dụ. Bấm “Tìm hiểu thêm” (KDE) hoặc nút (i) (GNOME) để đọc tiếp tại chỗ, không cần mạng. Cài đặt giữ nguyên. (#1542, ngosen/ibus-ngosen#276)
+- Khi bật **Sửa chữ gõ sai**, chữ không dấu mà Ngó Sen không biết, như `vscode`, nay chỉ cần gõ xong để yên **2 lần** (trước đây 3 lần) là Ngó Sen nhớ và thôi sửa. Chữ gõ sai mà bạn để yên 2 lần cũng được nhớ; xoá nó ở trang chữ đã học. (#1550)
 
 ### Bỏ
 
@@ -41,9 +42,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ở chế độ Gõ Sen, **Đoán dấu** nay không còn học chữ bạn gõ trong terminal của các trình soạn code như VS Code. Chế độ Gạch chân vẫn học chữ ở đó vì Ngó Sen không phân biệt được terminal với ô soạn code. Chữ gõ trong ô soạn code vẫn được học như thường. (#1549)
+- Trước đây trên GNOME, nếu gõ tiếng Anh bằng bộ gõ khác rồi chuyển app và bật Ngó Sen, **Cứu chữ** có thể đề nghị gõ lại chữ của app trước. Nhận đề nghị đó thì xoá nhầm chữ ở app sau. Nay mỗi khi chuyển app, Cứu chữ quên các phím đã gõ ở app trước. (#1549)
+- Bảng chữ của Đoán dấu bỏ 39 cụm chữ viết liền không dấu như `khoahoc`, `dulich`, `sinhvien`. Gõ những chữ đó vẫn ra như cũ; chúng chỉ không còn được coi là một chữ có sẵn, nên khi bật Sửa chữ gõ sai và học chữ, Ngó Sen học chúng từ chính cách bạn gõ. Tên trang như `tuoitre`, `thanhnien` vẫn giữ. (#1548)
 - Khi bật **Đoán dấu**, đưa con trỏ về cuối chữ đã có dấu rồi gõ tiếp nay vẫn giữ dấu: sau `bá` gõ `n` ra `bán`, trước đây hiện `ban` cho tới khi bấm dấu cách. (#1522)
 - Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra lại dấu ngoặc đó: `[[` ra `[`, `t[[` ra `t[`, trước đây ra `ơ[` và `tơ[`. Chữ gõ tiếp sau dấu ngoặc là chữ mới, nên `[[toois]` ra `[tối]`. Nếu chọn Trong từ, dấu ngoặc ở đầu chữ vẫn giữ nguyên như cũ. (#1521)
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)
+- Trên GNOME, Gõ Sen từng lặp chữ ở lần ghép chữ đầu tiên trong bảng Ask Gemini của Chrome (`aâ` thay vì `â`), để lại phím dấu trong VS Code hoặc bỏ dấu khi chuyển ô bằng Tab trong Firefox. (#1519)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
 - Khi tắt **Đoán dấu** mà bật **Sửa chữ gõ sai**, chữ gõ trượt trúng phím dấu nay chỉ được sửa chữ cái, không tự thêm dấu: `ddax jhong` ra `đã khong`, trước đây ra `đã không`. Dấu bạn có gõ vẫn giữ nguyên, như `ddax jhoong` ra `đã không`. Chưa test trong app thật. (#1526)
 - Chữ bạn tự thêm vào từ điển nay không bị mất phím đầu khi gõ sau một chữ có dấu. Trước đây, dù đã thêm `sbo`, gõ `truowc sbo` vẫn có thể ra `trước bo`; nay ra `trước sbo`. Chưa test trong app thật. (#1525)

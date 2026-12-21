@@ -444,7 +444,7 @@ namespace fcitx {
             // An X11 session shows every click to the X11 watcher already. fcitx5 may lack either variable.
             shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
             gnomeShell_       = std::make_unique<ngosen::GnomeShellWatcher>(
-                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
+                dbusAddon->call<IDBusModule::bus>(), instance_->eventLoop(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
                 [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); }, [this](bool untold) { shellClicksUntoldChanged(untold && shellTellsClicks_); });
         }
 #endif
@@ -2311,6 +2311,8 @@ namespace fcitx {
         instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
+            if (programNameWith(ic, previousApp) != appName)
+                stateFor(ic)->leaveApp();
             // The menu's label and items were built for the app it opened in.
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);
@@ -2319,10 +2321,8 @@ namespace fcitx {
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
                 stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
                 // Keys typed in English in the app left behind are no abbreviation here.
-                if (realMode == NgoSenMode::Off && programNameWith(ic, previousApp) != appName) {
+                if (realMode == NgoSenMode::Off && programNameWith(ic, previousApp) != appName)
                     stateFor(ic)->reset();
-                    stateFor(ic)->forgetKeysWhileOff();
-                }
             }
             applyAppMode(ic, appName);
             return true;

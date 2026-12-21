@@ -13,18 +13,17 @@
 #include <tuple>
 
 #ifdef NGOSEN_HAS_DBUS
-// Older fcitx5 does not install variant.h; distributions that old ship a GNOME without the bug.
-#if __has_include(<fcitx-utils/dbus/variant.h>)
-#define NGOSEN_READS_GNOME_SHELL
 #include <fcitx-utils/dbus/matchrule.h>
 #include <fcitx-utils/dbus/message.h>
+#if __has_include(<fcitx-utils/dbus/variant.h>)
+#define NGOSEN_READS_GNOME_EXTENSION
 #include <fcitx-utils/dbus/variant.h>
+#endif
 
 #include <algorithm>
 #include <vector>
 #ifdef NGOSEN_FCITX_SDBUS
 #include <dlfcn.h>
-#endif
 #endif
 #endif
 
@@ -48,18 +47,21 @@ namespace ngosen {
         return program;
     }
 
-#ifdef NGOSEN_READS_GNOME_SHELL
+#ifdef NGOSEN_HAS_DBUS
     namespace {
         constexpr const char* ShellService        = "org.gnome.Shell";
         constexpr const char* ShellPath           = "/org/gnome/Shell";
-        constexpr const char* ExtensionUuid       = "forward-keys@ngosen.github.io";
-        constexpr double      ExtensionActive     = 1; // ExtensionState.ACTIVE
         constexpr uint64_t    ReplyTimeoutUs      = 2000000;
         constexpr const char* AppNamePath         = "/io/github/ngosen/AppName";
         constexpr const char* AppNameInterface    = "io.github.ngosen.AppName";
         constexpr const char* PortalService       = "org.freedesktop.impl.portal.desktop.gnome";
         constexpr const char* IntrospectInterface = "org.gnome.Shell.Introspect";
         constexpr const char* PropertiesInterface = "org.freedesktop.DBus.Properties";
+
+#ifdef NGOSEN_READS_GNOME_EXTENSION
+        constexpr const char* ExtensionUuid   = "forward-keys@ngosen.github.io";
+        constexpr double      ExtensionActive = 1; // ExtensionState.ACTIVE
+#endif
 
         // fcitx5 before 5.1.22 has no Message::serial(); on sd-bus its native handle tells it.
         uint64_t messageSerial(const fcitx::dbus::Message& message, bool replySerial) {
@@ -79,31 +81,61 @@ namespace ngosen {
             return 0;
         }
 
-        std::vector<IntrospectEntry> readIntrospectReply(fcitx::dbus::Message& message) {
-            std::vector<fcitx::dbus::DictEntry<std::string, std::vector<fcitx::dbus::DictEntry<std::string, fcitx::dbus::Variant>>>> apps;
-            message >> apps;
-            std::vector<IntrospectEntry> entries;
-            if (!message)
-                return entries;
-            for (const auto& app : apps) {
-                IntrospectEntry entry{app.key(), {}};
-                for (const auto& property : app.value()) {
-                    if (property.key() == "active-on-seats" && property.value().signature() == "as")
-                        entry.activeOnSeats = property.value().dataAs<std::vector<std::string>>();
+        using fcitx::dbus::Container;
+        using fcitx::dbus::ContainerEnd;
+        using fcitx::dbus::Message;
+        using fcitx::dbus::Signature;
+
+        // fcitx5 5.0 exposes D-Bus containers but does not install variant.h.
+        template <typename T>
+        bool readProperty(Message& message, const char* name, T& value) {
+            const char* signature = fcitx::dbus::DBusSignatureTraits<T>::signature::data();
+            bool        found     = false;
+            message >> Container(Container::Type::Array, Signature("{sv}"));
+            while (message && !message.end()) {
+                std::string key;
+                message >> Container(Container::Type::DictEntry, Signature("sv")) >> key;
+                if (key == name && message.peekType().second == signature) {
+                    message >> Container(Container::Type::Variant, Signature(signature)) >> value >> ContainerEnd();
+                    found = true;
+                } else {
+                    message.skip();
                 }
+                message >> ContainerEnd();
+            }
+            message >> ContainerEnd();
+            return message && found;
+        }
+
+        std::vector<IntrospectEntry> readIntrospectReply(Message& message) {
+            std::vector<IntrospectEntry> entries;
+            message >> Container(Container::Type::Array, Signature("{sa{sv}}"));
+            while (message && !message.end()) {
+                IntrospectEntry entry;
+                message >> Container(Container::Type::DictEntry, Signature("sa{sv}")) >> entry.id;
+                readProperty(message, "active-on-seats", entry.activeOnSeats);
+                message >> ContainerEnd();
                 entries.push_back(std::move(entry));
             }
+            message >> ContainerEnd();
+            if (!message)
+                entries.clear();
             return entries;
         }
     } // namespace
 
-    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
+    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, fcitx::EventLoop& loop, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
                                          std::function<void(uint64_t)> onPointerPressed, std::function<void(bool)> onClicksUntold) :
-        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), on_clicks_untold_(std::move(onClicksUntold)),
-        watch_portal_(watchPortal) {
+        bus_(bus), loop_(loop), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)),
+        on_clicks_untold_(std::move(onClicksUntold)), watch_portal_(watchPortal) {
+#ifdef NGOSEN_READS_GNOME_EXTENSION
         // GNOME reports an extension's state as a double, which fcitx5 does not read by default.
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<double>();
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<std::vector<std::string>>();
+#else
+        if (!watch_portal_)
+            return;
+#endif
         owner_entry_ = watcher_.watchService(ShellService, [this](const std::string&, const std::string&, const std::string& owner) {
             version_.clear();
             extension_active_ = false;
@@ -117,13 +149,32 @@ namespace ngosen {
                 extension_call_.reset();
                 setClicksUntold(false);
             } else {
+#ifdef NGOSEN_READS_GNOME_EXTENSION
                 refresh();
                 askFocusedApp();
+#endif
                 askOverview();
             }
         });
         if (watch_portal_)
             portal_entry_ = watcher_.watchService(PortalService, [this](const std::string&, const std::string&, const std::string& owner) { setOwners(shell_owner_, owner); });
+        overview_signal_ = bus_->addMatch(fcitx::dbus::MatchRule(ShellService, ShellPath, PropertiesInterface, "PropertiesChanged", {ShellService}), [this](Message& message) {
+            if (message.signature() != "sa{sv}as")
+                return false;
+            std::string              interface;
+            std::vector<std::string> invalidated;
+            bool                     active = false;
+            message >> interface;
+            if (readProperty(message, "OverviewActive", active)) {
+                names_.setOverviewActive(active);
+                publish();
+            }
+            message >> invalidated;
+            if (std::find(invalidated.begin(), invalidated.end(), "OverviewActive") != invalidated.end())
+                askOverview();
+            return true;
+        });
+#ifdef NGOSEN_READS_GNOME_EXTENSION
         state_signal_ =
             bus_->addMatch(fcitx::dbus::MatchRule(ShellService, ShellPath, "org.gnome.Shell.Extensions", "ExtensionStateChanged"), [this](fcitx::dbus::Message& message) {
                 std::string uuid;
@@ -134,35 +185,20 @@ namespace ngosen {
                 }
                 return true;
             });
-        app_signal_ = bus_->addMatch(fcitx::dbus::MatchRule(ShellService, AppNamePath, AppNameInterface, "FocusedApp"), [this](fcitx::dbus::Message& message) {
+        app_signal_   = bus_->addMatch(fcitx::dbus::MatchRule(ShellService, AppNamePath, AppNameInterface, "FocusedApp"), [this](fcitx::dbus::Message& message) {
             std::string app;
             message >> app;
             names_.setExtensionApp(app);
             publish();
             return true;
         });
-        overview_signal_ =
-            bus_->addMatch(fcitx::dbus::MatchRule(ShellService, ShellPath, PropertiesInterface, "PropertiesChanged", {ShellService}), [this](fcitx::dbus::Message& message) {
-                std::string                                                            interface;
-                std::vector<fcitx::dbus::DictEntry<std::string, fcitx::dbus::Variant>> changed;
-                std::vector<std::string>                                               invalidated;
-                message >> interface >> changed >> invalidated;
-                for (const auto& property : changed) {
-                    if (property.key() == "OverviewActive" && property.value().signature() == "b") {
-                        names_.setOverviewActive(property.value().dataAs<bool>());
-                        publish();
-                    }
-                }
-                if (std::find(invalidated.begin(), invalidated.end(), "OverviewActive") != invalidated.end())
-                    askOverview();
-                return true;
-            });
         click_signal_ = bus_->addMatch(fcitx::dbus::MatchRule(ShellService, AppNamePath, AppNameInterface, "PointerPressed"), [this](fcitx::dbus::Message& message) {
             int64_t upAtUs = 0;
             message >> upAtUs;
             on_pointer_pressed_(static_cast<uint64_t>(upAtUs));
             return true;
         });
+#endif
     }
 
     // The answer comes as a FocusedApp signal, which only this process receives.
@@ -187,11 +223,9 @@ namespace ngosen {
         auto get = bus_->createMethodCall(ShellService, ShellPath, PropertiesInterface, "Get");
         get << std::string(ShellService) << std::string("OverviewActive");
         overview_call_ = get.callAsync(ReplyTimeoutUs, [this](fcitx::dbus::Message& reply) {
-            fcitx::dbus::Variant value;
-            if (!reply.isError())
-                reply >> value;
-            if (value.signature() == "b") {
-                names_.setOverviewActive(value.dataAs<bool>());
+            bool active = false;
+            if (!reply.isError() && (reply >> Container(Container::Type::Variant, Signature("b")) >> active >> ContainerEnd())) {
+                names_.setOverviewActive(active);
                 publish();
             }
             return true;
@@ -231,7 +265,7 @@ namespace ngosen {
             NGOSEN_WARN(std::string("Could not connect to the session bus to watch GNOME's portal: ") + e.what());
             return;
         }
-        monitor_bus_->attachEventLoop(bus_->eventLoop());
+        monitor_bus_->attachEventLoop(&loop_);
         monitor_filter_                       = monitor_bus_->addFilter([this](fcitx::dbus::Message& message) { return readMonitored(message); });
         const std::vector<std::string> rules  = {"type='method_call',sender='" + portal_owner_ + "',destination='" + shell_owner_ + "',interface='" + IntrospectInterface +
                                                      "',member='GetRunningApplications'",
@@ -263,6 +297,7 @@ namespace ngosen {
         return true;
     }
 
+#ifdef NGOSEN_READS_GNOME_EXTENSION
     void GnomeShellWatcher::refresh() {
         auto version = bus_->createMethodCall(ShellService, ShellPath, PropertiesInterface, "Get");
         version << std::string(ShellService) << std::string("ShellVersion");
@@ -296,6 +331,7 @@ namespace ngosen {
             return true;
         });
     }
+#endif
 
     // An extension from before PressBackSpace keeps running until the next login.
     void GnomeShellWatcher::askKeyPresses() {
@@ -353,15 +389,6 @@ namespace ngosen {
             return;
         drops_keys_ = drops;
         NGOSEN_INFO("GNOME Shell " + version_ + (drops ? " loses forwarded keys; deleting through the text in apps it relays" : " delivers forwarded keys"));
-    }
-#elif defined(NGOSEN_HAS_DBUS)
-    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool /*watchPortal*/, std::function<void(const std::string&)> /*onFocusedApp*/,
-                                         std::function<void(uint64_t)> /*onPointerPressed*/, std::function<void(bool)> /*onClicksUntold*/) : bus_(bus), watcher_(*bus) {}
-
-    void GnomeShellWatcher::watchClicks() {}
-
-    bool GnomeShellWatcher::pressBackSpace(int /*count*/) {
-        return false;
     }
 #endif
 

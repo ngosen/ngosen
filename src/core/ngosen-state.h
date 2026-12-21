@@ -146,6 +146,8 @@ namespace ngosen {
         void offerRetype();
         // The cursor left the text noted above: focus moved or the app reset the field.
         void forgetKeysWhileOff();
+        // The field now belongs to another app, so nothing typed before is Cứu chữ's to offer or undo.
+        void leaveApp();
         // The app reset the field while typing English.
         void fieldResetWhileOff();
 
@@ -332,6 +334,7 @@ namespace ngosen {
         bool                           focusMayReturn() const;    ///< focus left too recently to tell a bounce from a switch
         bool                           focusJustReturned() const; ///< a refocusing field came back too recently to stay
         uint64_t                       bouncingFieldWaitUs() const;
+        bool                           needsBackspaceReport() const;
         bool                           fieldStillSettling() const;
         bool                           waitsForFieldToSettle(ngosen::Timer& t);
         bool                           inAddressBar() const;
@@ -354,6 +357,7 @@ namespace ngosen {
         static std::string textAfterCursor(const Surrounding& s);
         static bool        cursorIsBeforeAutofill(const Surrounding& s);
         static bool        showsText(const Surrounding& s);
+        static bool        showsTextBesidesMark(const Surrounding& s);
         static bool        showsTextAfterDeleting(const Surrounding& s, unsigned int chars);
         static std::string reportKey(const Surrounding& s); ///< "text\x1fcursor", empty for no report
         static std::string loggedField(const Field& field); ///< " (frontend program)"
@@ -529,6 +533,7 @@ namespace ngosen {
             std::string                    deleted;              ///< part that must disappear
             std::string                    sentSnapshot;         ///< "text\x1fcursor" when the backspaces were sent
             int                            eventCount        = 0;
+            bool                           deletionShown     = false;
             bool                           sawOtherSnapshot  = false; ///< an event differed from the send-time snapshot
             bool                           sentSnapshotFresh = false; ///< send-time snapshot still showed the text to delete
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
@@ -602,8 +607,13 @@ namespace ngosen {
         // Text and cursor a move without an edit left, until the next key or focus change.
         std::optional<std::pair<std::string, unsigned int>> jumpedFrom_;
 
-        // Text before the cursor when a report added text and moved the cursor back from it.
-        std::optional<std::u32string> echoedFrom_;
+        // An editor can echo a letter in its copy while the caret settles.
+        struct CursorEcho {
+            unsigned int cursor;
+            bool         repeatsWordEnd;
+            uint64_t     key;
+        };
+        std::optional<CursorEcho> echoedFrom_;
 
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
@@ -645,14 +655,15 @@ namespace ngosen {
         // and reports the field right after it; over Wayland it reports only when a key reaches it. A
         // click on another cell shows only in that report. A frontend that counts the deletion on its copy
         // of the text (mutter) waits until that copy holds what the deletion needs.
-        bool waitsForKeyReport() const;
-        bool reportsItsEdits() const;
-        void startReportRequestTimer();
-        void startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits = false);
-        void finishKeyReportWait(bool sameField, bool fromTimer);
-        void forgetWaitingReplacement();
-        void dropReplacementAfterFocusLoss();
-        void deleteAndCommit(const std::string& deletedPart, const std::string& addedPart);
+        bool        waitsForKeyReport() const;
+        bool        reportsItsEdits() const;
+        void        startReportRequestTimer();
+        void        startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits = false);
+        Surrounding expectedCopyAfterReplay() const;
+        void        finishKeyReportWait(bool sameField, bool fromTimer);
+        void        forgetWaitingReplacement();
+        void        dropReplacementAfterFocusLoss();
+        void        deleteAndCommit(const std::string& deletedPart, const std::string& addedPart);
         // A replacement held until the app reports the key, or until its copy fits the deletion.
         struct KeyReportWait {
             std::unique_ptr<ngosen::Timer> timer;
@@ -661,6 +672,8 @@ namespace ngosen {
             bool                           untilCopyFits = false;
             KeyEntry                       key{};
             bool                           copyFits = false;
+            Surrounding                    expectedCopy;
+            std::optional<size_t>          heldWithoutCopy; ///< first held key typed while the copy was missing
             std::string                    deleted;
             std::string                    added;
         };
@@ -1096,6 +1109,7 @@ namespace ngosen {
             std::string               lastReportText;            ///< text before the cursor in the last report
             std::string               passedSinceReport;         ///< letters let through to the app before our first commit since the last report
             std::string               passedAfterCommit;         ///< letters let through after that commit
+            size_t                    passedAtLastCommit = 0;    ///< start of the letters after the most recent commit in passedAfterCommit
             std::string               committedSinceReport;      ///< our commits since the last report
             std::string               commitsShown;              ///< text our commits and spaces left in the last report
             int                       erasedSinceReport = 0;     ///< backspaces sent since the last report, -1 after any other deletion

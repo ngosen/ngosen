@@ -81,12 +81,13 @@ Qt version on KDE Plasma:
   the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
   fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
-  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). To use either switch in
-  terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).
-  There Ngó Sen cannot correct earlier words, so it guesses wrong more often. Both features learn
+  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). Neither works in terminals
+  or old X11 apps using XIM, where Ngó Sen cannot correct earlier words. Both features learn
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: by default a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
+  Macros also expand after the switch key turns Vietnamese off, except in terminals and in apps set to
+  OFF in the ` menu; existing installs keep what they had.
   On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
@@ -133,8 +134,7 @@ time it learns, a desktop notification says so once.
   started and ended. Put together, they can show short sentences you typed.
 - When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
   syllables. Text typed and then deleted with Backspace may still have been learned.
-- Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
-  not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
+- Never: in password or private fields, or in a terminal. Words typed over
   (below) are learned in a terminal with "Cả trong terminal, kèm sửa phím gõ nhầm" (Also in terminals, with
   slip fixes) on the "Gõ nhanh" (Quick typing) page instead. Nothing in Off mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes

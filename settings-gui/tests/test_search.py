@@ -6,7 +6,8 @@ import unittest
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QComboBox, QTabWidget
+from qtpy.QtCore import QPoint
+from qtpy.QtWidgets import QCheckBox, QComboBox, QScrollArea, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
 
 # isort: on
@@ -46,6 +47,28 @@ class SearchTest(unittest.TestCase):
         self.window.search_field.setText("built-in chat")
         self.open_result("Built-in chat abbreviations")
         self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
+
+    def test_a_group_name_opens_its_folded_group(self):
+        self.window.search_field.setText("fixing words")
+        self.open_result("Fixing words")
+        page = self.window.show_page("advanced")
+        self.assertIs(self.window.focusWidget(), page.control_for("GuessDiacritics"))
+        self.assertTrue(page.control_for("GuessDiacritics").isVisible())
+
+    def test_a_setting_in_a_folded_group_is_scrolled_into_view(self):
+        self.window.resize(750, 500)
+        app.processEvents()
+        self.window.search_field.setText("keep the word as typed")
+        self.open_result("Tap Ctrl to keep the word as typed")
+        for _ in range(5):
+            app.processEvents()
+        target = self.window.focusWidget()
+        parent = target.parentWidget()
+        while not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        top = target.mapTo(parent.viewport(), QPoint(0, 0)).y()
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + target.height(), parent.viewport().height())
 
     def test_finds_a_setting_and_names_its_page(self):
         self.window.search_field.setText("restore invalid")

@@ -526,10 +526,6 @@ class HintTest(unittest.TestCase):
                 self.assertTrue(catalog.get(text), text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FoldedGroupsTest(unittest.TestCase):
     def page(self, values=None):
         return DynamicSettingsPage(FakeDBusHandler(values), category=SettingsCategory.ADVANCED)
@@ -570,3 +566,7 @@ class FoldedGroupsTest(unittest.TestCase):
         page = window.show_page("advanced")
         self.assertTrue(self.header(page, "Charset").isChecked())
         self.assertIs(window.focusWidget(), page.control_for("OutputCharset"))
+
+
+if __name__ == "__main__":
+    unittest.main()

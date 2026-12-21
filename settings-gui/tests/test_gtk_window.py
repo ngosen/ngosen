@@ -2115,6 +2115,15 @@ class GtkSearchTest(unittest.TestCase):
         self.window._on_search(self.window.search_entry)
         return [r for r in _children(self.window.results) if hasattr(r, "found")]
 
+    def test_a_folded_group_comes_after_its_settings_and_opens(self):
+        results = self.search("charset")
+        charset = self.window.advanced.rows["OutputCharset"]
+        self.assertIs(results[0].found[0], charset)
+        self.assertNotIn(self.window.advanced.folds["Charset"], [r.found[0] for r in results])
+        self.window.open_result(results[0])
+        self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
+        self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
+
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
         results = self.search("restore invalid")
         self.assertIn(self.window.advanced.rows["AutoNonVnRestore"], [r.found[0] for r in results])

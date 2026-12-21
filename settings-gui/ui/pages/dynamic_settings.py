@@ -463,6 +463,9 @@ class DynamicSettingsPage(QWidget):
                 shown = [k for k in keys if k in self.all_metadata]
                 if folded:
                     header = GroupHeader(_(group), group_size(len(shown)))
+                    # Found by the group's name, it leads to the first setting, as the label did.
+                    header.search_text = _(group)
+                    header.setting_key = shown[0] if shown else None
                     self.form.addRow(header)
                     first_row = self.form.rowCount()
                     # The header names the group.

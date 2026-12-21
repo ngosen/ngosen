@@ -229,6 +229,8 @@ class NgoSenSettingsWindow(QMainWindow):
             parent = parent.parentWidget()
         if parent:
             parent.ensureWidgetVisible(target)
+            # Again once a group just opened has its height.
+            QTimer.singleShot(0, lambda: parent.ensureWidgetVisible(target))
         target.setFocus(Qt.OtherFocusReason)
 
     def open_setting(self, key):

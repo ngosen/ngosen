@@ -92,6 +92,8 @@ class SettingsPage:
                 fold = self.folds[title] = Adw.ExpanderRow(
                     title=_(title), subtitle=group_size(shown), use_markup=False
                 )
+                # Search treats it as the group's title, not as a setting.
+                fold.folds = True
                 group.add(fold)
                 holder = _Fold(fold)
             for key in keys:

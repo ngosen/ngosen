@@ -50,7 +50,11 @@ def _rows(widget, group=None):
         if shown and getattr(child, "searchable", True):
             # An expander row draws its title with a row of its own inside.
             if isinstance(child, Adw.PreferencesRow) and not getattr(child, "folds", False):
-                inner = group is not None and child.get_title() == group.get_title()
+                inner = (
+                    group is not None
+                    and not hasattr(child, "setting_key")
+                    and child.get_title() == group.get_title()
+                )
                 if not inner:
                     yield child
             yield from _rows(child, child if isinstance(child, Adw.ExpanderRow) else group)

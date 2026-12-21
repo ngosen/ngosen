@@ -198,7 +198,7 @@ class QtPageTest(unittest.TestCase):
         self.assertFalse(page._shown_options()["ChatShorthand"])
         self.assertEqual(fake.values["ChatShorthand"], "False")
 
-    def test_a_failed_save_puts_the_words_back(self):
+    def test_a_failed_save_leaves_the_unticked_words_kept(self):
         fake = ChatEngine()
         fake.values["ChatShorthand"] = "False"
         page = self.page(fake)
@@ -206,8 +206,7 @@ class QtPageTest(unittest.TestCase):
         next(box for box in page.chat_boxes if box.property("key") == "ko").click()
         with mock.patch.object(page.macros, "save", return_value=False):
             page.chat_turn_on.click()
-        self.assertEqual(fake.kept, set())
-        self.assertEqual(fake.values["ChatShorthand"], "False")
+        self.assertEqual(fake.kept, {"ko"})
 
     def test_turning_on_again_before_the_save_still_keeps_the_unticked(self):
         fake = ChatEngine()

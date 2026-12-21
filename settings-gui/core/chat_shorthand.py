@@ -109,10 +109,6 @@ def kept_after(entries, seen, ticked):
     return sorted(kept)
 
 
-def kept_now(entries):
-    return sorted(entry.key for entry in entries if entry.kept)
-
-
 def preview_title(entries):
     return _(PREVIEW_TITLE).format(len(entries)) if entries else _(OFFER).rstrip("…")
 

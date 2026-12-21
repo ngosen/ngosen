@@ -153,3 +153,59 @@ fn a_rare_word_once_learned_counts_each_time() {
     field(&mut t, "xong. ");
     assert_eq!(store.typed_words(), [("phuongnam".to_string(), 2)]);
 }
+
+#[test]
+fn a_frozen_field_between_two_sightings_keeps_the_first() {
+    let dir = TempDir::new("hand-frozen-between");
+    let store = open(&dir.learned());
+    let mut t = counting(&store);
+    for _ in 0..2 {
+        store.set_learning_mode(LearningMode::Learn);
+        t.reset();
+        field(&mut t, "ddi awn quans phuongnam nhes ");
+        t.reset();
+        store.set_learning_mode(LearningMode::Frozen);
+        t.reset();
+    }
+    store.set_learning_mode(LearningMode::Learn);
+    field(&mut t, "xong ");
+    t.reset();
+    assert_eq!(typed(&store), ["phuongnam"]);
+}
+
+#[test]
+fn a_field_that_counts_nothing_between_two_sightings_keeps_the_first() {
+    let dir = TempDir::new("hand-uncounted-between");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = counting(&store);
+    for _ in 0..2 {
+        t.set_counting_plain_words(true);
+        field(&mut t, "ddi awn quans phuongnam nhes ");
+        t.reset();
+        t.set_counting_plain_words(false);
+        field(&mut t, "example ");
+        t.reset();
+    }
+    t.set_counting_plain_words(true);
+    field(&mut t, "xong ");
+    t.reset();
+    assert_eq!(typed(&store), ["phuongnam"]);
+}
+
+#[test]
+fn turning_learning_off_after_a_frozen_field_forgets_the_sightings() {
+    let dir = TempDir::new("hand-frozen-off");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = counting(&store);
+    field(&mut t, "ddi awn quans phuongnam nhes ");
+    t.reset();
+    store.set_learning_mode(LearningMode::Frozen);
+    store.set_learning_mode(LearningMode::Off);
+    store.set_learning_mode(LearningMode::Learn);
+    field(&mut t, "ddi awn quans phuongnam nhes ");
+    field(&mut t, "xong ");
+    t.reset();
+    assert!(typed(&store).is_empty());
+}

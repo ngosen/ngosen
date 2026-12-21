@@ -7814,6 +7814,67 @@ namespace {
         check(app->text() == "go go đâu đ", "a stale copy before the right one does not end the wait", app->text());
     }
 
+    // A stale copy of the same field while keys arrive is not another field.
+    void testKeyAfterStaleCopy() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        typeUntilCopyWait(*app, loop, CopyAfterReplay::Missing);
+        app->type('n');
+        app->reportNoText(false);
+        app->freeze("go go d", 7);
+        state.surroundingUpdated();
+        app->type('m');
+        loop.pump(5);
+        app->unfreeze();
+        state.surroundingUpdated();
+        loop.pump(400);
+        check(app->text() == "go go đâu đnm", "a stale copy of the same field keeps the keys typed meanwhile", app->text());
+    }
+
+    // A Backspace while the copy is missing erases the key typed just before it.
+    void testBackspaceErasesKeyWhileCopyMissing() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        typeUntilCopyWait(*app, loop, CopyAfterReplay::Missing);
+        app->reportNoText(true);
+        app->type('n');
+        app->type(ngosen::key::BackSpace);
+        loop.pump(400);
+        check(app->text().find('n') == std::string::npos, "a Backspace while the copy is missing erases the key before it", app->text());
+    }
+
+    // A stale report after a focus bounce does not drop the commit for the emptied field.
+    void testStaleReportAfterBounceKeepsCommit() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('a');
+        loop.pump(100);
+        app->type('a');
+        loop.pump(12);
+        app->freeze("a", 1);
+        app->leaveFocus(3);
+        loop.pump(5);
+        app->unfreeze();
+        state.surroundingUpdated();
+        loop.pump(200);
+        check(app->text() == "â", "a stale report after a bounce keeps the commit", app->text());
+    }
+
     void testMissingReportAfterReplay() {
         using Action = CopyAfterReplay;
         for (const auto action : {Action::Recover, Action::Passed, Action::PassedWord, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord,
@@ -10347,6 +10408,9 @@ int main() {
     testEmptiedLineMarkKeepsCommit();
     testKeyWhileCopyMissing();
     testStaleCopyBeforeRightOne();
+    testKeyAfterStaleCopy();
+    testBackspaceErasesKeyWhileCopyMissing();
+    testStaleReportAfterBounceKeepsCommit();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();

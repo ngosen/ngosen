@@ -457,7 +457,9 @@ namespace ngosen {
             // A field that was emptied before focus left should still be empty on return.
             const bool emptied = surr_wait_.deletionShown && surr_wait_.sentSnapshotFresh && !surr_wait_.leavesText;
             if (editFocusOuts_ && emptied && surr_wait_.pending && surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) &&
-                ngosen::surroundingTextLags(host_->field()) && showsTextBesidesMark(host_->surrounding())) {
+                ngosen::surroundingTextLags(host_->field()) && showsTextBesidesMark(host_->surrounding()) &&
+                // The text from before the deletion is this field catching up.
+                reportKey(host_->surrounding()) != surr_wait_.sentSnapshot) {
                 surr_wait_.pending   = false;
                 surr_wait_.timerOnly = false;
                 dropReplacementAfterFocusLoss();
@@ -650,7 +652,7 @@ namespace ngosen {
             if (!matches) {
                 std::vector<KeyEntry> later;
                 const auto            from = std::exchange(key_report_.heldWithoutCopy, std::nullopt);
-                if (from && !copy.isValid() && host_->hasFocus() && *from <= buffered_keys_.size())
+                if (from && (!copy.isValid() || reportKey(copy) == surr_wait_.sentSnapshot) && host_->hasFocus() && *from <= buffered_keys_.size())
                     later.assign(buffered_keys_.begin() + static_cast<std::ptrdiff_t>(*from), buffered_keys_.end());
                 dropReplacementAfterFocusLoss();
                 is_deleting_.store(false, std::memory_order_release);

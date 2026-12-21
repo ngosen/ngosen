@@ -1776,18 +1776,23 @@ namespace ngosen {
         // A key typed in the new field must not be dropped with those from the previous one.
         if (key_report_.expectedCopy.isValid()) {
             const auto copy = host_->surrounding();
-            if (copy.isValid() && !(copy == key_report_.expectedCopy)) {
+            // The copy from before the edit is this field lagging, not another field.
+            const bool unknown = !copy.isValid() || reportKey(copy) == surr_wait_.sentSnapshot;
+            if (!unknown && !(copy == key_report_.expectedCopy)) {
                 finishKeyReportWait(false, false);
                 return false;
             }
-            // With no copy a plain Backspace cancels the pending key; other keys wait with it, as the
-            // copy is often missing only until the field reports again.
-            if (!copy.isValid() && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
-                finishKeyReportWait(false, false);
+            if (unknown && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
+                // It erases a key held since, or else cancels the pending key.
+                if (key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy)
+                    buffered_keys_.pop_back();
+                else
+                    finishKeyReportWait(false, false);
                 keyEvent.accept();
                 return true;
             }
-            if (!copy.isValid() && !key_report_.heldWithoutCopy)
+            // Other keys wait with the edit, as the copy is often missing only until the field reports again.
+            if (unknown && !key_report_.heldWithoutCopy)
                 key_report_.heldWithoutCopy = buffered_keys_.size();
         }
         if (!ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))

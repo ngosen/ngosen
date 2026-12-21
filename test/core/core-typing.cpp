@@ -7875,6 +7875,87 @@ namespace {
         check(app->text() == "â", "a stale report after a bounce keeps the commit", app->text());
     }
 
+    ngosen::TypingState* missingCopyState(FakeLoop& loop, FakeResources& resources, ngosen::test::FakeApp*& app, std::unique_ptr<ngosen::TypingState>& state) {
+        realMode   = ngosen::Mode::Sen;
+        auto owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        app        = owned.get();
+        state      = std::make_unique<ngosen::TypingState>(&resources, std::move(owned));
+        app->attach(state.get());
+        typeUntilCopyWait(*app, loop, CopyAfterReplay::Missing);
+        return state.get();
+    }
+
+    // Keys held while the copy is missing stay out of a field the user clicked.
+    void testHeldKeysSkipClickedField() {
+        FakeLoop                             loop;
+        FakeResources                        resources;
+        ngosen::test::FakeApp*               app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+        missingCopyState(loop, resources, app, state);
+        app->reportNoText(true);
+        app->type('n');
+        g_mouse_clicked.store(true);
+        loop.pump(400);
+        g_mouse_clicked.store(false);
+        check(app->text().find('n') == std::string::npos, "keys held while the copy is missing skip a clicked field", app->text());
+    }
+
+    // A key typed after a silent switch reaches the new field even when it reports late.
+    void testKeyReachesFieldReportingLate() {
+        FakeLoop                             loop;
+        FakeResources                        resources;
+        ngosen::test::FakeApp*               app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+        missingCopyState(loop, resources, app, state);
+        app->reportNoText(true);
+        app->type('m');
+        loop.pump(30);
+        app->reportNoText(false);
+        app->unfreeze();
+        app->pageShowsCell("other");
+        loop.pump(400);
+        check(app->text() == "otherm", "a key after a silent switch reaches a field that reports late", app->text());
+    }
+
+    // A Backspace held after a field action does not take that action back.
+    void testBackspaceKeepsHeldFieldAction() {
+        FakeLoop                             loop;
+        FakeResources                        resources;
+        ngosen::test::FakeApp*               app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+        missingCopyState(loop, resources, app, state);
+        app->reportNoText(true);
+        app->type('n');
+        app->type(ngosen::key::Left);
+        app->type(ngosen::key::BackSpace);
+        loop.pump(5);
+        app->reportNoText(false);
+        app->unfreeze();
+        state->surroundingUpdated();
+        loop.pump(400);
+        check(app->text() == "go go đâu n", "a Backspace after a held field action keeps that action", app->text());
+    }
+
+    // A field showing a selection is not the emptied field lagging.
+    void testSelectionIsNotStaleCopy() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('a');
+        loop.pump(100);
+        app->type('a');
+        loop.pump(12);
+        app->focusNewFieldWith("a", 3);
+        loop.pump(4);
+        app->select(0, 1);
+        loop.pump(200);
+        check(app->text() == "a", "a selected letter in another field is not the emptied field", app->text());
+    }
+
     void testMissingReportAfterReplay() {
         using Action = CopyAfterReplay;
         for (const auto action : {Action::Recover, Action::Passed, Action::PassedWord, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord,
@@ -10411,6 +10492,10 @@ int main() {
     testKeyAfterStaleCopy();
     testBackspaceErasesKeyWhileCopyMissing();
     testStaleReportAfterBounceKeepsCommit();
+    testHeldKeysSkipClickedField();
+    testKeyReachesFieldReportingLate();
+    testBackspaceKeepsHeldFieldAction();
+    testSelectionIsNotStaleCopy();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();

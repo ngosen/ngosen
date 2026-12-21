@@ -1777,15 +1777,15 @@ namespace ngosen {
         if (key_report_.expectedCopy.isValid()) {
             const auto copy = host_->surrounding();
             // The copy from before the edit is this field lagging, not another field.
-            const bool unknown = !copy.isValid() || reportKey(copy) == surr_wait_.sentSnapshot;
+            const bool unknown = !copy.isValid() || (copy.anchor() == copy.cursor() && reportKey(copy) == surr_wait_.sentSnapshot);
             if (!unknown && !(copy == key_report_.expectedCopy)) {
                 finishKeyReportWait(false, false);
                 return false;
             }
             if (unknown && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
-                // It erases a key held since, or else cancels the pending key.
-                if (key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy)
-                    buffered_keys_.pop_back();
+                // After keys held since, it waits in line to act on them; alone, it cancels the pending key.
+                if (key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy && buffered_keys_.size() < MAX_BUFFERED_KEYS)
+                    buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
                 else
                     finishKeyReportWait(false, false);
                 keyEvent.accept();

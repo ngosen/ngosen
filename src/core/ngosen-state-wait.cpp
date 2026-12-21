@@ -459,7 +459,7 @@ namespace ngosen {
             if (editFocusOuts_ && emptied && surr_wait_.pending && surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) &&
                 ngosen::surroundingTextLags(host_->field()) && showsTextBesidesMark(host_->surrounding()) &&
                 // The text from before the deletion is this field catching up.
-                reportKey(host_->surrounding()) != surr_wait_.sentSnapshot) {
+                !(host_->surrounding().anchor() == host_->surrounding().cursor() && reportKey(host_->surrounding()) == surr_wait_.sentSnapshot)) {
                 surr_wait_.pending   = false;
                 surr_wait_.timerOnly = false;
                 dropReplacementAfterFocusLoss();
@@ -648,11 +648,11 @@ namespace ngosen {
                 reportKey(copy) != surr_wait_.sentSnapshot && copyShowsWord(copy);
             copyWaitTimedOut_ = false;
             // A page can switch fields without a focus event. Keys held before the copy went missing belong
-            // to the old field; those typed since go to whichever field has the caret, like any typed key.
+            // to the old field; those typed since go to whichever field has the caret, unless a click moved it.
             if (!matches) {
                 std::vector<KeyEntry> later;
                 const auto            from = std::exchange(key_report_.heldWithoutCopy, std::nullopt);
-                if (from && (!copy.isValid() || reportKey(copy) == surr_wait_.sentSnapshot) && host_->hasFocus() && *from <= buffered_keys_.size())
+                if (from && host_->hasFocus() && !g_mouse_clicked.load(std::memory_order_acquire) && *from <= buffered_keys_.size())
                     later.assign(buffered_keys_.begin() + static_cast<std::ptrdiff_t>(*from), buffered_keys_.end());
                 dropReplacementAfterFocusLoss();
                 is_deleting_.store(false, std::memory_order_release);

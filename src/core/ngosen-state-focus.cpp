@@ -164,6 +164,9 @@ namespace ngosen {
         lastDeactivateTime_ = nowMs();
         if (mode() == ngosen::Mode::Preedit && !isFocusOut) {
             commitBuffer();
+            // The next input method owns the panel, so a later drop must not clear it.
+            retype_.reset();
+            retype_timer_.reset();
             return;
         }
         // The word stays until activate() knows whether focus only bounced.

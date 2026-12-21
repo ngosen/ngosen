@@ -53,8 +53,8 @@ def warning(model):
         " undo this right after."
     )
     kept = _(
-        "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Word"
-        " guessing page clears it."
+        "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing"
+        " page clears it."
     )
     cleared = f"{cleared} {kept}"
     if not model.metadata or model.toggle_is_ctrl_shift():

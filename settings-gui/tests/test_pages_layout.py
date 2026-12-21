@@ -7,10 +7,14 @@ import tempfile
 import unittest
 from unittest import mock
 
-from qtpy.QtWidgets import QLabel, QPushButton
+from core.catalog import SETTINGS_MAP
+from core.settings_report import EDITOR_KEYS
+from qtpy.QtCore import QEvent
+from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
+from ui.pages.dynamic_settings import TipLine
 from ui.pages.keymap_editor import KeymapEditorPage
 
 
@@ -31,11 +35,10 @@ class LayoutTest(unittest.TestCase):
             [
                 "Typing",
                 "Quick typing",
-                "Word guessing",
+                "Advanced",
+                "Convert",
                 "Macros & Dictionary",
-                "Keys",
-                "Modes",
-                "Appearance",
+                "Per app",
                 "What's new & tips",
                 "Check my machine",
                 "About",
@@ -109,7 +112,9 @@ class LayoutTest(unittest.TestCase):
         window = NgoSenSettingsWindow(dbus_handler=fake)
         window.sidebar.setCurrentRow(
             next(
-                r for r in range(window.sidebar.count()) if window.sidebar.item(r).text() == "Keys"
+                r
+                for r in range(window.sidebar.count())
+                if window.sidebar.item(r).text() == "Macros & Dictionary"
             )
         )
         keymap = window.findChild(KeymapEditorPage)
@@ -142,3 +147,76 @@ class LayoutTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlacementTest(unittest.TestCase):
+    # Lists the window opens by a button, and a key the fixture still carries.
+    NOT_SETTINGS = {"AppRules", "MacroEditor", "CustomKeymap", "useSurroundingTextIfPossible"}
+
+    def test_every_setting_is_on_exactly_one_page(self):
+        path = os.path.join(os.path.dirname(__file__), "config-metadata.json")
+        with open(path, encoding="utf-8") as f:
+            keys = [item[0] for group in json.load(f) for item in group[1]]
+        for key in keys:
+            pages = [
+                c.name for c, groups in SETTINGS_MAP.items() for k in groups.values() if key in k
+            ]
+            pages += [name for name, editor in EDITOR_KEYS.items() if key in editor]
+            with self.subTest(key=key):
+                self.assertEqual(len(pages), 0 if key in self.NOT_SETTINGS else 1, pages)
+
+
+class RunningLineTest(unittest.TestCase):
+    def test_the_typing_page_says_ngosen_runs_and_links_to_the_check(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler({"InputMethod": "VNI"}))
+        self.addCleanup(window.close)
+        typing = window.show_page("typing")
+        line = typing.findChild(QLabel, "RunningLine")
+        self.assertEqual(line.text(), "Ngó Sen is running, typing VNI.")
+        typing.findChild(QLabel, "CheckLink").linkActivated.emit("check")
+        self.assertEqual(window.sidebar.currentItem().text(), "Check my machine")
+
+    def typing_page(self, fake):
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        return window.show_page("typing")
+
+    def running_lines(self, page):
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        return [line.text() for line in page.findChildren(QLabel, "RunningLine")]
+
+    def test_a_reload_leaves_one_line(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.load_config()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
+
+    def test_the_line_follows_the_input_method_once_saved(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.update_config("InputMethod", "VNI")
+        page.refresh_status()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
+        page.save_data()
+        page.refresh_status()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing VNI."])
+
+    def test_a_reload_leaves_one_tip(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.load_config()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual(len(page.findChildren(TipLine)), 1)
+
+    def test_the_line_says_so_when_fcitx5_does_not_answer(self):
+        fake = FakeDBusHandler()
+        page = self.typing_page(fake)
+        # Only here: the window's later checks would otherwise meet an fcitx5 that never answers.
+        with mock.patch.object(fake, "get_config", return_value=None):
+            page.refresh_status()
+            self.assertEqual(self.running_lines(page), ["Ngó Sen is not running."])
+
+    def test_a_long_input_method_name_needs_no_sideways_scrolling(self):
+        page = self.typing_page(FakeDBusHandler({"InputMethod": "Telex + VNI + VIQR"}))
+        page.window().resize(750, 600)
+        page.window().show()
+        page.resize(500, 600)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())

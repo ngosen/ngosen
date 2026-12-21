@@ -321,7 +321,7 @@ msgid "Ngó Sen fixes slipped keys as you type"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
+msgid "Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -333,11 +333,11 @@ msgid "Ngó Sen learns the words you type"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "It keeps the words you type with marks on this computer and changes none of them, so that adding marks and fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Word guessing page."
+msgid "It keeps the words you type with marks on this computer and changes none of them, so that adding marks and fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Typing page."
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
+msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
 msgstr ""
 
 
@@ -998,7 +998,7 @@ msgid "The Quick typing page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. Keep words after / as typed and the key that keeps a word as typed are in Fixing words on the Typing page. Your settings stay as they were."
+msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the Advanced page. Your settings stay as they were."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1050,7 +1050,7 @@ msgid "The tray menu changes at once, this window the next time it opens."
 msgstr ""
 
 #: settings-gui/core/page_status.py
-msgid "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap."
+msgid "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab."
 msgstr ""
 
 #: settings-gui/ui_gtk/window.py
@@ -1594,11 +1594,11 @@ msgid "The Modes page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
+msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Tick “Show LaTeX symbols” on the Modes page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgid "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1630,7 +1630,7 @@ msgid "Marks as you type"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Word guessing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own there. In most apps, Backspace right after the space gives back what you typed."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1678,7 +1678,7 @@ msgid "Teencode for chosen apps"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Tick “Show teencode” on the Modes page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
+msgid "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1702,7 +1702,7 @@ msgid "Convert selected text"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, which also converts text pasted into it."
+msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert page, which also converts text pasted into it."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1754,7 +1754,7 @@ msgid "Names such as plông, Mnông and Đakrông now type instead of turning ba
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Tick “Show Vim mode” on the Modes page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
+msgid "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1778,7 +1778,7 @@ msgid "See the GTK look"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Appearance page."
+msgid "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Advanced page."
 msgstr ""
 
 #: settings-gui/core/system_check.py
@@ -1973,7 +1973,7 @@ msgid "2. Press 2"
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
-msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Modes page."
+msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
@@ -1998,7 +1998,7 @@ msgid "Output charset is {charset}, not Unicode"
 msgstr ""
 
 #: settings-gui/core/system_check.py
-msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Typing › Output Charset."
+msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Output Charset."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2122,7 +2122,7 @@ msgid "How it learns and where it is kept"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Word guessing page clears it."
+msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2258,7 +2258,7 @@ msgid "Turn off teencode in {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
+msgid "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2787,4 +2787,28 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Tap {key} to keep the word as typed"
+msgstr ""
+
+#: settings-gui/core/page_status.py
+msgid "Ngó Sen is running."
+msgstr ""
+
+#: settings-gui/core/page_status.py
+msgid "Ngó Sen is running, typing {method}."
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Typing goes wrong in an app?"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Modes and the ` menu"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Advanced"
+msgstr ""
+
+#: settings-gui/core/page_status.py
+msgid "Ngó Sen is not running."
 msgstr ""

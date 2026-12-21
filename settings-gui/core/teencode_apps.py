@@ -13,7 +13,7 @@ def toggle_hint(menu_keys, shown):
     menu = menu_key(menu_keys)
     if not menu or str(shown).lower() != "true":
         return _(
-            "To use teencode, set a mode menu key and turn on “Show teencode” on the Modes page."
+            "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
         )
     return _(
         "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the"

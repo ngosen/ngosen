@@ -50,19 +50,23 @@ class PageTest(unittest.TestCase):
         self.assertIsInstance(page, WhatsNewPage)
         self.assertEqual(self.window.sidebar.currentItem().text(), "What's new & tips")
 
-    def test_a_switched_window_can_open_on_appearance(self):
-        self.window.show_page("appearance")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Appearance")
+    def test_a_switched_window_can_open_on_the_toolkit_switch(self):
+        self.window.show_page("advanced")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
+        self.assertIsNotNone(self.window.show_page("advanced").control_for("SettingsToolkit"))
 
-    def test_every_setting_target_has_a_control(self):
+    def test_every_target_opens(self):
         for kind, name in targets():
-            if kind == "setting":
-                self.assertTrue(self.window.open_setting(name), name)
+            with self.subTest(target=(kind, name)):
+                if kind == "setting":
+                    self.assertTrue(self.window.open_setting(name))
+                else:
+                    self.assertIsNotNone(self.window.show_page(name))
         self.assertFalse(self.window.open_setting("NoSuchSetting"))
 
     def test_open_setting_focuses_its_control(self):
         self.window.open_setting("RetoneSelection")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
         focused = app.focusWidget()
         self.assertIsInstance(focused, QCheckBox)
         self.assertEqual(focused.text(), "Change the tone of a selected word")
@@ -75,7 +79,7 @@ class PageTest(unittest.TestCase):
             if b.property("target") == ("setting", "RetoneSelection")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Advanced")
         self.assertIsInstance(app.focusWidget(), QCheckBox)
 
     def test_gtk_card_links_to_pictures_of_the_gtk_window(self):
@@ -116,12 +120,12 @@ class PageTest(unittest.TestCase):
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Dictionary")
         self.assertIs(tabs.currentWidget(), page)
 
-    def test_show_page_reaches_convert_as_the_third_keys_tab(self):
-        page = self.window.show_page("convert")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+    def test_show_page_reaches_the_keymap_as_the_third_macros_tab(self):
+        page = self.window.show_page("keymap")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
         tabs = self.window.content_stack.currentWidget()
         self.assertEqual(
-            [tabs.tabText(i) for i in range(tabs.count())], ["Shortcuts", "Keymap", "Convert"]
+            [tabs.tabText(i) for i in range(tabs.count())], ["Macros", "Dictionary", "Keymap"]
         )
         self.assertIs(tabs.currentWidget(), page)
 
@@ -134,10 +138,8 @@ class PageTest(unittest.TestCase):
         )
         self.assertEqual(button.text(), "Open setting")
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
-        tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(tabs.tabText(tabs.currentIndex()), "Convert")
-        control = tabs.currentWidget().control_for("ConvertKey")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Convert")
+        control = self.window.content_stack.currentWidget().control_for("ConvertKey")
         focus = self.window.focusWidget()
         self.assertTrue(focus is control or control.isAncestorOf(focus))
 

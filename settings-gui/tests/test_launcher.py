@@ -15,6 +15,8 @@ import fake_fcitx  # noqa: F401  (puts settings-gui on the path)
 import main
 from test_core_toolkit_free import GUI_DIR, import_without_toolkits
 
+from core import cli
+
 
 class LauncherTest(unittest.TestCase):
     def test_the_launcher_loads_no_toolkit_before_picking_one(self):
@@ -132,13 +134,18 @@ class AfterInstallTest(unittest.TestCase):
     def test_every_page_a_notice_opens_is_accepted(self):
         engine = (GUI_DIR.parent / "src" / "ngosen-engine.cpp").read_text(encoding="utf-8")
         pages = set(re.findall(r'"--page", "([a-z-]+)"', engine))
-        self.assertLessEqual({"whats-new", "guessing"}, pages)
+        self.assertLessEqual({"whats-new", "typing", "macros"}, pages)
         for page in sorted(pages):
             with self.subTest(page=page), mock.patch.object(sys, "stderr", io.StringIO()):
                 try:
-                    self.assertEqual(main.parse_args(["--page", page]).page, page)
+                    self.assertIn(main.parse_args(["--page", page]).page, cli.PAGES)
                 except SystemExit:
                     self.fail("the window refuses this page")
+
+    def test_an_old_page_name_opens_the_page_that_took_its_place(self):
+        # An older Ngó Sen still running sends these from its notifications.
+        self.assertEqual(main.parse_args(["--page", "guessing"]).page, "typing")
+        self.assertEqual(main.parse_args(["--page", "appearance"]).page, "advanced")
 
     def test_opening_after_install_removes_the_one_time_entry(self):
         for argv, removed in ((["--after-install"], 1), ([], 0)):

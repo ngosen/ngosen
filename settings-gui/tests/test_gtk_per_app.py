@@ -85,11 +85,11 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         button.emit("clicked")
 
-    def test_the_page_is_a_tab_of_modes_after_keys(self):
+    def test_the_page_follows_macros_in_the_sidebar(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         names = [name for name, _title, _icon in w.pages]
-        self.assertEqual(names[names.index("keys") + 1], "modes")
-        self.assertEqual(w.tab_parents["per-app"], "modes")
+        self.assertEqual(names[names.index("macros") + 1], "per-app")
+        self.assertNotIn("per-app", w.tab_parents)
 
     def test_lists_each_app_with_what_it_has(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
@@ -235,10 +235,10 @@ class GtkPerAppPageTest(unittest.TestCase):
     def test_the_typing_page_line_follows_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
-        self.assertEqual(w.typing.teencode.row.get_title(), "On in zalo, discord")
+        self.assertEqual(w.advanced.teencode.row.get_title(), "On in zalo, discord")
         w.per_app.show_message = lambda text, undo: None
         w.per_app.remove(("zalo", "teencode_apps", 0, 0))
-        self.assertEqual(w.typing.teencode.row.get_title(), "On in discord")
+        self.assertEqual(w.advanced.teencode.row.get_title(), "On in discord")
 
     def test_undo_text_shows_in_a_toast(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

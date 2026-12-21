@@ -29,6 +29,17 @@ def _name(model, key):
     return model.label(key) or key
 
 
+def running_line(model):
+    """The Typing page opens with this: typing works, and in which way; model is None when
+    fcitx5 did not answer."""
+    if model is None:
+        return _("Ngó Sen is not running.")
+    method = model.value_of("InputMethod")
+    if not method:
+        return _("Ngó Sen is running.")
+    return _("Ngó Sen is running, typing {method}.").format(method=_(method))
+
+
 def _turn_on(model, keys):
     off = [_name(model, key) for key in keys if _off(model, key)]
     return _("Not in use now: turn on {}.").format(", ".join(off)) if off else ""
@@ -63,7 +74,7 @@ def custom_without_keys_line(model, dbus):
         "custom_keymap", "CustomKeymap"
     ):
         return ""
-    return _("Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap.")
+    return _("Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.")
 
 
 def retone_line(model):
@@ -103,7 +114,7 @@ def hint_with_saving(model, key):
 
 
 # Settings a newer engine dropped: a running fcitx5 that still describes one keeps its old behaviour.
-RETIRED = {SettingsCategory.MODES: ("CycleModeKey",)}
+RETIRED = {SettingsCategory.ADVANCED: ("CycleModeKey",)}
 
 
 def older_fcitx_line(model, category):

@@ -26,7 +26,7 @@ def checkbox(page, text):
 class ResetTest(unittest.TestCase):
     def test_reset_shows_and_saves_defaults(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "False", "ModernStyle": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         page.restore_defaults()
         self.assertTrue(checkbox(page, "Auto Restore Invalid Words").isChecked())
         self.assertTrue(page.save_data())
@@ -376,7 +376,7 @@ class KeymapTest(unittest.TestCase):
 class HotkeyTest(unittest.TestCase):
     def test_editing_first_hotkey_keeps_the_others(self):
         fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         editor = page.findChildren(HotkeyEditorWidget)[0]
         editor.hotkey_capture.textChanged.emit("F12")
         self.assertTrue(page.save_data())
@@ -385,7 +385,7 @@ class HotkeyTest(unittest.TestCase):
 
 class ToggleKeyTest(unittest.TestCase):
     def page(self, fake):
-        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         page.show()
         return page
 

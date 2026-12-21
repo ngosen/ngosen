@@ -37,14 +37,14 @@ class SearchTest(unittest.TestCase):
 
     def test_finds_a_setting_and_names_its_page(self):
         self.window.search_field.setText("restore invalid")
-        self.assertIn("Auto Restore Invalid Words — Typing", self.results())
+        self.assertIn("Auto Restore Invalid Words — Advanced", self.results())
         self.assertTrue(self.window.search_results.isVisible())
         self.assertFalse(self.window.sidebar.isVisible())
 
     def test_opening_a_result_shows_its_tab(self):
         self.window.search_field.setText("custom keymap")
         self.open_result("Custom Keymap")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
         tabs = self.window.content_stack.currentWidget()
         self.assertIsInstance(tabs, QTabWidget)
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Keymap")
@@ -74,7 +74,8 @@ class SearchTest(unittest.TestCase):
             ("DoubleSpaceToPeriod", "Quick typing"),
             ("DoubleHyphenToEmDash", "Quick typing"),
             ("AutoCapitalizeAfterPunctuation", "Quick typing"),
-            ("LockWordModifier", "Typing"),
+            ("LockWordModifier", "Advanced"),
+            ("ToggleKey", "Typing"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
@@ -92,10 +93,10 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(self.results())
         self.assertEqual([r for r in self.results() if r.endswith("— Quick typing")], [])
 
-    def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "FixTypos"):
+    def test_guessing_settings_open_on_their_page(self):
+        for key, page in (("GuessDiacritics", "Advanced"), ("FixTypos", "Typing")):
             self.assertTrue(self.window.open_setting(key), key)
-            self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing", key)
+            self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
     def test_a_mode_switch_found_by_name_gets_the_focus(self):
         self.window.search_field.setText("show vim")

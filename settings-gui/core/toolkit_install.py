@@ -234,7 +234,7 @@ def reopen_if_switched(execve=os.execve, argv=None):
         return
     # Named outright too, so the new window does not depend on fcitx5 having written the file yet.
     env = {**os.environ, "NGOSEN_SETTINGS_TOOLKIT": _reopen_in[0]}
-    execve(sys.executable, [*_without_page(argv or sys.orig_argv), "--page", "appearance"], env)
+    execve(sys.executable, [*_without_page(argv or sys.orig_argv), "--page", "advanced"], env)
 
 
 def _without_page(argv):

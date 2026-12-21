@@ -49,7 +49,7 @@ class SidebarIconTest(FakeThemeTest):
             window.sidebar.item(r).text(): window.sidebar.item(r)
             for r in range(window.sidebar.count())
         }
-        self.assertFalse(items["Appearance"].icon().isNull())
+        self.assertFalse(items["Advanced"].icon().isNull())
         self.assertFalse(items["About"].icon().isNull())
 
 

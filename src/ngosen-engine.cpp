@@ -819,21 +819,21 @@ namespace fcitx {
                 title = _("Đoán dấu adds marks as you type");
                 body  = _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space "
                           "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
-                          "it learned, forget it or turn it off on the Word guessing page.");
+                          "it learned, forget it or turn it off on the Typing page.");
             } else if (options_.fixTypos) {
                 title = _("Ngó Sen fixes slipped keys as you type");
                 body  = _("Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space "
                           "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
-                          "it learned, forget it or turn it off on the Word guessing page.");
+                          "it learned, forget it or turn it off on the Typing page.");
             } else {
                 title = _("Ngó Sen learns the words you type");
                 body  = _("It keeps the words you type with marks on this computer and changes none of them, so that adding marks and "
-                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Word "
-                          "guessing page.");
+                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the "
+                          "Typing page.");
             }
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", title, body, std::vector<std::string>{"open", _("Show")}, neverExpire,
-                [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
+                [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "typing"}); }, [](uint32_t) {});
             // Marked only once sent, so a session without notifications tries again next time.
             config_.learningAnnounced.setValue(true);
             saveConfig();
@@ -1326,7 +1326,7 @@ namespace fcitx {
         switch (stateFor(ic)->convertSelection()) {
             case ngosen::ConvertResult::Converted: return true;
             case ngosen::ConvertResult::Refused: return false;
-            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert tab of the Keys page."); break;
+            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
             case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }

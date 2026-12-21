@@ -11,7 +11,6 @@ from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QFormLayout,
     QLabel,
     QLineEdit,
@@ -28,6 +27,8 @@ from ui.pages.dynamic_settings import (
     DynamicSettingsPage,
     SettingsCategory,
 )
+
+from core import key_savings, page_status
 
 
 def form_of(page):
@@ -48,14 +49,20 @@ class TypingPageTest(unittest.TestCase):
     def setUp(self):
         self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
 
+    def advanced(self):
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        self.addCleanup(page.close)
+        return page
+
     def test_common_settings_come_first(self):
         self.assertEqual(
-            row_labels(form_of(self.page))[:3], ["Mode:", "Input Method:", "Output Charset:"]
+            row_labels(form_of(self.page))[:3],
+            ["Input Method:", "Switch Between English and Vietnamese:", "Try it:"],
         )
 
     def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
         fake = FakeDBusHandler({"LockWordModifier": "Shift"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         box = page.control_for("LockWordModifier")
         self.assertEqual(box.text(), "Tap Shift to keep the word as typed")
         self.assertTrue(box.isChecked())
@@ -68,7 +75,7 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(fake.values["LockWordModifier"], "Ctrl")
 
     def test_groups_keep_their_order(self):
-        labels = row_labels(form_of(self.page))
+        labels = row_labels(form_of(self.advanced()))
         groups = ["Fixing words:", "Teencode:"]
         self.assertEqual([label for label in labels if label in groups], groups)
 
@@ -89,19 +96,22 @@ class TypingPageTest(unittest.TestCase):
 
     def test_hint_sits_under_its_setting(self):
         cb = next(
-            c for c in self.page.findChildren(QCheckBox) if c.text() == "Auto Restore Invalid Words"
+            c
+            for c in self.advanced().findChildren(QCheckBox)
+            if c.text() == "Auto Restore Invalid Words"
         )
         hints = [w.text() for w in cb.parentWidget().findChildren(QLabel)]
         self.assertIn("Typing windows still gives windows.", hints)
 
     def test_hints_take_one_line(self):
+        page = self.advanced()
         # Wide enough for these hints beside the labels with any font.
-        self.page.resize(1000, 900)
-        self.page.show()
+        page.resize(1000, 900)
+        page.show()
         app.processEvents()
         hints = [
             label
-            for label in self.page.findChildren(QLabel)
+            for label in page.findChildren(QLabel)
             if label.text() == "Typing windows still gives windows."
         ]
         self.assertEqual(len(hints), 1)
@@ -109,13 +119,14 @@ class TypingPageTest(unittest.TestCase):
             self.assertLess(hint.height(), 2 * hint.fontMetrics().lineSpacing(), hint.text())
 
     def test_long_hint_wraps_instead_of_scrolling(self):
+        page = self.advanced()
         # Narrow enough to wrap whether the labels sit beside or above the fields.
-        self.page.resize(600, 900)
-        self.page.show()
+        page.resize(600, 900)
+        page.show()
         app.processEvents()
         hint = next(
             label
-            for label in self.page.findChildren(QLabel)
+            for label in page.findChildren(QLabel)
             if label.text().startswith("Keep Unicode unless")
         )
         self.assertGreaterEqual(hint.height(), 2 * hint.fontMetrics().lineSpacing())
@@ -125,8 +136,14 @@ class TypingPageTest(unittest.TestCase):
 
     def test_has_a_field_to_try_typing(self):
         form = form_of(self.page)
-        last = form.itemAt(form.rowCount() - 1, QFormLayout.FieldRole).widget()
-        self.assertIsInstance(last, QLineEdit)
+        rows = [
+            form.itemAt(row, QFormLayout.FieldRole).widget()
+            for row in range(form.rowCount())
+            if form.itemAt(row, QFormLayout.LabelRole)
+            and form.itemAt(row, QFormLayout.LabelRole).widget().text() == "Try it:"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertIsInstance(rows[0], QLineEdit)
 
     def test_labels_go_above_fields_in_a_narrow_window(self):
         self.page.resize(500, 600)
@@ -207,7 +224,7 @@ class ModesPageTest(unittest.TestCase):
                 f.write("code\n")
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
                 fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
-                return fake, DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+                return fake, DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
 
     def test_each_switch_says_which_apps_have_it(self):
         _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
@@ -264,10 +281,11 @@ def wait_until(condition, seconds=5):
 class AppearancePageTest(unittest.TestCase):
     def setUp(self):
         self.fake = FakeDBusHandler()
-        self.page = DynamicSettingsPage(self.fake, category=SettingsCategory.APPEARANCE)
+        self.page = DynamicSettingsPage(self.fake, category=SettingsCategory.ADVANCED)
 
-    def test_language_stays_first(self):
-        self.assertEqual(row_labels(form_of(self.page))[0], "Interface Language:")
+    def test_language_heads_the_look_of_the_window(self):
+        labels = row_labels(form_of(self.page))
+        self.assertLess(labels.index("Interface Language:"), labels.index("Tray icon:"))
 
     def test_switching_reopens_in_gtk_when_it_is_installed(self):
         button = self.page.control_for("SettingsToolkit")
@@ -357,11 +375,8 @@ class AppearancePageTest(unittest.TestCase):
             (("fcitx-ngosen-default", "fcitx-ngosen-off-default"), True),
         )
 
-    def test_language_comes_first_and_names_itself(self):
-        form = form_of(self.page)
-        self.assertEqual(row_labels(form)[0], "Interface Language:")
-        field = form.itemAt(0, QFormLayout.FieldRole).widget()
-        combo = field if isinstance(field, QComboBox) else field.findChild(QComboBox)
+    def test_language_names_itself(self):
+        combo = self.page.control_for("UiLanguage")
         self.assertEqual(
             [combo.itemText(i) for i in range(combo.count())], ["Tiếng Việt", "English"]
         )
@@ -403,7 +418,7 @@ def vietnamese_catalog():
 
 class ModeHintTest(unittest.TestCase):
     def page(self, fake=None):
-        return DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.TYPING)
+        return DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.ADVANCED)
 
     def button(self, page, mode):
         return page._mode_buttons[mode]
@@ -442,16 +457,16 @@ class ModeHintTest(unittest.TestCase):
 
     def test_fixing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"FixTypos": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.addCleanup(page.close)
         self.assertFalse(page.control_for("GuessInTerminals").isVisibleTo(page))
+        # Fixing typos is on the Typing page, so this page learns of it from fcitx5.
         fake.values["FixTypos"] = "True"
         page.refresh_status()
-        self.assertTrue(page.control_for("FixTypos").isChecked())
         self.assertTrue(page.control_for("GuessInTerminals").isVisibleTo(page))
 
     def test_fixing_is_one_switch(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
         self.addCleanup(page.close)
         for key in ("GuessFixStrength", "WideFixing"):
             self.assertIsNone(page.control_for(key), key)
@@ -477,16 +492,11 @@ class ModeHintTest(unittest.TestCase):
 class HintTest(unittest.TestCase):
     # The input method shows a typing example, the mode line follows the picked mode.
     # The Vietnamese image's hint covers the English one below it.
-    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish"}
+    # ConvertFrom's hint covers ConvertTo; the case choices name themselves.
+    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish", "ConvertTo", "ConvertCase"}
 
     def test_every_option_explains_itself(self):
-        for category in (
-            SettingsCategory.TYPING,
-            SettingsCategory.GUESSING,
-            SettingsCategory.SHORTCUTS,
-            SettingsCategory.MODES,
-            SettingsCategory.APPEARANCE,
-        ):
+        for category in SETTINGS_MAP:
             page = DynamicSettingsPage(FakeDBusHandler(), category=category)
             # A per-app switch also names the apps it is on in, on a line of its own.
             shown = {label.text().split("\n")[0] for label in page.findChildren(QLabel)}
@@ -494,8 +504,12 @@ class HintTest(unittest.TestCase):
                 for key in keys:
                     if key in self.NO_HINT:
                         continue
+                    hint = HINTS.get(key)
+                    if key in key_savings.KEYS:
+                        # These hints also say how many keys the setting saves.
+                        hint = page_status.hint_with_saving(page.model, key)
                     with self.subTest(key=key):
-                        self.assertIn(HINTS.get(key), shown)
+                        self.assertIn(hint, shown)
 
     def test_every_mode_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

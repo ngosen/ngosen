@@ -67,7 +67,7 @@ class Window(window.Window):
 
     def flip_and_close(self):
         try:
-            row = self.typing.rows["AutoNonVnRestore"]
+            row = self.advanced.rows["AutoNonVnRestore"]
             row.set_active(not row.get_active())
             self.close()
         except Exception:

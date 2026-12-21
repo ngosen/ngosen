@@ -101,6 +101,11 @@ class CharsetTest(unittest.TestCase):
         handler = FakeDBusHandler(values={"OutputCharset": "TCVN3 (ABC)"})
         self.assertEqual(system_check.collect(handler, env={}).output_charset, "TCVN3 (ABC)")
 
+    def test_no_answer_from_fcitx5_leaves_the_charset_unknown_as_unicode(self):
+        handler = FakeDBusHandler()
+        handler.get_config = lambda: None
+        self.assertEqual(system_check.collect(handler, env={}).output_charset, "Unicode")
+
 
 class EvaluateTest(unittest.TestCase):
     def test_gnome_with_install_sh_variables_is_clean(self):

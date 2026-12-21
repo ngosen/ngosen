@@ -134,7 +134,7 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         fake = FakeDBusHandler()
         answer = fake.get_config
         fake.get_config = lambda: {}
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.addCleanup(page.close)
         fake.get_config = answer
         page.refresh_status()

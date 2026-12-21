@@ -30,7 +30,7 @@ class ThemeSwitchTest(unittest.TestCase):
     def setUp(self):
         old = app.palette()
         self.addCleanup(lambda: app.setPalette(old))
-        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
         self.addCleanup(self.page.close)
         self.page.show()
         app.processEvents()

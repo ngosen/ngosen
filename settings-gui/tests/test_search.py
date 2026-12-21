@@ -57,6 +57,15 @@ class SearchTest(unittest.TestCase):
         self.assertIs(self.window.focusWidget(), page.control_for("GuessDiacritics"))
         self.assertTrue(page.control_for("GuessDiacritics").isVisible())
 
+    def test_a_group_that_opens_pages_is_found_and_opens(self):
+        self.window.search_field.setText("dictionary and keymap")
+        self.open_result("Dictionary and keymap")
+        page = self.window.show_page("advanced")
+        header = next(
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Dictionary")
+        )
+        self.assertTrue(header.isChecked())
+
     def test_a_group_without_a_control_to_focus_still_opens(self):
         self.window.search_field.setText("modes and the")
         self.open_result("Modes and the")

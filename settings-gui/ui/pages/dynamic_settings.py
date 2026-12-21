@@ -624,7 +624,9 @@ class DynamicSettingsPage(QWidget):
     def open_group_of(self, widget):
         """Opens the folded group holding a widget, so the window can scroll to it."""
         for header, rows in self._groups.items():
-            if any(field is widget or field.isAncestorOf(widget) for _l, field in rows):
+            if header is widget or any(
+                field is widget or field.isAncestorOf(widget) for _l, field in rows
+            ):
                 header.setChecked(True)
                 self.container_layout.activate()
 
@@ -1093,8 +1095,9 @@ class DynamicSettingsPage(QWidget):
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
         offer_layout.addStretch(1)
-        offer.setVisible(not model.toggle_is_ctrl_shift(key))
+        # Placed first: a widget shown before it has a parent opens as a window of its own.
         layout.addWidget(offer)
+        offer.setVisible(not model.toggle_is_ctrl_shift(key))
 
         def choose_ctrl_shift():
             model.use_ctrl_shift(key)

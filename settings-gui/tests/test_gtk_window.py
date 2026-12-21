@@ -2138,6 +2138,13 @@ class GtkSearchTest(unittest.TestCase):
         self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
         self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
 
+    def test_a_group_that_opens_pages_is_found_and_opens(self):
+        results = self.search("dictionary and keymap")
+        self.assertTrue(results)
+        self.window.open_result(results[0])
+        fold = self.window.advanced.folds["Dictionary and keymap"]
+        self.assertTrue(settle_until(fold.get_expanded))
+
     def test_the_window_switch_is_found_by_its_setting_name(self):
         results = self.search("settings window")
         self.assertIn("SettingsToolkit", [r.found[2] for r in results])
@@ -2378,6 +2385,13 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         for title in shown:
             self.assertIn("menu", title)
             self.assertNotIn("below", title)
+
+    def test_without_fcitx5_the_lists_still_open(self):
+        other = window.Window(None, NoFcitx())
+        self.addCleanup(other.destroy)
+        for name in ("dictionary", "keymap"):
+            other.show_page(name)
+            self.assertEqual(other.stack.get_visible_child_name(), "lists")
 
     def test_without_fcitx5_open_setting_does_nothing(self):
         other = window.Window(None, NoFcitx())

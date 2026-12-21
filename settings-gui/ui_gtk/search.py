@@ -23,7 +23,8 @@ def find(pages, query):
         first_rows = {}
         for row in _rows(widget):
             first_rows.setdefault(_fold_of(row) or row.get_ancestor(Adw.PreferencesGroup), row)
-            _match(found, words, row, row, name)
+            if not getattr(row, "group_only", False):
+                _match(found, words, row, row, name)
         for group, row in first_rows.items():
             if group is not None:
                 _match(groups, words, group, row, name)

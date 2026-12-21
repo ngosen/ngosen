@@ -157,14 +157,14 @@ PAGE_LINKS = {
         (
             "per-app",
             N_("Open the app list…"),
-            N_("Apps you set apart with the ` key. Take an app off the list here."),
+            N_("What each app has of its own, set from the mode menu in that app."),
         )
     ],
     LISTS_GROUP: [
         (
             "dictionary",
             N_("Custom dictionary…"),
-            N_("Words kept as you type them. Turn it on, then add words."),
+            N_("Words Auto Restore leaves as you type them, such as names."),
         ),
         ("keymap", N_("Custom keymap…"), N_("Choose which key gives which mark.")),
     ],

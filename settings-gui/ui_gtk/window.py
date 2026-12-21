@@ -523,7 +523,8 @@ class Window(Adw.ApplicationWindow):
         name = "quick" if name == "macros" else name
         if name in self.tabs:
             self.tabs[name].set_visible_child_name(name)
-            name = self.tab_parents[name]
+        # Without fcitx5 the tabs are missing, but not the page that holds them.
+        name = self.tab_parents.get(name, name)
         parent = self._parent_of(name)
         if parent:
             # The sidebar keeps the page it came from.

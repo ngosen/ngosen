@@ -151,8 +151,8 @@ class AdvancedPage(SettingsPage):
             )
             row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
             row.connect("activated", lambda _r, page=page: self.open_page(page))
-            # The page it opens is searched on its own.
-            row.searchable = False
+            # Only its group is found: the page it opens is searched for its own settings.
+            row.group_only = True
             self.links[page] = row
             group.add(row)
         if title == MODE_GROUP:

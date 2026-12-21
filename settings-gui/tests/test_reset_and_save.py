@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from qtpy.QtCore import QEvent
-from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
+from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton, QWidget
 from support import DEFAULTS, FakeDBusHandler, app, opened
 from ui.components import HotkeyEditorWidget
 from ui.main_window import NgoSenSettingsWindow
@@ -391,6 +391,21 @@ class ToggleKeyTest(unittest.TestCase):
 
     def offer(self, page):
         return next(b for b in page.findChildren(QPushButton) if b.text() == "Use Ctrl+Shift")
+
+    def test_the_ctrl_shift_offer_never_shows_as_a_window_of_its_own(self):
+        alone = []
+        show = QWidget.setVisible
+
+        def watch(widget, visible):
+            if visible and widget.parentWidget() is None:
+                alone.append(widget)
+            show(widget, visible)
+
+        fake = FakeDBusHandler({"ToggleKey": {"0": "Control+space"}})
+        with mock.patch.object(QWidget, "setVisible", watch):
+            page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        self.assertFalse(self.offer(page).isHidden())
+        self.assertEqual(alone, [])
 
     def test_toggle_key_comes_first(self):
         page = self.page(FakeDBusHandler())

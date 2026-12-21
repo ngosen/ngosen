@@ -17,11 +17,12 @@ def find(pages, query):
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
             widgets += page.findChildren(kind)
-        # Another button is found only when it stands in for a setting.
+        # Another button is found only when it stands in for a setting or names what it opens.
         widgets += [
             b
             for b in page.findChildren(QAbstractButton)
-            if getattr(b, "setting_key", None) and not isinstance(b, (QCheckBox, QRadioButton))
+            if (getattr(b, "setting_key", None) or getattr(b, "search_text", None))
+            and not isinstance(b, (QCheckBox, QRadioButton))
         ]
         for widget in widgets:
             # A line about a state, not a setting to find.

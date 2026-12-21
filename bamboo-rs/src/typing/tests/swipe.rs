@@ -270,3 +270,19 @@ fn space_after_a_swiped_word_is_weighed() {
     let ranks = t.rank_keys(&[Key::Char(' '), Key::Char('n')], true);
     assert!(ranks[0] > 0.0, "{ranks:?}");
 }
+
+#[test]
+fn no_rule_rewrites_a_swiped_word() {
+    // Typed, `ips` ends as `íp`; a decoder may give it as a word of the table.
+    assert_eq!(typed(&mut telex(), "ips "), "íp ");
+    let mut t = telex();
+    assert!(t.put_swiped("ips", false));
+    assert_eq!(typed(&mut t, " "), "ips ");
+    // A chosen word reopened stays a swipe.
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("ban", "bạn bè")], true)));
+    assert!(t.put_swiped("ban", true));
+    assert_eq!(typed(&mut t, " "), "ban ");
+    t.reopen_committed("ban");
+    assert_eq!(typed(&mut t, " "), "ban ");
+}

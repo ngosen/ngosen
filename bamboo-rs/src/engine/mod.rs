@@ -534,8 +534,8 @@ pub struct BambooEngine {
     commits_swipe: Option<bool>,
     /// The word just swiped, which Backspace drops whole until the next key.
     swipe_shown: Option<String>,
-    /// The last commit was a swiped word, which stays one when reopened.
-    last_commit_swipe: bool,
+    /// The last commit was a swiped word, chosen or not, which stays one when reopened.
+    last_commit_swipe: Option<bool>,
     /// That text is a correction of a word typed over: guessed like the word the user typed in
     /// its place, but not by the keys of the word it replaced.
     commits_correction: bool,
@@ -696,7 +696,7 @@ impl BambooEngine {
             commits_pick: false,
             commits_swipe: None,
             swipe_shown: None,
-            last_commit_swipe: false,
+            last_commit_swipe: None,
             commits_correction: false,
             expanded_from: String::new(),
             expanded_correction: false,
@@ -1569,15 +1569,16 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
+        // A swiped word is the decoder's pick from the dictionary: no rule replaces it.
+        if self.commits_swipe.is_some() {
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{old_text}{key}"), true);
+        }
         self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
-        // A swiped word is the decoder's pick from the dictionary: nothing replaces it.
-        let swiped = self.commits_swipe.is_some();
-        let fixes = !swiped
-            && key == ' '
-            && !self.starts_with_key_put_back()
-            && !crate::chat_words::holds(old_text);
+        let fixes =
+            key == ' ' && !self.starts_with_key_put_back() && !crate::chat_words::holds(old_text);
         let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
@@ -1590,10 +1591,7 @@ impl BambooEngine {
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
         };
-        let expansion = (!swiped)
-            .then(|| self.expansion_of(old_text, Some(key)))
-            .flatten()
-            .or(correction);
+        let expansion = self.expansion_of(old_text, Some(key)).or(correction);
         if let Some((expanded, kind)) = expansion.or_else(slip) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
@@ -1816,6 +1814,7 @@ impl BambooEngine {
         let typed = !self.committed_macro;
         let written = std::mem::take(&mut self.commits_abbreviation);
         let swiped = self.commits_swipe.take();
+        let swipe = swiped;
         let picked = std::mem::take(&mut self.commits_pick) || swiped == Some(true);
         let swiped = swiped == Some(false);
         self.swipe_shown = None;
@@ -1868,7 +1867,7 @@ impl BambooEngine {
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
             self.last_commit_abbreviation = written;
-            self.last_commit_swipe = swiped;
+            self.last_commit_swipe = swipe;
         }
         // Taken out while it asks this engine for the words near the keys.
         if !self.private_field
@@ -3254,14 +3253,14 @@ impl BambooEngine {
         self.shell_context.pop();
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
-        if from_swipe {
-            self.commits_swipe = Some(false);
+        if from_swipe.is_some() {
+            self.commits_swipe = from_swipe;
         }
         self.taken_back = taken_back;
         // A word Space split or shortened is not the one the field showed, so it is no typo.
         let shown_whole = self.last_word.as_deref() == Some(text);
         self.reopened_word = None;
-        if shown_whole && !expanded && !from_macro && !from_abbreviation && !from_swipe {
+        if shown_whole && !expanded && !from_macro && !from_abbreviation && from_swipe.is_none() {
             self.reopen_word(text.to_string());
         }
     }

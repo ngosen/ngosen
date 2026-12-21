@@ -10,6 +10,8 @@ text from the corpora it was counted in:
 
 Of the words with marks counted there, only those on Ngó Sen's spelling list were kept, with a few
 added to and taken off that list by hand. The list served as a filter; the counts are from the corpora.
+Phrases written as one word without marks (`khoahoc`, `dulich`) were taken out afterwards, with
+the two- and three-syllable sequences that held them.
 
 The counts are licensed under CC BY-SA 4.0.
 

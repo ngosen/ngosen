@@ -157,7 +157,7 @@ PAGE_LINKS = {
         (
             "per-app",
             N_("Open the app list…"),
-            N_("What each app has of its own, set from the mode menu in that app."),
+            N_("What each app keeps of its own, such as its mode or language."),
         )
     ],
     LISTS_GROUP: [

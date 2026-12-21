@@ -59,6 +59,8 @@ class SettingsTest(Case):
         for name, value, ours, expected in (
             ("InputMethod", "Microsoft layout", "InputMethod", "Microsoft layout"),
             ("ModernStyle", "0", "ModernStyle", "False"),
+            ("ShortFinals", "1", "ShortFinals", "True"),
+            ("ShortOnsets", "1", "ShortOnsets", "True"),
             ("Macros", "1", "EnableMacro", "True"),
             ("CapitalizeMacros", "0", "CapitalizeMacro", "False"),
             ("W2U", "non-start", "W2U", "Non-Start"),

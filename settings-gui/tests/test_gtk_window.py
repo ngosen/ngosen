@@ -140,6 +140,18 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
 
+    def test_a_long_toast_goes_on_more_lines_than_one(self):
+        line = "Restored from a-backup-with-a-long-name.json, a backup from Windows. " * 2
+        self.window.show_check_message(line, None)
+        title = self.window.toast.get_custom_title()
+        self.assertIsInstance(title, Gtk.Label)
+        self.assertTrue(title.get_wrap())
+        self.assertEqual(title.get_label(), line)
+        # A short one keeps its title, which the overlay reads out.
+        self.window.show_check_message("Saved.", None)
+        self.assertIsNone(self.window.toast.get_custom_title())
+        self.assertEqual(self.window.toast.get_title(), "Saved.")
+
     def test_words_and_searches_ask_for_no_automatic_capitals(self):
         w = self.window
         for page, entry in (
@@ -744,20 +756,24 @@ class GtkMacroPageTest(unittest.TestCase):
         self.addCleanup(main.destroy)
         settle(0.2)
         self.builtin(main.macros, "ko")[1].set_active(True)
-        self.assertEqual(main.toast.get_title(), "Saved “ko”: expands.")
+        self.assertEqual(window_display.toast_text(main.toast), "Saved “ko”: expands.")
         settle(0.2)
         self.assertIs(main.get_focus(), self.builtin(main.macros, "ko")[1])
 
     def test_a_change_ngosen_refused_turns_back_and_says_why(self):
         main = window.Window(None, ChatEngine(kept=["ko"], refuses="Permission denied"))
         self.builtin(main.macros, "ko")[1].set_active(True)
-        self.assertEqual(main.toast.get_title(), "Could not change “ko”: Permission denied")
+        self.assertEqual(
+            window_display.toast_text(main.toast), "Could not change “ko”: Permission denied"
+        )
         self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
 
     def test_a_refused_keep_shows_what_ngosen_holds(self):
         main = window.Window(None, ChatEngine(refuses="No space left on device", holds=True))
         self.builtin(main.macros, "ko")[1].set_active(False)
-        self.assertEqual(main.toast.get_title(), "Could not change “ko”: No space left on device")
+        self.assertEqual(
+            window_display.toast_text(main.toast), "Could not change “ko”: No space left on device"
+        )
         self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
 
     def test_the_rows_follow_the_macro_switch_changed_elsewhere(self):
@@ -1750,7 +1766,7 @@ class GtkDefaultsTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.local))
         self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertEqual(self.window.macros.table.entries, [])
-        self.assertEqual(self.window.toast.get_title(), "Defaults restored.")
+        self.assertEqual(window_display.toast_text(self.window.toast), "Defaults restored.")
         self.assertEqual(self.window.toast.get_timeout(), 0)
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.changed(), ("False", "True", [1, 1, 1, 1]))
@@ -1817,11 +1833,11 @@ class GtkBackupTest(unittest.TestCase):
 
     def test_restoring_a_backup_puts_it_back_and_can_be_undone(self):
         self.window.export_backup(self.path)
-        self.assertTrue(self.window.toast.get_title().startswith("Backed up to "))
+        self.assertTrue(window_display.toast_text(self.window.toast).startswith("Backed up to "))
         self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.window.macros._remove("kg")
         self.window.restore_backup(self.path)
-        self.assertEqual(self.window.toast.get_title(), "Restored from b.json.")
+        self.assertEqual(window_display.toast_text(self.window.toast), "Restored from b.json.")
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "True")
         self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertEqual([e["Key"] for e in self.window.macros.table.entries], ["kg"])
@@ -1844,12 +1860,16 @@ class GtkBackupTest(unittest.TestCase):
         with open(self.path, "w") as f:
             f.write("[]")
         self.window.restore_backup(self.path)
-        self.assertTrue(self.window.toast.get_title().startswith("Failed to open backup file:"))
+        self.assertTrue(
+            window_display.toast_text(self.window.toast).startswith("Failed to open backup file:")
+        )
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], [{"Key": "kg", "Value": "khô"}])
 
     def test_a_backup_that_cannot_be_written_says_so(self):
         self.window.export_backup(os.path.join(self.path, "missing", "b.json"))
-        self.assertTrue(self.window.toast.get_title().startswith("Failed to export backup:"))
+        self.assertTrue(
+            window_display.toast_text(self.window.toast).startswith("Failed to export backup:")
+        )
 
     def test_the_menu_offers_backup_and_restore(self):
         for name in ("backup", "restore-backup", "restore-defaults"):

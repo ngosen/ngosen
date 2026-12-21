@@ -260,7 +260,8 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         w._undo_fix(lambda: "Not put back in writer: it was set again from the keyboard.")
         self.assertEqual(
-            w.toast.get_title(), "Not put back in writer: it was set again from the keyboard."
+            window_display.toast_text(w.toast),
+            "Not put back in writer: it was set again from the keyboard.",
         )
 
     def test_a_failed_read_is_not_an_empty_list(self):

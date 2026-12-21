@@ -14,6 +14,8 @@ VERSION = 1
 BOTH = {"1": "True", "0": "False"}
 SWITCHES = (
     "ModernStyle",
+    "ShortFinals",
+    "ShortOnsets",
     "RawWordAfterSlash",
     "AutoNonVnRestore",
     "EnableDictionary",

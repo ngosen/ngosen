@@ -150,8 +150,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - Neither works in a terminal. Someone who turned on "Đoán cả trong terminal" (Guess in terminals too) in an
   earlier version keeps it; it is `GuessInTerminals` in `~/.config/fcitx5/conf/ngosen.conf`.
   "Học từ chữ bạn gõ" (Learn from what you type) under "Học" (Learning) on "Gõ chữ" works with both off too:
-  it then keeps the words typed with marks and changes none. Outside terminals, erasing a whole slip before
-  Space and retyping the right word the same way twice in a row can teach the correction, for example
+  it then keeps the words typed with marks and changes none. With Đoán dấu or Sửa chữ gõ sai on, outside terminals,
+  erasing a whole slip before Space and retyping the right word the same way twice in a row teaches the correction, for example
   `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
   stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Xem chữ mới" (View the new words) in Qt

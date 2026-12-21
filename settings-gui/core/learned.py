@@ -94,8 +94,8 @@ def how_it_learns(file=None):
             " Quick typing page. Those are kept in {}, and Forget all leaves them."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
         _(
-            "A word you erase right after typing it and type over the same way twice, such as"
-            " cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+            "While Đoán dấu or Fix mistyped words is on, a word you erase right after typing it and"
+            " type over the same way twice, such as cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".corrections")),
         _(
             "A word Đoán dấu changed that you put back as many times as set stays as typed from"

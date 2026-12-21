@@ -203,8 +203,8 @@ impl Fixing {
     }
 }
 
-/// How Đoán dấu guesses where a store is set. The default is the Linux addon's: mistyped
-/// syllables are fixed at `Fixing::Cautious` and no marks are added.
+/// How Đoán dấu guesses where a store is set. By default mistyped syllables are fixed at
+/// `Fixing::Cautious` and no marks are added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks

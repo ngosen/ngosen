@@ -465,7 +465,6 @@ class DynamicSettingsPage(QWidget):
                     header = GroupHeader(_(group), group_size(len(shown)))
                     # Found by the group's name, it leads to the first setting, as the label did.
                     header.search_text = _(group)
-                    header.setting_key = shown[0] if shown else None
                     self.form.addRow(header)
                     first_row = self.form.rowCount()
                     # The header names the group.
@@ -558,6 +557,8 @@ class DynamicSettingsPage(QWidget):
             if field and field.widget():
                 rows.append((label.widget() if label else None, field.widget()))
         self._groups[header] = rows
+        keys = SETTINGS_MAP[self.category][group]
+        header.setting_key = next((key for key in keys if self.control_for(key)), None)
         header.setChecked(group in self._opened)
         header.toggled.connect(lambda opened: self._open_group(header, group, opened))
         self._open_group(header, group, header.isChecked())

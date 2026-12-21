@@ -2,13 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtCore import QPoint
-from qtpy.QtWidgets import QCheckBox, QComboBox, QScrollArea, QTabWidget
+from qtpy.QtCore import QEvent, QPoint
+from qtpy.QtWidgets import QApplication, QCheckBox, QComboBox, QScrollArea, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
+from ui.pages.dynamic_settings import GroupHeader
 
 # isort: on
 
@@ -54,6 +56,26 @@ class SearchTest(unittest.TestCase):
         page = self.window.show_page("advanced")
         self.assertIs(self.window.focusWidget(), page.control_for("GuessDiacritics"))
         self.assertTrue(page.control_for("GuessDiacritics").isVisible())
+
+    def test_a_group_without_a_control_to_focus_still_opens(self):
+        self.window.search_field.setText("modes and the")
+        self.open_result("Modes and the")
+        page = self.window.show_page("advanced")
+        header = next(
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Modes")
+        )
+        self.assertTrue(header.isChecked())
+
+    def test_a_late_scroll_to_a_deleted_setting_does_nothing(self):
+        page = self.window.show_page("advanced")
+        target = page.control_for("OutputCharset")
+        with mock.patch("sys.excepthook") as hook:
+            self.window.reveal(target, page)
+            page.load_config()
+            QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            for _ in range(3):
+                app.processEvents()
+        hook.assert_not_called()
 
     def test_a_setting_in_a_folded_group_is_scrolled_into_view(self):
         self.window.resize(750, 500)

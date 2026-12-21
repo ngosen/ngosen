@@ -2123,6 +2123,12 @@ class GtkSearchTest(unittest.TestCase):
         self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
         self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
 
+    def test_a_setting_named_like_its_group_is_still_found(self):
+        charset = self.window.advanced.rows["OutputCharset"]
+        # As in Vietnamese, where both are called Bảng mã.
+        self.window.advanced.folds["Charset"].set_title(charset.get_title())
+        self.assertIn(charset, [r.found[0] for r in self.search(charset.get_title())])
+
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
         results = self.search("restore invalid")
         self.assertIn(self.window.advanced.rows["AutoNonVnRestore"], [r.found[0] for r in results])

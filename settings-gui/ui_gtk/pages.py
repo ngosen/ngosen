@@ -11,6 +11,7 @@ from core.catalog import (
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
+    MORE,
     ON_OFF_ENUMS,
     PAGE_LINES,
     PAGE_LINKS,
@@ -42,7 +43,28 @@ def _hinted(row, key):
     row.set_use_markup(False)
     if key in HINTS:
         row.set_subtitle(_(HINTS[key]))
+    if key in MORE:
+        _offer_more(row, _(HINTS[key]), _(MORE[key]))
     return row
+
+
+def _offer_more(row, short, more):
+    """A button that shows the rest of a hint in place."""
+    button = Gtk.Button(
+        icon_name="help-about-symbolic",
+        tooltip_text=_("Learn more"),
+        valign=Gtk.Align.CENTER,
+        css_classes=["flat"],
+    )
+    button.update_property([Gtk.AccessibleProperty.LABEL], [_("Learn more")])
+
+    def show_all(_button):
+        row.set_subtitle(f"{short} {more}")
+        button.set_visible(False)
+
+    button.connect("clicked", show_all)
+    row.more_button = button
+    row.add_suffix(button)
 
 
 def _show_value_whole(row):

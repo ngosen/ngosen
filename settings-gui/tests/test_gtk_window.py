@@ -28,6 +28,7 @@ if CAN_RUN:
         HINTS,
         MODE_BUTTON_ORDER,
         MODE_HINTS,
+        MORE,
         SETTINGS_MAP,
         TYPING_EXAMPLES,
         SettingsCategory,
@@ -1086,6 +1087,14 @@ class GtkAdvancedPageTest(unittest.TestCase):
         isolate(self)
         self.dbus = FakeDBusHandler()
         self.page = window.Window(None, self.dbus).advanced
+
+    def test_a_long_hint_shows_the_rest_in_place(self):
+        row = self.page.rows["GuessDiacritics"]
+        short, more = HINTS["GuessDiacritics"], MORE["GuessDiacritics"]
+        self.assertEqual(row.get_subtitle(), short)
+        row.more_button.emit("clicked")
+        self.assertEqual(row.get_subtitle(), f"{short} {more}")
+        self.assertFalse(row.more_button.get_visible())
 
     def test_the_page_says_what_it_holds(self):
         self.assertEqual(

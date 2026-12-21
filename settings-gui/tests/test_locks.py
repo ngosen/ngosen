@@ -346,6 +346,11 @@ class QtPageLocksTest(unittest.TestCase):
         controller = page.control_for("GuessDiacritics")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
+        # Its hint's Learn more link comes first.
+        hint = page.focusWidget()
+        self.assertTrue(hint.text().endswith('">Learn more</a>'))
+        while page.focusWidget() is hint:
+            QTest.keyClick(hint, Qt.Key_Tab)
         self.assertIs(page.focusWidget(), page.control_for("AutoNonVnRestore"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):

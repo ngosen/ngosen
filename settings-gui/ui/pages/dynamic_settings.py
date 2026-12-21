@@ -20,6 +20,7 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_GROUP,
     MODE_HINTS,
+    MORE,
     ON_OFF_ENUMS,
     PAGE_LINES,
     PAGE_LINKS,
@@ -197,6 +198,20 @@ def with_hint_below(widget, text):
         hint.setContentsMargins(indent, 0, 0, 0)
     layout.addWidget(hint)
     return wrapper, hint
+
+
+def _offer_more(hint, short, more):
+    """Ends a hint with a link that shows the rest of it in place."""
+    hint.setTextFormat(Qt.RichText)
+    hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
+    hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+    hint.search_text = short
+
+    def show_all(_link):
+        hint.setTextFormat(Qt.PlainText)
+        hint.setText(f"{short} {more}")
+
+    hint.linkActivated.connect(show_all)
 
 
 class GroupHeader(QToolButton):
@@ -709,6 +724,8 @@ class DynamicSettingsPage(QWidget):
         if not hint_text:
             return widget
         wrapper, hint = with_hint_below(widget, _(hint_text))
+        if key in MORE:
+            _offer_more(hint, _(hint_text), _(MORE[key]))
         layout = wrapper.layout()
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint

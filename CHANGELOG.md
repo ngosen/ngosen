@@ -27,6 +27,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên fcitx5 (KDE và GNOME), các nhóm ở trang Nâng cao nay đều thu gọn sẵn, hiện tên và số mục. Bấm nhóm để mở. Tìm kiếm và các nút ở Có gì mới tự mở nhóm tương ứng. Trên KDE, Khôi phục mặc định vẫn giữ nhóm đang mở. (#1539, ngosen/ibus-ngosen#276)
 - Trên fcitx5 (KDE và GNOME), Nâng cao gom Ngôn ngữ, Cửa sổ cài đặt và các mục biểu tượng khay vào nhóm Giao diện. Mục đổi `--` thành `—` dời từ Gõ nhanh sang nhóm Gõ tắt mới ở Nâng cao. Cài đặt và cách gõ giữ nguyên. (#1540, ngosen/ibus-ngosen#276)
 - Trên fcitx5 (KDE và GNOME), Từ điển & sơ đồ phím và Theo từng app dời từ cột trái sang hai nhóm Từ điển và sơ đồ phím, App chọn riêng ở Nâng cao. Có nút quay lại. Vẫn tìm được. Cài đặt giữ nguyên. (#1541, ngosen/ibus-ngosen#276)
+- Trên fcitx5, dưới Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ và Bảng mã nay hiện một dòng ngắn kèm ví dụ. Bấm “Tìm hiểu thêm” (KDE) hoặc nút (i) (GNOME) để đọc tiếp tại chỗ, không cần mạng. Cài đặt giữ nguyên. (#1542, ngosen/ibus-ngosen#276)
 
 ### Bỏ
 

@@ -94,7 +94,7 @@ Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát c
 - **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn đã bật **Đoán cả trong terminal** ở version trước). Riêng chữ bạn gõ đè để sửa thì vẫn được học trong terminal khi bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở trang **Gõ nhanh**.
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.
-- **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ (trừ chữ hiếm đã có trong từ điển), **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
+- **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ không có trong từ điển chuẩn, **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
 
 </details>
 

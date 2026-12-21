@@ -2133,6 +2133,10 @@ class GtkSearchTest(unittest.TestCase):
         results = self.search("settings window")
         self.assertIn("SettingsToolkit", [r.found[2] for r in results])
 
+    def test_the_window_switch_is_still_found_by_what_it_shows(self):
+        results = self.search("this window uses")
+        self.assertEqual([r.found[2] for r in results].count("SettingsToolkit"), 1)
+
     def test_a_setting_named_like_its_group_is_still_found(self):
         charset = self.window.advanced.rows["OutputCharset"]
         # As in Vietnamese, where both are called Bảng mã.

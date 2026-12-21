@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Nút **Khôi phục…** nay nhận tệp sao lưu Ngó Sen cho Windows, mang sang cài đặt, gõ tắt, chữ của tôi và chữ đã học. (#1524)
+- Nút **Khôi phục…** nay nhận tệp sao lưu Ngó Sen cho Windows, mang sang cài đặt, gõ tắt, chữ của tôi và chữ đã học. Chữ của tôi được thêm vào từ điển đang có, không thay nó. (#1524)
 - Những chữ viết tắt khi chat đã tắt nay được lưu và khôi phục, kể cả từ tệp Windows. Bấm **Hoàn tác** để lấy lại danh sách cũ. (#1529)
 
 ### Thay đổi
@@ -22,22 +22,22 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Bỏ mục **Đoán cả trong terminal**, Đoán dấu và Sửa chữ gõ sai vẫn mặc định tắt trong terminal. Ai đang dùng vẫn giữ như cũ. (#1546, ngosen/ibus-ngosen#276)
 - **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng vẫn giữ như cũ. (#1523)
 - **Bung chữ viết tắt khi chat** nay tắt sẵn khi mới cài. Ai đang dùng vẫn giữ như cũ. (#1528)
-- Menu khay trên fcitx5 nay có 6 mục cố định, các mục còn lại nằm trong cửa sổ cài đặt và bỏ nhóm **Hiện trong menu khay**. (#1534, ngosen/ibus-ngosen#276)
+- Menu khay trên fcitx5 nay có 6 mục cố định, các mục còn lại nằm trong cửa sổ cài đặt và bỏ nhóm **Hiện trong menu khay**; dòng nào từng ẩn sẽ hiện lại. (#1534, ngosen/ibus-ngosen#276)
 - Menu `` ` `` trên fcitx5 nay có phím và thứ tự cố định. Bỏ **Phím chuyển sang cách gõ kế tiếp**, chọn cách gõ ngay trong menu. (#1535, ngosen/ibus-ngosen#276)
 - Trên fcitx5, **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX** nay tắt sẵn khi mới cài. Ai đang dùng vẫn giữ như cũ. (#1535, ngosen/ibus-ngosen#276)
-- Bốn mục **Bỏ dấu kiểu mới (oà, uý)**, **Gõ tự do**, **Gõ tắt chữ hoa** và **Gõ thô sau dấu / đầu từ** nay bỏ khỏi cửa sổ cài đặt fcitx5. Vẫn có thể chỉnh trong `~/.config/fcitx5/conf/ngosen.conf` (ví dụ `ModernStyle=False`) rồi chạy `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`. (#1536, ngosen/ibus-ngosen#276)
+- Bốn mục **Bỏ dấu kiểu mới (oà, uý)**, **Gõ tự do**, **Gõ tắt chữ hoa** và **Gõ thô sau dấu / đầu từ** nay bỏ khỏi cửa sổ cài đặt fcitx5, ai đã đổi vẫn giữ như cũ. Vẫn có thể chỉnh trong `~/.config/fcitx5/conf/ngosen.conf` (ví dụ `ModernStyle=False`) rồi chạy `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`. (#1536, ngosen/ibus-ngosen#276)
 - Bỏ **Backspace xoá dấu thanh** trên fcitx5, Backspace nay luôn xoá cả chữ cái. Muốn bỏ dấu thanh thì gõ `z` (Telex) hoặc `0` (VNI). (#1536, ngosen/ibus-ngosen#276)
 - **Phím chốt chữ** trên fcitx5 nay đổi thành ô **Nhấp Ctrl để giữ nguyên chữ**, ai đang dùng Shift hoặc Alt vẫn giữ phím cũ. (#1536, ngosen/ibus-ngosen#276)
-- Cửa sổ cài đặt fcitx5 trên KDE và GNOME nay sắp xếp lại các trang, thu gọn từng nhóm ở Nâng cao và giữ nguyên mọi cài đặt. (#1537, #1539, #1540, #1541, ngosen/ibus-ngosen#276)
+- Cửa sổ cài đặt fcitx5 trên KDE và GNOME nay gọn lại: trang Gõ chữ gom các mục chính, các mục còn lại dời vào nhóm thu gọn ở Nâng cao, mọi cài đặt giữ nguyên. (#1537, #1539, #1540, #1541, ngosen/ibus-ngosen#276)
 - Bảng gõ tắt nay nằm đầu trang Gõ nhanh, có thể chọn từng chữ viết tắt khi chat. Một số mục cài đặt có thêm ví dụ và hướng dẫn tại chỗ. (#1538, #1542, ngosen/ibus-ngosen#276)
-- Khi bật **Sửa chữ gõ sai**, Ngó Sen nay thôi sửa chữ không dấu chưa biết sau 2 lần gõ xong để yên (trước đây 3 lần). (#1550)
+- Khi bật **Sửa chữ gõ sai**, Ngó Sen nay thôi sửa chữ không dấu chưa biết sau 2 lần gõ xong để yên (trước đây 3 lần). Chữ gõ sai lỡ được nhớ thì xoá ở trang chữ đã học. (#1550)
 
 ### Bỏ
 
 - Bỏ **Phím dấu kết thúc chữ** trong **Gõ ngắn**, nay cần bấm dấu cách giữa các chữ. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn dùng được. (#1520)
-- Bỏ phần thêm dấu cho cả câu trong **Cứu dấu**, vẫn cứu dấu được từng chữ. (#1530)
+- Bỏ phần thêm dấu cho cả câu trong **Cứu dấu**: bôi đen nhiều chữ rồi bấm phím dấu nay gõ đè như thường (Ctrl+Z để lấy lại). Cứu dấu từng chữ vẫn như cũ. (#1530)
 - Bỏ **Gợi ý chữ** trên fcitx5 cùng hai mục **Gợi ý cụm chữ** và **Biết ca dao, tục ngữ và thơ xưa**. (#1531, ngosen/ibus-ngosen#276)
-- Bỏ **Gợi ý emoji** và mã mặt cười Yahoo trên fcitx5, có thể dùng gõ tắt hoặc bảng emoji của KDE, GNOME. (#1532, ngosen/ibus-ngosen#276)
+- Bỏ **Gợi ý emoji** và mã mặt cười Yahoo trên fcitx5, có thể dùng gõ tắt hoặc bảng emoji của KDE, GNOME. Tệp sao lưu cũ vẫn khôi phục được. (#1532, ngosen/ibus-ngosen#276)
 - Bỏ 8 tuỳ chọn thời gian chờ và cách xoá chữ trong `ngosen.conf`, Ngó Sen nay dùng giá trị mặc định cho các mục này. (#1533, ngosen/ibus-ngosen#276)
 
 ### Sửa
@@ -49,8 +49,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Sửa lỗi **Cứu chữ** trên GNOME lấy nhầm chữ đã gõ ở app trước. (#1549)
 - 39 cụm chữ viết liền không dấu như `khoahoc` nay được học như chữ mới khi bật Sửa chữ gõ sai và học chữ. (#1548)
 - Khi bật **Đoán dấu**, chữ có dấu được giữ nguyên khi đưa con trỏ về cuối chữ để gõ tiếp. (#1522)
-- Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra dấu ngoặc đó (`[[` ra `[`). (#1521)
-- **Gõ ngắn**: gõ `fairb` rồi bấm Backspace nay ra lại `phải`; số cân như `ca1kg` và chữ gõ tắt dài không còn bị đổi nhầm. (#1517)
+- Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra dấu ngoặc đó (`t[[` ra `t[`). (#1521)
+- **Gõ ngắn**: gõ `fairb` rồi bấm Backspace nay ra lại `phải`; số cân như `ca1kg`, chữ gõ tắt và chữ tự thêm vào từ điển không còn bị đổi nhầm. (#1517)
 - Sửa lỗi Gõ Sen trên GNOME bị lặp chữ trong Chrome, sót phím dấu trong VS Code và mất dấu khi chuyển ô bằng Tab trong Firefox. (#1519)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. (#1518)
 - Khi tắt **Đoán dấu** và bật **Sửa chữ gõ sai**, Ngó Sen không còn tự thêm dấu khi sửa chữ gõ sai. (#1526)

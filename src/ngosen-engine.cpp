@@ -1387,6 +1387,7 @@ namespace fcitx {
             state->setEngine();
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
             state->setLatexOn(latexOnFor(getProgramName(ic)));
+            state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
                 // reset it to the global mode.
@@ -2312,6 +2313,7 @@ namespace fcitx {
             if (ic == activeContext_) {
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
+                stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
             }
             applyAppMode(ic, appName);
             return true;

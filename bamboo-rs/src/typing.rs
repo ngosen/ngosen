@@ -272,6 +272,8 @@ pub struct Typing {
     counting_plain: bool,
     /// None unless a word that starts with `/` is typed as it is.
     raw_word: Option<RawWord>,
+    /// Where `raw_word` stood before the last swipe, for a swipe taken back.
+    raw_before_swipe: Option<RawWord>,
 }
 
 enum SpaceCommits {
@@ -330,6 +332,7 @@ impl Typing {
             dropped: None,
             counting_plain: true,
             raw_word: settings.raw_after_slash.then(RawWord::new),
+            raw_before_swipe: None,
         }
     }
 
@@ -421,7 +424,7 @@ impl Typing {
             .map(|&key| match (key, &space) {
                 (Key::Char(' '), Some(SpaceCommits::Word(word))) => Some(Tried::Ends {
                     word: word.clone(),
-                    guessed: !self.engine.private_field,
+                    guessed: !self.engine.private_field && !self.engine.swiped_open(),
                 }),
                 (Key::Char(' '), _) => None,
                 _ if self.leaves_to_app(key) => None,
@@ -594,6 +597,65 @@ impl Typing {
         self.reads_field()?;
         let shown = self.engine.take_back_pick()?;
         self.dropped = None;
+        Some(shown)
+    }
+
+    /// For a touch keyboard weighing the words a swipe may mean: how likely each of `words` is
+    /// right after the words before, as the field would get it. Only the scores of one call
+    /// compare. With `learned` false, and always in a private field, only the table counts. All 0
+    /// without a store. Call it with nothing being typed, after the Space before the word.
+    pub fn rank_words(&self, words: &[&str], learned: bool) -> Vec<f64> {
+        let Some(d) = &self.engine.diacritics else {
+            return vec![0.0; words.len()];
+        };
+        let learned = learned && !self.engine.private_field;
+        let tried: Vec<_> = (words.iter())
+            .map(|&word| {
+                Some(Tried::Ends {
+                    word: word.to_string(),
+                    guessed: false,
+                })
+            })
+            .collect();
+        d.key_weights(&tried, learned)
+    }
+
+    /// How often each of `words` occurs in the table, case and tone place aside: a swipe
+    /// decoder's prior for its whole vocabulary. 0 for a word the table lacks, and all 0 without
+    /// a store.
+    pub fn word_counts(&self, words: &[&str]) -> Vec<f64> {
+        match &self.engine.diacritics {
+            Some(d) => d.word_counts(words),
+            None => vec![0.0; words.len()],
+        }
+    }
+
+    /// Makes `word`, swiped, the word being typed, open as if typed: a tapped tone key changes its
+    /// tone and a letter goes on with it. Show `preedit`. Committed, it is never guessed and never
+    /// learned, unless `chosen` says the user picked it in place of the word swiped, which counts
+    /// as a pick. False, doing nothing, while a word is being typed or a commit is still to be
+    /// taken, in a private field, in a legacy charset, and when the word composes to other text.
+    /// Before a swipe that does not start the field or follow a space, send Space first.
+    pub fn put_swiped(&mut self, word: &str, chosen: bool) -> bool {
+        let raw_before = self.raw_word;
+        if self.reads_field().is_none() || !self.engine.put_swiped(word, chosen) {
+            return false;
+        }
+        self.dropped = None;
+        self.set_at_word_start(false);
+        self.raw_before_swipe = raw_before;
+        true
+    }
+
+    /// For Backspace right after a swipe, or right after `put_swiped` again in its place: drops
+    /// the swiped word, which nothing has been typed into, and returns the preedit it showed:
+    /// clear it. None on any later key.
+    pub fn take_back_swipe(&mut self) -> Option<String> {
+        let shown = self.engine.take_back_swipe()?;
+        self.dropped = None;
+        if self.raw_word.is_some() {
+            self.raw_word = self.raw_before_swipe;
+        }
         Some(shown)
     }
 

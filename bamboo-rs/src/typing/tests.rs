@@ -721,6 +721,7 @@ mod shared;
 mod short_typing;
 mod space_slip;
 mod store;
+mod swipe;
 mod wide_fixing;
 
 #[test]

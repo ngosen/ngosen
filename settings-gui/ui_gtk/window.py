@@ -41,6 +41,14 @@ except ImportError:
     __version__ = "dev version"
 
 
+# The longest toast that stays one line; a longer one wraps.
+WRAPPED_TOAST_CHARS = 60
+MIN_TOAST_CHARS = 16
+# Room the toast's margins, Undo and close buttons take, and a bold character's width, in pixels.
+TOAST_BUTTONS_WIDTH = 200
+TOAST_CHAR_WIDTH = 9
+
+
 def _focus_when_opened(row):
     """Focuses a row, first opening the closed group holding it."""
     group = row.get_ancestor(Adw.ExpanderRow)
@@ -636,18 +644,29 @@ class Window(Adw.ApplicationWindow):
             self.toast.dismiss()
         self.toast = toast
         toast.set_use_markup(False)
+        text = toast.get_title()
         # A toast's title is one line, which a message naming a backup file overruns.
-        title = Gtk.Label(
-            label=toast.get_title(),
-            wrap=True,
-            wrap_mode=Pango.WrapMode.WORD_CHAR,
-            # Without a cap the label asks for its whole line and pushes the buttons out.
-            max_width_chars=60,
-            xalign=0,
-        )
-        title.add_css_class("heading")
-        toast.set_custom_title(title)
+        if len(text) > WRAPPED_TOAST_CHARS:
+            toast.set_custom_title(_wrapping_title(text, self.get_width()))
+            # The overlay reads out only the title, which a custom title replaces.
+            if hasattr(self.toasts, "announce"):
+                self.toasts.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         self.toasts.add_toast(toast)
+
+
+def _wrapping_title(text, window_width):
+    # The overlay sizes a toast for the width its label asks for, before narrowing it to the
+    # window, so the label asks for no more than fits beside the Undo and close buttons.
+    fits = (window_width - TOAST_BUTTONS_WIDTH) // TOAST_CHAR_WIDTH
+    title = Gtk.Label(
+        label=text,
+        wrap=True,
+        wrap_mode=Pango.WrapMode.WORD_CHAR,
+        max_width_chars=max(MIN_TOAST_CHARS, min(WRAPPED_TOAST_CHARS, fits)),
+        xalign=0,
+    )
+    title.add_css_class("heading")
+    return title
 
 
 def without_icon(layout):

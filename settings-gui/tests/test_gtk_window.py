@@ -147,6 +147,10 @@ class GtkWindowTest(unittest.TestCase):
         self.assertIsInstance(title, Gtk.Label)
         self.assertTrue(title.get_wrap())
         self.assertEqual(title.get_label(), line)
+        # A short one keeps its title, which the overlay reads out.
+        self.window.show_check_message("Saved.", None)
+        self.assertIsNone(self.window.toast.get_custom_title())
+        self.assertEqual(self.window.toast.get_title(), "Saved.")
 
     def test_words_and_searches_ask_for_no_automatic_capitals(self):
         w = self.window

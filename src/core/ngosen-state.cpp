@@ -1337,7 +1337,8 @@ namespace ngosen {
             }
             default: {
                 noteKeyWhileOff(keyEvent);
-                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro) {
+                // A command typed in English is not an abbreviation.
+                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine()) {
                     handleOffModeMacro(keyEvent, currentSym);
                 }
                 break;

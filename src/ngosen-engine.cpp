@@ -1105,6 +1105,7 @@ namespace fcitx {
         stateFor(ic)->setVimKeys(vimModeFor(appName));
         stateFor(ic)->setLatexOn(latexOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
+        stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
@@ -2204,6 +2205,7 @@ namespace fcitx {
         if (ic != nullptr) {
             if (auto* state = stateFor(ic)) {
                 state->clearAllBuffers();
+                state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
             }
             ic->updateUserInterface(UserInterfaceComponent::StatusArea);
         }

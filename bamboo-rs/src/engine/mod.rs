@@ -38,12 +38,14 @@ mod recency;
 mod short_typing;
 mod space_slip;
 mod suggest;
+mod swipe;
 mod teencode;
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
+pub(crate) use diacritics::no_syllable;
 pub(crate) use diacritics::words_of;
 pub use diacritics::{Diacritics, Learning, LearningMode, RevertScope, Tried, TriedWord, fading};
 pub use learned_lists::{LearnedLists, Part};
@@ -526,6 +528,13 @@ pub struct BambooEngine {
     commits_abbreviation: bool,
     /// That text is a word picked from the suggestion box: left as written, but learned.
     commits_pick: bool,
+    /// The word being typed was swiped: Some(true) when the user chose it, which counts as a pick;
+    /// Some(false) leaves it as written and unlearned. Kept through the keys tapped into it.
+    commits_swipe: Option<bool>,
+    /// The word just swiped, which Backspace drops whole until the next key.
+    swipe_shown: Option<String>,
+    /// The last commit was a swiped word, chosen or not, which stays one when reopened.
+    last_commit_swipe: Option<bool>,
     /// That text is a correction of a word typed over: guessed like the word the user typed in
     /// its place, but not by the keys of the word it replaced.
     commits_correction: bool,
@@ -684,6 +693,9 @@ impl BambooEngine {
             committed_macro: false,
             commits_abbreviation: false,
             commits_pick: false,
+            commits_swipe: None,
+            swipe_shown: None,
+            last_commit_swipe: None,
             commits_correction: false,
             expanded_from: String::new(),
             expanded_correction: false,
@@ -1556,6 +1568,11 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
+        // A swiped word is the decoder's pick from the dictionary: no rule replaces it.
+        if self.commits_swipe.is_some() {
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{old_text}{key}"), true);
+        }
         self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
@@ -1781,7 +1798,11 @@ impl BambooEngine {
         self.committed_macro = std::mem::take(&mut self.commits_macro);
         let typed = !self.committed_macro;
         let written = std::mem::take(&mut self.commits_abbreviation);
-        let picked = std::mem::take(&mut self.commits_pick);
+        let swiped = self.commits_swipe.take();
+        let swipe = swiped;
+        let picked = std::mem::take(&mut self.commits_pick) || swiped == Some(true);
+        let swiped = swiped == Some(false);
+        self.swipe_shown = None;
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
         let slip_keys = self.raw_text();
@@ -1789,6 +1810,7 @@ impl BambooEngine {
         let keys_typed = typed
             && !written
             && !picked
+            && !swiped
             && !correction
             && !self.erase_seen
             && self.reopened_word.is_none();
@@ -1814,6 +1836,7 @@ impl BambooEngine {
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if typed
                 && !written
+                && !swiped
                 && diacritics::words_of(&s).len() == 1
                 && without_diacritics(word) != word
                 && self.may_be_corrected(reopened)
@@ -1829,6 +1852,7 @@ impl BambooEngine {
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
             self.last_commit_abbreviation = written;
+            self.last_commit_swipe = swipe;
         }
         // Taken out while it asks this engine for the words near the keys.
         if !self.private_field
@@ -1871,12 +1895,12 @@ impl BambooEngine {
             // The keys compose only the last syllable of a commit of several words.
             let one_word = diacritics::words_of(&s).len() == 1;
             d.set_typed_toneless(
-                (typed && one_word)
+                (typed && one_word && !swiped)
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
             let own = self.is_own_word(&word.to_lowercase());
-            let by_keys = typed && !written && !picked;
+            let by_keys = typed && !written && !picked && !swiped;
             d.set_leaving_next_typed(by_keys && (put_back || own));
             // One commit may hold several words, as when keys typed without a Space are split.
             let own_words = (diacritics::words_of(&s).into_iter())
@@ -1886,7 +1910,7 @@ impl BambooEngine {
             d.set_leaving_words(own_words);
             if picked {
                 d.committed_as_picked(&s);
-            } else if written || self.shorthand.keeps(word) {
+            } else if written || swiped || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
             } else if self.keys_by_context
                 && typed
@@ -2219,6 +2243,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.choice_counted = None;
         self.suggested.clear();
+        self.swipe_shown = None;
         self.accept_expansion();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
@@ -2909,6 +2934,16 @@ impl BambooEngine {
         self.commit_preedit_and_reset(text);
     }
 
+    /// The field sent what it holds, as a chat's send button does: the last word was left alone,
+    /// as a word typed on is.
+    pub fn message_sent(&mut self) {
+        self.commit_preedit_and_reset(String::new());
+        if let Some(d) = self.diacritics_mut() {
+            d.sent();
+        }
+        self.reset();
+    }
+
     pub fn reset(&mut self) {
         self.next_tap = None;
         self.reopened_word = None;
@@ -3174,8 +3209,11 @@ impl BambooEngine {
     pub fn reopen_committed(&mut self, text: &str) {
         let put_back = self.word_put_back(text);
         self.forget_slips();
-        let (from_macro, from_abbreviation) =
-            (self.last_commit_macro, self.last_commit_abbreviation);
+        let (from_macro, from_abbreviation, from_swipe) = (
+            self.last_commit_macro,
+            self.last_commit_abbreviation,
+            self.last_commit_swipe,
+        );
         let expanded = !text.is_empty() && self.expanded_from == text;
         if expanded {
             if self.expanded_correction
@@ -3210,11 +3248,14 @@ impl BambooEngine {
         self.shell_context.pop();
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
+        if from_swipe.is_some() {
+            self.commits_swipe = from_swipe;
+        }
         self.taken_back = taken_back;
         // A word Space split or shortened is not the one the field showed, so it is no typo.
         let shown_whole = self.last_word.as_deref() == Some(text);
         self.reopened_word = None;
-        if shown_whole && !expanded && !from_macro && !from_abbreviation {
+        if shown_whole && !expanded && !from_macro && !from_abbreviation && from_swipe.is_none() {
             self.reopen_word(text.to_string());
         }
     }
@@ -3245,6 +3286,9 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
         self.revertable = false;
+        // Text from the field is no swiped word.
+        self.commits_swipe = None;
+        self.swipe_shown = None;
         if self.preedit_text.is_empty()
             && !self.private_field
             && let Some(d) = self.diacritics_mut()

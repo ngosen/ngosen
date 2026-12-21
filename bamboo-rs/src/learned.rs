@@ -371,6 +371,16 @@ impl DiacriticsStore {
             .collect()
     }
 
+    /// The words typed without marks, letters only, that were learned, with how many times each
+    /// was, whether the table has them or not.
+    pub fn plain_learned_words(&self) -> Vec<(String, u64)> {
+        let snapshot = lock(&self.dictionary).snapshot();
+        (snapshot.learned_words().into_iter())
+            .filter(|(word, _)| word.bytes().all(|b| b.is_ascii_lowercase()))
+            .map(|(word, count)| (word.to_string(), count))
+            .collect()
+    }
+
     /// Reads the user's own words from the file beside the dictionary: they never fade, and each
     /// phrase is learned as often as it takes to be offered.
     pub fn load_mine(&self) -> Result<(), String> {

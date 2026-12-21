@@ -713,6 +713,7 @@ mod choices;
 mod corrections;
 mod expand;
 mod fixing;
+mod hand_typed;
 mod kept_tail;
 mod marks;
 mod raw_word;
@@ -721,6 +722,7 @@ mod shared;
 mod short_typing;
 mod space_slip;
 mod store;
+mod swipe;
 mod wide_fixing;
 
 #[test]

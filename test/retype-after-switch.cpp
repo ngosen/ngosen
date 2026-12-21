@@ -6,6 +6,7 @@
 #include "ngosen-utils.h"
 #include "test-input-context.h"
 
+#include <algorithm>
 #include <fcitx/candidatelist.h>
 
 #include <iostream>
@@ -196,6 +197,45 @@ int main() {
     typeInEnglish(engine, entry, *notes, "abc vieetj");
     offer = switchWithCtrlSpace();
     check(offer == "abc vieetj → abc việt", "a dropped offer is not offered with later English", offer);
+
+    // GNOME relays every app through one field and reports which app has focus.
+    engine.setConfig(config);
+    auto                     shared = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+    fcitx::InputContextEvent leaveShared(shared.get(), fcitx::EventType::InputContextSwitchInputMethod);
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    shared->focusIn();
+    typeWhileOff(*shared, "abc tieengs");
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    offer = switchToNgosen(engine, entry, *shared);
+    check(offer == "abc tieengs → abc tiếng", "the same app reported again keeps the text typed in it", offer);
+    engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
+    check(offerShown(*shared) == "(no offer)", "another app reported late takes back the offer", offerShown(*shared));
+    fcitx::KeyEvent enter(shared.get(), fcitx::Key(FcitxKey_Return), false);
+    engine.keyEvent(entry, enter);
+    const bool retyped = std::any_of(shared->commits().begin(), shared->commits().end(), [](const std::string& text) { return text.find("tiếng") != std::string::npos; });
+    check(!retyped, "Enter after that report retypes nothing", "retyped");
+    engine.deactivate(entry, leaveShared);
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    typeWhileOff(*shared, "abc tieengs");
+    engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
+    offer = switchToNgosen(engine, entry, *shared);
+    check(offer == "(no offer)", "another app takes none of the text typed in the one before", offer);
+
+    // In Preedit too, another input method's candidates stay when the app changes after the switch away.
+    fcitx::RawConfig preedit = config;
+    preedit.setValueByPath("Mode", "Preedit");
+    engine.setConfig(preedit);
+    engine.deactivate(entry, leaveShared);
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    typeWhileOff(*shared, "abc tieengs");
+    offer = switchToNgosen(engine, entry, *shared);
+    check(offer == "abc tieengs → abc tiếng", "Preedit offers the text typed before", offer);
+    engine.deactivate(entry, leaveShared);
+    auto others = std::make_unique<fcitx::CommonCandidateList>();
+    others->append<fcitx::DisplayOnlyCandidateWord>(fcitx::Text("你好"));
+    shared->inputPanel().setCandidateList(std::move(others));
+    engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
+    check(offerShown(*shared) == "你好", "an app change leaves another input method's candidates alone", offerShown(*shared));
 
     if (failures == 0)
         std::cout << "all retype-after-switch checks passed\n";

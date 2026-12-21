@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "ngosen-app-quirks.h"
 #include "ngosen-clock.h"
 #include "ngosen-globals.h"
 #include "ngosen-log.h"
@@ -51,8 +52,11 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
-            checkWordAfterBounce_ = true;
+            checkWordAfterBounce_ = !oldPreBuffer_.empty();
             wordAtBounce_         = oldPreBuffer_;
+            // Tab can move to a field that never redraws after deletion.
+            if (isFocusIn && lastKeyLeftText_ && !resume && ngosen::surroundingTextLags(host_->field()))
+                redrawBounces_ = 0;
             // Only a bounce right after a key or our own edit tells that the field redraws.
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
             if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
@@ -158,6 +162,9 @@ namespace ngosen {
         lastDeactivateTime_ = nowMs();
         if (mode() == ngosen::Mode::Preedit && !isFocusOut) {
             commitBuffer();
+            // The next input method owns the panel, so a later drop must not clear it.
+            retype_.reset();
+            retype_timer_.reset();
             return;
         }
         // The word stays until activate() knows whether focus only bounced.

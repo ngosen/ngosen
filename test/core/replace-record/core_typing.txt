@@ -428,6 +428,15 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 10 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 10 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 10 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -633,6 +642,9 @@ Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
@@ -932,6 +944,18 @@ Replace: method=forwarded backspaces wait=none ended=event after 60 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 240 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 240 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 240 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 240 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 16 ms
 Replace: method=forwarded backspaces wait=none ended=event after 105 ms
 Replace: method=surrounding wait=none ended=committed after 16 ms
@@ -1130,6 +1154,10 @@ Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
@@ -1709,6 +1737,49 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 50 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 82 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=focus lost, text dropped after 15 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 37 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 72 ms
+Replace: method=forwarded backspaces wait=none ended=focus lost, text dropped after 16 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 72 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
@@ -1949,6 +2020,56 @@ Replace: method=surrounding wait=none ended=focus lost, text dropped after 105 m
 Replace: method=surrounding wait=none ended=committed after 60 ms
 Replace: method=surrounding wait=none ended=committed after 30 ms
 Replace: method=surrounding wait=none ended=committed after 30 ms
+Replace: method=surrounding wait=none ended=committed after 30 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 57 ms
+Replace: method=surrounding wait=none ended=committed after 30 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 39 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=surrounding wait=copy ended=committed after 27 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 27 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 62 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 62 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=key went to another field after 30 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 57 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
 Replace: method=none wait=copy ended=key went to another field after 0 ms
 Replace: method=surrounding wait=none ended=committed after 80 ms
 Replace: method=surrounding wait=copy ended=committed after 115 ms

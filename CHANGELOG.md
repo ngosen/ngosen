@@ -20,6 +20,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ở chế độ Gõ Sen, **Đoán dấu** nay không còn học chữ bạn gõ trong terminal của các trình soạn code như VS Code. Chế độ Gạch chân vẫn học chữ ở đó vì Ngó Sen không phân biệt được terminal với ô soạn code. Chữ gõ trong ô soạn code vẫn được học như thường. (#1549)
+- Trước đây trên GNOME, nếu gõ tiếng Anh bằng bộ gõ khác rồi chuyển app và bật Ngó Sen, **Cứu chữ** có thể đề nghị gõ lại chữ của app trước. Nhận đề nghị đó thì xoá nhầm chữ ở app sau. Nay mỗi khi chuyển app, Cứu chữ quên các phím đã gõ ở app trước. (#1549)
 - Khi bật **Đoán dấu**, đưa con trỏ về cuối chữ đã có dấu rồi gõ tiếp nay vẫn giữ dấu: sau `bá` gõ `n` ra `bán`, trước đây hiện `ban` cho tới khi bấm dấu cách. (#1522)
 - Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra lại dấu ngoặc đó: `[[` ra `[`, `t[[` ra `t[`, trước đây ra `ơ[` và `tơ[`. Chữ gõ tiếp sau dấu ngoặc là chữ mới, nên `[[toois]` ra `[tối]`. Nếu chọn Trong từ, dấu ngoặc ở đầu chữ vẫn giữ nguyên như cũ. (#1521)
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)

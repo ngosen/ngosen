@@ -371,6 +371,24 @@ check_second_run() {
     bus=
 }
 
+# A new user with a second group of input methods: Ngó Sen left next to the first keyboard would make
+# the next fcitx5 start take them for a user from before the toggle key.
+check_new_user_with_two_groups() {
+    local settings=$home/.config/fcitx5/conf/ngosen.conf
+    bus=$(sudo -u "$user" dbus-daemon --session --fork --print-address=1 | head -n 1)
+    stop_fcitx5
+    as_user rm -f "$settings"
+    printf '[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=keyboard-us\n\n[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n[Groups/1]\nName=French\nDefault Layout=fr\nDefaultIM=keyboard-fr\n\n[Groups/1/Items/0]\nName=keyboard-fr\nLayout=\n\n[GroupOrder]\n0=Default\n1=French\n' |
+        as_user tee "$profile" >/dev/null
+    check "install with two groups succeeds" install_logged
+    check "fcitx5 stops after the install with two groups" stop_fcitx5
+    check "the second group keeps its keyboard" has_line "$profile" 'Name=keyboard-fr'
+    check "a new user with two groups gets Ctrl+Shift" lacks_line "$settings" '0=Control+space'
+    check "a new user with two groups starts without fixing typos" lacks_line "$settings" 'FixTypos=True'
+    pkill -u "$user" dbus-daemon || :
+    bus=
+}
+
 # A profile from before Ngó Sen had its own toggle key lists a keyboard next to it, and fcitx5's
 # Ctrl+Space switched between them; the first start of this version drops the keyboard.
 check_old_profile_cleanup() {
@@ -1512,6 +1530,9 @@ main() {
 
     echo "== profile from before the toggle key"
     check_old_profile_cleanup
+
+    echo "== new user with two groups of input methods"
+    check_new_user_with_two_groups
 
     if [ "$session" = x11 ]; then
         echo "== toggle key named before the addon runs"

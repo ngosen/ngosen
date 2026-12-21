@@ -1338,6 +1338,24 @@ Layout=
 EOF
 }
 
+# The layout of the keyboard that is the only item of the first group, if it is.
+first_group_lone_keyboard() {
+    awk '/^\[/ { section = $0; item = section ~ /^\[Groups\/0\/Items\// }
+        item && /^Name=/ { items++; if (/^Name=keyboard-/) keyboard = substr($0, 15) }
+        END { if (items == 1 && keyboard != "") print keyboard }' "$1" 2>/dev/null
+}
+
+# English was typed on the keyboard's own layout, whatever the group default says. Other groups stay.
+replace_first_group_keyboard() {
+    local profile=$1 layout=$2 edited
+    edited=$(awk -v layout="$layout" '/^\[/ { section = $0 }
+        section == "[Groups/0]" && /^Default Layout=/ { $0 = "Default Layout=" layout }
+        section == "[Groups/0]" && /^DefaultIM=/ { $0 = "DefaultIM=ngosen" }
+        section ~ /^\[Groups\/0\/Items\// && /^Name=keyboard-/ { $0 = "Name=ngosen" }
+        { print }' "$profile") || return 1
+    printf '%s\n' "$edited" >"$profile"
+}
+
 add_ngosen_to_profile() {
     local profile layout items
     profile="$(config_home)/fcitx5/profile"
@@ -1345,14 +1363,16 @@ add_ngosen_to_profile() {
     if [ ! -f "$profile" ]; then
         write_ngosen_profile "$profile" "$(default_layout)"
     else
-        items=$(grep -c '^\[Groups/0/Items/' "$profile" || true)
         # fcitx5's first profile holds one keyboard; Ngó Sen switches English itself, so it takes
-        # the keyboard's place and keeps its layout.
-        if [ "$items" -eq 1 ] && has_keyboard_in_profile && ! grep -qs '^\[Groups/[1-9]' "$profile"; then
-            # English was typed on the keyboard's own layout, whatever the group default says.
-            layout=$(sed -n 's/^Name=keyboard-//p' "$profile" | head -n 1)
+        # the keyboard's place and keeps its layout. Left next to it, the migration addon would drop
+        # the keyboard on the next start as it does for users from before the toggle key.
+        layout=$(first_group_lone_keyboard "$profile")
+        if [ -n "$layout" ] && ! grep -qs '^\[Groups/[1-9]' "$profile"; then
             write_ngosen_profile "$profile" "$layout"
+        elif [ -n "$layout" ]; then
+            replace_first_group_keyboard "$profile" "$layout"
         else
+            items=$(grep -c '^\[Groups/0/Items/' "$profile" || true)
             printf '\n[Groups/0/Items/%s]\nName=ngosen\nLayout=\n' "$items" >>"$profile"
             sed -i 's/^DefaultIM=keyboard-.*/DefaultIM=ngosen/' "$profile"
         fi

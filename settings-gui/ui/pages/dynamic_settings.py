@@ -16,14 +16,15 @@ from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
     LEARNING_GROUP,
+    LOOK_GROUP,
     MODE_BUTTON_ORDER,
     MODE_GROUP,
     MODE_HINTS,
     ON_OFF_ENUMS,
+    PAGE_LINES,
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
-    TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
@@ -415,6 +416,11 @@ class DynamicSettingsPage(QWidget):
             if not self.property("inTab") and not self._embedded:
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
                 self.container_layout.addWidget(page_title(_(title)))
+                if self.category in PAGE_LINES:
+                    line = mute(HintLabel(_(PAGE_LINES[self.category])))
+                    # About the page, not a setting.
+                    line.searchable = False
+                    self.container_layout.addWidget(line)
             if self.category == SettingsCategory.TYPING:
                 self._render_running_line()
             if self._tip:
@@ -502,7 +508,7 @@ class DynamicSettingsPage(QWidget):
                 if name_line:
                     # Search opens the group at its first setting.
                     name_line.setBuddy(self._controls.get(shown[0]))
-                if group == TRAY_ICON:
+                if group == LOOK_GROUP:
                     self._render_tray_preview()
                 if group == CONVERT_CHARSETS:
                     self._render_swap()
@@ -1048,8 +1054,9 @@ class DynamicSettingsPage(QWidget):
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
         offer_layout.addStretch(1)
-        offer.setVisible(not model.toggle_is_ctrl_shift(key))
+        # Placed first: a widget shown before it has a parent opens as a window of its own.
         layout.addWidget(offer)
+        offer.setVisible(not model.toggle_is_ctrl_shift(key))
 
         def choose_ctrl_shift():
             model.use_ctrl_shift(key)

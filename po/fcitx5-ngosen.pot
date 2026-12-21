@@ -994,7 +994,7 @@ msgid "The Quick typing page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the Advanced page. Your settings stay as they were."
+msgid "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing words, both on the Advanced page. Your settings stay as they were."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -2851,4 +2851,8 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "{} settings"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Settings you seldom need. Search finds every one of them."
 msgstr ""

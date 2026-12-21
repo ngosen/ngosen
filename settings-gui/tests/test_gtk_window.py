@@ -1087,6 +1087,12 @@ class GtkAdvancedPageTest(unittest.TestCase):
         self.dbus = FakeDBusHandler()
         self.page = window.Window(None, self.dbus).advanced
 
+    def test_the_page_says_what_it_holds(self):
+        self.assertEqual(
+            self.page.page.get_description(),
+            "Settings you seldom need. Search finds every one of them.",
+        )
+
     def test_the_groups_open_folded_and_a_setting_opens_its_group(self):
         w = window.Window(None, FakeDBusHandler())
         self.addCleanup(w.destroy)
@@ -1353,7 +1359,7 @@ class GtkQuickPageTest(unittest.TestCase):
     def test_searching_macros_finds_them_on_quick_typing(self):
         found = search.find(self.window.search_pages, "macro")
         self.assertTrue(found)
-        self.assertEqual({name for _title, _row, name, _key in found}, {"quick"})
+        self.assertEqual(found[0][2], "quick")
 
     def test_a_change_made_elsewhere_shows(self):
         key = "AutoCapitalizeAfterPunctuation"
@@ -2122,6 +2128,14 @@ class GtkSearchTest(unittest.TestCase):
         self.window.open_result(results[0])
         self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
         self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
+
+    def test_the_window_switch_is_found_by_its_setting_name(self):
+        results = self.search("settings window")
+        self.assertIn("SettingsToolkit", [r.found[2] for r in results])
+
+    def test_the_window_switch_is_still_found_by_what_it_shows(self):
+        results = self.search("this window uses")
+        self.assertEqual([r.found[2] for r in results].count("SettingsToolkit"), 1)
 
     def test_a_setting_named_like_its_group_is_still_found(self):
         charset = self.window.advanced.rows["OutputCharset"]

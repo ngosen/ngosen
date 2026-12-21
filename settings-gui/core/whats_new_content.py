@@ -31,9 +31,9 @@ FEATURES = [
         "version": "1.19",
         "title": N_("The Quick typing page"),
         "how": N_(
-            "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"
-            " Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the"
-            " Advanced page. Your settings stay as they were."
+            "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to"
+            " Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing"
+            " words, both on the Advanced page. Your settings stay as they were."
         ),
         "example": "",
         "target": ("setting", "W2U"),

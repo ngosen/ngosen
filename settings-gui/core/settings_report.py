@@ -54,9 +54,12 @@ def _show(value, kind, enum_labels):
 
 
 def _groups():
-    for groups in SETTINGS_MAP.values():
-        yield from groups.items()
-    yield from EDITOR_KEYS.items()
+    # One section per name: Advanced and the macro editor both have a Macros group.
+    merged = {}
+    for groups in (*SETTINGS_MAP.values(), EDITOR_KEYS):
+        for name, keys in groups.items():
+            merged.setdefault(name, []).extend(keys)
+    return merged.items()
 
 
 def _as_window_shows(key, value):

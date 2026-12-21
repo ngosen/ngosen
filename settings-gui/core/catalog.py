@@ -20,7 +20,7 @@ TYPING_KEYS = N_("Typing keys")
 SHORT_TYPING_GROUP = N_("Short typing")
 MODE_GROUP = N_("Modes and the ` menu")
 FIXING_GROUP = N_("Fixing words")
-TRAY_ICON = N_("Tray icon")
+LOOK_GROUP = N_("Appearance")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
@@ -53,6 +53,11 @@ PAGE_TITLES = {
     SettingsCategory.ADVANCED: N_("Advanced"),
 }
 
+# A line under the title, for a page that holds what few people look for.
+PAGE_LINES = {
+    SettingsCategory.ADVANCED: N_("Settings you seldom need. Search finds every one of them."),
+}
+
 # Pages whose groups start folded, so the few settings someone came for are easy to find.
 FOLDED = {SettingsCategory.ADVANCED}
 
@@ -73,7 +78,6 @@ SETTINGS_MAP = {
         SHORT_TYPING_GROUP: ["ShortFinals", "ShortOnsets"],
         N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
-            "DoubleHyphenToEmDash",
             "AutoCapitalizeAfterPunctuation",
         ],
     },
@@ -95,15 +99,17 @@ SETTINGS_MAP = {
             "ShowModeLatex",
         ],
         N_("Charset"): ["OutputCharset"],
-        N_("Language"): ["UiLanguage"],
-        TRAY_ICON: [
+        N_("Macros"): ["DoubleHyphenToEmDash"],
+        # The tray preview follows the last of these.
+        LOOK_GROUP: [
+            "UiLanguage",
+            "SettingsToolkit",
             "TrayIconKind",
             "TrayImageVietnamese",
             "TrayImageEnglish",
             "TrayIconSize",
             "IconTheme",
         ],
-        N_("Settings Window"): ["SettingsToolkit"],
     },
     SettingsCategory.CONVERT: {
         N_("Hotkey"): ["ConvertKey"],
@@ -114,7 +120,7 @@ SETTINGS_MAP = {
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TYPING_GROUP, TRAY_ICON, LEARNING_GROUP}
+GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TYPING_GROUP, LOOK_GROUP, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {

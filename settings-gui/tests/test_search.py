@@ -129,7 +129,7 @@ class SearchTest(unittest.TestCase):
             ("BracketTransform", "Quick typing"),
             ("ShortFinals", "Quick typing"),
             ("DoubleSpaceToPeriod", "Quick typing"),
-            ("DoubleHyphenToEmDash", "Quick typing"),
+            ("DoubleHyphenToEmDash", "Advanced"),
             ("AutoCapitalizeAfterPunctuation", "Quick typing"),
             ("LockWordModifier", "Advanced"),
             ("ToggleKey", "Typing"),

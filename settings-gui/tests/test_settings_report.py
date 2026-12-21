@@ -87,6 +87,10 @@ class SettingsReportTest(unittest.TestCase):
     def report(self, handler=None):
         return settings_report.settings_report(handler or FakeHandler(), self.config_dir)
 
+    def test_each_section_name_comes_once(self):
+        names = [name for name, _keys in settings_report._groups()]
+        self.assertEqual(len(names), len(set(names)))
+
     def test_prints_window_settings_with_label_key_and_value(self):
         text = self.report()
         self.assertIn("(Mode): Preedit", text)

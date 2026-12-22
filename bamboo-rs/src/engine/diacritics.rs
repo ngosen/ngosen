@@ -969,7 +969,7 @@ fn is_listed_name(table: &timsen::Table, words: &[&str]) -> bool {
 }
 
 /// Whether a word of two letters or more is written in capitals.
-fn in_capitals(word: &str) -> bool {
+pub(super) fn in_capitals(word: &str) -> bool {
     word.chars().count() > 1 && !word.chars().any(char::is_lowercase)
 }
 

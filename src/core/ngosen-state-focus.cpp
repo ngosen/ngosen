@@ -35,7 +35,7 @@ namespace ngosen {
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
         const bool        resume = bounce && deletionInterruptedAt_ > 0 && is_deleting_.load();
         // The Space that asked for the replacement is still in it, so the next key starts a word.
-        if (std::exchange(wordBreakInEdit_, false) && resume)
+        if (std::exchange(wordBreakInEdit_, false) && resume && !pending_commit_string_.empty())
             typedWordBreak_ = true;
         deletionInterruptedAt_ = 0;
         echoKeyAtUs_           = 0; // a report of another field would end it

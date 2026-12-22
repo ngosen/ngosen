@@ -13,7 +13,7 @@ namespace ngosen {
 
     namespace {
         bool isChromiumBrowser(const std::string& program) {
-            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera"}) {
+            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera", "helium", "naver-whale", "yandex-browser"}) {
                 if (isStartsWith(program, browser))
                     return true;
             }

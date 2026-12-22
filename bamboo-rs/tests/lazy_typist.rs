@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! Types sentences that mix Vietnamese and English as someone who never leaves Vietnamese mode
-//! and never corrects a word, and lists the words that come out wrong.
+//! and never corrects a word, and lists the words that come out wrong: at the default settings,
+//! and with the shipped table adding marks, which also reads some keys as the English word.
 //!
 //! `tests/corpus/wrong-words.tsv` holds the list for the sentences in `tests/corpus`. After a
 //! change to the typing rules, run with `NGOSEN_UPDATE_WRONG_WORDS=1` and review the diff.
@@ -14,7 +15,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use ngosen_bamboo::typing::{Key, Lists, Settings, Typing};
+use ngosen_bamboo::typing::{Guessing, Key, Lists, Settings, Store, Typing};
 
 /// Telex keys of each vowel, then the vowel without a tone and with huyền, sắc, hỏi, ngã, nặng.
 const VOWELS: [(&str, &str); 12] = [
@@ -148,8 +149,15 @@ fn line_keys(line: &str) -> String {
     keys
 }
 
-fn type_keys(lists: &Lists, keys: &str) -> String {
+fn type_keys(lists: &Lists, marking: Option<&Store>, keys: &str) -> String {
     let mut typing = Typing::new(&Settings::default(), lists);
+    if marking.is_some() {
+        typing.set_guessing(Guessing {
+            adds_marks: true,
+            ..Guessing::default()
+        });
+        typing.set_store(marking);
+    }
     let mut field = String::new();
     for c in keys.chars() {
         let took = typing.key(Key::Char(c));
@@ -182,11 +190,11 @@ struct Group {
     wrong: Vec<Wrong>,
 }
 
-fn type_group(lists: &Lists, text: &str) -> Group {
+fn type_group(lists: &Lists, marking: Option<&Store>, text: &str) -> Group {
     let mut group = Group::default();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
         let keys = line_keys(line);
-        let typed = type_keys(lists, &keys);
+        let typed = type_keys(lists, marking, &keys);
         let meant: Vec<&str> = line.split_whitespace().collect();
         let got: Vec<&str> = typed.split_whitespace().collect();
         let word_keys: Vec<&str> = keys.split_whitespace().collect();
@@ -216,14 +224,14 @@ fn type_group(lists: &Lists, text: &str) -> Group {
     group
 }
 
-fn type_folder(lists: &Lists, folder: &Path) -> BTreeMap<String, Group> {
+fn type_folder(lists: &Lists, marking: Option<&Store>, folder: &Path) -> BTreeMap<String, Group> {
     let mut groups = BTreeMap::new();
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|extension| extension == "txt") {
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
             let text = std::fs::read_to_string(&path).unwrap();
-            groups.insert(name, type_group(lists, &text));
+            groups.insert(name, type_group(lists, marking, &text));
         }
     }
     groups
@@ -233,8 +241,8 @@ fn percent(count: &Count) -> f64 {
     100.0 * count.wrong as f64 / count.words.max(1) as f64
 }
 
-fn print_counts(groups: &BTreeMap<String, Group>) {
-    println!("group        words  wrong  tuning half  reporting half");
+fn print_counts(setting: &str, groups: &BTreeMap<String, Group>) {
+    println!("{setting}:\ngroup        words  wrong  tuning half  reporting half");
     for (name, group) in groups {
         let [tuning, reporting] = &group.halves;
         println!(
@@ -247,13 +255,13 @@ fn print_counts(groups: &BTreeMap<String, Group>) {
     }
 }
 
-fn wrong_words(groups: &BTreeMap<String, Group>) -> String {
-    let mut list = String::from("group\tmeant\tgot\tkeys\n");
+fn wrong_words(setting: &str, groups: &BTreeMap<String, Group>) -> String {
+    let mut list = String::new();
     for (name, group) in groups {
         for wrong in &group.wrong {
             writeln!(
                 list,
-                "{name}\t{}\t{}\t{}",
+                "{setting}\t{name}\t{}\t{}\t{}",
                 wrong.meant, wrong.got, wrong.keys
             )
             .unwrap();
@@ -262,10 +270,40 @@ fn wrong_words(groups: &BTreeMap<String, Group>) -> String {
     list
 }
 
+fn data_file(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../data")
+        .join(name)
+}
+
 fn shipped_lists() -> Lists {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let read = |name: &str| std::fs::read_to_string(data.join(name)).unwrap();
+    let read = |name: &str| std::fs::read_to_string(data_file(name)).unwrap();
     Lists::new(&read("english-common.txt"), &read("keep-words.txt"))
+}
+
+/// The shipped table, learning nothing, so each line is typed as on a new install.
+fn shipped_table() -> Store {
+    let read = |name: &str| std::fs::read(data_file(name)).unwrap();
+    let learned = std::env::temp_dir().join(format!("lazy-typist-{}", std::process::id()));
+    Store::open(
+        read("diacritics.timsen"),
+        &read("diacritics.names"),
+        learned,
+    )
+    .unwrap()
+}
+
+/// Types the folder at both settings; the counts are printed, the wrong words returned.
+fn type_at_both_settings(folder: &Path) -> String {
+    let lists = shipped_lists();
+    let table = shipped_table();
+    let mut list = String::from("setting\tgroup\tmeant\tgot\tkeys\n");
+    for (setting, marking) in [("default", None), ("adding marks", Some(&table))] {
+        let groups = type_folder(&lists, marking, folder);
+        print_counts(setting, &groups);
+        list += &wrong_words(setting, &groups);
+    }
+    list
 }
 
 #[test]
@@ -280,17 +318,12 @@ fn telex_keys_follow_the_tone_place() {
 
 #[test]
 fn a_lazy_typist_gets_the_listed_words_wrong() {
-    let lists = shipped_lists();
     if let Some(folder) = std::env::var_os("NGOSEN_TYPING_CORPUS") {
-        let groups = type_folder(&lists, &PathBuf::from(folder));
-        print_counts(&groups);
-        print!("{}", wrong_words(&groups));
+        print!("{}", type_at_both_settings(&PathBuf::from(folder)));
         return;
     }
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus");
-    let groups = type_folder(&lists, &folder);
-    print_counts(&groups);
-    let list = wrong_words(&groups);
+    let list = type_at_both_settings(&folder);
     let listed = folder.join("wrong-words.tsv");
     if std::env::var_os("NGOSEN_UPDATE_WRONG_WORDS").is_some() {
         std::fs::write(&listed, &list).unwrap();

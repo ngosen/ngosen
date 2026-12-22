@@ -189,7 +189,7 @@ impl BambooEngine {
 
     /// The teencode-shaped syllable `keys` compose, unless it is a dictionary word.
     fn shaped_word_of(&self, keys: Vec<char>) -> Option<String> {
-        let typed_keys = self.without_replaced_tones(&keys);
+        let typed_keys = self.without_replaced_tone(&keys);
         let typed = self.typed_alone(keys);
         let text = typed.get_processed_str(OutputOptions::NONE);
         let lower = text.to_lowercase();
@@ -201,31 +201,21 @@ impl BambooEngine {
     }
 
     /// `keys` in lower case without the tone key the last one replaced (`gor` for `gofr`): a tone
-    /// changed at the end of the word leaves no key over. Only keys typed after a rebuilt word may
-    /// change its tone more than once, since `cerfs` is English; typed in one go, a listed word
-    /// such as `vowers` keeps its keys.
-    fn without_replaced_tones(&self, keys: &[char]) -> String {
-        let mut keys: Vec<char> = keys.iter().map(char::to_ascii_lowercase).collect();
-        let typed: String = keys.iter().collect();
-        let given = self.given_keys;
-        if keys.len() <= given || (given == 0 && self.keep_guard.contains(&typed)) {
-            return typed;
-        }
+    /// changed once at the end of the word leaves no key over. Listed words such as `vowers` keep
+    /// their keys, as does a tone changed again: `cerfs` is English.
+    fn without_replaced_tone(&self, keys: &[char]) -> String {
+        let mut typed: String = keys.iter().map(char::to_ascii_lowercase).collect();
         let tone_keys = self.preeditor.input_method().tone_keys();
-        let mut first = true;
-        while let [.., replaced, last] = keys[..] {
-            let may_replace = first || (given > 0 && keys.len() - 2 >= given);
-            if !may_replace
-                || replaced == last
-                || !tone_keys.contains(&replaced)
-                || !tone_keys.contains(&last)
-            {
-                break;
-            }
-            keys.remove(keys.len() - 2);
-            first = false;
+        if let [.., replaced, last] = typed.chars().collect::<Vec<_>>()[..]
+            && replaced != last
+            && tone_keys.contains(&replaced)
+            && tone_keys.contains(&last)
+            && !self.keep_guard.contains(&typed)
+        {
+            typed.truncate(typed.len() - replaced.len_utf8() - last.len_utf8());
+            typed.push(last);
         }
-        keys.into_iter().collect()
+        typed
     }
 
     /// A word with one letter held (`chaiiif` for chàiii, `nhaaa`): the word typed with that

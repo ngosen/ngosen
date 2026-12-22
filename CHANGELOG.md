@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.20.1-1] — 22/12/2026
-Sửa lỗi rối chữ khi gõ nhanh bằng **Gõ Sen** trong WordCraft trên Wayland, dù bật hay tắt tiện ích GNOME (#1558, #1565). Trang Học cho quên cả chữ hiếm đã học có trong từ điển chuẩn, còn trang Gõ chữ báo khi Ngó Sen chưa có trong nhóm bộ gõ đang dùng và chỉ cách thêm (#1562). Khôi phục tệp sao lưu nay báo lỗi ngay nếu phần chữ đã học bị hỏng và báo khi bỏ qua cài đặt của tính năng đã bỏ (#1562). Khi khôi phục sao lưu từ Ngó Sen cho Windows 1.4 trở đi, **Sửa chữ gõ sai** và **Bung chữ viết tắt khi chat** vẫn tắt nếu bạn chưa từng bật (#1563). Trên Arch có thêm gói AUR `fcitx5-ngosen-bin` cài bản dựng sẵn, còn gói `fcitx5-ngosen` build nhanh hơn (#1564).
+Sửa lỗi rối chữ khi gõ nhanh bằng **Gõ Sen** trong WordCraft trên Wayland, dù bật hay tắt tiện ích GNOME (#1558, #1565). Trang Học cho quên cả chữ hiếm đã học có trong từ điển chuẩn, còn trang Gõ chữ báo khi Ngó Sen chưa có trong nhóm bộ gõ đang dùng và chỉ cách thêm (#1562). Khôi phục tệp sao lưu nay báo lỗi ngay nếu phần chữ đã học bị hỏng và báo khi bỏ qua phần gợi ý emoji, gợi ý chữ của version cũ (#1562). Khi khôi phục sao lưu từ Ngó Sen cho Windows 1.4 trở đi, **Sửa chữ gõ sai** và **Bung chữ viết tắt khi chat** vẫn tắt nếu bạn chưa từng bật (#1563). Trên Arch có thêm gói AUR `fcitx5-ngosen-bin` cài bản dựng sẵn, còn gói `fcitx5-ngosen` build nhanh hơn (#1564).
 Tải ở [ngosen-1.20.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.20.1-1).
 
 ### Thêm
@@ -27,7 +27,7 @@ Tải ở [ngosen-1.20.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 - Trang Học nay hiện cả chữ hiếm đã học có sẵn trong từ điển chuẩn, như `phuongnam`, để quên riêng từng chữ. (#1562)
 - Khôi phục tệp sao lưu Linux hoặc Windows có phần chữ đã học bị hỏng nay báo lỗi ngay và không thay đổi gì. (#1562)
 - Dòng trạng thái đầu trang Gõ chữ nay báo khi Ngó Sen chưa có trong nhóm bộ gõ đang dùng của fcitx5, kèm cách thêm. (#1562)
-- Khôi phục tệp sao lưu cũ nay báo rõ khi bỏ qua cài đặt của tính năng đã bỏ, như gợi ý emoji. (#1562)
+- Khôi phục tệp sao lưu cũ nay báo rõ khi bỏ qua phần gợi ý emoji, gợi ý chữ đã bỏ. (#1562)
 - Khôi phục tệp sao lưu từ Ngó Sen cho Windows 1.4 trở đi nay giữ **Sửa chữ gõ sai** và **Bung chữ viết tắt khi chat** ở trạng thái tắt nếu bạn chưa từng bật. (#1563)
 - Gõ Sen trong WordCraft trên phiên Wayland không còn rối chữ khi gõ nhanh (như `huơướng` thay vì `hướng`), kể cả khi tiện ích GNOME của Ngó Sen đang tắt. (#1558)
 

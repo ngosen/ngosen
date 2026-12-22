@@ -15,6 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong app bật **Teencode**, chữ được đổi dấu ngay cuối từ nay không bung thành phím khi bấm dấu cách, như `gofr` ra `gỏ`. (#1568)
 - Gõ tắt có ký hiệu, như `g.h` hay `>=`, nay bung được sau dấu cách trong Sublime Text. (#1397)
 - Gõ tắt có ký hiệu nay bung được ngay sau một chữ vừa bung trong Excel Online trên Chrome, như `vn g.h`. (#1397)
+- Gõ Sen trong app Windows chạy qua Wine hoặc Proton trên Wayland nay ít khi sai dấu hơn, như `tiêến` thay vì `tiếng`. (ngosen/ibus-ngosen#276)
 - Package nay kèm giấy phép và nguồn các danh sách từ tiếng Việt, tiếng Anh. README ghi rõ nguồn danh sách từ tiếng Việt. (#1571)
 
 ## [1.20.1-1] — 22/12/2026

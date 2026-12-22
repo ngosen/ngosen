@@ -24,6 +24,10 @@ namespace ngosen {
     // the user first: backspaces go as key events sent to the focused X window instead.
     bool takesSentKeyEvents(const Field& field);
 
+    // True for Wine, Proton included, over XIM under Xwayland: it takes a commit before the keys still in its
+    // input queue, and reports nothing once they are applied.
+    bool commitCanPassSentKeys(const Field& field);
+
     // True for GTK4 clients, whose IM modules drop forwarded keys; delete through surrounding text there.
     bool ignoresForwardedKeys(const Field& field);
 

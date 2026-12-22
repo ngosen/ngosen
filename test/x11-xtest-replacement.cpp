@@ -217,16 +217,18 @@ namespace {
         constexpr int BurstTime     = 5000;
         const auto    backSpace     = fcitx::Key(FcitxKey_BackSpace, fcitx::KeyStates(), CodeBackSpace);
         const auto    sentinel      = fcitx::Key(FcitxKey_BackSpace, sentinelStates, CodeBackSpace);
-        if (!h.key(*context, backSpace, false, false, BurstTime) || !h.key(*context, sentinel, false, true, BurstTime))
+        if (!h.key(*context, backSpace, false, false, BurstTime))
             return false;
-        if (holdsCommitUs > 0) {
-            h.pumpUntil([&] { return !context->commits().empty(); }, nowUs() + holdsCommitUs);
-            if (!context->commits().empty()) {
-                reportFailure(where + "give the client time to apply the backspace", "no commit yet", joinCommits(*context));
-                return false;
-            }
-        }
+        const uint64_t sentinelAt = nowUs();
+        if (!h.key(*context, sentinel, false, true, BurstTime))
+            return false;
         h.pumpUntil([&] { return !context->commits().empty(); }, nowUs() + 500000);
+        // A stalled machine only makes the measured wait longer.
+        const uint64_t waitedUs = nowUs() - sentinelAt;
+        if (waitedUs < holdsCommitUs) {
+            reportFailure(where + "give the client time to apply the backspace", "at least " + std::to_string(holdsCommitUs) + " us", std::to_string(waitedUs) + " us");
+            return false;
+        }
         if (context->commits() != std::vector<std::string>{"ê"}) {
             reportFailure(where + "commit once the sentinel is back", "['ê']", joinCommits(*context));
             return false;
@@ -546,8 +548,12 @@ int main() {
         sent.push_back(count);
         return true;
     });
-    if (!pressesBackSpaceThroughXTest(h, "wine-preloader", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
-        return 1;
+    // Wine takes a commit before the keys still in its input queue; Proton names its program wine64-preloader.
+    constexpr uint64_t WineHoldUs = 20000;
+    for (const char* wine : {"wine-preloader", "wine64-preloader"}) {
+        if (!pressesBackSpaceThroughXTest(h, wine, "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat), WineHoldUs))
+            return 1;
+    }
     if (!pressesBackSpaceThroughXTest(h, "wordcraft", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
         return 1;
     // WPS over IBus ignores forwarded keys and deletions through the surrounding text it claims to support,

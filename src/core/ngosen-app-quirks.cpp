@@ -133,6 +133,10 @@ namespace ngosen {
         return field.frontend == "xim" && (isStartsWith(name, "wine") || name == "wordcraft") && xsendAvailable();
     }
 
+    bool commitCanPassSentKeys(const Field& field) {
+        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && takesSentKeyEvents(field);
+    }
+
     bool ignoresForwardedKeys(const Field& field) {
         if (field.frontend == "ibus") {
             // IBus for GTK4 feeds forwarded keys back into the IM instead of the widget.

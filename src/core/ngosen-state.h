@@ -447,6 +447,8 @@ namespace ngosen {
         static constexpr uint64_t ShellForwardWaitUs = 40000;
         // An app's state update follows a forwarded Backspace by about a frame; the commit goes after it.
         static constexpr uint64_t UpdateForwardWaitUs = 40000;
+        // Wine takes a commit before the keys still in its input queue, so give it time to apply the ones we sent.
+        static constexpr uint64_t WineSentKeysWaitUs = 25000;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has

@@ -551,8 +551,9 @@ pub struct BambooEngine {
     /// Whether Backspace went into the word being typed, or text rebuilt it: either way its keys
     /// are no longer all typed ones.
     erase_seen: bool,
-    /// Whether the word was rebuilt from text in the field, as one Backspace goes back to is.
-    from_field: bool,
+    /// How many letters the word was rebuilt with, as one Backspace goes back to is: no tone keys
+    /// typed now. 0 for a word typed in one go.
+    given_keys: usize,
     /// The slip last erased whole before Space: reopened as it, a word is typed over by keys alone.
     erased_word: Option<String>,
     /// The single word the last commit held, which Backspace may reopen to type over.
@@ -705,7 +706,7 @@ impl BambooEngine {
             reopened_since: 0,
             erasing: None,
             erase_seen: false,
-            from_field: false,
+            given_keys: 0,
             erased_word: None,
             last_word: None,
             corrects: false,
@@ -1829,7 +1830,7 @@ impl BambooEngine {
         }
         self.glued = false;
         self.erase_seen = false;
-        self.from_field = false;
+        self.given_keys = 0;
         if !self.corrects
             && self.in_shell
             && !self.private_field
@@ -2132,6 +2133,7 @@ impl BambooEngine {
         self.spell_short_word_out();
         self.settle_keys();
         let used = self.take_last_letter();
+        self.given_keys = self.given_keys.min(self.raw_text().chars().count());
         self.settle_keys();
         used
     }
@@ -3304,7 +3306,6 @@ impl BambooEngine {
         self.rebuild_preedit(text);
         self.erasing = None;
         self.erase_seen = true;
-        self.from_field = !text.is_empty();
         // Text from the field was not typed over the word erased.
         if self.reopened_word.is_some() && self.reopened_word == self.erased_word {
             self.reopened_word = None;
@@ -3348,6 +3349,7 @@ impl BambooEngine {
         self.kept_before_own = None;
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
+        self.given_keys = self.raw_text().chars().count();
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.
             let diacritics = self.diacritics.take();

@@ -201,28 +201,29 @@ impl BambooEngine {
     }
 
     /// `keys` in lower case without the tone key the last one replaced (`gor` for `gofr`): a tone
-    /// changed at the end of the word leaves no key over. Only a word from the field may change its
-    /// tone more than once, since `cerfs` is English; typed in one go, a listed word such as
-    /// `vowers` keeps its keys.
+    /// changed at the end of the word leaves no key over. Only keys typed after a rebuilt word may
+    /// change its tone more than once, since `cerfs` is English; typed in one go, a listed word
+    /// such as `vowers` keeps its keys.
     fn without_replaced_tones(&self, keys: &[char]) -> String {
         let mut keys: Vec<char> = keys.iter().map(char::to_ascii_lowercase).collect();
         let typed: String = keys.iter().collect();
-        if !self.from_field && self.keep_guard.contains(&typed) {
+        let given = self.given_keys;
+        if keys.len() <= given || (given == 0 && self.keep_guard.contains(&typed)) {
             return typed;
         }
         let tone_keys = self.preeditor.input_method().tone_keys();
-        let most = if self.from_field { keys.len() } else { 1 };
-        for _ in 0..most {
-            match keys[..] {
-                [.., replaced, last]
-                    if replaced != last
-                        && tone_keys.contains(&replaced)
-                        && tone_keys.contains(&last) =>
-                {
-                    keys.remove(keys.len() - 2);
-                }
-                _ => break,
+        let mut first = true;
+        while let [.., replaced, last] = keys[..] {
+            let may_replace = first || (given > 0 && keys.len() - 2 >= given);
+            if !may_replace
+                || replaced == last
+                || !tone_keys.contains(&replaced)
+                || !tone_keys.contains(&last)
+            {
+                break;
             }
+            keys.remove(keys.len() - 2);
+            first = false;
         }
         keys.into_iter().collect()
     }

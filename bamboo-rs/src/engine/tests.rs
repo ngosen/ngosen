@@ -6450,10 +6450,37 @@ fn a_teencode_word_reopened_keeps_the_last_tone() {
 }
 
 #[test]
+fn a_listed_word_from_the_field_keeps_its_letters_in_teencode() {
+    let dictionary = real_dictionary();
+    let mut e = teencode_engine_on(&dictionary);
+    e.rebuild_from_text("Kors");
+    assert_eq!(e.preedit_text, "Kors");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    // Backspace takes the last letter only, and `kor` is teencode on its own.
+    assert_eq!(e.preedit_text, "Kỏ");
+}
+
+#[test]
+fn a_swiped_teencode_word_may_change_its_tone_more_than_once() {
+    let dictionary = real_dictionary();
+    let mut e = teencode_engine_on(&dictionary);
+    assert!(e.put_swiped("siu", false));
+    type_keys(&mut e, "fsr");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.pull_commit(), "sỉu ");
+}
+
+#[test]
 fn a_teencode_word_from_the_field_may_change_its_tone_into_a_listed_word() {
     let dictionary = real_dictionary();
     // `kors` is listed, but only as a word typed in one go.
-    for (word, keys, retoned) in [("ko", "rs", "kó"), ("go", "frs", "gó")] {
+    for (word, keys, retoned) in [
+        ("ko", "rs", "kó"),
+        ("go", "frs", "gó"),
+        ("gỏ", "s", "gó"),
+        ("gỏ", "fs", "gó"),
+        ("kỏ", "s", "kó"),
+    ] {
         let mut e = teencode_engine_on(&dictionary);
         // Text no key typed, as a macro leaves.
         e.rebuild_from_text(word);

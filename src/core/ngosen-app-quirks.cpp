@@ -168,6 +168,10 @@ namespace ngosen {
         return field.frontend == "xim" && appName(field) == "xterm";
     }
 
+    bool reportsNoTypedText(const Field& field) {
+        return appName(field) == "sublime_text";
+    }
+
     bool runsShellOnPty(const Field& field) {
         if (isGtk4VteTerminal(field) || isShellRelayedTerminal(field))
             return true;

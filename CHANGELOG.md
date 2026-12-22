@@ -13,6 +13,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Trong app bật **Teencode**, chữ được đổi dấu ngay cuối từ nay không bung thành phím khi bấm dấu cách, như `gofr` ra `gỏ`. (#1568)
+- Gõ tắt có ký hiệu, như `g.h` hay `>=`, nay bung được sau dấu cách trong Sublime Text. (#1397)
+- Gõ tắt có ký hiệu nay bung được ngay sau một chữ vừa bung trong Excel Online trên Chrome, như `vn g.h`. (#1397)
 
 ## [1.20.1-1] — 22/12/2026
 Sửa lỗi rối chữ khi gõ nhanh bằng **Gõ Sen** trong WordCraft trên Wayland, dù bật hay tắt tiện ích GNOME (#1558, #1565). Trang Học cho quên cả chữ hiếm đã học có trong từ điển chuẩn, còn trang Gõ chữ báo khi Ngó Sen chưa có trong nhóm bộ gõ đang dùng và chỉ cách thêm (#1562). Khôi phục tệp sao lưu nay báo lỗi ngay nếu phần chữ đã học bị hỏng và báo khi bỏ qua phần gợi ý emoji, gợi ý chữ của version cũ (#1562). Khi khôi phục sao lưu từ Ngó Sen cho Windows 1.4 trở đi, **Sửa chữ gõ sai** và **Bung chữ viết tắt khi chat** vẫn tắt nếu bạn chưa từng bật (#1563). Trên Arch có thêm gói AUR `fcitx5-ngosen-bin` cài bản dựng sẵn, còn gói `fcitx5-ngosen` build nhanh hơn (#1564).

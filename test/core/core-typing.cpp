@@ -1893,6 +1893,30 @@ namespace {
             check(app->text() == "abg.h ", "mixed macro: a field that reports no text, after a focus move", app->text());
         }
         {
+            // The wait ends while no field has focus, so the replacement and its Space are dropped.
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"vn", "VN"}, {"g.h", "GitHub"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("vn ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(5);
+            }
+            app->focusNewFieldWith("ABCD", 80);
+            loop.pump(150);
+            for (const char c : std::string("g.h ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            check(app->text() == "ABCDg.h ", "mixed macro: after a replacement dropped with the focus", app->text());
+        }
+        {
             // Slow enough that no key waits for the change Telex makes.
             const std::string           typed = "x dd.dd.x ";
             const std::vector<uint32_t> keys(typed.begin(), typed.end());
@@ -1906,6 +1930,110 @@ namespace {
         check(text.find("GitHub") == std::string::npos && isStartsWith(text, "x "), "mixed macro: a field that reports no text, with a word macro before the symbol", text);
         text = typedMacroKeys(noReport, "x\ng.h ", macros);
         check(text == "xg.h ", "mixed macro: a field that reports no text, after Ctrl+Enter", text);
+        // Sublime Text; GTK 3 takes keys from the input method, GTK 4 does not.
+        ngosen::test::AppQuirks staysEmpty;
+        staysEmpty.reportsEmptyText = true;
+        const auto typedUnseen      = [&](const std::string& program, bool takesKeys, int gapMs = 100) {
+            Field field                       = makeField("dbus", true, program);
+            field.keyEventOrderFix            = takesKeys;
+            const std::string           typed = "x g.h ";
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            FakeResources               resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+            return ngosen::test::typeInApp(resources, field, staysEmpty, keys, std::vector<int>(keys.size(), gapMs));
+        };
+        text = typedUnseen("sublime_text", true);
+        check(text == "x GitHub ", "mixed macro: a field that only reports itself empty", text);
+        text = typedUnseen("sublime_text", true, 40);
+        check(text == "x GitHub ", "mixed macro: a field that only reports itself empty, typed fast", text);
+        text = typedUnseen("editor", true);
+        check(text == "x g.h ", "mixed macro: a field that is empty so far, whose report may be late", text);
+        {
+            ngosen::test::AppQuirks late;
+            late.lagMs             = 220;
+            late.backspacesSkipLag = true;
+            Field slow             = makeField("ibus", true, "firefox");
+            slow.keyEventOrderFix  = true;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            text = ngosen::test::typeInApp(resources, slow, late, {0xff53, 'x', ' ', '>', '=', ' '}, {500, 50, 50, 50, 50, 50});
+            check(text == "x >= ", "mixed macro: a late report after an arrow key and a pause", text);
+        }
+        text = typedUnseen("sublime_text", false);
+        check(text == "x g.h ", "mixed macro: a field that only reports itself empty and takes no keys", text);
+        text = typedUnseen("konsole", true);
+        check(text == "x g.h ", "mixed macro: a terminal that only reports itself empty", text);
+        text = typedUnseen("code", true);
+        check(text == "x g.h ", "mixed macro: a code editor's field that may be its terminal", text);
+        {
+            // A key that waited for a report counted in the run before it was held.
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"g.aa", "GA"}});
+            Field field               = makeField("ibus", true, "firefox");
+            field.keyEventOrderFix    = true;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            auto*               host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            realMode         = ngosen::Mode::Sen;
+            const auto press = [&](char key) {
+                ngosen::test::FakeKey down(static_cast<uint32_t>(key));
+                state.keyEvent(down);
+                ngosen::test::FakeKey up(static_cast<uint32_t>(key), true);
+                state.keyEvent(up);
+            };
+            const auto report = [&](const std::string& shown) {
+                host->setSurrounding(shown, static_cast<unsigned int>(shown.size()));
+                state.surroundingUpdated();
+            };
+            const std::string typed = "x g.a";
+            for (size_t i = 0; i < typed.size(); ++i) {
+                press(typed[i]);
+                report(typed.substr(0, i + 1));
+                loop.pump(20);
+            }
+            report("x g.");
+            press('a');
+            host->forgetSurrounding();
+            state.surroundingUpdated();
+            loop.pump(400);
+            report("x g.aa");
+            press(' ');
+            loop.pump(400);
+            const auto& commits = host->commits();
+            check(std::find(commits.begin(), commits.end(), "GA ") != commits.end(), "mixed macro: a letter held until a report is counted once",
+                  commits.empty() ? "" : commits.back());
+        }
+        const MacroList inARow{{"vn", "VN"}, {"g.h", "GitHub"}, {">=", "≥"}};
+        // The first letter comes before the macro before it is in the field.
+        text = typedMacroKeys(noReport, "vn g.h ", inARow);
+        check(text == "VN GitHub ", "mixed macro: typed fast after a word macro", text);
+        {
+            // Excel in Chrome on X11.
+            ngosen::test::AppQuirks bounces;
+            bounces.awayAfterDeletionMs       = 1;
+            bounces.leavesAfterDeletionMs     = 5;
+            bounces.backBetweenLeavesMs       = 6;
+            bounces.leavesPerDeletedChar      = true;
+            const std::string           typed = "vn g.h >= ";
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            FakeResources               resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(inARow);
+            text = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
+            check(text == "VN GitHub ≥ ", "mixed macro: macros in a row in a field that bounces focus on edits", text);
+            bounces.resetsBeforeLeaving = true;
+            text                        = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
+            check(text == "VN GitHub ≥ ", "mixed macro: macros in a row, with a reset before focus leaves", text);
+            bounces.resetsBeforeLeaving = false;
+            bounces.showsEnter          = true;
+            const std::vector<uint32_t> afterEnter{'v', 'n', ngosen::key::Return, 'g', '.', 'h', ' '};
+            text = ngosen::test::typeInApp(resources, noReport, bounces, afterEnter, std::vector<int>(afterEnter.size(), 200));
+            check(text.find("GitHub") == std::string::npos, "mixed macro: after an Enter the focus move may have dropped", text);
+        }
         text = typedMacroKeys(makeField("xim", false, "xfce4-terminal"), "x >= ", {{">=", "≥"}});
         check(text == "x >= ", "symbol macro: a terminal that reports no text and sets no flag", text);
         {

@@ -1906,6 +1906,41 @@ namespace {
         check(text.find("GitHub") == std::string::npos && isStartsWith(text, "x "), "mixed macro: a field that reports no text, with a word macro before the symbol", text);
         text = typedMacroKeys(noReport, "x\ng.h ", macros);
         check(text == "xg.h ", "mixed macro: a field that reports no text, after Ctrl+Enter", text);
+        // Sublime Text; GTK 3 takes keys from the input method, GTK 4 does not.
+        ngosen::test::AppQuirks staysEmpty;
+        staysEmpty.reportsEmptyText = true;
+        const auto typedUnseen      = [&](const std::string& program, bool takesKeys) {
+            Field field            = makeField("dbus", true, program);
+            field.keyEventOrderFix = takesKeys;
+            return typedMacroKeys(field, "x g.h ", macros, ngosen::Mode::Sen, std::string::npos, 0, staysEmpty);
+        };
+        text = typedUnseen("sublime_text", true);
+        check(text == "x GitHub ", "mixed macro: a field that only reports itself empty", text);
+        text = typedUnseen("editor", false);
+        check(text == "x g.h ", "mixed macro: a field that only reports itself empty and takes no keys", text);
+        text = typedUnseen("konsole", true);
+        check(text == "x g.h ", "mixed macro: a terminal that only reports itself empty", text);
+        text = typedUnseen("code", true);
+        check(text == "x g.h ", "mixed macro: a code editor's field that may be its terminal", text);
+        const MacroList inARow{{"vn", "VN"}, {"g.h", "GitHub"}, {">=", "≥"}};
+        // The first letter comes before the macro before it is in the field.
+        text = typedMacroKeys(noReport, "vn g.h ", inARow);
+        check(text == "VN GitHub ", "mixed macro: typed fast after a word macro", text);
+        {
+            // Excel in Chrome on X11.
+            ngosen::test::AppQuirks bounces;
+            bounces.awayAfterDeletionMs       = 1;
+            bounces.leavesAfterDeletionMs     = 5;
+            bounces.backBetweenLeavesMs       = 6;
+            bounces.leavesPerDeletedChar      = true;
+            const std::string           typed = "vn g.h >= ";
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            FakeResources               resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(inARow);
+            text = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
+            check(text == "VN GitHub ≥ ", "mixed macro: macros in a row in a field that bounces focus on edits", text);
+        }
         text = typedMacroKeys(makeField("xim", false, "xfce4-terminal"), "x >= ", {{">=", "≥"}});
         check(text == "x >= ", "symbol macro: a terminal that reports no text and sets no flag", text);
         {

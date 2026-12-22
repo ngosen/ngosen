@@ -1881,14 +1881,25 @@ namespace ngosen {
         }
         auto keys = std::move(buffered_keys_);
         buffered_keys_.clear();
-        // Replayed keys skip the symbol run, and a replayed Backspace may remove the Space it trusted.
-        forgetTypedBreak();
+        // Letters go on with the symbol run; a replayed symbol ends its word unseen by the run, and a replayed
+        // Backspace may remove the Space it trusted.
+        const bool letters = std::all_of(keys.begin(), keys.end(), [this](const KeyEntry& key) { return isPlainLetter(key); });
+        if (!letters)
+            forgetTypedBreak();
         for (size_t i = 0; i < keys.size(); ++i) {
+            if (letters)
+                noteSymbolRunKey(keys[i].sym, host_->keyText(keys[i].sym), false);
             if (replayKey(keys, i, out))
                 return;
         }
         commitReplayed(out);
         NGOSEN_INFO("Replay buffered keys done");
+    }
+
+    bool TypingState::isPlainLetter(const KeyEntry& key) const {
+        const std::string text     = host_->keyText(key.sym);
+        const bool        shortcut = (key.state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+        return !shortcut && !key.actsOnField && text.size() == 1 && std::isalnum(static_cast<unsigned char>(text[0])) != 0;
     }
 
     std::optional<ngosen::EditKey> TypingState::replayedEditKey(uint32_t sym, uint32_t state) const {

@@ -34,8 +34,11 @@ namespace ngosen {
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
         const bool        resume = bounce && deletionInterruptedAt_ > 0 && is_deleting_.load();
-        deletionInterruptedAt_   = 0;
-        echoKeyAtUs_             = 0; // a report of another field would end it
+        // The Space that asked for the replacement is still in it, so the next key starts a word.
+        if (std::exchange(wordBreakInEdit_, false) && resume)
+            typedWordBreak_ = true;
+        deletionInterruptedAt_ = 0;
+        echoKeyAtUs_           = 0; // a report of another field would end it
         if (isFocusIn)
             stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)
@@ -137,6 +140,7 @@ namespace ngosen {
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
+        const bool wordBreak = typedWordBreak_;
         // Keys typed with another input method, which may move the cursor, never reach us.
         forgetTypedBreak();
         if (isFocusOut && keys_wait_for_enter_) {
@@ -169,6 +173,7 @@ namespace ngosen {
         }
         // The word stays until activate() knows whether focus only bounced.
         noteReplacementAtFocusOut();
+        wordBreakInEdit_ = wordBreak && deletionInterruptedAt_ > 0;
         needEngineReset.store(false);
         jumpedFrom_.reset();
         echoedFrom_.reset();

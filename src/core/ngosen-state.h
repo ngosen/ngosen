@@ -251,6 +251,7 @@ namespace ngosen {
         bool                     symbolRunTracked_      = false;
         bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
         bool                     typedSpace_            = false; ///< that key was Space
+        bool                     wordBreakInEdit_       = false; ///< typedWordBreak_ when focus left during a replacement
         bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
@@ -493,6 +494,8 @@ namespace ngosen {
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        bool showsNothingTyped(const Surrounding& s) const;
+        bool isPlainLetter(const KeyEntry& key) const;
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;

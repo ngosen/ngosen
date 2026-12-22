@@ -39,6 +39,10 @@ namespace ngosen {
     // of a command or a URL, as in git push --force. Firefox's address bar reports nothing that sets it apart.
     bool takesDoubleHyphenLiterally(const Field& field);
 
+    // True for Sublime Text, which declares surrounding text but reports an empty field whatever is typed. An
+    // app that is only slow to report looks the same, so the name has to tell.
+    bool reportsNoTypedText(const Field& field);
+
     // A terminal window whose shell runs on one of the user's ptys, where a password prompt can hide input.
     bool runsShellOnPty(const Field& field);
 

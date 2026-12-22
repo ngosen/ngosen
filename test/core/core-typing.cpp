@@ -1946,9 +1946,10 @@ namespace {
         text = typedUnseen("sublime_text", true);
         check(text == "x GitHub ", "mixed macro: a field that only reports itself empty", text);
         text = typedUnseen("sublime_text", true, 40);
+        check(text == "x GitHub ", "mixed macro: a field that only reports itself empty, typed fast", text);
+        text = typedUnseen("editor", true);
         check(text == "x g.h ", "mixed macro: a field that is empty so far, whose report may be late", text);
         {
-            // An arrow key shows nothing, so the wait for a report starts at the first letter.
             ngosen::test::AppQuirks late;
             late.lagMs             = 220;
             late.backspacesSkipLag = true;
@@ -1960,12 +1961,52 @@ namespace {
             text = ngosen::test::typeInApp(resources, slow, late, {0xff53, 'x', ' ', '>', '=', ' '}, {500, 50, 50, 50, 50, 50});
             check(text == "x >= ", "mixed macro: a late report after an arrow key and a pause", text);
         }
-        text = typedUnseen("editor", false);
+        text = typedUnseen("sublime_text", false);
         check(text == "x g.h ", "mixed macro: a field that only reports itself empty and takes no keys", text);
         text = typedUnseen("konsole", true);
         check(text == "x g.h ", "mixed macro: a terminal that only reports itself empty", text);
         text = typedUnseen("code", true);
         check(text == "x g.h ", "mixed macro: a code editor's field that may be its terminal", text);
+        {
+            // A key that waited for a report counted in the run before it was held.
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"g.aa", "GA"}});
+            Field field               = makeField("ibus", true, "firefox");
+            field.keyEventOrderFix    = true;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            auto*               host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            realMode         = ngosen::Mode::Sen;
+            const auto press = [&](char key) {
+                ngosen::test::FakeKey down(static_cast<uint32_t>(key));
+                state.keyEvent(down);
+                ngosen::test::FakeKey up(static_cast<uint32_t>(key), true);
+                state.keyEvent(up);
+            };
+            const auto report = [&](const std::string& shown) {
+                host->setSurrounding(shown, static_cast<unsigned int>(shown.size()));
+                state.surroundingUpdated();
+            };
+            const std::string typed = "x g.a";
+            for (size_t i = 0; i < typed.size(); ++i) {
+                press(typed[i]);
+                report(typed.substr(0, i + 1));
+                loop.pump(20);
+            }
+            report("x g.");
+            press('a');
+            host->forgetSurrounding();
+            state.surroundingUpdated();
+            loop.pump(400);
+            report("x g.aa");
+            press(' ');
+            loop.pump(400);
+            const auto& commits = host->commits();
+            check(std::find(commits.begin(), commits.end(), "GA ") != commits.end(), "mixed macro: a letter held until a report is counted once",
+                  commits.empty() ? "" : commits.back());
+        }
         const MacroList inARow{{"vn", "VN"}, {"g.h", "GitHub"}, {">=", "≥"}};
         // The first letter comes before the macro before it is in the field.
         text = typedMacroKeys(noReport, "vn g.h ", inARow);

@@ -1887,7 +1887,7 @@ namespace ngosen {
         if (!letters)
             forgetTypedBreak();
         for (size_t i = 0; i < keys.size(); ++i) {
-            if (letters)
+            if (letters && !keys[i].inSymbolRun)
                 noteSymbolRunKey(keys[i].sym, host_->keyText(keys[i].sym), false);
             if (replayKey(keys, i, out))
                 return;

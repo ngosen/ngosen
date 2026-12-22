@@ -669,6 +669,7 @@ namespace ngosen {
         if (ngosen::key::isEnter(key_report_.key.sym))
             enter_after_replacement_ = false;
         buffered_keys_.insert(buffered_keys_.begin(), key_report_.key);
+        buffered_keys_.front().inSymbolRun = true;
         replayBufferedKeys();
     }
 

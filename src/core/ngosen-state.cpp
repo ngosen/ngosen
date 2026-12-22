@@ -1955,9 +1955,6 @@ namespace ngosen {
     }
 
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
-        const bool typesText = !shortcut && !text.empty() && static_cast<unsigned char>(text[0]) >= ' ' && text[0] != 0x7f;
-        if (typesText && sinceFocus_.firstTextUs == 0)
-            sinceFocus_.firstTextUs = ngosen::monotonicUs();
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
@@ -2002,12 +1999,8 @@ namespace ngosen {
         typedSpace_     = text == " ";
     }
 
-    // Sublime Text declares surrounding text but stays empty whatever is typed. xterm.js, which hides typed
-    // letters too, still shows a typed space.
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
-        constexpr uint64_t LateReportUs = 300000;
-        return s.isValid() && s.text().empty() && ngosen::monotonicUs() - sinceFocus_.firstTextUs > LateReportUs && !sinceFocus_.seenText && !deletesOnlyThroughSurrounding() &&
-            !typesCommands();
+        return s.isValid() && s.text().empty() && !sinceFocus_.seenText && ngosen::reportsNoTypedText(host_->field()) && !deletesOnlyThroughSurrounding();
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word

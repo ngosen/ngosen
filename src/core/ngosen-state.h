@@ -43,6 +43,7 @@ struct KeyEntry {
     uint32_t code        = 0;     ///< hardware keycode, for a key forwarded as pressed
     bool     actsOnField = false; ///< moves the cursor or runs a shortcut, so it follows the commit unchanged
     bool     released    = false; ///< released while it waited, so its replay need not wait for the release
+    bool     inSymbolRun = false; ///< the symbol run counted it before it was held
 };
 
 namespace fcitx {
@@ -1091,7 +1092,6 @@ namespace ngosen {
             bool        seenEmpty      = false;  ///< reported itself empty before any key
             int         emptiedItself  = 0;      ///< went from one character to empty with no key between
             uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
-            uint64_t    firstTextUs    = 0;      ///< when the first key that types text came
             bool        autofillMarked = false;  ///< filled in text after the cursor without a key
             bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change

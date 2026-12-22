@@ -20,8 +20,8 @@ namespace ngosen {
     // right after them and draw both in one frame.
     bool commitsWithForwardedKeys(const Field& field);
 
-    // True for Wine over XIM and WPS over IBus under Xwayland, where XTEST asks the user first:
-    // backspaces go as key events sent to the focused X window instead.
+    // True for Wine and WordCraft over XIM and WPS over IBus under Xwayland, where XTEST asks
+    // the user first: backspaces go as key events sent to the focused X window instead.
     bool takesSentKeyEvents(const Field& field);
 
     // True for GTK4 clients, whose IM modules drop forwarded keys; delete through surrounding text there.

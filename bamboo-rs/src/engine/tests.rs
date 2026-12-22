@@ -6396,6 +6396,33 @@ fn a_macro_expands_where_its_keys_type_a_teencode_word() {
 }
 
 #[test]
+fn a_teencode_word_keeps_a_tone_changed_at_its_end() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("gofr", "gỏ"), ("gofs", "gó"), ("GOFR", "GỎ")] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+}
+
+#[test]
+fn a_teencode_word_reopened_keeps_the_last_tone() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("fr", "gỏ"), ("frs", "gó")] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, "go");
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), "go ");
+        reopen(&mut e, "go");
+        type_keys(&mut e, keys);
+        assert_eq!(e.preedit_text, word);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+}
+
+#[test]
 fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
     let mut e = teencode_engine_on(&real_dictionary());
     assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");

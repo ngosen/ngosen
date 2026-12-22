@@ -29,7 +29,7 @@ sha256sums=('SKIP')
 
 build() {
     # CI ran the tests on Arch before the release.
-    cmake -S "ngosen-$_tag" -B build -G Ninja \
+    cmake -S "ngosen-$_tag" -B build --fresh -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
         -DCMAKE_INSTALL_LIBDIR=/usr/lib \

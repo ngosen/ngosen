@@ -636,7 +636,7 @@ To uninstall manually:
    ```
    sudo dnf remove fcitx5-ngosen       # Fedora
    sudo apt remove fcitx5-ngosen       # Ubuntu, Debian
-   sudo pacman -R fcitx5-ngosen        # Arch, CachyOS
+   sudo pacman -R fcitx5-ngosen        # Arch, CachyOS; fcitx5-ngosen-bin if that is the AUR package you have
    sudo zypper remove fcitx5-ngosen    # openSUSE
    fcitx5 -rd
    ```

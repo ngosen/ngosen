@@ -294,7 +294,7 @@ Gỡ tự động (hỏi xác nhận và khôi phục thiết lập desktop):
 curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --uninstall
 ```
 
-Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-ngosen`, `sudo dnf remove fcitx5-ngosen`, `sudo pacman -R fcitx5-ngosen`, `sudo zypper remove fcitx5-ngosen`) rồi chạy `fcitx5 -rd`. Cấu hình được giữ lại ở `~/.config/fcitx5/conf/ngosen*.conf`.
+Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-ngosen`, `sudo dnf remove fcitx5-ngosen`, `sudo pacman -R fcitx5-ngosen` hoặc `fcitx5-ngosen-bin` nếu cài gói đó từ AUR, `sudo zypper remove fcitx5-ngosen`) rồi chạy `fcitx5 -rd`. Cấu hình được giữ lại ở `~/.config/fcitx5/conf/ngosen*.conf`.
 
 <a id="nguon-goc"></a>
 

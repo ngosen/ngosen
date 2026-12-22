@@ -304,16 +304,14 @@ mention_other_edition() {
     fi
 }
 
-# pacman -U --noconfirm stops at the conflict with the AUR's prebuilt package.
+aur_package=
+
+# The AUR's prebuilt package only provides fcitx5-ngosen, and pacman -U --noconfirm stops at the
+# conflict between the two. It stays, and only the setup below runs.
 check_aur_package() {
     local owner
     [ "$manager" = pacman ] && owner=$(pacman -Qq "$package_name" 2>/dev/null) || return 0
-    [ "$owner" != "$package_name" ] || return 0
-    say ""
-    say "Máy đang có Ngó Sen từ gói $owner của AUR."
-    say "Cập nhật gói đó bằng công cụ AUR đang dùng, ví dụ:  yay -S $owner"
-    say "Muốn chuyển sang gói của lệnh này thì gỡ gói đó trước rồi chạy lại:  sudo pacman -R $owner"
-    exit 1
+    [ "$owner" = "$package_name" ] || aur_package=$owner
 }
 
 replace_other=0
@@ -373,7 +371,12 @@ show_plan() {
     [ "$edition" = fcitx5 ] || name="bản IBus"
     say ""
     say "Lệnh sẽ:"
-    step "cài Ngó Sen $name bằng $manager, từ gói:" "$RELEASE_URL/$1"
+    if [ -n "$aur_package" ]; then
+        step "giữ gói $aur_package đang có từ AUR. Cập nhật gói đó bằng công cụ AUR, ví dụ:" \
+            "yay -S $aur_package"
+    else
+        step "cài Ngó Sen $name bằng $manager, từ gói:" "$RELEASE_URL/$1"
+    fi
     local distro_version
     if distro_version=$(distro_package_version); then
         step "thay gói fcitx5-ngosen $distro_version của distro bằng gói Ngó Sen. Từ đó apt chỉ lấy" \
@@ -643,7 +646,7 @@ install_package() {
             as_root env NGOSEN_INSTALLER=1 apt-get install -y "${no_recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
             ;;
         pacman)
-            install_with_pacman "$package"
+            [ -n "$aur_package" ] || install_with_pacman "$package"
             install_pacman_settings_window
             ;;
     esac
@@ -2177,15 +2180,17 @@ main() {
     # apt reads the package as an unprivileged user.
     chmod 755 "$workdir"
 
-    download_package "$hash" "$file"
+    [ -n "$aur_package" ] || download_package "$hash" "$file"
     is_package_installed "$package_name" || first_install=1
-    if is_package_installed "$package_name" &&
+    if [ -n "$aur_package" ]; then
+        package_changed=0
+    elif is_package_installed "$package_name" &&
         [ "$(installed_package_version)" = "$(package_file_version "$workdir/$file")" ]; then
         package_changed=0
     fi
     install_package "$workdir/$file"
     remove_other_package
-    [ "$package_changed" -eq 1 ] || say "Bản này đã được cài từ trước, không cài lại."
+    [ "$package_changed" -eq 1 ] || [ -n "$aur_package" ] || say "Bản này đã được cài từ trước, không cài lại."
     # Before the session setup, whose branches return early; a repository that fails stays a note.
     if wants_repo; then
         add_apt_repo || :

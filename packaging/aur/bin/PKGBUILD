@@ -26,9 +26,11 @@ options=('!debug' '!strip')
 install=fcitx5-ngosen.install
 # The package its release attaches, built and tested by CI from packaging/arch.
 source=("$url/releases/download/ngosen-$pkgver-$pkgrel/fcitx5-ngosen-$pkgver-$pkgrel-x86_64.pkg.tar.zst")
+# Unpacked in package(), so nothing from an earlier version in $srcdir gets in.
+noextract=("fcitx5-ngosen-$pkgver-$pkgrel-x86_64.pkg.tar.zst")
 sha256sums=('SKIP')
 
 package() {
-    cp -r --preserve=mode,links,timestamps usr "$pkgdir/"
+    bsdtar -xf "${noextract[0]}" -C "$pkgdir" --exclude .BUILDINFO --exclude .INSTALL --exclude .MTREE --exclude .PKGINFO
     mv "$pkgdir/usr/share/licenses/fcitx5-ngosen" "$pkgdir/usr/share/licenses/$pkgname"
 }

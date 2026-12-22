@@ -1893,6 +1893,30 @@ namespace {
             check(app->text() == "abg.h ", "mixed macro: a field that reports no text, after a focus move", app->text());
         }
         {
+            // The wait ends while no field has focus, so the replacement and its Space are dropped.
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"vn", "VN"}, {"g.h", "GitHub"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("vn ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(5);
+            }
+            app->focusNewFieldWith("ABCD", 80);
+            loop.pump(150);
+            for (const char c : std::string("g.h ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            check(app->text() == "ABCDg.h ", "mixed macro: after a replacement dropped with the focus", app->text());
+        }
+        {
             // Slow enough that no key waits for the change Telex makes.
             const std::string           typed = "x dd.dd.x ";
             const std::vector<uint32_t> keys(typed.begin(), typed.end());

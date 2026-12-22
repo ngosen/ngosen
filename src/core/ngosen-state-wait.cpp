@@ -676,6 +676,7 @@ namespace ngosen {
         pending_commit_string_.clear();
         expected_backspaces_     = 0;
         current_backspace_count_ = 0;
+        wordBreakInEdit_         = false; // its Space is dropped too
         hasHistory_              = false;
         EngineEditDropped(bambooEngine_.handle());
         ResetEngine(bambooEngine_.handle());

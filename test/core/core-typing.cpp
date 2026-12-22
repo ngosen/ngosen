@@ -605,9 +605,9 @@ namespace {
             check(learnedAlone, "Learning alone learns the words typed with marks" + name, "nothing");
             typeGuessingInApp(reports, mode, "tooi gox ddi. ", {.guess = false, .fix = false, .learn = false, .learned = &learnedAlone});
             check(!learnedAlone, "With guessing and learning off nothing is learned" + name, "learned");
-            // The shipped table takes gas for the English word; Telex alone gives gá.
-            text = typeGuessingInApp(reports, mode, "gas ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
-            check(text == "gá ", "Learning alone keeps a word as Telex made it" + name, text);
+            // The shipped table takes tips for the English word; Telex alone gives típ.
+            text = typeGuessingInApp(reports, mode, "tips ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
+            check(text == "típ ", "Learning alone keeps a word as Telex made it" + name, text);
             text = typeGuessingInApp(reports, mode, "cvaif \b\b\b\b\b\bcais cvaif \b\b\b\b\b\bcais cvaif ", {.guess = false, .fix = false, .learned = &learnedAlone});
             check(text == "cái cái cvaif ", "Learning alone corrects no word typed over" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});
@@ -3221,11 +3221,11 @@ namespace {
             loop.pump(150);
             app->focusNewFieldWith("", 5);
             loop.pump(50);
-            app->pageTakesKey('i', "i", "");
+            app->pageTakesKey('a', "a", "");
             loop.pump(100);
             app->type('s');
             loop.pump(300);
-            check(app->text() == "í", "stray key: a repaired letter does not take the next cell's release", app->text());
+            check(app->text() == "á", "stray key: a repaired letter does not take the next cell's release", app->text());
         }
         ngosen::test::AppQuirks steady = bouncing;
         steady.bouncesEmptyAfterEdit   = false;

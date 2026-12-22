@@ -182,8 +182,8 @@ namespace {
         check(got == "xin chào /cost", "a field without surrounding text: '/' after a space starts a word", got);
         got = textAfterEachKey(Mode::Sen, keysAround("xin", NewFocus, "/cost"), false).back();
         check(got == "xin/cost", "a field without surrounding text: '/' first after focus starts a word", got);
-        got = finalText(Mode::Sen, "xin/cost", false);
-        check(got == "xin/cót", "a field without surrounding text: '/' inside a word is not a command", got);
+        got = finalText(Mode::Sen, "xin/rest", false);
+        check(got == "xin/rét", "a field without surrounding text: '/' inside a word is not a command", got);
     }
 
     void testClickEndsRawWord() {
@@ -285,8 +285,8 @@ namespace {
     }
 
     void testOptionOff() {
-        const std::string got = finalText(Mode::Sen, "/cost", true, [](FakeResources& r) { r.mutableOptions().rawWordAfterSlash = false; });
-        check(got == "/cót", "with the option off, /cost gets a tone as before", got);
+        const std::string got = finalText(Mode::Sen, "/rest", true, [](FakeResources& r) { r.mutableOptions().rawWordAfterSlash = false; });
+        check(got == "/rét", "with the option off, /rest gets a tone as before", got);
     }
 
 } // namespace

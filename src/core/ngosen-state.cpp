@@ -1999,6 +1999,10 @@ namespace ngosen {
         typedSpace_     = text == " ";
     }
 
+    bool TypingState::showsNothingTyped(const Surrounding& s) const {
+        return s.isValid() && s.text().empty() && !sinceFocus_.seenText && ngosen::reportsNoTypedText(host_->field()) && !deletesOnlyThroughSurrounding();
+    }
+
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
     // is not in the app yet. A field that reports its text shows that the run is still right before the
     // cursor at a word start; one that does not is trusted only right after a typed Space or Enter, as Sen
@@ -2010,11 +2014,11 @@ namespace ngosen {
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
+        const Surrounding s = host_->surrounding();
         // Deleting one character per key is right only if the words before each symbol went in as typed,
         // and if the first key was not a closing mark the editor may only have stepped over.
-        if (!field.surroundingText)
+        if (!field.surroundingText || showsNothingTyped(s))
             return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(symbolRunShown_ + open);
-        const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
         const std::string before = textBeforeCursor(s) + (opensInPreedit() ? open : "");
@@ -2115,7 +2119,7 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
-        forgetTypedBreak();
+        forgetTypedBreak(isFocusOut);
         // The field shows whether the run is still there; Firefox resets after each commit.
         if (isFocusOut) {
             symbolRun_.clear();

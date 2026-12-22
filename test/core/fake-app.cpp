@@ -1096,6 +1096,8 @@ namespace ngosen::test {
     void FakeApp::leaveAgainAfterDeletion() {
         --leavesLeft_;
         focused_ = false;
+        if (quirks_.resetsBeforeLeaving)
+            state_->reset(true);
         state_->deactivate(true);
         later(quirks_.awayAfterDeletionMs, [this] {
             focused_ = true;

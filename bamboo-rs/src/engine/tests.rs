@@ -6424,11 +6424,13 @@ fn a_backspace_inside_a_teencode_word_does_not_drop_its_tone_keys() {
     // No list, so only the Backspace could let the tone change twice.
     e.keep_guard = Arc::default();
     e.english_words = Arc::default();
-    type_keys(&mut e, "ceq");
-    e.process_key_event(KEY_BACKSPACE, 0);
-    type_keys(&mut e, "rfs");
-    e.process_key_event(KEY_SPACE, 0);
-    assert_eq!(e.pull_commit(), "cerfs ");
+    for (slip, rest) in [("ceq", "rfs"), ("q", "cerfs")] {
+        type_keys(&mut e, slip);
+        e.process_key_event(KEY_BACKSPACE, 0);
+        type_keys(&mut e, rest);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), "cerfs ", "{slip}");
+    }
 }
 
 #[test]
@@ -6444,6 +6446,20 @@ fn a_teencode_word_reopened_keeps_the_last_tone() {
         assert_eq!(e.preedit_text, word);
         e.process_key_event(KEY_SPACE, 0);
         assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+}
+
+#[test]
+fn a_teencode_word_from_the_field_may_change_its_tone_into_a_listed_word() {
+    let dictionary = real_dictionary();
+    // `kors` is listed, but only as a word typed in one go.
+    for (word, keys, retoned) in [("ko", "rs", "kó"), ("go", "frs", "gó")] {
+        let mut e = teencode_engine_on(&dictionary);
+        // Text no key typed, as a macro leaves.
+        e.rebuild_from_text(word);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{retoned} "));
     }
 }
 

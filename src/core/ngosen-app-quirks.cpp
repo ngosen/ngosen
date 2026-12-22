@@ -133,6 +133,10 @@ namespace ngosen {
         return field.frontend == "xim" && (isStartsWith(name, "wine") || name == "wordcraft") && xsendAvailable();
     }
 
+    bool commitCanPassSentKeys(const Field& field) {
+        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && takesSentKeyEvents(field);
+    }
+
     bool ignoresForwardedKeys(const Field& field) {
         if (field.frontend == "ibus") {
             // IBus for GTK4 feeds forwarded keys back into the IM instead of the widget.
@@ -166,6 +170,10 @@ namespace ngosen {
             return true;
         // XIM has no input purpose, so xterm is known only by name.
         return field.frontend == "xim" && appName(field) == "xterm";
+    }
+
+    bool reportsNoTypedText(const Field& field) {
+        return appName(field) == "sublime_text";
     }
 
     bool runsShellOnPty(const Field& field) {

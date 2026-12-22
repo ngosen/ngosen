@@ -1362,7 +1362,7 @@ namespace fcitx {
             closeModeMenuPanel(event.inputContext(), false);
         auto* state = stateFor(event.inputContext());
         // Even a reset that keeps the open word may follow a cursor move.
-        state->forgetTypedBreak();
+        state->forgetTypedBreak(event.type() == EventType::InputContextFocusOut);
         if (!state->isEmptyHistory() && event.type() != EventType::InputContextFocusOut) {
             return;
         }

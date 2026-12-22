@@ -6396,6 +6396,56 @@ fn a_macro_expands_where_its_keys_type_a_teencode_word() {
 }
 
 #[test]
+fn a_teencode_word_keeps_a_tone_changed_at_its_end() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("gofr", "gỏ"), ("gofs", "gó"), ("GOFR", "GỎ")] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+}
+
+#[test]
+fn teencode_keeps_a_listed_word_ending_in_two_tone_keys() {
+    let dictionary = real_dictionary();
+    for keys in ["Kors", "vowers", "cerfs"] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{keys} "));
+    }
+}
+
+#[test]
+fn a_teencode_word_changes_its_tone_only_once() {
+    let dictionary = real_dictionary();
+    let mut e = teencode_engine_on(&dictionary);
+    e.keep_guard = Arc::default();
+    e.english_words = Arc::default();
+    for (slip, rest) in [("", "cerfs"), ("ceq", "rfs"), ("q", "cerfs")] {
+        type_keys(&mut e, slip);
+        e.process_key_event(KEY_BACKSPACE, 0);
+        type_keys(&mut e, rest);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), "cerfs ", "{slip}");
+    }
+}
+
+#[test]
+fn a_reopened_teencode_word_may_change_its_tone() {
+    let dictionary = real_dictionary();
+    let mut e = teencode_engine_on(&dictionary);
+    type_keys(&mut e, "go");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.pull_commit(), "go ");
+    reopen(&mut e, "go");
+    type_keys(&mut e, "fr");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.pull_commit(), "gỏ ");
+}
+
+#[test]
 fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
     let mut e = teencode_engine_on(&real_dictionary());
     assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");

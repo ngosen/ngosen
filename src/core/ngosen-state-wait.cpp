@@ -222,7 +222,7 @@ namespace ngosen {
         // and WPS Spreadsheets on its cell after keys sent to its window.
         const ngosen::Field field = host_->field();
         if ((field.frontend == "xim" || ngosen::takesSentKeyEvents(field)) && std::string_view(replace_method_) == "system backspaces")
-            waitMs = std::max(waitMs, static_cast<int>(ForwardWaitUs / 1000));
+            waitMs = std::max(waitMs, static_cast<int>((ngosen::commitCanPassSentKeys(field) ? WineSentKeysWaitUs : ForwardWaitUs) / 1000));
         // Validate surr cursor pos should match realtextLen after all BS applied
         const auto surr = host_->surrounding();
         if (skipFrozenWait) {
@@ -669,6 +669,7 @@ namespace ngosen {
         if (ngosen::key::isEnter(key_report_.key.sym))
             enter_after_replacement_ = false;
         buffered_keys_.insert(buffered_keys_.begin(), key_report_.key);
+        buffered_keys_.front().inSymbolRun = true;
         replayBufferedKeys();
     }
 

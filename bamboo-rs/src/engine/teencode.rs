@@ -189,7 +189,7 @@ impl BambooEngine {
 
     /// The teencode-shaped syllable `keys` compose, unless it is a dictionary word.
     fn shaped_word_of(&self, keys: Vec<char>) -> Option<String> {
-        let typed_keys: String = keys.iter().collect::<String>().to_lowercase();
+        let typed_keys = self.without_replaced_tone(&keys);
         let typed = self.typed_alone(keys);
         let text = typed.get_processed_str(OutputOptions::NONE);
         let lower = text.to_lowercase();
@@ -198,6 +198,24 @@ impl BambooEngine {
             && spends_every_key(&typed_keys, &lower)
             && !self.dictionary.contains(&lower))
         .then_some(text)
+    }
+
+    /// `keys` in lower case without the tone key the last one replaced (`gor` for `gofr`): a tone
+    /// changed once at the end of the word leaves no key over. Listed words such as `vowers` keep
+    /// their keys, as does a tone changed again: `cerfs` is English.
+    fn without_replaced_tone(&self, keys: &[char]) -> String {
+        let mut typed: String = keys.iter().map(char::to_ascii_lowercase).collect();
+        let tone_keys = self.preeditor.input_method().tone_keys();
+        if let [.., replaced, last] = typed.chars().collect::<Vec<_>>()[..]
+            && replaced != last
+            && tone_keys.contains(&replaced)
+            && tone_keys.contains(&last)
+            && !self.keep_guard.contains(&typed)
+        {
+            typed.truncate(typed.len() - replaced.len_utf8() - last.len_utf8());
+            typed.push(last);
+        }
+        typed
     }
 
     /// A word with one letter held (`chaiiif` for chàiii, `nhaaa`): the word typed with that

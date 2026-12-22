@@ -16,6 +16,10 @@ source <(for f in is_package_installed set_remove_command check_aur_package chec
     sed -n "/^$f() {/,/^}/p" "$top/install.sh"
 done)
 
+die() {
+    echo "$*"
+    exit 1
+}
 say() { printf '%s\n' "$*"; }
 is_ostree() { return 1; }
 # An Arch machine, wherever the test runs.
@@ -26,6 +30,8 @@ pacman() {
     echo "$installed"
 }
 manager=pacman
+latest=https://github.com/ngosen/ngosen/releases/latest/download
+RELEASE_URL=$latest
 
 check() {
     if [ "$2" != "$3" ]; then
@@ -52,6 +58,11 @@ provided=fcitx5-ngosen
 installed=fcitx5-ngosen-bin
 check "uninstall names the prebuilt package" "$(removal fcitx5-ngosen)" "pacman -R --noconfirm fcitx5-ngosen-bin"
 check "the prebuilt package is kept" "$(kept_package)" fcitx5-ngosen-bin
+
+RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build
+check "a chosen release asks to remove the prebuilt package" "$(kept_package || true)" \
+    "máy đang có gói fcitx5-ngosen-bin từ AUR; gỡ gói đó trước rồi chạy lại:  sudo pacman -R fcitx5-ngosen-bin"
+RELEASE_URL=$latest
 
 installed=fcitx5-ngosen
 check "uninstall names the package itself" "$(removal fcitx5-ngosen)" "pacman -R --noconfirm fcitx5-ngosen"

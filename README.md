@@ -125,7 +125,7 @@ Hỗ trợ Fedora, Ubuntu (24.04+), Debian (12+), Kali, deepin, LMDE, Devuan, Pa
 curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash
 ```
 
-Lệnh này tự tải gói đúng distro từ [release mới nhất](https://github.com/ngosen/ngosen/releases/latest), kiểm tra mã SHA-256, hỏi xác nhận rồi thiết lập theo desktop bạn đang dùng. **Chạy lại lệnh này để cập nhật** (giữ nguyên cấu hình cũ).
+Lệnh này tự tải gói đúng distro từ [release mới nhất](https://github.com/ngosen/ngosen/releases/latest), kiểm tra mã SHA-256, hỏi xác nhận rồi thiết lập theo desktop bạn đang dùng. **Chạy lại lệnh này để cập nhật** (giữ nguyên cấu hình cũ); riêng gói `-bin` từ AUR thì cập nhật bằng công cụ AUR, ví dụ `yay -Syu`.
 
 > **Mẹo:**
 > - Máy không cần cửa sổ cài đặt (headless, Sway, i3…): thêm `-s -- --no-settings-window` vào cuối lệnh.

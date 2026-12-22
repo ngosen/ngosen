@@ -205,6 +205,7 @@ curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bas
 The command downloads the package for your distro from the
 [latest release](https://github.com/ngosen/ngosen/releases/latest), checks its SHA-256 hash and asks
 before installing. Run it again to update to a new version; existing settings are kept.
+The `-bin` packages from the AUR update through your AUR helper instead, such as `yay -Syu`.
 
 No need for the settings window (headless, Sway, i3, configuring by file)? With the fcitx5 edition, add `--no-settings-window`
 to leave out its Qt and GTK packages; see [Without the settings window](#without-the-settings-window).

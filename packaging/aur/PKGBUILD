@@ -28,8 +28,10 @@ source=("$_tag.tar.gz::$url/archive/refs/tags/$_tag.tar.gz")
 sha256sums=('SKIP')
 
 build() {
+    # makepkg keeps the folder of an earlier version, which may use another generator.
+    rm -rf build
     # CI ran the tests on Arch before the release.
-    cmake -S "ngosen-$_tag" -B build --fresh -G Ninja \
+    cmake -S "ngosen-$_tag" -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
         -DCMAKE_INSTALL_LIBDIR=/usr/lib \

@@ -311,7 +311,12 @@ aur_package=
 check_aur_package() {
     local owner
     [ "$manager" = pacman ] && owner=$(pacman -Qq "$package_name" 2>/dev/null) || return 0
-    [ "$owner" = "$package_name" ] || aur_package=$owner
+    [ "$owner" != "$package_name" ] || return 0
+    # A release picked by hand, such as next-build, is there to be tried, so it has to go in.
+    case "$RELEASE_URL" in
+        */releases/latest/download) aur_package=$owner ;;
+        *) die "máy đang có gói $owner từ AUR; gỡ gói đó trước rồi chạy lại:  sudo pacman -R $owner" ;;
+    esac
 }
 
 replace_other=0
@@ -2151,13 +2156,16 @@ main() {
     # The package name is part of the file pattern, and some releases have no IBus edition.
     [ "$edition" = fcitx5 ] || detect_distribution
 
-    local found hash file
-    found=$(find_package)
-    hash=${found%% *}
-    file=${found##* }
-    case "$file" in
-        *[!A-Za-z0-9._+~-]* | '') die "tên tệp lạ trong SHA256SUMS: $file" ;;
-    esac
+    local found hash="" file=""
+    check_aur_package
+    if [ -z "$aur_package" ]; then
+        found=$(find_package)
+        hash=${found%% *}
+        file=${found##* }
+        case "$file" in
+            *[!A-Za-z0-9._+~-]* | '') die "tên tệp lạ trong SHA256SUMS: $file" ;;
+        esac
+    fi
 
     if [ "$manager" = rpm-ostree ]; then
         if [ "$edition" = ibus ]; then
@@ -2166,7 +2174,6 @@ main() {
         ostree_unsupported "sudo rpm-ostree install $RELEASE_URL/$file" "Sau khi khởi động lại, mở 'Fcitx5 Configuration' và thêm Ngó Sen."
     fi
 
-    check_aur_package
     check_other_edition
     mention_other_edition
     show_plan "$file"

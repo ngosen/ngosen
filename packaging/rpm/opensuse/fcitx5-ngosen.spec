@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.20.1
+Version:        1.20.2
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Wed Dec 23 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.2-1
+- Fix words turning back into keys on Space after a tone change at the end of a word in apps with Teencode on (#1568). Abbreviations with symbols now expand after Space in Sublime Text and right after another expansion in Excel Online on Chrome (#1397). Gõ Sen gets tone marks wrong less often in Windows apps run through Wine or Proton on Wayland (ngosen/ibus-ngosen#276). Packages now include the licenses and sources of the Vietnamese and English word lists (#1571).
+
 * Tue Dec 22 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.1-1
 - Fix scrambled words when typing quickly in Gõ Sen mode in WordCraft on Wayland, with the GNOME extension enabled or disabled (#1558, #1565). The Learning page now lists learned rare words already in the standard dictionary, such as `phuongnam`, so they can be forgotten individually. Restoring Linux or Windows backups with corrupted learned-word data now fails immediately without changing anything. Restoring older backups reports when the removed emoji and word suggestion settings are left out (#1562). Restoring backups from Ngó Sen for Windows 1.4 or later keeps typo fixing and chat abbreviation expansion disabled if the user has never enabled them (#1563). The Typing page reports when Ngó Sen is missing from the active fcitx5 input method group and explains how to add it (#1562). Add the `fcitx5-ngosen-bin` AUR package for prebuilt releases and speed up builds of `fcitx5-ngosen` by using Ninja and skipping repeated test runs (#1564).
 

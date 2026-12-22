@@ -337,6 +337,9 @@ const FINAL_CONSONANTS: [&str; 4] = ["c", "ch", "p", "t"];
 // English words typed like a Vietnamese one with its ê, â, ơ or ư left out (`hues` and huế); they
 // stay English.
 const ENGLISH_MARK_LOOKALIKES: &str = include_str!("english-mark-lookalikes.txt");
+// English words far more common than the Vietnamese syllable their keys compose (`is` and í);
+// they stay English.
+const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
 const ONSETS: [&str; 28] = [
     "ngh", "ng", "nh", "gh", "kh", "ph", "th", "tr", "ch", "qu", "gi", "b", "c", "d", "đ", "g",
@@ -500,6 +503,9 @@ pub struct BambooEngine {
     pub(crate) keep_marks_until_next_key: bool,
     /// Set by Backspace on English keys shown as typed, so the shorter keys stay as typed too.
     pub(crate) keep_keys_until_next_key: bool,
+    /// Set by Backspace inside a word: the keys typed after it are meant as they compose, so `is`,
+    /// Backspace, `s` gives the í that `is` alone leaves as the English word.
+    pub(crate) syllable_meant: bool,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
     /// them as typed.
     keys_by_context: bool,
@@ -680,6 +686,7 @@ impl BambooEngine {
             date_format: "%d/%m/%Y".to_string(),
             keep_marks_until_next_key: false,
             keep_keys_until_next_key: false,
+            syllable_meant: false,
             keys_by_context: false,
             keys_by_english: false,
             diacritics: None,
@@ -923,6 +930,23 @@ impl BambooEngine {
         !word.is_vietnamese_prefix() && !self.starts_dictionary_name(vn_seq)
     }
 
+    fn keys_spell_english_over_syllable(&self) -> bool {
+        let keys = self.raw_text().to_lowercase();
+        self.auto_non_vn_restore
+            && !self.syllable_meant
+            && ENGLISH_OVER_SYLLABLES
+                .lines()
+                .any(|english| english == keys)
+            && !self.is_own_macro(&self.shown_as_composed())
+            && !self.words_before_ask_for_syllable(&keys)
+    }
+
+    fn words_before_ask_for_syllable(&self, keys: &str) -> bool {
+        !self.private_field
+            && (self.diacritics.as_ref())
+                .is_some_and(|d| d.syllable_follows(&self.shown_as_composed(), keys))
+    }
+
     /// Names such as plông and xtiêng start with letters no Vietnamese rule allows, so only the
     /// dictionary, which checks them when the word ends, can keep them Vietnamese. Without an
     /// English list to keep draw and broom English, the rules decide alone.
@@ -1117,6 +1141,7 @@ impl BambooEngine {
         let abbreviation =
             self.abbreviation_text(&spaced).is_some() || self.kept_abbreviation(&spaced);
         let as_typed = self.keep_keys_until_next_key
+            || self.keys_spell_english_over_syllable()
             || self.keys_start_english_over_name(&word)
             || !abbreviation
                 && (self.should_fallback_to_english(true, &word)
@@ -1960,6 +1985,7 @@ impl BambooEngine {
         self.kept_before_own = None;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.syllable_meant = false;
         self.keys_by_context = false;
         self.kept = None;
         self.without_stray_key = None;
@@ -2094,6 +2120,12 @@ impl BambooEngine {
     }
 
     fn backspace(&mut self) -> bool {
+        let taken = self.backspace_key();
+        self.syllable_meant = !self.raw_text().is_empty();
+        taken
+    }
+
+    fn backspace_key(&mut self) -> bool {
         if self.preedit_text.is_empty() {
             self.reopened_word = None;
             // The app deletes the end of the run, which then no longer matches the field.
@@ -2922,6 +2954,7 @@ impl BambooEngine {
         self.preeditor.reset();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.syllable_meant = false;
         self.kept = None;
     }
 

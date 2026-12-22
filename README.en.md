@@ -53,9 +53,11 @@ Qt version on KDE Plasma:
   choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
-  default settings on 9,884 common English words: 92.9% are correct before Space and 96.9% after Space.
-  Most of the remaining 3.1% match the keystrokes for a Vietnamese word: `this` → `thí`, `is` → `í`,
-  `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `test` → `tét`, `box` → `bõ`;
+  default settings on 9,884 common English words: 94.3% are correct before Space and 97.5% after Space.
+  Very common English words whose keys spell a rare Vietnamese syllable stay English too (`is`, `of`,
+  `now`); to get the syllable, delete the last key and type it again (`is`, Backspace, `s` → `í`).
+  Most of the remaining 2.5% match the keystrokes for a Vietnamese word: `this` → `thí`,
+  `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `list` → `lít`;
   a few are proper names with doubled letters (`russia` → `rusia`). To keep English, double the tone key:
   `thiss` → `this`, `russsia` → `russia`.
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,

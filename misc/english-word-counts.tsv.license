@@ -1,0 +1,20 @@
+english-word-counts.tsv is written by misc/gen-english-over-syllables.py --counts: words of
+data/english-common.txt, itself from SCOWL (https://wordlist.aspell.net), with how often each occurs in one
+shard (sample/10BT/000_00000) of FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb),
+made available by Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
+
+Copyright 2000-2026 by Kevin Atkinson
+
+Permission to use, copy, modify, distribute, and sell any part of SCOWLv2, or
+word lists created from it, is hereby granted without fee, provided that the
+above copyright notice appears in all copies and that both the above
+copyright notice and this notice appear in supporting documentation.  Kevin
+Atkinson makes no representations about the suitability of this database for
+any purpose.  It is provided "as is" without express or implied warranty.
+
+The counts are
+Copyright 2026 Ngó Sen contributors
+and licensed under the GNU Lesser General Public License, version 2.1 or later
+(LICENSES/LGPL-2.1-or-later.txt).
+
+SPDX-License-Identifier: LicenseRef-SCOWL AND LGPL-2.1-or-later

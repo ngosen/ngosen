@@ -25,6 +25,7 @@ License: LGPL-2.1-or-later
 
 Files: misc/check-word-endings.py
        misc/gen-english-words.py
+       misc/gen-english-over-syllables.py
        misc/gen-keep-words.py
 Copyright: 2026 Ngó Sen contributors
 License: LGPL-2.1-or-later
@@ -36,6 +37,16 @@ Copyright: 2000-2026 Kevin Atkinson
 License: SCOWL
 Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
  (https://wordlist.aspell.net), by misc/gen-english-words.py.
+
+Files: bamboo-rs/src/engine/english-over-syllables.txt*
+       misc/english-word-counts.tsv*
+Copyright: 2000-2026 Kevin Atkinson
+           2026 Ngó Sen contributors
+License: SCOWL and LGPL-2.1-or-later
+Comment: English words of data/english-common.txt (SCOWL), counted in FineWeb
+ (https://huggingface.co/datasets/HuggingFaceFW/fineweb), made available by Hugging Face under the
+ Open Data Commons Attribution License (ODC-By) v1.0, and picked by misc/gen-english-over-syllables.py
+ (LGPL-2.1-or-later).
 
 Files: bamboo-rs/src/engine/suggest-keep.txt*
 Copyright: 2000-2026 Kevin Atkinson

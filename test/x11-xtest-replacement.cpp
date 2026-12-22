@@ -538,7 +538,8 @@ int main() {
     if (!keepsForwarding(h, "wps", "ibus", wpsCaps))
         return 1;
 
-    // Under Xwayland XTEST asks the user first, so Wine gets key events sent to its window.
+    // Under Xwayland XTEST asks the user first, so clients that apply forwarded keys late get key events
+    // sent to their window.
     unsetenv("DISPLAY");
     setXTestSenderForTest({});
     setXSendSenderForTest([&sent](int count) {
@@ -546,6 +547,8 @@ int main() {
         return true;
     });
     if (!pressesBackSpaceThroughXTest(h, "wine-preloader", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
+        return 1;
+    if (!pressesBackSpaceThroughXTest(h, "wordcraft", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
         return 1;
     // WPS over IBus ignores forwarded keys and deletions through the surrounding text it claims to support,
     // and a spreadsheet cell can apply a sent backspace after a commit that follows it closely.
@@ -571,7 +574,8 @@ int main() {
     // xterm drops sent events but runs a committed DEL like Backspace.
     if (!erasesWithCommittedDel(h, "xterm", "xim", fcitx::CapabilityFlags{}))
         return 1;
-    if (!keepsForwarding(h, "wordcraft", "xim", fcitx::CapabilityFlags{}))
+    // Emacs and XInput2 clients drop sent events too.
+    if (!keepsForwarding(h, "emacs", "xim", fcitx::CapabilityFlags{}))
         return 1;
     if (!keepsForwarding(h, "gtk3app", "dbus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText, fcitx::CapabilityFlag::KeyEventOrderFix}))
         return 1;

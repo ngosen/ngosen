@@ -165,7 +165,7 @@ time it learns, a desktop notification says so once.
   "Quên hết…" (Forget all…) and the "Học từ chữ bạn gõ" (Learn from what you type) switch. Restoring defaults
   keeps what was learned and the switch.
 - Forget one word, your own words, save to a file: "Xem chữ mới" (View the new words) in Qt or
-  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks (names,
+  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks or barely holds (names,
   foreign words, and slips learned by mistake), with a search box and
   a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
@@ -205,6 +205,7 @@ curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bas
 The command downloads the package for your distro from the
 [latest release](https://github.com/ngosen/ngosen/releases/latest), checks its SHA-256 hash and asks
 before installing. Run it again to update to a new version; existing settings are kept.
+The `-bin` packages from the AUR update through your AUR helper instead, such as `yay -Syu`.
 
 No need for the settings window (headless, Sway, i3, configuring by file)? With the fcitx5 edition, add `--no-settings-window`
 to leave out its Qt and GTK packages; see [Without the settings window](#without-the-settings-window).
@@ -636,7 +637,7 @@ To uninstall manually:
    ```
    sudo dnf remove fcitx5-ngosen       # Fedora
    sudo apt remove fcitx5-ngosen       # Ubuntu, Debian
-   sudo pacman -R fcitx5-ngosen        # Arch, CachyOS
+   sudo pacman -R fcitx5-ngosen        # Arch, CachyOS; fcitx5-ngosen-bin if that is the AUR package you have
    sudo zypper remove fcitx5-ngosen    # openSUSE
    fcitx5 -rd
    ```

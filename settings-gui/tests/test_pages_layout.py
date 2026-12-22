@@ -242,6 +242,16 @@ class RunningLineTest(unittest.TestCase):
             page.refresh_status()
             self.assertEqual(self.running_lines(page), ["Ngó Sen is not running."])
 
+    def test_the_line_says_so_when_the_group_lacks_ngosen(self):
+        fake = FakeDBusHandler()
+        fake.group = ("Default", "us", [("keyboard-us", "")])
+        page = self.typing_page(fake)
+        self.assertIn("not in the fcitx5 input method list", self.running_lines(page)[0])
+        # A group that cannot be read says nothing against it.
+        with mock.patch.object(fake, "input_method_names", return_value=None):
+            page.refresh_status()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
+
     def test_a_long_input_method_name_needs_no_sideways_scrolling(self):
         page = self.typing_page(FakeDBusHandler({"InputMethod": "Telex + VNI + VIQR"}))
         page.window().resize(750, 600)

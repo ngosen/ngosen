@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.20.0
+Version:        1.20.1
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Tue Dec 22 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.1-1
+- Fix scrambled words when typing quickly in Gõ Sen mode in WordCraft on Wayland, with the GNOME extension enabled or disabled (#1558, #1565). The Learning page now lists learned rare words already in the standard dictionary, such as `phuongnam`, so they can be forgotten individually. Restoring Linux or Windows backups with corrupted learned-word data now fails immediately without changing anything. Restoring older backups reports when the removed emoji and word suggestion settings are left out (#1562). Restoring backups from Ngó Sen for Windows 1.4 or later keeps typo fixing and chat abbreviation expansion disabled if the user has never enabled them (#1563). The Typing page reports when Ngó Sen is missing from the active fcitx5 input method group and explains how to add it (#1562). Add the `fcitx5-ngosen-bin` AUR package for prebuilt releases and speed up builds of `fcitx5-ngosen` by using Ninja and skipping repeated test runs (#1564).
+
 * Tue Dec 22 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.0-1
 - Simplified the KDE and GNOME settings windows, moved the macro table to the top of the Quick typing page and fixed the tray and backtick menu layouts (#1534–#1542, ngosen/ibus-ngosen#276). Removed word and emoji suggestions, Yahoo emoticon codes, full-sentence accent recovery, the tone key option for ending words and several settings (#1520, #1530–#1533, #1536, #1546). Typo correction, automatic capitalization, chat abbreviation expansion and the Teencode, Vim mode and LaTeX menu entries are now off by default for new installations. Existing preferences are preserved except for removed options (#1523, #1528, #1535, #1556). Macros expand in English mode by default, with exceptions for terminals, code editors such as VS Code and apps set to Off (#1546). Added Ngó Sen for Windows backup import and backup support for disabled chat abbreviations (#1524, #1529). Updated the What's New page (#1560). Fixed fresh installations with multiple input method groups and macro settings on KDE and GNOME (#1553, #1554, #1557). Fixed Gõ Sen input in Chrome, VS Code and Firefox on GNOME, word recovery, short typing, bracket input, contextual tone prediction, typo correction and learned and custom dictionary handling (#1517–#1519, #1521, #1522, #1525, #1526, #1548–#1550, #1552).
 

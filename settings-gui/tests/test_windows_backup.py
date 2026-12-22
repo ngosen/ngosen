@@ -129,6 +129,21 @@ class SettingsTest(Case):
         self.assertEqual(self.config(**{name: None}), {name: "True"})
         self.assertEqual(self.config(**{name: "0"}), {name: "False"})
 
+    def test_what_was_never_turned_on_in_1_4_is_off_here(self):
+        names = ("ChatShorthand", "FixTypos")
+        for program, expected in (
+            ("1.3.1", "True"),
+            ("1.4.0", "False"),
+            ("1.10.0", "False"),
+            ("2.0.0", "False"),
+            ("", "True"),
+            (None, "True"),
+        ):
+            with self.subTest(program):
+                data = windows(settings=dict.fromkeys(names))
+                data["meta"]["program"] = program
+                self.assertEqual(self.load(data)["config"], dict.fromkeys(names, expected))
+
     def test_what_has_no_place_here_is_counted(self):
         data = self.load(
             windows(
@@ -209,6 +224,11 @@ class ListsTest(Case):
         data = self.load(windows(words=["tbong"]))
         self.assertIn("Undo", backup.learned_note(target, data))
         self.assertEqual(my_words.read(my_words.path()), ["tbong"])
+
+    def test_learned_words_the_engine_would_refuse_change_nothing(self):
+        data = windows(settings={"ModernStyle": "1"}, learned=LEARNED + "2\t3\tgemini\n")
+        with self.assertRaises(ValueError):
+            self.load(data)
 
     def test_learned_words_are_handed_to_the_engine(self):
         target = fake_fcitx.FakeDBusHandler()

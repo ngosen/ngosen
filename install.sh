@@ -304,6 +304,21 @@ mention_other_edition() {
     fi
 }
 
+aur_package=
+
+# The AUR's prebuilt package only provides fcitx5-ngosen, and pacman -U --noconfirm stops at the
+# conflict between the two. It stays, and only the setup below runs.
+check_aur_package() {
+    local owner
+    [ "$manager" = pacman ] && owner=$(pacman -Qq "$package_name" 2>/dev/null) || return 0
+    [ "$owner" != "$package_name" ] || return 0
+    # A release picked by hand, such as next-build, is there to be tried, so it has to go in.
+    case "$RELEASE_URL" in
+        */releases/latest/download) aur_package=$owner ;;
+        *) die "máy đang có gói $owner từ AUR; gỡ gói đó trước rồi chạy lại:  sudo pacman -R $owner" ;;
+    esac
+}
+
 replace_other=0
 other_removed=0
 
@@ -361,7 +376,12 @@ show_plan() {
     [ "$edition" = fcitx5 ] || name="bản IBus"
     say ""
     say "Lệnh sẽ:"
-    step "cài Ngó Sen $name bằng $manager, từ gói:" "$RELEASE_URL/$1"
+    if [ -n "$aur_package" ]; then
+        step "giữ gói $aur_package đang có từ AUR. Cập nhật gói đó bằng công cụ AUR, ví dụ:" \
+            "yay -S $aur_package"
+    else
+        step "cài Ngó Sen $name bằng $manager, từ gói:" "$RELEASE_URL/$1"
+    fi
     local distro_version
     if distro_version=$(distro_package_version); then
         step "thay gói fcitx5-ngosen $distro_version của distro bằng gói Ngó Sen. Từ đó apt chỉ lấy" \
@@ -631,7 +651,7 @@ install_package() {
             as_root env NGOSEN_INSTALLER=1 apt-get install -y "${no_recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
             ;;
         pacman)
-            install_with_pacman "$package"
+            [ -n "$aur_package" ] || install_with_pacman "$package"
             install_pacman_settings_window
             ;;
     esac
@@ -2011,7 +2031,8 @@ set_remove_command() {
     elif command -v zypper >/dev/null 2>&1; then
         remove=(zypper --non-interactive remove "$1")
     elif command -v pacman >/dev/null 2>&1; then
-        remove=(pacman -R --noconfirm "$1")
+        # A package from the AUR may only provide this name, and pacman removes by the real one.
+        remove=(pacman -R --noconfirm "$(pacman -Qq "$1" 2>/dev/null || echo "$1")")
     else
         die "không biết trình quản lý gói của máy này"
     fi
@@ -2135,13 +2156,16 @@ main() {
     # The package name is part of the file pattern, and some releases have no IBus edition.
     [ "$edition" = fcitx5 ] || detect_distribution
 
-    local found hash file
-    found=$(find_package)
-    hash=${found%% *}
-    file=${found##* }
-    case "$file" in
-        *[!A-Za-z0-9._+~-]* | '') die "tên tệp lạ trong SHA256SUMS: $file" ;;
-    esac
+    local found hash="" file=""
+    check_aur_package
+    if [ -z "$aur_package" ]; then
+        found=$(find_package)
+        hash=${found%% *}
+        file=${found##* }
+        case "$file" in
+            *[!A-Za-z0-9._+~-]* | '') die "tên tệp lạ trong SHA256SUMS: $file" ;;
+        esac
+    fi
 
     if [ "$manager" = rpm-ostree ]; then
         if [ "$edition" = ibus ]; then
@@ -2163,15 +2187,17 @@ main() {
     # apt reads the package as an unprivileged user.
     chmod 755 "$workdir"
 
-    download_package "$hash" "$file"
+    [ -n "$aur_package" ] || download_package "$hash" "$file"
     is_package_installed "$package_name" || first_install=1
-    if is_package_installed "$package_name" &&
+    if [ -n "$aur_package" ]; then
+        package_changed=0
+    elif is_package_installed "$package_name" &&
         [ "$(installed_package_version)" = "$(package_file_version "$workdir/$file")" ]; then
         package_changed=0
     fi
     install_package "$workdir/$file"
     remove_other_package
-    [ "$package_changed" -eq 1 ] || say "Bản này đã được cài từ trước, không cài lại."
+    [ "$package_changed" -eq 1 ] || [ -n "$aur_package" ] || say "Bản này đã được cài từ trước, không cài lại."
     # Before the session setup, whose branches return early; a repository that fails stays a note.
     if wants_repo; then
         add_apt_repo || :

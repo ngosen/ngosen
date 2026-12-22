@@ -69,9 +69,9 @@ a careful human wrote it, and the person sending it must be able to explain ever
   passing.
 - **XIM clients on an X11 session delete through XTEST.** A forwarded key that reaches a client
   during one of its own XIM requests can come back after the commit (WordCraft), while XTEST keys
-  queue in order like typed ones. Under Xwayland, where XTEST asks the user first, Wine gets key
-  events sent to its window; other XIM clients forward, since Emacs and XInput2 clients drop
-  sent events. GPUI apps (Zed, rusty-teams) forward on X11 too, with the commit right behind
+  queue in order like typed ones. Under Xwayland, where XTEST asks the user first, Wine and
+  WordCraft get key events sent to their window; other XIM clients forward, since Emacs and XInput2
+  clients drop sent events. GPUI apps (Zed, rusty-teams) forward on X11 too, with the commit right behind
   the backspaces, so they draw the new letter in the same frame (#1406). xterm erases with a DEL
   in the commit, on X11 and Xwayland alike. Keep the XIM cases in `test/x11-xtest-replacement.cpp`
   passing.

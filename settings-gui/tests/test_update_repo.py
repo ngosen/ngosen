@@ -132,6 +132,13 @@ class StateTest(unittest.TestCase):
         self.put("etc/pacman.d/ngosen.conf", PACMAN_README)
         self.assertEqual(self.state(), update_repo.ON)
 
+    def test_prebuilt_aur_package_gets_nothing_from_the_repository(self):
+        self.put("etc/pacman.conf", read(FILES, "pacman.conf") + PACMAN_README)
+        self.put("var/lib/pacman/local/fcitx5-ngosen-1:1.20.0-1/desc", "")
+        self.assertEqual(self.state(), update_repo.ON)
+        self.put("var/lib/pacman/local/fcitx5-ngosen-bin-1:1.20.0-1/desc", "")
+        self.assertEqual(self.state(), update_repo.NONE)
+
     @unittest.skipIf(os.geteuid() == 0, "root reads every file")
     def test_unreadable_file_makes_it_unknown(self):
         full = self.put("etc/apt/sources.list.d/a.list", read(APT, "other.list"))

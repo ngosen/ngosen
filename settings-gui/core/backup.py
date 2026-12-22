@@ -35,6 +35,11 @@ SUB_CONFIGS = {
 }
 
 
+# What older backups hold for features since removed: tables, and switches off unless turned on.
+RETIRED_TABLES = ("emoji_words", "emoji_apps", "suggest_apps")
+RETIRED_SWITCHES = ("BackspaceRemovesTone", "EmojiBuiltinWords", "GuessSayings", "ToneEndsWord")
+
+
 def export(dbus, path, with_learned=False):
     """Writes all settings to path, and what Đoán dấu learned too when asked; raises OSError or
     ValueError on failure."""
@@ -194,11 +199,24 @@ def _add_words(dbus, words):
     return True
 
 
+def _held_retired(backup):
+    config = backup.get("config", {})
+    return any(backup.get(name) for name in RETIRED_TABLES) or any(
+        config.get(key) == "True" for key in RETIRED_SWITCHES
+    )
+
+
 def restored_line(path, backup):
     """What the window says once a backup is restored."""
     name = os.path.basename(path)
     if _edition(backup) != windows_backup.EDITION:
-        return _("Restored from {}.").format(name)
+        line = _("Restored from {}.").format(name)
+        if _held_retired(backup):
+            line += " " + _(
+                "Settings of features this version no longer has, such as emoji suggestions,"
+                " were left out."
+            )
+        return line
     line = _("Restored from {}, a backup from Windows.").format(name)
     skipped = backup["meta"].get("skipped", 0)
     if skipped:

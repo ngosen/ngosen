@@ -116,6 +116,12 @@ pub(crate) fn no_syllable(word: &str) -> bool {
     !has_any_vietnamese_vowel(word) || misspells_syllable(word)
 }
 
+/// Whether `word` is a word of `table` that is no syllable and the table barely holds.
+pub(crate) fn rare_in(table: &timsen::Table, word: &str) -> bool {
+    let count = table.count(word);
+    count > 0.0 && count < RARE_TABLE_COUNT && no_syllable(word)
+}
+
 fn could_be_meant(word: &str) -> bool {
     (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
 }
@@ -348,7 +354,11 @@ impl Learning {
     /// The text to keep the recency of learned words in, if it changed since the last call; empty
     /// when there is none.
     pub fn recency_to_save(&self, dictionary: &timsen::Personal) -> Option<String> {
-        self.recency().take_text(|word| dictionary.knows(word))
+        // The table still knows a rare word the user forgot.
+        let forgotten =
+            |word: &str| dictionary.learned_count(word) == 0 && rare_in(dictionary.table(), word);
+        self.recency()
+            .take_text(|word| dictionary.knows(word) && !forgotten(word))
     }
 
     /// Whether [`Learning::recency_to_save`] has anything to give.
@@ -1253,8 +1263,7 @@ impl Diacritics {
 
     /// Whether `word` is a table word that is no syllable and the table barely holds.
     fn rare(&self, word: &str) -> bool {
-        let count = lock(&self.dictionary).table().count(word);
-        count > 0.0 && count < RARE_TABLE_COUNT && no_syllable(word)
+        rare_in(lock(&self.dictionary).table(), word)
     }
 
     /// Whether `word` is a rare table word typing taught already, so each sighting counts.

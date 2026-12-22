@@ -94,7 +94,7 @@ Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát c
 - **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn đã bật **Đoán cả trong terminal** ở version trước). Riêng chữ bạn gõ đè để sửa thì vẫn được học trong terminal khi bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở trang **Gõ nhanh**.
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.
-- **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ không có trong từ điển chuẩn, **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
+- **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ không có hoặc hiếm gặp trong từ điển chuẩn, **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.
 
 </details>
 
@@ -125,7 +125,7 @@ Hỗ trợ Fedora, Ubuntu (24.04+), Debian (12+), Kali, deepin, LMDE, Devuan, Pa
 curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash
 ```
 
-Lệnh này tự tải gói đúng distro từ [release mới nhất](https://github.com/ngosen/ngosen/releases/latest), kiểm tra mã SHA-256, hỏi xác nhận rồi thiết lập theo desktop bạn đang dùng. **Chạy lại lệnh này để cập nhật** (giữ nguyên cấu hình cũ).
+Lệnh này tự tải gói đúng distro từ [release mới nhất](https://github.com/ngosen/ngosen/releases/latest), kiểm tra mã SHA-256, hỏi xác nhận rồi thiết lập theo desktop bạn đang dùng. **Chạy lại lệnh này để cập nhật** (giữ nguyên cấu hình cũ); riêng gói `-bin` từ AUR thì cập nhật bằng công cụ AUR, ví dụ `yay -Syu`.
 
 > **Mẹo:**
 > - Máy không cần cửa sổ cài đặt (headless, Sway, i3…): thêm `-s -- --no-settings-window` vào cuối lệnh.
@@ -193,7 +193,7 @@ sudo pacman-key --lsign-key 6D4A2075F9853BE8F6B6FE7E75501858158B36CD
 printf '\n[ngosen]\nServer = https://ngosen.github.io/ngosen/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu fcitx5-ngosen
 ```
-*(Hoặc qua AUR: `yay -S fcitx5-ngosen` / `yay -S ibus-ngosen`.)*
+*(Hoặc qua AUR: `yay -S fcitx5-ngosen-bin` / `yay -S ibus-ngosen-bin` tải gói dựng sẵn; bỏ `-bin` để tự build trên máy.)*
 
 **openSUSE Tumbleweed (zypper):**
 ```bash
@@ -294,7 +294,7 @@ Gỡ tự động (hỏi xác nhận và khôi phục thiết lập desktop):
 curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --uninstall
 ```
 
-Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-ngosen`, `sudo dnf remove fcitx5-ngosen`, `sudo pacman -R fcitx5-ngosen`, `sudo zypper remove fcitx5-ngosen`) rồi chạy `fcitx5 -rd`. Cấu hình được giữ lại ở `~/.config/fcitx5/conf/ngosen*.conf`.
+Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-ngosen`, `sudo dnf remove fcitx5-ngosen`, `sudo pacman -R fcitx5-ngosen` hoặc `fcitx5-ngosen-bin` nếu cài gói đó từ AUR, `sudo zypper remove fcitx5-ngosen`) rồi chạy `fcitx5 -rd`. Cấu hình được giữ lại ở `~/.config/fcitx5/conf/ngosen*.conf`.
 
 <a id="nguon-goc"></a>
 

@@ -6407,6 +6407,31 @@ fn a_teencode_word_keeps_a_tone_changed_at_its_end() {
 }
 
 #[test]
+fn teencode_keeps_a_listed_word_ending_in_two_tone_keys() {
+    let dictionary = real_dictionary();
+    for keys in ["Kors", "vowers", "cerfs"] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{keys} "));
+    }
+}
+
+#[test]
+fn a_backspace_inside_a_teencode_word_does_not_drop_its_tone_keys() {
+    let dictionary = real_dictionary();
+    let mut e = teencode_engine_on(&dictionary);
+    // No list, so only the Backspace could let the tone change twice.
+    e.keep_guard = Arc::default();
+    e.english_words = Arc::default();
+    type_keys(&mut e, "ceq");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_keys(&mut e, "rfs");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.pull_commit(), "cerfs ");
+}
+
+#[test]
 fn a_teencode_word_reopened_keeps_the_last_tone() {
     let dictionary = real_dictionary();
     for (keys, word) in [("fr", "gỏ"), ("frs", "gó")] {

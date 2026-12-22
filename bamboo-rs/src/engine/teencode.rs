@@ -201,12 +201,20 @@ impl BambooEngine {
     }
 
     /// `keys` in lower case without the tone key the last one replaced (`gor` for `gofr`): a tone
-    /// changed at the end of the word leaves no key over. Only a word gone back to by Backspace may
-    /// change its tone more than once, since `cerfs` is English.
+    /// changed at the end of the word leaves no key over. Only a reopened word may change its tone
+    /// more than once, since `cerfs` is English, as are listed words such as `vowers`.
     fn without_replaced_tones(&self, keys: &[char]) -> String {
         let mut keys: Vec<char> = keys.iter().map(char::to_ascii_lowercase).collect();
+        let typed: String = keys.iter().collect();
+        if self.keep_guard.contains(&typed) {
+            return typed;
+        }
         let tone_keys = self.preeditor.input_method().tone_keys();
-        let most = if self.erase_seen { keys.len() } else { 1 };
+        let most = if self.reopened_word.is_some() {
+            keys.len()
+        } else {
+            1
+        };
         for _ in 0..most {
             match keys[..] {
                 [.., replaced, last]

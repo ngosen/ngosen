@@ -149,15 +149,15 @@ fn line_keys(line: &str) -> String {
     keys
 }
 
-fn type_keys(lists: &Lists, marking: Option<&Store>, keys: &str) -> String {
+fn type_keys(lists: &Lists, table: &Store, adds_marks: bool, keys: &str) -> String {
     let mut typing = Typing::new(&Settings::default(), lists);
-    if marking.is_some() {
-        typing.set_guessing(Guessing {
-            adds_marks: true,
-            ..Guessing::default()
-        });
-        typing.set_store(marking);
-    }
+    // By default the table is only learned from, as the Linux addon sets it.
+    typing.set_guessing(Guessing {
+        adds_marks,
+        changes_nothing: !adds_marks,
+        ..Guessing::default()
+    });
+    typing.set_store(Some(table));
     let mut field = String::new();
     for c in keys.chars() {
         let took = typing.key(Key::Char(c));
@@ -190,11 +190,11 @@ struct Group {
     wrong: Vec<Wrong>,
 }
 
-fn type_group(lists: &Lists, marking: Option<&Store>, text: &str) -> Group {
+fn type_group(lists: &Lists, table: &Store, adds_marks: bool, text: &str) -> Group {
     let mut group = Group::default();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
         let keys = line_keys(line);
-        let typed = type_keys(lists, marking, &keys);
+        let typed = type_keys(lists, table, adds_marks, &keys);
         let meant: Vec<&str> = line.split_whitespace().collect();
         let got: Vec<&str> = typed.split_whitespace().collect();
         let word_keys: Vec<&str> = keys.split_whitespace().collect();
@@ -224,14 +224,19 @@ fn type_group(lists: &Lists, marking: Option<&Store>, text: &str) -> Group {
     group
 }
 
-fn type_folder(lists: &Lists, marking: Option<&Store>, folder: &Path) -> BTreeMap<String, Group> {
+fn type_folder(
+    lists: &Lists,
+    table: &Store,
+    adds_marks: bool,
+    folder: &Path,
+) -> BTreeMap<String, Group> {
     let mut groups = BTreeMap::new();
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|extension| extension == "txt") {
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
             let text = std::fs::read_to_string(&path).unwrap();
-            groups.insert(name, type_group(lists, marking, &text));
+            groups.insert(name, type_group(lists, table, adds_marks, &text));
         }
     }
     groups
@@ -298,8 +303,8 @@ fn type_at_both_settings(folder: &Path) -> String {
     let lists = shipped_lists();
     let table = shipped_table();
     let mut list = String::from("setting\tgroup\tmeant\tgot\tkeys\n");
-    for (setting, marking) in [("default", None), ("adding marks", Some(&table))] {
-        let groups = type_folder(&lists, marking, folder);
+    for (setting, adds_marks) in [("default", false), ("adding marks", true)] {
+        let groups = type_folder(&lists, &table, adds_marks, folder);
         print_counts(setting, &groups);
         list += &wrong_words(setting, &groups);
     }

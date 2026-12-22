@@ -15,6 +15,10 @@ use crate::text::without_tone_position;
 pub(crate) const LISTED: &str = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
 /// Right words the list lacks.
 const KEEP: &str = include_str!("suggest-keep.txt");
+/// English words the table lacks, the most used first.
+const ENGLISH: &str = include_str!("english-suggestions.txt");
+/// Fewer keys begin too many English words for the first ones to be the word meant.
+const ENGLISH_KEYS: usize = 3;
 /// Listed forms that are no words.
 const JUNK: &str = include_str!("suggest-junk.txt");
 
@@ -55,6 +59,12 @@ static JUNK_WORDS: LazyLock<HashSet<&str>> = LazyLock::new(|| JUNK.lines().colle
 /// Whether the dictionary has `word`, lowercase, before any edit of the user's.
 pub(super) fn is_built_in(word: &str) -> bool {
     BUILT_IN.contains(&without_tone_position(word))
+}
+
+/// Listed English words that begin with `keys`, lowercase, and go on, the most used first.
+pub(super) fn english_words(keys: &str) -> impl Iterator<Item = &'static str> {
+    let enough = keys.len() >= ENGLISH_KEYS;
+    (ENGLISH.lines()).filter(move |w| enough && w.len() > keys.len() && w.starts_with(keys))
 }
 
 /// `word` in the new tone placement and in the old one: either may be the listed spelling.

@@ -4,7 +4,8 @@
 
 //! The suggestion box: words the one being typed may grow into, and picking one.
 
-use super::diacritics::{Diacritics, FirstWord};
+use super::diacritics::{Diacritics, FirstWord, in_capitals};
+use super::offered::{english_words, is_built_in};
 use super::{BambooEngine, CountedOver, PickReplaced};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
@@ -45,7 +46,21 @@ impl BambooEngine {
     /// take-back cannot rebuild, or while the field shows other than the word composed, unless it
     /// shows the keys and English words are on. A run's
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
+    /// With English words on, a box left empty gets listed ones.
     pub fn suggestions(&mut self) -> Vec<String> {
+        let words = self.known_suggestions();
+        if !words.is_empty() {
+            return words;
+        }
+        self.suggested = self.listed_english_words();
+        if !self.suggested.is_empty() {
+            let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
+            self.suggested_for = (self.word_in_full().0, forgets);
+        }
+        self.suggested.clone()
+    }
+
+    fn known_suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let (typed, keys) = self.word_in_full();
         if self.private_field || self.output_charset != "Unicode" {
@@ -108,6 +123,32 @@ impl BambooEngine {
         let mut words = d.suggestions(shown, &keys, SUGGESTIONS, self.guess_style());
         words.retain(|w| w.to_lowercase().starts_with(&keys));
         words
+    }
+
+    /// Common English words that begin with the keys typed, unless the field shows a whole
+    /// Vietnamese word.
+    fn listed_english_words(&self) -> Vec<String> {
+        let (typed, raw) = (self.word_in_full().0, self.raw_text());
+        let shown = &self.preedit_text;
+        if !self.offers_english
+            || !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || (*shown != typed && *shown != raw)
+            || is_built_in(&shown.to_lowercase())
+            || self.types_macro()
+        {
+            return Vec::new();
+        }
+        let keys = raw.to_lowercase();
+        let words = english_words(&keys);
+        let cased = |word: &str| match raw.chars().next() {
+            _ if in_capitals(&raw) => word.to_uppercase(),
+            Some(c) if c.is_uppercase() => super::capitalize_first(word),
+            _ => word.to_string(),
+        };
+        words.take(SUGGESTIONS).map(cased).collect()
     }
 
     /// Whether the word typed so far is a macro of the user's, which Space expands.

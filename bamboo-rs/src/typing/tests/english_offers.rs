@@ -95,3 +95,42 @@ fn keys_shown_after_english_words_offer_only_words_that_begin_so() {
     assert!(words.contains(&"island".to_string()), "{words:?}");
     assert!(words.iter().all(|w| w.starts_with("is")), "{words:?}");
 }
+
+#[test]
+fn an_empty_box_offers_common_english_words_the_table_lacks() {
+    let dir = TempDir::new("english-listed");
+    let store = open(&dir.learned());
+    assert!(offered(&store, "tooi deadl").contains(&"deadline".to_string()));
+    assert_eq!(offered(&store, "Beca"), ["Because"]);
+    assert_eq!(offered(&store, "BECA"), ["BECAUSE"]);
+    let mut t = offering(&store);
+    let mut text = field(&mut t, "tooi beca");
+    pick_into(&mut t, &mut text, "because");
+    assert_eq!(text, "tôi because ");
+}
+
+#[test]
+fn listed_english_words_join_no_other_suggestion() {
+    let dir = TempDir::new("english-joined");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing::default());
+    t.set_suggesting(true);
+    field(&mut t, "shop");
+    let without = t.suggestions();
+    assert!(!without.is_empty());
+    assert_eq!(offered(&store, "shop"), without);
+}
+
+#[test]
+fn listed_english_words_leave_vietnamese_words_and_short_starts_alone() {
+    let dir = TempDir::new("english-vietnamese");
+    let store = open(&dir.learned());
+    // vui is a whole word, though it begins vuitton.
+    assert_eq!(offered(&store, "tooi vui"), Vec::<String>::new());
+    assert_eq!(offered(&store, "xq"), Vec::<String>::new());
+    let mut t = offering(&store);
+    t.set_macros(Some(&Macros::new([("beca", "bé ca")], true)));
+    field(&mut t, "beca");
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+}

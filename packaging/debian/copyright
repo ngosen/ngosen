@@ -37,6 +37,13 @@ License: SCOWL
 Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
  (https://wordlist.aspell.net), by misc/gen-english-words.py.
 
+Files: bamboo-rs/src/engine/english-suggestions.txt*
+Copyright: 2000-2026 Kevin Atkinson
+License: SCOWL and ODC-By-1.0
+Comment: Words of data/english-common.txt, ordered by how many lines use them in FineWeb-2
+ (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under
+ the Open Data Commons Attribution License (ODC-By) v1.0.
+
 Files: bamboo-rs/src/engine/suggest-keep.txt*
 Copyright: 2000-2026 Kevin Atkinson
            2026 Ngó Sen contributors

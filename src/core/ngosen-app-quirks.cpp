@@ -127,9 +127,10 @@ namespace ngosen {
         // Qt clients that honour them.
         if (field.frontend == "ibus")
             return isWps(appName(field)) && xsendAvailable();
-        // Wine applies forwarded keys after a later commit and reports nothing that sets it apart;
-        // xterm and XInput2 clients drop sent events, so only Wine gets them.
-        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && xsendAvailable();
+        // Wine and WordCraft apply forwarded keys after a later commit and report nothing that sets them
+        // apart; xterm and XInput2 clients drop sent events, so the rest never get them.
+        const std::string name = appName(field);
+        return field.frontend == "xim" && (isStartsWith(name, "wine") || name == "wordcraft") && xsendAvailable();
     }
 
     bool ignoresForwardedKeys(const Field& field) {

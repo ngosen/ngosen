@@ -1940,6 +1940,10 @@ namespace {
             resources.setMacros(inARow);
             text = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
             check(text == "VN GitHub ≥ ", "mixed macro: macros in a row in a field that bounces focus on edits", text);
+            bounces.showsEnter = true;
+            const std::vector<uint32_t> afterEnter{'v', 'n', ngosen::key::Return, 'g', '.', 'h', ' '};
+            text = ngosen::test::typeInApp(resources, noReport, bounces, afterEnter, std::vector<int>(afterEnter.size(), 200));
+            check(text.find("GitHub") == std::string::npos, "mixed macro: after an Enter the focus move may have dropped", text);
         }
         text = typedMacroKeys(makeField("xim", false, "xfce4-terminal"), "x >= ", {{">=", "≥"}});
         check(text == "x >= ", "symbol macro: a terminal that reports no text and sets no flag", text);

@@ -140,7 +140,8 @@ namespace ngosen {
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
-        const bool wordBreak = typedWordBreak_;
+        // An Enter still owed was dropped above.
+        const bool typedSpace = typedWordBreak_ && typedSpace_;
         // Keys typed with another input method, which may move the cursor, never reach us.
         forgetTypedBreak();
         if (isFocusOut && keys_wait_for_enter_) {
@@ -173,7 +174,7 @@ namespace ngosen {
         }
         // The word stays until activate() knows whether focus only bounced.
         noteReplacementAtFocusOut();
-        wordBreakInEdit_ = wordBreak && deletionInterruptedAt_ > 0;
+        wordBreakInEdit_ = typedSpace && deletionInterruptedAt_ > 0;
         needEngineReset.store(false);
         jumpedFrom_.reset();
         echoedFrom_.reset();

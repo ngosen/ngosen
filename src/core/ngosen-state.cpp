@@ -1955,6 +1955,8 @@ namespace ngosen {
     }
 
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
+        if (sinceFocus_.firstKeyUs == 0)
+            sinceFocus_.firstKeyUs = ngosen::monotonicUs();
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
@@ -2002,7 +2004,9 @@ namespace ngosen {
     // Sublime Text declares surrounding text but stays empty whatever is typed. xterm.js, which hides typed
     // letters too, still shows a typed space.
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
-        return s.isValid() && s.text().empty() && !sinceFocus_.seenText && !deletesOnlyThroughSurrounding() && !typesCommands();
+        constexpr uint64_t LateReportUs = 300000;
+        return s.isValid() && s.text().empty() && ngosen::monotonicUs() - sinceFocus_.firstKeyUs > LateReportUs && !sinceFocus_.seenText && !deletesOnlyThroughSurrounding() &&
+            !typesCommands();
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
@@ -2121,7 +2125,7 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
-        forgetTypedBreak();
+        forgetTypedBreak(isFocusOut);
         // The field shows whether the run is still there; Firefox resets after each commit.
         if (isFocusOut) {
             symbolRun_.clear();

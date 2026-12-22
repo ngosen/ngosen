@@ -1909,13 +1909,20 @@ namespace {
         // Sublime Text; GTK 3 takes keys from the input method, GTK 4 does not.
         ngosen::test::AppQuirks staysEmpty;
         staysEmpty.reportsEmptyText = true;
-        const auto typedUnseen      = [&](const std::string& program, bool takesKeys) {
-            Field field            = makeField("dbus", true, program);
-            field.keyEventOrderFix = takesKeys;
-            return typedMacroKeys(field, "x g.h ", macros, ngosen::Mode::Sen, std::string::npos, 0, staysEmpty);
+        const auto typedUnseen      = [&](const std::string& program, bool takesKeys, int gapMs = 100) {
+            Field field                       = makeField("dbus", true, program);
+            field.keyEventOrderFix            = takesKeys;
+            const std::string           typed = "x g.h ";
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            FakeResources               resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+            return ngosen::test::typeInApp(resources, field, staysEmpty, keys, std::vector<int>(keys.size(), gapMs));
         };
         text = typedUnseen("sublime_text", true);
         check(text == "x GitHub ", "mixed macro: a field that only reports itself empty", text);
+        text = typedUnseen("sublime_text", true, 40);
+        check(text == "x g.h ", "mixed macro: a field that is empty so far, whose report may be late", text);
         text = typedUnseen("editor", false);
         check(text == "x g.h ", "mixed macro: a field that only reports itself empty and takes no keys", text);
         text = typedUnseen("konsole", true);
@@ -1940,7 +1947,11 @@ namespace {
             resources.setMacros(inARow);
             text = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
             check(text == "VN GitHub ≥ ", "mixed macro: macros in a row in a field that bounces focus on edits", text);
-            bounces.showsEnter = true;
+            bounces.resetsBeforeLeaving = true;
+            text                        = ngosen::test::typeInApp(resources, noReport, bounces, keys, std::vector<int>(keys.size(), 200));
+            check(text == "VN GitHub ≥ ", "mixed macro: macros in a row, with a reset before focus leaves", text);
+            bounces.resetsBeforeLeaving = false;
+            bounces.showsEnter          = true;
             const std::vector<uint32_t> afterEnter{'v', 'n', ngosen::key::Return, 'g', '.', 'h', ' '};
             text = ngosen::test::typeInApp(resources, noReport, bounces, afterEnter, std::vector<int>(afterEnter.size(), 200));
             check(text.find("GitHub") == std::string::npos, "mixed macro: after an Enter the focus move may have dropped", text);

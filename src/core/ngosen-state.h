@@ -190,7 +190,9 @@ namespace ngosen {
          */
         bool isEmptyHistory() const;
         // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
-        void forgetTypedBreak() {
+        // The commit still to come holds a Space, which counts again if focus only bounced. An Enter may be dropped.
+        void forgetTypedBreak(bool focusLeft = false) {
+            wordBreakInEdit_         = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
             typedWordBreak_          = false;
             symbolRunAfterBreak_     = false;
             latexRunAfterTypedBreak_ = false;
@@ -251,7 +253,7 @@ namespace ngosen {
         bool                     symbolRunTracked_      = false;
         bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
         bool                     typedSpace_            = false; ///< that key was Space
-        bool                     wordBreakInEdit_       = false; ///< typedWordBreak_ when focus left during a replacement
+        bool                     wordBreakInEdit_       = false; ///< focus left while a replacement with a typed Space was on its way
         bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
@@ -1089,6 +1091,7 @@ namespace ngosen {
             bool        seenEmpty      = false;  ///< reported itself empty before any key
             int         emptiedItself  = 0;      ///< went from one character to empty with no key between
             uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
+            uint64_t    firstKeyUs     = 0;      ///< when the first key was typed in it
             bool        autofillMarked = false;  ///< filled in text after the cursor without a key
             bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change

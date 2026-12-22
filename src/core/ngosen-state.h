@@ -1091,7 +1091,7 @@ namespace ngosen {
             bool        seenEmpty      = false;  ///< reported itself empty before any key
             int         emptiedItself  = 0;      ///< went from one character to empty with no key between
             uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
-            uint64_t    firstKeyUs     = 0;      ///< when the first key was typed in it
+            uint64_t    firstTextUs    = 0;      ///< when the first key that types text came
             bool        autofillMarked = false;  ///< filled in text after the cursor without a key
             bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change

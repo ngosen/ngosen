@@ -1955,8 +1955,9 @@ namespace ngosen {
     }
 
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
-        if (sinceFocus_.firstKeyUs == 0)
-            sinceFocus_.firstKeyUs = ngosen::monotonicUs();
+        const bool typesText = !shortcut && !text.empty() && static_cast<unsigned char>(text[0]) >= ' ' && text[0] != 0x7f;
+        if (typesText && sinceFocus_.firstTextUs == 0)
+            sinceFocus_.firstTextUs = ngosen::monotonicUs();
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
@@ -2005,7 +2006,7 @@ namespace ngosen {
     // letters too, still shows a typed space.
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
         constexpr uint64_t LateReportUs = 300000;
-        return s.isValid() && s.text().empty() && ngosen::monotonicUs() - sinceFocus_.firstKeyUs > LateReportUs && !sinceFocus_.seenText && !deletesOnlyThroughSurrounding() &&
+        return s.isValid() && s.text().empty() && ngosen::monotonicUs() - sinceFocus_.firstTextUs > LateReportUs && !sinceFocus_.seenText && !deletesOnlyThroughSurrounding() &&
             !typesCommands();
     }
 

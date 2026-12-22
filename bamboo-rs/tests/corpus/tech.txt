@@ -1,0 +1,92 @@
+chạy npm install rồi build lại xem
+sửa file config rồi restart server
+em vừa push code lên branch mới, anh review giúp
+cái bug này do thiếu check null ở hàm parse
+merge xong nhớ xoá branch cũ
+test fail ở bước cuối, để em xem log
+anh deploy bản mới lên staging chưa
+mình nên viết thêm unit test cho phần này
+request bị timeout sau ba mươi giây
+database đang chậm, cần thêm index cho bảng order
+cái nest này sâu quá, tách hàm ra cho dễ đọc
+dùng cache để giảm số lần gọi API
+em đang debug lỗi memory leak trên production
+version mới có breaking change, đọc kỹ changelog
+commit message viết rõ hơn một chút nha
+cần update thư viện vì có lỗi bảo mật
+script này chạy mỗi đêm để backup dữ liệu
+token hết hạn thì phải refresh lại
+giao diện bị vỡ trên màn hình nhỏ
+thêm một field mới vào form đăng ký
+user báo là không login được từ sáng
+session bị mất sau khi reload trang
+em set biến môi trường sai nên nó không chạy
+cái issue này mở lâu rồi mà chưa ai fix
+import thiếu module nên báo lỗi
+hàm này trả về list rỗng khi không có kết quả
+đổi tên biến cho dễ hiểu hơn
+vòng for này chạy quá nhiều lần, tối ưu lại đi
+dùng docker cho nhanh, khỏi cài tay
+port đó đang bị process khác dùng
+log ghi quá nhiều, đầy ổ cứng mất
+mở terminal rồi gõ lệnh git status
+file này too large, không upload được
+kiểm tra lại quyền ghi của thư mục
+em viết lại query cho gọn hơn
+pipeline bị đỏ vì lint báo lỗi
+thêm retry khi gọi service bên ngoài
+key này phải giữ bí mật, đừng commit lên
+trang chủ load mất năm giây, chậm quá
+mình cần một queue để xử lý các job nặng
+kết quả search chưa đúng thứ tự
+sort theo ngày tạo, mới nhất lên đầu
+bảng này thiếu khoá chính
+dữ liệu test nên tách riêng khỏi dữ liệu thật
+copy file sang máy khác bằng scp
+mật khẩu phải được hash trước khi lưu
+cái nút submit bấm hai lần thì gửi hai request
+frontend gọi nhầm endpoint cũ
+backend trả về mã lỗi không rõ ràng
+tài liệu API cần được cập nhật
+rollback về bản trước cho an toàn
+máy chủ hết RAM nên bị kill
+thử clear cache trình duyệt xem
+font chữ hiển thị sai trên Linux
+bàn phím gõ tiếng Việt bị lỗi trong ô search
+em đang đọc source của thư viện đó
+hàm callback không được gọi
+thêm comment giải thích vì sao làm vậy
+đừng hard code đường dẫn trong code
+release dự kiến vào cuối tuần này
+khách hàng muốn export báo cáo ra file PDF
+cần phân quyền cho từng role
+thời gian response trung bình là hai trăm mili giây
+webhook không nhận được event
+mình sẽ refactor phần này sau
+số lượng connection tới database đã đạt giới hạn
+email xác nhận bị vào hộp spam
+kiểm tra input trước khi lưu
+dùng thread riêng để không chặn giao diện
+bản build cho Windows bị lỗi font
+app bị crash khi mở file lớn
+gói cài đặt cho Ubuntu đã sẵn sàng
+lệnh sudo apt update chạy mất một phút
+tạo pull request rồi gắn label bug
+đọc docs trước khi hỏi
+cái loop này never ends nếu list rỗng
+default value phải là false
+status code trả về là bốn trăm lẻ bốn
+host này không resolve được
+parser đọc sai dấu phẩy trong chuỗi
+tăng timeout lên sáu mươi giây
+bật debug mode để xem chi tiết
+schema mới thêm hai cột
+trigger chạy sau mỗi lần insert
+state không được cập nhật sau khi click
+component này render lại quá nhiều lần
+dùng async cho các tác vụ đọc ghi
+lưu ảnh lên storage rồi trả về link
+text bị cắt ở cuối dòng
+viết migration để đổi kiểu dữ liệu
+máy em chạy bình thường, chắc do môi trường
+log in bằng tài khoản admin rồi thử lại

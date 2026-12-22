@@ -546,8 +546,12 @@ int main() {
         sent.push_back(count);
         return true;
     });
-    if (!pressesBackSpaceThroughXTest(h, "wine-preloader", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
-        return 1;
+    // Wine takes a commit before the keys still in its input queue; Proton names its program wine64-preloader.
+    constexpr uint64_t WineHoldUs = 20000;
+    for (const char* wine : {"wine-preloader", "wine64-preloader"}) {
+        if (!pressesBackSpaceThroughXTest(h, wine, "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat), WineHoldUs))
+            return 1;
+    }
     if (!pressesBackSpaceThroughXTest(h, "wordcraft", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
         return 1;
     // WPS over IBus ignores forwarded keys and deletions through the surrounding text it claims to support,

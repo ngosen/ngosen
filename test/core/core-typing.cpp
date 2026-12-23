@@ -5878,13 +5878,30 @@ namespace {
         gaps.insert(gaps.end(), 7, 700);
         text = ngosen::test::typeInApp(field, game, keys, gaps);
         check(text == expected + "người", "game: quick returns by chance do not end the pacing", text);
+
+        // Frames of 12 ms are nearly the gap between two presses; 7 and 5 ms are screens of 144 and 200 Hz.
+        for (const int frame : {12, 8, 7, 5}) {
+            game.framesMs = frame;
+            keys.clear();
+            gaps.clear();
+            expected.clear();
+            for (int word = 0; word < 12; ++word) {
+                for (const char c : std::string("naus "))
+                    keys.push_back(static_cast<uint32_t>(c));
+                gaps.insert(gaps.end(), 5, 120);
+                expected += "náu ";
+            }
+            gaps.front() = 119;
+            text         = ngosen::test::typeInApp(field, game, keys, gaps);
+            check(text == expected, "game: frames of " + std::to_string(frame) + " ms keep the pacing", text);
+        }
         setXTestSenderForTest({});
     }
 
     // Presses go to the window with the focus, so none may go out once the field has lost it.
     void testPacedKeysStopAtFocusLoss() {
         setXTestSenderForTest([](int) { return true; });
-        for (const std::string left : {"", "focus", "input method"}) {
+        for (const std::string left : {"", "focus", "input method", "word"}) {
             FakeResources resources;
             FakeLoop      loop;
             auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
@@ -5898,9 +5915,20 @@ namespace {
             host->setHasFocus(left != "focus");
             if (left == "input method")
                 state.deactivate(false);
+            // A click elsewhere in the same field.
+            if (left == "word")
+                g_mouse_clicked.store(true);
+            if (left == "word")
+                press(state, 'b');
             loop.pump(200);
             const size_t sent = host->systemKeys().size() - before;
             check(before == 1 && sent == (left.empty() ? 1 : 0), "paced keys: " + (left.empty() ? "the next one follows" : "none after leaving the " + left), std::to_string(sent));
+            if (left == "word") {
+                const auto& commits = host->commits();
+                check(!is_deleting_.load() && !commits.empty() && commits.back() == "b", "paced keys: a click drops the replacement and keeps the next key",
+                      commits.empty() ? "" : commits.back());
+            }
+            g_mouse_clicked.store(false);
         }
         setXTestSenderForTest({});
     }

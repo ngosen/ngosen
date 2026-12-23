@@ -452,6 +452,7 @@ namespace ngosen {
         // A game reads its keys once per frame and drops all but one Backspace in it. A press that comes back shows
         // that a frame has started reading; this long after it, the frame is done.
         static constexpr uint64_t FrameKeyReadUs = 10000;
+        static constexpr uint64_t FrameGapStepUs = 1500;
         // A press back sooner than this was not waiting for a frame.
         static constexpr uint64_t QuickReturnUs            = 3000;
         static constexpr int      QuickReplacementsToTrust = 4;
@@ -563,13 +564,16 @@ namespace ngosen {
             bool                           checking = false; ///< the next press to come back is the swallowed one
             int                            out      = 0;     ///< presses sent and not back yet
             bool                           quick    = false; ///< every press of this replacement came straight back so far
+            uint32_t                       gaps     = 0;     ///< gaps waited so far, to vary them
             uint64_t                       sentAt   = 0;     ///< when they were sent, 0 once one is back
             std::unique_ptr<ngosen::Timer> timer;
         };
         KeyPacing                      pacing_;
         void                           sendPacedKeys(int count);
         void                           noteKeyReturn();
+        void                           stopPacingAfterClick();
         void                           dropTextAfterFocusLoss();
+        void                           dropReplacementText(const char* reason);
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;

@@ -152,9 +152,15 @@ namespace ngosen {
 
     void TypingState::sendPacedKeys(int count) {
         surr_wait_.focusRetries = 0;
-        replaceTimer(pacing_.timer, startWaitTimer(ngosen::monotonicUs() + FrameKeyReadUs, [this, count](ngosen::Timer& t) {
+        // Frames can fall into step with one fixed gap, so that every press comes back quickly.
+        const uint64_t gapUs = FrameKeyReadUs + (pacing_.gaps++ % 4) * FrameGapStepUs;
+        replaceTimer(pacing_.timer, startWaitTimer(ngosen::monotonicUs() + gapUs, [this, count](ngosen::Timer& t) {
                          if (!pacing_.active || !is_deleting_.load())
                              return false;
+                         if (g_mouse_clicked.load(std::memory_order_acquire)) {
+                             stopPacingAfterClick();
+                             return false;
+                         }
                          // A key sent now would go to the window that has the focus.
                          if (!host_->hasFocus()) {
                              if (focusMayReturn() || ++surr_wait_.focusRetries <= 5) {
@@ -175,11 +181,26 @@ namespace ngosen {
                      }));
     }
 
+    // The cursor may be in other text now, which the next press would erase.
+    void TypingState::stopPacingAfterClick() {
+        NGOSEN_INFO("Clicked during a replacement, dropping the rest of it");
+        dropReplacementText("clicked, text dropped");
+        is_deleting_.store(false);
+        auto typedMeanwhile = std::move(buffered_keys_);
+        clearAllBuffers();
+        buffered_keys_ = std::move(typedMeanwhile);
+        replayBufferedKeys();
+    }
+
     // The old field can no longer take the text. Reset only this field's state; is_deleting_ is shared and the
     // new field may be replacing.
     void TypingState::dropTextAfterFocusLoss() {
         NGOSEN_INFO("Timer: input context lost focus, dropping text");
-        logReplaceEnd("focus lost, text dropped");
+        dropReplacementText("focus lost, text dropped");
+    }
+
+    void TypingState::dropReplacementText(const char* reason) {
+        logReplaceEnd(reason);
         pacing_.active           = false;
         surr_wait_.pending       = false;
         surr_wait_.timerOnly     = false;

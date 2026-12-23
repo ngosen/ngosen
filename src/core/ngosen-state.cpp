@@ -1813,6 +1813,8 @@ namespace ngosen {
         const bool replays  = fieldKey || !host_->keyText(currentSym).empty() || replayedEditKey(currentSym, keyEvent.states());
         if (!replays || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
             return false;
+        if (ngosen::mayReadKeysPerFrame(host_->field()))
+            noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = fieldKey});
         return true;
     }

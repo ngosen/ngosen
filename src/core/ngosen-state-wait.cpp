@@ -131,21 +131,22 @@ namespace ngosen {
                 }
                 return false; // Allow intermediate backspaces to reach the app to clear autofill/old text.
             }
-            pacing_.active = false;
+            if (std::exchange(pacing_.active, false) && pacing_.quick)
+                ++sinceFocus_.quickReplacements;
             return waitForDeletion(&event, sleepTime);
         }
         return false;
     }
 
-    // Our first press goes out as a frame reads the user's key, so a game hands it back a frame later. The paced
-    // ones go out later in the frame and can come back soon after, so they only count against the field.
+    // One quick return can be a press that went out just before a frame. Those of a paced replacement are spread
+    // over several frames, so all of them are quick only where the app reads keys as they come.
     void TypingState::noteKeyReturn() {
         if (pacing_.sentAt == 0)
             return;
-        if (ngosen::monotonicUs() - pacing_.sentAt >= QuickReturnUs)
-            sinceFocus_.quickReturns = 0;
-        else if (current_backspace_count_ == 0)
-            ++sinceFocus_.quickReturns;
+        if (ngosen::monotonicUs() - pacing_.sentAt >= QuickReturnUs) {
+            pacing_.quick                 = false;
+            sinceFocus_.quickReplacements = 0;
+        }
         pacing_.sentAt = 0;
     }
 

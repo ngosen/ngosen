@@ -1911,6 +1911,23 @@ Replace: method=system backspaces wait=none ended=timer after 15 ms
 Replace: method=system backspaces wait=none ended=timer after 55 ms
 Replace: method=system backspaces wait=none ended=focus lost, text dropped after 20 ms
 Replace: method=system backspaces wait=none ended=focus lost, text dropped after 0 ms
+Replace: method=system backspaces wait=none ended=timer after 35 ms
+Replace: method=system backspaces wait=none ended=timer after 35 ms
+Replace: method=system backspaces wait=none ended=timer after 155 ms
+Replace: method=system backspaces wait=none ended=timer after 25 ms
+Replace: method=system backspaces wait=none ended=timer after 25 ms
+Replace: method=system backspaces wait=none ended=timer after 105 ms
+Replace: method=system backspaces wait=none ended=timer after 25 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 16 ms
+Replace: method=system backspaces wait=none ended=timer after 83 ms
+Replace: method=system backspaces wait=none ended=timer after 55 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms

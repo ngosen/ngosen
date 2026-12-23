@@ -452,9 +452,9 @@ namespace ngosen {
         // A game reads its keys once per frame and drops all but one Backspace in it. A press that comes back shows
         // that a frame has started reading; this long after it, the frame is done.
         static constexpr uint64_t FrameKeyReadUs = 10000;
-        // An app that hands this many presses in a row back this fast reads them as they come.
-        static constexpr uint64_t QuickReturnUs       = 3000;
-        static constexpr int      QuickReturnsToTrust = 8;
+        // A press back sooner than this was not waiting for a frame.
+        static constexpr uint64_t QuickReturnUs            = 3000;
+        static constexpr int      QuickReplacementsToTrust = 4;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has
@@ -562,6 +562,7 @@ namespace ngosen {
             bool                           active   = false;
             bool                           checking = false; ///< the next press to come back is the swallowed one
             int                            out      = 0;     ///< presses sent and not back yet
+            bool                           quick    = false; ///< every press of this replacement came straight back so far
             uint64_t                       sentAt   = 0;     ///< when they were sent, 0 once one is back
             std::unique_ptr<ngosen::Timer> timer;
         };
@@ -1108,21 +1109,21 @@ namespace ngosen {
         // What the field showed since it got focus. A focus-in that is not a bounce starts it over, and
         // nothing else does.
         struct FieldHistory {
-            bool        reported       = false;  ///< any valid report, the copy at focus-in included
-            bool        seenText       = false;  ///< a report with text while it had focus
-            bool        seenEmpty      = false;  ///< reported itself empty before any key
-            int         emptiedItself  = 0;      ///< went from one character to empty with no key between
-            uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
-            bool        autofillMarked = false;  ///< filled in text after the cursor without a key
-            bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
-            bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change
-            std::string lastPath;                ///< how its last replacement deleted
-            bool        checkAnswered   = false; ///< a check came out correct
-            bool        copyFitted      = false; ///< a copy wait ended on a copy that fits
-            bool        longWaitRanOut  = false; ///< a longer copy wait ran out with no copy that fits
-            int         answeredUnasked = 0;     ///< checks answered with no key since the edit
-            int         checksMissed    = 0;     ///< checks left unanswered
-            int         quickReturns    = 0;     ///< our presses in a row that came straight back
+            bool        reported       = false;    ///< any valid report, the copy at focus-in included
+            bool        seenText       = false;    ///< a report with text while it had focus
+            bool        seenEmpty      = false;    ///< reported itself empty before any key
+            int         emptiedItself  = 0;        ///< went from one character to empty with no key between
+            uint64_t    keysAtFocus    = 0;        ///< keyCount_ when it got focus
+            bool        autofillMarked = false;    ///< filled in text after the cursor without a key
+            bool        untrusted      = false;    ///< the untrusted mark of an app GNOME Shell does not name
+            bool        stepsCaretBack = false;    ///< reported the caret one step back right after a change
+            std::string lastPath;                  ///< how its last replacement deleted
+            bool        checkAnswered     = false; ///< a check came out correct
+            bool        copyFitted        = false; ///< a copy wait ended on a copy that fits
+            bool        longWaitRanOut    = false; ///< a longer copy wait ran out with no copy that fits
+            int         answeredUnasked   = 0;     ///< checks answered with no key since the edit
+            int         checksMissed      = 0;     ///< checks left unanswered
+            int         quickReplacements = 0;     ///< paced replacements in a row whose presses all came straight back
 
             // For the copy wait: the last checks, newest in bit 0, set if answered at all.
             std::bitset<RecentChecks> recentAnswers;

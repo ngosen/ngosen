@@ -5840,6 +5840,47 @@ namespace {
         setXTestSenderForTest({});
     }
 
+    // What the user types while a word is being replaced in Wine acts on the word as replaced.
+    void testKeysDuringWineReplacement() {
+        setXTestSenderForTest([](int) { return true; });
+        const Field             field = makeField("xim", false, "wine64-preloader");
+        ngosen::test::AppQuirks slowKeys;
+        slowKeys.takesXTest     = true;
+        slowKeys.lagMs          = 20;
+        slowKeys.backspaceLagMs = 30;
+        const auto  edit        = [](uint32_t first, uint32_t second) { return std::vector<uint32_t>{'d', 'd', 'o', 'o', 'n', 'g', 'f', first, second}; };
+        std::string text        = ngosen::test::typeInApp(field, slowKeys, edit(ngosen::key::BackSpace, ngosen::key::space), {700, 700, 700, 700, 700, 700, 80, 60, 700});
+        check(text == "đồn ", "wine: a Space after a held Backspace does not reach the app first", text);
+
+        ngosen::test::AppQuirks lagging;
+        lagging.takesXTest = true;
+        lagging.lagMs      = 10;
+        FakeResources resources;
+        resources.mutableOptions().doubleSpaceToPeriod = true;
+        text = ngosen::test::typeInApp(resources, field, lagging, edit(ngosen::key::space, ngosen::key::space), {700, 700, 700, 700, 700, 700, 95, 200, 700});
+        check(text == "đồng. ", "wine: a held Space still counts for two spaces", text);
+
+        // Each first press comes back within 1 ms here, right before a frame.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 16;
+        std::vector<uint32_t> keys;
+        std::vector<int>      gaps;
+        std::string           expected;
+        for (int word = 0; word < 8; ++word) {
+            for (const char c : std::string("cas "))
+                keys.push_back(static_cast<uint32_t>(c));
+            gaps.insert(gaps.end(), {100, 107, 193, 80});
+            expected += "cá ";
+        }
+        for (const char c : std::string("nguoiwf"))
+            keys.push_back(static_cast<uint32_t>(c));
+        gaps.insert(gaps.end(), 7, 700);
+        text = ngosen::test::typeInApp(field, game, keys, gaps);
+        check(text == expected + "người", "game: quick returns by chance do not end the pacing", text);
+        setXTestSenderForTest({});
+    }
+
     // Presses go to the window with the focus, so none may go out once the field has lost it.
     void testPacedKeysStopAtFocusLoss() {
         setXTestSenderForTest([](int) { return true; });
@@ -10719,6 +10760,7 @@ int main() {
     testSenWithoutSentKeys();
     testGameErasingOncePerFrame();
     testPacedKeysStopAtFocusLoss();
+    testKeysDuringWineReplacement();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

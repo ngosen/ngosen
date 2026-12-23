@@ -5920,7 +5920,7 @@ namespace {
                 g_mouse_clicked.store(true);
             if (left == "word")
                 press(state, 'a');
-            const size_t forwarded = host->forwardedKeys().size();
+            const size_t forwarded = host->forwarded().size();
             if (left == "window by a click")
                 press(state, ngosen::key::BackSpace);
             loop.pump(200);
@@ -5934,7 +5934,7 @@ namespace {
                 check(host->systemKeys().size() == before + sent + 1, "paced keys: a tone key goes on with the word typed at the click", std::to_string(host->systemKeys().size()));
             }
             if (left == "window by a click") {
-                check(host->forwardedKeys().size() == forwarded, "paced keys: a key kept for the old window is not sent to it", std::to_string(host->forwardedKeys().size() - forwarded));
+                check(host->forwarded().size() == forwarded, "paced keys: a key kept for the old window is not sent to it", std::to_string(host->forwarded().size() - forwarded));
             }
             g_mouse_clicked.store(false);
         }

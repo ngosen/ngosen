@@ -1914,6 +1914,7 @@ Replace: method=system backspaces wait=none ended=timer after 65 ms
 Replace: method=system backspaces wait=none ended=focus lost, text dropped after 20 ms
 Replace: method=system backspaces wait=none ended=focus lost, text dropped after 0 ms
 Replace: method=system backspaces wait=none ended=clicked, text dropped after 10 ms
+Replace: method=system backspaces wait=none ended=focus lost, text dropped after 20 ms
 Replace: method=system backspaces wait=none ended=timer after 35 ms
 Replace: method=system backspaces wait=none ended=timer after 35 ms
 Replace: method=system backspaces wait=none ended=timer after 163 ms

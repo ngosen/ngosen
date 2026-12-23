@@ -299,6 +299,11 @@ namespace fcitx {
             oss << "ctx_" << static_cast<const void*>(ic);
             return oss.str();
         }
+
+        // GNOME Shell's "window:N" names last one session. D-Bus drops the connection on text that is not UTF-8.
+        bool usableNextSession(const std::string& appName) {
+            return !isStartsWith(appName, "ctx_") && !isStartsWith(appName, "window:") && utf8::validate(appName);
+        }
     } // namespace
 
     ngosen::TypingState* NgoSenEngine::stateFor(InputContext* ic) {
@@ -885,18 +890,19 @@ namespace fcitx {
         }
         if (path == "app_switches")
             return &appSwitchesTables_;
-        if (path == "teencode_apps") {
+        if (const auto* listed = const_cast<NgoSenEngine*>(this)->appListAt(path)) {
             std::vector<ngosenAppName> apps;
             {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (const auto& app : teencodeApps_) {
+                for (const auto& app : *listed) {
                     if (!isStartsWith(app, "ctx_"))
                         apps.emplace_back().app.setValue(app);
                 }
             }
             std::sort(apps.begin(), apps.end(), [](const auto& a, const auto& b) { return *a.app < *b.app; });
-            teencodeAppsTable_.apps.setValue(std::move(apps));
-            return &teencodeAppsTable_;
+            auto& table = appListTables_[path];
+            table.apps.setValue(std::move(apps));
+            return &table;
         }
         return nullptr;
     }
@@ -1043,16 +1049,22 @@ namespace fcitx {
                 ctxSwitches_.clear();
             safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
             refreshEngine();
-        } else if (path == "teencode_apps") {
-            teencodeAppsTable_.load(config, true);
+        } else if (auto* listed = appListAt(path)) {
+            ngosenAppNames table;
+            table.load(config, true);
             {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (auto it = teencodeApps_.begin(); it != teencodeApps_.end();)
-                    it = isStartsWith(*it, "ctx_") ? std::next(it) : teencodeApps_.erase(it);
-                for (const auto& entry : *teencodeAppsTable_.apps)
-                    teencodeApps_.insert(*entry.app);
+                for (auto it = listed->begin(); it != listed->end();)
+                    it = isStartsWith(*it, "ctx_") ? std::next(it) : listed->erase(it);
+                for (const auto& entry : *table.apps)
+                    listed->insert(*entry.app);
             }
-            saveTeencodeApps();
+            if (listed == &vimApps_)
+                saveVimApps();
+            else if (listed == &latexApps_)
+                saveLatexApps();
+            else
+                saveTeencodeApps();
             refreshEngine();
         }
     }
@@ -1080,6 +1092,7 @@ namespace fcitx {
 
         std::string appName = getProgramName(ic);
         NGOSEN_INFO("App name: " + appName);
+        noteApp(appName);
         focusInUs_ = ngosen::monotonicUs();
 
         // Next to other input methods fcitx5 owns the switch, so picking Ngó Sen there means Vietnamese.
@@ -1385,6 +1398,7 @@ namespace fcitx {
         instance_->inputContextManager().foreach ([this](InputContext* ic) {
             auto* state = stateFor(ic);
             state->setEngine();
+            state->setVimKeys(vimModeFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
             state->setLatexOn(latexOnFor(getProgramName(ic)));
             state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
@@ -2000,6 +2014,14 @@ namespace fcitx {
         writeAppList(teencodeAppsPath_, "# Apps where Ngó Sen keeps teencode, one per line", teencodeApps_);
     }
 
+    std::unordered_set<std::string>* NgoSenEngine::appListAt(const std::string& path) {
+        if (path == "teencode_apps")
+            return &teencodeApps_;
+        if (path == "vim_apps")
+            return &vimApps_;
+        return path == "latex_apps" ? &latexApps_ : nullptr;
+    }
+
     void NgoSenEngine::toggleTeencode(InputContext* ic) {
         bool on = false;
         {
@@ -2291,6 +2313,27 @@ namespace fcitx {
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 
+    void NgoSenEngine::noteApp(const std::string& appName) {
+        if (!usableNextSession(appName))
+            return;
+        const auto known = std::find(recentApps_.begin(), recentApps_.end(), appName);
+        if (known == recentApps_.end())
+            recentApps_.insert(recentApps_.begin(), appName);
+        else
+            std::rotate(recentApps_.begin(), known, std::next(known));
+    }
+
+    std::vector<std::string> NgoSenEngine::openApps() const {
+        auto apps = recentApps_;
+        instance_->inputContextManager().foreach ([this, &apps](InputContext* ic) {
+            const auto name = getProgramName(ic);
+            if (usableNextSession(name) && std::find(apps.begin(), apps.end(), name) == apps.end())
+                apps.push_back(name);
+            return true;
+        });
+        return apps;
+    }
+
     void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
         switch (ngosen::shellPressAction(upAtUs, lastKeyPressUs_, lastX11ClickUs_.load(std::memory_order_acquire))) {
             case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report"); return;
@@ -2311,6 +2354,7 @@ namespace fcitx {
         instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
+            noteApp(appName);
             if (programNameWith(ic, previousApp) != appName)
                 stateFor(ic)->leaveApp();
             // The menu's label and items were built for the app it opened in.

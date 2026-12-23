@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 #include <tuple>
+#include <vector>
 
 namespace fcitx {
 
@@ -44,6 +45,8 @@ namespace fcitx {
         std::string                   chatShorthandList();
         std::tuple<bool, std::string> keepShorthandAsTyped(const std::string& key);
         std::tuple<bool, std::string> expandShorthandAgain(const std::string& key);
+        // For the Per app page.
+        std::vector<std::string> openApps();
 
       private:
         NgoSenEngine* engine_;
@@ -63,6 +66,7 @@ namespace fcitx {
         FCITX_OBJECT_VTABLE_METHOD(chatShorthandList, "ChatShorthandList", "", "s");
         FCITX_OBJECT_VTABLE_METHOD(keepShorthandAsTyped, "KeepShorthandAsTyped", "s", "bs");
         FCITX_OBJECT_VTABLE_METHOD(expandShorthandAgain, "ExpandShorthandAgain", "s", "bs");
+        FCITX_OBJECT_VTABLE_METHOD(openApps, "OpenApps", "", "as");
     };
 
 } // namespace fcitx

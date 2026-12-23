@@ -166,6 +166,35 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(self.fake.sub_configs["app_rules"][-1], {"App": "kitty", "Mode": "5"})
         self.assertEqual(self.fake.sub_configs["app_switches"], [])
 
+    def test_a_retried_undo_still_leaves_a_mode_picked_since(self):
+        listing = self.listing({"ToggleScope": "Each app"})
+        _message, _error, undo = listing.set_mode("kitty", "Sen")
+        write = self.fake.set_sub_config_list
+        self.fake.set_sub_config_list = lambda path, root, rows: (
+            path != "app_switches" and write(path, root, rows)
+        )
+        self.assertIs(undo(), False)
+        self.fake.set_sub_config_list = write
+        self.fake.sub_configs["app_rules"].append({"App": "kitty", "Mode": "2"})
+        undo()
+        self.assertEqual(self.fake.sub_configs["app_switches"], [])
+
+    def test_undo_brings_the_language_back_after_a_failed_refresh(self):
+        listing = self.listing({"ToggleScope": "Each app"})
+        write = self.fake.set_sub_config_list
+
+        def then_reads_fail(*args):
+            if args[0] == "app_switches":
+                self.fake.failing_tables = {TEENCODE}
+            return write(*args)
+
+        self.fake.set_sub_config_list = then_reads_fail
+        _message, _error, undo = listing.set_mode("kitty", "Sen")
+        self.fake.set_sub_config_list = write
+        self.fake.failing_tables = set()
+        self.assertIs(undo(), True)
+        self.assertEqual(self.fake.sub_configs["app_switches"], TABLES["app_switches"])
+
     def test_only_what_takes_the_last_language_off_needs_asking(self):
         listing = self.listing({"ToggleScope": "Each app"})
         self.assertTrue(listing.empties_languages("kitty"))

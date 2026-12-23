@@ -75,10 +75,12 @@ class App:
         The bare name also covers windows reporting the ".desktop" one, but not the other way.
         """
         found = self.values.get(table, {})
-        # The engine reads a name with IBus's prefix only when the plain one has no row.
-        found = {
-            s: v for s, v in found.items() if program_name(s) == s or program_name(s) not in found
-        }
+        # The engine reads a name with IBus's prefix only when the plain one has no row, and the
+        # first of several.
+        read = {}
+        for spelling in sorted(found, key=lambda s: (program_name(s) != s, s)):
+            read.setdefault(program_name(spelling), spelling)
+        found = {spelling: found[spelling] for spelling in read.values()}
         if not found:
             return []
         bare = bare_name(self.name)

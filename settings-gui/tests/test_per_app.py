@@ -217,6 +217,13 @@ class RemoveTest(unittest.TestCase):
         app = per_app.read(dbus, self.config).app("foo")
         self.assertEqual(app.shown(MODE), [(None, "Sen")])
 
+    def test_the_first_of_two_ibus_prefixes_counts(self):
+        rules = [rule("gtk4-im:foo", 5), rule("gtk3-im:foo", 0)]
+        dbus = FakeDBusHandler(sub_configs={MODE: rules})
+        app = per_app.read(dbus, self.config).app("foo")
+        self.assertEqual([value for _name, value in app.shown(MODE)], ["Off"])
+        self.assertEqual(app.spellings, ["gtk3-im:foo", "gtk4-im:foo"])
+
     def test_undo_keeps_a_value_the_keyboard_took_off(self):
         dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 5)]})
         app = per_app.read(dbus, self.config).app("foo")

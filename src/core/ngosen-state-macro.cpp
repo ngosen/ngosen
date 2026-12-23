@@ -34,6 +34,7 @@ namespace ngosen {
         // Đoán dấu still expects the space it saw, so its next change would not find it.
         dropGuessRun();
         performReplacement(oldPreBuffer_, " ", ". ");
+        EngineNoteTextPut(bambooEngine_.handle(), ". ");
         NGOSEN_INFO("Commit: . ");
         if (engine_->options().autoCapitalizeAfterPunctuation) {
             isPrevPunctuation_ = true;
@@ -328,6 +329,7 @@ namespace ngosen {
             commitBuffer();
         // The word is already in the app; the engine only has to forget it. Off mode keeps a word for macros too.
         ResetEngine(engine);
+        EngineNoteTextPut(engine, word.composed.c_str());
         oldPreBuffer_.clear();
         lastWord_.clear();
         hasHistory_ = false;

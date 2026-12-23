@@ -67,6 +67,10 @@ impl BambooEngine {
             MacroCase::AllSmall => meant.to_string(),
             // A capital inside a sentence begins a name, which may be spelt its own way.
             MacroCase::Capitalized if !self.inside_sentence => capitalize_first(meant),
+            // One letter, as Ỡ, looks the same as a word all in capitals.
+            MacroCase::AllCapital if !self.inside_sentence && word.chars().count() == 1 => {
+                capitalize_first(meant)
+            }
             _ => return None,
         };
         let keys = self.raw_text().to_lowercase();
@@ -89,7 +93,7 @@ impl BambooEngine {
     }
 
     /// Notes whether `text`, now in the field, leaves the next word inside a sentence.
-    pub(super) fn note_sentence(&mut self, text: &str) {
+    pub(crate) fn note_sentence(&mut self, text: &str) {
         if let Some(inside) = leaves_sentence_open(text) {
             self.inside_sentence = inside;
             self.erased_words = false;

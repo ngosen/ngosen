@@ -463,6 +463,7 @@ namespace {
                                                                                              {"anh ba \b\b\bNguyeern ", "anh Nguyeern "},
                                                                                              {"banhs nawngr ", "bánh nawngr "},
                                                                                              {"nix ", "nix "},
+                                                                                             {"Owr ddaay. Owx ddaay ", "Ở đây. Ở đây "},
                                                                                              {"anh  Nguyeern ", "anh  Nguyeern "},
                                                                                              {"ddi \nChoor ", "đi \nChỗ "}}) {
                 GuessRun run          = plain;
@@ -483,6 +484,12 @@ namespace {
         check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
         text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh  Nguyeern ", {.guess = false, .learn = false, .macrosOn = false});
         check(text == "anh  Nguyeern ", "Misspelling: a second space keeps the sentence going", text);
+        text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh^ Nguyeern ", plain);
+        check(text == "anh Nguyeern ", "Misspelling: locking a word keeps the sentence going", text);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typeGuessingInApp(reports, mode, "anh  Choor ", {.doubleSpace = true, .guess = false, .learn = false});
+            check(text == "anh. Chỗ ", "Misspelling: the period two spaces make begins a sentence", text);
+        }
         GuessRun terminal           = plain;
         terminal.quirks.erasesOnDel = true;
         text                        = typeGuessingInApp(xterm, ngosen::Mode::Sen, "choor ls.", terminal);

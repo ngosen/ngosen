@@ -580,6 +580,17 @@ pub extern "C" fn EngineSetFixMisspellings(engine: usize, on: u8, handle: usize)
     });
 }
 
+/// The front end put `text` in the field itself, so whether a sentence goes on follows from it.
+///
+/// # Safety
+/// `text` is null or a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineNoteTextPut(engine: usize, text: *const c_char) {
+    // SAFETY: the caller passes a valid string or null.
+    let text = unsafe { string_from_c(text) };
+    handles::with_engine(engine, |e| e.note_sentence(&text));
+}
+
 /// What the field shows before the word about to be typed, or the end of it: a capital inside a
 /// sentence there begins a name.
 ///

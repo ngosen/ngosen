@@ -64,7 +64,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 ### 1. Gõ tự nhiên & ít phải sửa lỗi
 - **Gõ thẳng không gạch chân (Gõ Sen):** Chữ đi thẳng vào app ngay khi gõ; thanh địa chỉ và ô tìm kiếm hiện gợi ý tức thì.
-- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **92,9%** ngay khi gõ, **96,9%** sau phím Space). Muốn giữ từ trùng cách gõ Việt thì gõ đúp dấu (`thiss` → `this`).
+- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **94,3%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh rất hay gặp mà trùng phím với một chữ Việt hiếm cũng giữ nguyên (`is`, `of`, `now`); muốn chữ Việt đó thì xoá phím cuối rồi gõ lại (`is` ⌫ `s` → `í`). Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
 - **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Nâng cao → Chế độ và menu \` → Phím chuyển áp dụng cho** và chọn **Từng app**.
 - **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`).
@@ -302,7 +302,7 @@ Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-n
 
 - Dựa trên mã nguồn của [fcitx5-lotus](https://github.com/LotusInputMethod/fcitx5-lotus) và [VMK](https://github.com/thanhpy2009/VMK) (giấy phép **GPL-3.0-or-later**).
 - Lõi chuyển đổi Telex/VNI là bản Rust [bamboo-core](https://github.com/bamboo-vi/bamboo-core) của [@nguyen10t2](https://github.com/nguyen10t2), port từ bản Go [bamboo-core](https://github.com/BambooEngine/bamboo-core) của [@t1ld3x](https://github.com/t1ld3x) (giấy phép **MIT**).
-- Danh sách từ tiếng Anh từ [SCOWL](https://wordlist.aspell.net) (Kevin Atkinson). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0).
+- Danh sách từ tiếng Anh từ [SCOWL](https://wordlist.aspell.net) (Kevin Atkinson). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0). Các từ tiếng Anh hay gặp được chọn theo số đếm từ [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
 - Danh sách chính tả tiếng Việt từ [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo) (GPL-3.0), tổng hợp từ từ điển của Hồ Ngọc Đức (Free Vietnamese Dictionary Project, GPL), [Wiktionary tiếng Việt](https://vi.wiktionary.org) (CC BY-SA) và danh sách viết tắt của Ngô Quốc Hưng. Ngó Sen có thêm và bớt từ.
 - Issue/PR trước 10/10/2026 lưu tại [ngosen/ngosen-fork-archive](https://github.com/ngosen/ngosen-fork-archive).
 

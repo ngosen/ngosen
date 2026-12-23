@@ -34,6 +34,44 @@ fn telex() -> Typing {
     typing(Settings::default())
 }
 
+/// What `word` and a Space commit when its keys are not read as a listed English word.
+fn composed(lists: &Lists, word: &str) -> String {
+    let mut t = Typing::new(&Settings::default(), lists);
+    t.engine.syllable_meant = true;
+    typed(&mut t, &format!("{word} ")).trim_end().to_string()
+}
+
+#[test]
+fn english_over_syllables_lists_words_that_would_get_marks() {
+    let list = include_str!("../engine/english-over-syllables.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in words {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+        assert!(
+            !composed(&lists, word).is_ascii(),
+            "{word} gets no marks anyway"
+        );
+    }
+}
+
+// Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
+// it, for misc/gen-english-over-syllables.py.
+#[test]
+#[ignore = "generator input, not a check"]
+fn print_syllable_counts() {
+    let table = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let table = timsen::Table::open(table).unwrap();
+    let lists = Lists::new(ENGLISH, KEEP);
+    let path = std::env::var("NGOSEN_WORDS").unwrap();
+    for word in std::fs::read_to_string(path).unwrap().lines() {
+        let syllable = composed(&lists, word);
+        println!("SYLLABLE\t{word}\t{syllable}\t{}", table.count(&syllable));
+    }
+}
+
 #[test]
 fn telex_keys_compose_and_space_commits() {
     let mut t = telex();

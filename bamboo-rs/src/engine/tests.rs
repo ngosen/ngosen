@@ -6282,11 +6282,9 @@ fn keys_show_as_typed_once_the_words_before_make_them_sure() {
 #[test]
 fn keys_compose_where_the_words_before_do_not_make_them_sure() {
     let dictionary = real_dictionary();
-    for before in [&[][..], &[("banhs", ' ')]] {
-        let mut e = engine_on(&dictionary);
-        let shown = shown_per_key(&mut e, before, "test");
-        assert_eq!(shown, ["t", "te", "té", "tét"], "after {before:?}");
-    }
+    let mut e = engine_on(&dictionary);
+    let shown = shown_per_key(&mut e, &[("banhs", ' ')], "test");
+    assert_eq!(shown, ["t", "te", "té", "tét"]);
 }
 
 /// With teencode on and the lists the apps load.
@@ -6464,8 +6462,8 @@ fn keys_shown_as_typed_stay_so_through_a_backspace() {
 #[test]
 fn keys_compose_while_typed_without_guessing() {
     let mut e = new_test_engine(&[], false);
-    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "test");
-    assert_eq!(shown, ["t", "te", "té", "tét"]);
+    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "rest");
+    assert_eq!(shown, ["r", "re", "ré", "rét"]);
 }
 
 #[test]
@@ -6492,6 +6490,8 @@ fn the_word_after_keys_shown_as_typed_composes_again() {
 #[test]
 fn a_field_turned_private_composes_the_word_being_typed() {
     let mut e = engine_on(&real_dictionary());
+    // `test` is English on its own list, whatever the words before.
+    e.auto_non_vn_restore = false;
     shown_per_key(&mut e, &[("vieets", ' ')], "tes");
     assert_eq!(e.preedit_text, "tes");
     e.set_private(true);

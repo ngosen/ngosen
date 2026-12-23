@@ -1830,6 +1830,24 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
+    /// Whether the words the run shows make `composed` the sure reading of `keys`, which spell an
+    /// English word the table knows too: bánh before `test` asks for tét.
+    pub fn syllable_follows(&self, composed: &str, keys: &str) -> bool {
+        let shown = self.shown_before();
+        if shown.is_empty() {
+            return false;
+        }
+        let dictionary = lock(&self.dictionary);
+        let table = dictionary.table();
+        if table.count(keys) == 0.0 {
+            return false;
+        }
+        let growths = self.growths.get_or_init(|| shared_completer(table));
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        (growths.raw_share(table, &context, composed, keys))
+            .is_some_and(|share| share <= 1.0 - RAW_CONFIDENCE)
+    }
+
     /// How likely `word` is after the words the run shows, with `before` in place of the last:
     /// for two words that could follow the same one.
     pub(crate) fn weight_after(&self, before: &str, word: &str) -> f64 {

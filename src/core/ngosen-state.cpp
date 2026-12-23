@@ -1031,6 +1031,11 @@ namespace ngosen {
         }
 
         if (ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, preeditStr, deletedPart, addedPart) != 0) {
+            // The engine took the key and the word shows the same: `is` at its second s.
+            if (deletedPart.empty() && addedPart.empty() && !keyUtf8.empty()) {
+                keyEvent.accept();
+                return;
+            }
             if (deletedPart.empty()) {
                 bool isCommit           = false;
                 bool wasAutoCapitalized = (currentSym != keyEvent.sym());

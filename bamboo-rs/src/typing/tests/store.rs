@@ -391,9 +391,13 @@ fn setting_the_same_store_again_keeps_the_sentence() {
 fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
     let dir = TempDir::new("forgot");
     let store = open(&dir.learned());
-    // Without the English list only the words before can keep `test` as typed.
+    // With neither the English lists nor restoring, only the words before can keep `test` as typed.
     let plain = || {
-        let mut t = Typing::new(&Settings::default(), &Lists::new("", ""));
+        let settings = Settings {
+            restore_non_vietnamese: false,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &Lists::new("", ""));
         t.set_guessing(marking());
         t.set_store(Some(&store));
         t

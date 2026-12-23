@@ -2946,7 +2946,7 @@ msgstr "Lưu những gì Đoán dấu đã học"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Add Learned Words From a File"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Word"
@@ -3018,7 +3018,7 @@ msgstr "Nhập…"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "Add learned words from a file"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "JSON Backup (*.json)"
@@ -3170,7 +3170,7 @@ msgstr "Không mở được “{}”: {}"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Add Macros From a File"
-msgstr "Thêm gõ tắt từ tệp"
+msgstr "Nhập gõ tắt từ tệp"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Save Macros to a File"

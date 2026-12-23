@@ -48,6 +48,7 @@ namespace ngosen {
         bool        retoneSelection                = true;
         bool        rawWordAfterSlash              = true;
         bool        guessDiacritics                = false;
+        bool        fixMisspellings                = true;
         bool        fixTypos                       = false;
         bool        wideFixing                     = true;
         int         guessFixStrength               = 2; // 0 cautious to 2 strong; users get no choice, tests pin one

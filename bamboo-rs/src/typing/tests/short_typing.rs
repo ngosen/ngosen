@@ -440,7 +440,7 @@ fn a_short_onset_goes_before_a_bracket_typed_for_a_vowel() {
 }
 
 /// VNI keys for `word`: letters with their marks, then the tone key.
-fn vni_keys(word: &str) -> String {
+pub(super) fn vni_keys(word: &str) -> String {
     let (mut keys, mut tone) = (String::new(), None);
     for c in word.chars() {
         let telex = telex_keys(&c.to_string());

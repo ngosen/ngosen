@@ -970,6 +970,7 @@ namespace fcitx {
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
         o.guessDiacritics                = config_.guessDiacritics.value();
+        o.fixMisspellings                = config_.fixMisspellings.value();
         o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.learnDiacritics                = config_.learnDiacritics.value();

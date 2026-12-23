@@ -132,6 +132,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
+        EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0);
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)

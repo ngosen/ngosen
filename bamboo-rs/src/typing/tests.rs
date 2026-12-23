@@ -798,6 +798,7 @@ mod fixing;
 mod hand_typed;
 mod kept_tail;
 mod marks;
+mod misspellings;
 mod raw_word;
 mod runs;
 mod shared;

@@ -568,6 +568,13 @@ pub extern "C" fn EngineSetDropKeptTail(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.drop_kept_tail = on != 0);
 }
 
+/// Whether a common misspelling of hỏi and ngã (`chổ`) becomes the word meant (`chỗ`) when
+/// `EngineSetDropKeptTail` lets the key ending it do so. Off until asked for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetFixMisspellings(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.fix_misspellings = on != 0);
+}
+
 /// The changes Đoán dấu made since the last call, as one replacement: the byte length of the old
 /// text, a tab, the old text and the new one. Once the last commit is in the field, the field ends
 /// with the old text and should end with the new one. Empty when nothing changed. The front end

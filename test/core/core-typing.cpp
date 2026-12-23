@@ -447,6 +447,37 @@ namespace {
         check(text == "hướng ", "Tone key slip: read in a terminal when asked to", text);
     }
 
+    void testMisspellingBecomesTheWordMeant() {
+        const Field    reports = makeField("wayland", true);
+        const Field    silent  = makeField("wayland", false);
+        const Field    xterm   = makeField("xim", false, "xterm");
+        const GuessRun plain{.guess = false, .learn = false};
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"ddi choor ", "đi chỗ "}, {"cuax.", "của."}, {"choor\n", "chỗ\n"}, {"ddi choor \b.", "đi chổ."}, {"ddi choor \b ", "đi chổ "}, {"nix ", "nix "}}) {
+                GuessRun run          = plain;
+                run.quirks.showsEnter = true;
+                const auto text       = typeGuessingInApp(reports, mode, keys, run);
+                check(text == want, "Misspelling: " + keys + name, text);
+            }
+        }
+        std::string text = typeGuessingInApp(silent, ngosen::Mode::Sen, "choor ", plain);
+        check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
+        GuessRun terminal           = plain;
+        terminal.quirks.erasesOnDel = true;
+        text                        = typeGuessingInApp(xterm, ngosen::Mode::Sen, "choor ls.", terminal);
+        check(text == "chỗ ls.", "Misspelling: Space fixes it in a terminal", text);
+        Field password    = reports;
+        password.password = true;
+        text              = typeGuessingInApp(password, ngosen::Mode::Sen, "choor ", plain);
+        check(text == "choor ", "Misspelling: a password stays as typed", text);
+        GuessRun offMode       = plain;
+        offMode.macrosWhileOff = true;
+        text                   = typeGuessingInApp(reports, ngosen::Mode::Off, "choor ", offMode);
+        check(text == "choor ", "Misspelling: English mode fixes nothing", text);
+    }
+
     // The shipped table reads frong after đã as trông, whose marks only Đoán dấu may add.
     void testTypoFixAddsNoMarks() {
         for (const auto& [keys, want] :
@@ -10613,6 +10644,7 @@ int main() {
     testWideFixingLeavesToneless();
     testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();
+    testMisspellingBecomesTheWordMeant();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

@@ -102,6 +102,10 @@ invalid words) on.
   keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
+- **Sửa lỗi hỏi, ngã** (Fix mixed-up hỏi and ngã), on by default, turns `chổ` into `chỗ` and `cũa` into
+  `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 160
+  common misspellings, and leaves alone a capitalized word inside a sentence, password fields and words the
+  user added to the dictionary.
 - **Sửa chữ gõ sai** (Fix mistyped words) under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing) leaves
   correctly typed English words in its list, such as `scar`, `bite` and `going` alone. It is only on or off
   and fixes at its strongest: a slip with an extra neighboring key, such as `chweir` for `chửi`, and with

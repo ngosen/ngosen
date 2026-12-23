@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::short_typing::vni_keys;
+use super::store::{TempDir, open, type_key};
+use super::*;
+
+const MISSPELLINGS: &str = include_str!("../../../../data/misspellings.tsv");
+
+fn pairs() -> impl Iterator<Item = (&'static str, &'static str)> {
+    MISSPELLINGS.lines().map(|l| l.split_once('\t').unwrap())
+}
+
+fn with(settings: Settings, lists: &Lists) -> Typing {
+    let mut t = Typing::new(&settings, lists);
+    t.set_fixing_misspellings(true);
+    t
+}
+
+fn fixing() -> Typing {
+    with(Settings::default(), &Lists::new(ENGLISH, KEEP))
+}
+
+/// Types `keys` into `field` where every key ending a word may replace it.
+fn type_into(t: &mut Typing, field: &mut String, keys: &str) {
+    for c in keys.chars() {
+        if c == '⌫'
+            && let Some(shown) = t.take_back_word()
+        {
+            assert!(
+                field.ends_with(&shown),
+                "{field:?} does not end with {shown:?}"
+            );
+            field.truncate(field.len() - shown.len());
+            continue;
+        }
+        t.set_drop_kept_tail(true);
+        type_key(t, field, key_of(c));
+    }
+}
+
+fn field(t: &mut Typing, keys: &str) -> String {
+    let mut field = String::new();
+    type_into(t, &mut field, keys);
+    field + t.preedit()
+}
+
+#[test]
+fn a_misspelt_word_becomes_the_one_meant() {
+    for (keys, text) in [
+        ("choor ", "chỗ "),
+        ("choor, ", "chỗ, "),
+        ("choor. ", "chỗ. "),
+        ("choor⏎", "chỗ"),
+        ("cuax ", "của "),
+        ("nguyeern vawn ", "nguyễn văn "),
+        ("mootj choor suwax ", "một chỗ sữa "),
+    ] {
+        assert_eq!(field(&mut fixing(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn every_misspelling_is_fixed_in_either_tone_place() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for modern_tone_place in [false, true] {
+        let settings = Settings {
+            input_method: "VNI".to_string(),
+            modern_tone_place,
+            ..Settings::default()
+        };
+        let place = |text: &str| crate::text::without_tone_position(text);
+        for (word, meant) in pairs() {
+            let mut t = with(settings.clone(), &lists);
+            let text = field(&mut t, &format!("{} ", vni_keys(word)));
+            assert_eq!(place(text.trim_end()), place(meant), "{word}");
+        }
+    }
+    let mut t = with(
+        Settings {
+            modern_tone_place: true,
+            ..Settings::default()
+        },
+        &lists,
+    );
+    assert_eq!(field(&mut t, "huyx "), "huỷ ");
+}
+
+#[test]
+fn the_list_holds_no_word_that_is_right() {
+    let lists = Lists::new("", "");
+    // The spelling list has these as names or as ends of longer words.
+    let known = ["nễ", "ãnh", "ẳm", "ỗn", "ỗng", "ỡ"];
+    let place = crate::text::without_tone_position;
+    let right: Vec<String> = words_of(LISTED_WORDS).map(|w| place(&w)).collect();
+    for (word, meant) in pairs() {
+        assert!(
+            lists.dictionary.contains(word) == known.contains(&word),
+            "{word}"
+        );
+        assert!(right.contains(&place(meant)), "{meant}");
+    }
+    let words: Vec<&str> = pairs().map(|(word, _)| word).collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+}
+
+#[test]
+fn backspace_gives_the_misspelt_word_back() {
+    assert_eq!(field(&mut fixing(), "ddi choor ⌫"), "đi chổ");
+    assert_eq!(field(&mut fixing(), "ddi choor ⌫ "), "đi chổ ");
+    assert_eq!(field(&mut fixing(), "ddi choor ⌫."), "đi chổ.");
+    // Only that word stays: the next one is fixed again.
+    assert_eq!(field(&mut fixing(), "ddi choor ⌫ choor "), "đi chổ chỗ ");
+}
+
+#[test]
+fn a_capital_inside_a_sentence_keeps_its_spelling() {
+    for (keys, text) in [
+        ("Choor nayf ", "Chỗ này "),
+        ("ddi. Choor nayf ", "đi. Chỗ này "),
+        ("ddi⏎Choor nayf ", "điChỗ này "),
+    ] {
+        assert_eq!(field(&mut fixing(), keys), text, "{keys}");
+    }
+    for keys in [
+        "anh Nguyeern ",
+        "anh, Nguyeern ",
+        "ddi (anh) Nguyeern ",
+        "CHOOR ",
+    ] {
+        let mut off = telex();
+        assert_eq!(field(&mut fixing(), keys), field(&mut off, keys), "{keys}");
+    }
+}
+
+#[test]
+fn english_words_and_shell_commands_stay() {
+    for keys in ["door ", "nix ", "tox ", "bern ", "door. "] {
+        assert_eq!(field(&mut fixing(), keys), keys);
+    }
+}
+
+#[test]
+fn a_field_that_may_not_change_the_word_keeps_it() {
+    let keys = "choor ";
+    let as_before = field(&mut telex(), keys);
+    let mut private = fixing();
+    private.set_private();
+    assert_eq!(field(&mut private, keys), as_before);
+    // The Linux addon sets this without asking whether the field is private.
+    let mut private = fixing();
+    private.set_private();
+    let mut text = typed(&mut private, "choor");
+    private.engine.drop_kept_tail = true;
+    text += &typed(&mut private, " ");
+    assert_eq!(text, as_before);
+    let mut off = fixing();
+    off.set_fixing_misspellings(false);
+    assert_eq!(field(&mut off, keys), as_before);
+    let mut fixed = fixing();
+    assert_eq!(typed(&mut fixed, keys), as_before, "no key may replace it");
+}
+
+#[test]
+fn a_word_the_user_added_stays() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for own in [
+        lists.with_dictionary_edits("chổ", ""),
+        lists
+            .with_dictionary_edits("chổ", "")
+            .with_kept_words("chổ"),
+    ] {
+        let mut t = with(Settings::default(), &own);
+        assert_eq!(field(&mut t, "choor "), "chổ ");
+        assert_eq!(field(&mut t, "cuax "), "của ");
+    }
+}
+
+/// Changing the list on Linux copies it whole, so the copy may be of one that had these as right.
+#[test]
+fn a_copy_of_an_older_list_does_not_keep_its_misspellings() {
+    let older: Vec<&str> = pairs().map(|(word, _)| word).take(40).collect();
+    let lists =
+        Lists::new(ENGLISH, KEEP).with_dictionary_edits(&format!("chổ\n{}", older.join("\n")), "");
+    assert_eq!(
+        field(&mut with(Settings::default(), &lists), "choor "),
+        "chỗ "
+    );
+}
+
+#[test]
+fn a_fix_leaves_doan_dau_the_word_meant() {
+    let dir = TempDir::new("misspellings");
+    let store = open(&dir.learned());
+    let mut t = fixing();
+    t.set_guessing(Guessing {
+        adds_marks: true,
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t.set_store(Some(&store));
+    assert_eq!(
+        field(&mut t, "tooi khoong bieets choor nayf "),
+        "tôi không biết chỗ này "
+    );
+    assert_eq!(field(&mut t, "ddi choor ⌫ nayf "), "đi chổ này ");
+}

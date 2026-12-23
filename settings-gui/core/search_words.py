@@ -11,6 +11,7 @@ SEARCH_WORDS = {
     "Mode": (N_("Sen"), N_("Preedit")),
     "ToggleKey": (N_("English"), N_("Vietnamese"), "Ctrl+Shift"),
     "AutoNonVnRestore": (N_("Spelling"), N_("English")),
+    "FixMisspellings": (N_("Spelling"),),
     "FixTypos": (N_("Spelling"),),
     "EnableDictionary": (N_("Spelling"),),
     "EnableMacro": ("macro",),

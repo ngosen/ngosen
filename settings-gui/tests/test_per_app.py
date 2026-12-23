@@ -211,6 +211,14 @@ class RemoveTest(unittest.TestCase):
         self.assertEqual(undo(), (True, ["foo"]))
         self.assertEqual(dbus.sub_configs[MODE], [rule("bar", 2), rule("foo", 2)])
 
+    def test_undo_keeps_a_value_the_keyboard_took_off(self):
+        dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 5)]})
+        app = per_app.read(dbus, self.config).app("foo")
+        saved, undo = per_app.replace(dbus, MODE, app, {"Mode": "2"})
+        dbus.sub_configs[MODE] = []
+        self.assertEqual(undo(), (True, ["foo"]))
+        self.assertEqual(dbus.sub_configs[MODE], [])
+
     def test_undo_puts_two_rows_of_one_app_back_in_place(self):
         switches = [switch("foo", True), switch("bar", True), switch("foo", False)]
         dbus = FakeDBusHandler(sub_configs={LANGUAGE: switches})

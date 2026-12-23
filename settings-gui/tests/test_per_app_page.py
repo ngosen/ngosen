@@ -48,6 +48,9 @@ class PerAppTestCase(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.config})
         patcher.start()
         self.addCleanup(patcher.stop)
+        no_apps = mock.patch("core.app_names.data_dirs", return_value=[])
+        no_apps.start()
+        self.addCleanup(no_apps.stop)
 
 
 class CoreTest(PerAppTestCase):
@@ -154,6 +157,57 @@ class CoreTest(PerAppTestCase):
         self.assertIsNone(undo)
         self.assertEqual(self.fake.sub_configs, TABLES)
 
+    def test_a_rollback_that_fails_too_can_be_tried_again(self):
+        listing = self.listing()
+        write = self.fake.set_sub_config_list
+        writes = []
+
+        def only_the_first(*args):
+            writes.append(args)
+            return len(writes) == 1 and write(*args)
+
+        self.fake.set_sub_config_list = only_the_first
+        _message, error, undo = listing.remove("kate")
+        self.assertTrue(error)
+        self.assertNotEqual(self.fake.sub_configs, TABLES)
+        self.assertIs(undo(), False)
+        self.fake.set_sub_config_list = write
+        self.assertIs(undo(), True)
+        self.assertEqual(self.fake.sub_configs, TABLES)
+
+    def test_what_an_older_ngosen_cannot_save_cannot_be_removed(self):
+        conf = os.path.join(self.config, "fcitx5", "conf")
+        os.makedirs(conf)
+        with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
+            f.write("kate\n")
+        fake = FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM, LATEX))
+        listing = self.listing(fake=fake)
+        self.assertFalse(self.row(listing, "kate").removable)
+        self.assertTrue(self.row(listing, "zalo").removable)
+
+    def test_two_languages_of_one_app_say_which_is_which(self):
+        listing = self.listing(
+            {"ToggleScope": "Each app"},
+            app_switches=[
+                {"App": "foo", "Vietnamese": "True"},
+                {"App": "foo.desktop", "Vietnamese": "False"},
+            ],
+        )
+        self.assertEqual(
+            self.row(listing, "foo").language, "Vietnamese (foo), English (foo.desktop)"
+        )
+
+    def test_apps_of_the_same_name_are_told_apart(self):
+        listing = self.listing()
+        names = {"kate": "Kate", "org.kde.kate": "Kate"}
+        listing.names = mock.Mock(**{"name.side_effect": lambda app: names.get(app, app)})
+        self.opens("org.kde.kate", "kate", "vlc")
+        self.assertEqual(
+            [name for _key, name, _listed in listing.offer().apps],
+            ["Kate (org.kde.kate)", "Kate (kate)", "vlc"],
+        )
+        self.assertEqual(self.row(listing, "kate").name, "Kate")
+
     def test_nothing_is_written_when_the_lists_cannot_be_read(self):
         listing = self.listing()
         self.fake.failing_tables = {TEENCODE}
@@ -248,7 +302,7 @@ class QtPageTest(PerAppTestCase):
 
     def offers(self, page):
         settle()
-        return {b.text(): b for b in page.offered}
+        return {b.text(): b for b in page.offered.values()}
 
     def test_the_page_is_in_the_sidebar_after_advanced(self):
         window, _page = self.window(FakeDBusHandler(sub_configs=tables()))
@@ -318,6 +372,11 @@ class QtPageTest(PerAppTestCase):
         page.add.click()
         offers = self.offers(page)
         self.assertEqual(list(offers), ["vesktop", "zalo (already here)"])
+        fake.ngosen_answers = {"OpenApps": ["gedit", "vesktop", "zalo"]}
+        _window._refresh_statuses()
+        offers = self.offers(page)
+        self.assertEqual(list(offers), ["gedit", "vesktop", "zalo (already here)"])
+        self.assertIs(QApplication.focusWidget(), offers["vesktop"])
         offers["vesktop"].click()
         self.assertTrue(page.offer.isHidden())
         row = page.app_rows["vesktop"]
@@ -355,6 +414,17 @@ class QtPageTest(PerAppTestCase):
             page.app_rows["kitty"].forget.click()
         self.assertEqual(fake.sub_configs["app_switches"], [])
 
+    def test_whatever_forgets_the_last_language_asks_first(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        _window, page = self.window(fake)
+        row = page.app_rows["kitty"]
+        with mock.patch("ui.pages.per_app.confirm", return_value=False) as asked:
+            self.pick_mode(page, "kitty", "Sen")
+            row.remove.click()
+        self.assertEqual(asked.call_count, 2)
+        self.assertEqual(fake.sub_configs, TABLES)
+        self.assertEqual(row.mode.currentData(), per_app_page.LIKE_OTHERS)
+
     def test_a_failed_read_is_not_an_empty_list(self):
         fake = FakeDBusHandler(sub_configs=tables(), failing_tables={TEENCODE})
         _window, page = self.window(fake)
@@ -389,10 +459,13 @@ class QtPageTest(PerAppTestCase):
         window, page = self.window(fake, show=True)
         for row in page.app_rows.values():
             row.set_open(True)
+        fake.ngosen_answers = {"OpenApps": ["vesktop"]}
+        page.add.click()
         fake.sub_configs[TEENCODE].append({"App": "anki"})
         window._refresh_statuses()
         order = ["anki", "discord", "kate", "writer", "zalo"]
-        expected = [c for key in order for c in page.app_rows[key].controls()]
+        rows = [c for key in order for c in page.app_rows[key].controls()]
+        expected = [page.offered["vesktop"], *rows]
         reached, widget = [], page.add
         while widget is not window.btn_reset:
             widget = widget.nextInFocusChain()

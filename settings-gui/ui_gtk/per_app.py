@@ -85,6 +85,7 @@ class AppRow(Adw.ExpanderRow):
         self.language.set_subtitle(row.language)
         self.language.set_visible(bool(row.language))
         self.ident.set_title(_("The app calls itself {}").format(row.ident))
+        self.remove_button.set_sensitive(row.removable)
         # Each starts with the button's own words, so voice control finds it by them.
         for button, label in (
             (self.remove_button, _("Remove own settings of {}")),
@@ -102,7 +103,7 @@ class AppRow(Adw.ExpanderRow):
         if value in (per_app_page.MIXED, self._row.mode):
             return
         self._picking = True
-        self._page.change("set_mode", self.app_key, value)
+        self._page.set_mode(self.app_key, value)
         self._picking = False
         if self._row.modes != self._modes:
             GLib.idle_add(self._catch_up)
@@ -143,6 +144,8 @@ class PerAppPage:
         self.group.add(self.rows)
         self.page.add(self.group)
         self.dialog = None
+        # What "Add app…" lists while open.
+        self._offer = None
         self.app_rows = {}
         self.refresh_status()
 
@@ -150,6 +153,9 @@ class PerAppPage:
         """Reads again from fcitx5; rows still listed keep their controls and focus."""
         self.list.load()
         self._show()
+        if self._offer is not None:
+            # The user may have come back from opening the app to add.
+            self._fill_offer()
 
     def _show(self):
         read = self.list.found is not None
@@ -195,8 +201,22 @@ class PerAppPage:
 
     def show_offer(self):
         """Lists the apps open now, to add one or go to its row."""
-        offer = self.list.offer()
         self.dialog = dialog = Adw.Dialog(title=_("Choose an open app"), content_width=420)
+        self._offer_view = Adw.ToolbarView()
+        self._offer_view.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(self._offer_view)
+        self._fill_offer()
+        dialog.connect("closed", self._offer_closed)
+        dialog.present(self.page.get_root())
+
+    def _offer_closed(self, _dialog):
+        self._offer = None
+
+    def _fill_offer(self):
+        offer = self.list.offer()
+        if offer == self._offer:
+            return
+        self._offer = offer
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(description=offer.note)
         for key, name, listed in offer.apps:
@@ -209,10 +229,7 @@ class PerAppPage:
             check = Gtk.Button(label=_("Check my machine"), halign=Gtk.Align.START)
             check.connect("clicked", lambda _b: self._leave_for_check())
             group.add(check)
-        view = Adw.ToolbarView(content=page)
-        view.add_top_bar(Adw.HeaderBar())
-        dialog.set_child(view)
-        dialog.present(self.page.get_root())
+        self._offer_view.set_content(page)
 
     def _leave_for_check(self):
         self.dialog.close()
@@ -244,15 +261,23 @@ class PerAppPage:
         self.on_change()
         self.show_message(message, self._undo(undo) if undo else None)
 
+    def set_mode(self, key, mode):
+        self._unless_last(key, lambda: self.change("set_mode", key, mode))
+
     def remove(self, key):
-        self.change("remove", key)
+        self._unless_last(key, lambda: self.change("remove", key))
 
     def forget_language(self, key):
-        """Forgets what the switch key left, asking first for the last one."""
+        self._unless_last(key, lambda: self._forget(key))
+
+    def _unless_last(self, key, action):
+        """Runs an action that forgets the app's language, asking first for the last one."""
         if self.list.empties_languages(key):
-            self.dialog = self._confirm(key)
+            self.dialog = self._confirm(key, action)
+            # A mode picked shows only once it is saved.
+            self._show()
         else:
-            self._forget(key)
+            action()
 
     def _forget(self, key):
         self.change("forget_language", key)
@@ -261,7 +286,7 @@ class PerAppPage:
         if row is not None and not row.language.get_visible() and self.page.get_mapped():
             _focus_row(row)
 
-    def _confirm(self, key):
+    def _confirm(self, key, action):
         dialog = Adw.AlertDialog(
             heading=_("Forget the last remembered language?"),
             body=_(
@@ -274,9 +299,7 @@ class PerAppPage:
         dialog.set_response_appearance("forget", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
-        dialog.connect(
-            "response", lambda _d, answer: self._forget(key) if answer == "forget" else None
-        )
+        dialog.connect("response", lambda _d, answer: action() if answer == "forget" else None)
         # The button that opened the dialog, where libadwaita puts focus back, may be gone.
         dialog.connect("closed", lambda _d: GLib.idle_add(self._refocus, key))
         dialog.present(self.page.get_root())

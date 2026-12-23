@@ -5,6 +5,7 @@
 
 import os
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from i18n import N_, _
@@ -58,6 +59,8 @@ class Row:
     switches: list = field(default_factory=list)
     # The language the switch key left, as shown; empty when none is remembered.
     language: str = ""
+    # False when the Ngó Sen running cannot save part of what the app has.
+    removable: bool = True
 
 
 @dataclass
@@ -116,14 +119,21 @@ class PerAppList:
                 shown[bare_name(app.name)] = app
         for key in self._kept if self.found else ():
             shown.setdefault(key, self._app(key))
-        rows = [self._row(key, app) for key, app in shown.items()]
+        names = self._names_of(shown)
+        rows = [self._row(key, app, names[key]) for key, app in shown.items()]
         return sorted(rows, key=lambda r: (r.name.casefold(), r.key))
+
+    def _names_of(self, keys):
+        """Each key's app name, followed by the key where several have the same name."""
+        names = {key: self.names.name(key) for key in keys}
+        count = Counter(names.values())
+        return {k: name if count[name] == 1 else f"{name} ({k})" for k, name in names.items()}
 
     def _app(self, key):
         known = (a for a in self.found.apps if bare_name(a.name) == key)
         return next(known, None) or per_app.App(key)
 
-    def _row(self, key, app):
+    def _row(self, key, app, name):
         own = app.shown(MODE)
         off = _("Start in English") if self.each_app else _("No Vietnamese")
         texts = {"Sen": _("Sen"), "Preedit": _("Preedit"), "Off": off}
@@ -132,19 +142,21 @@ class PerAppList:
         mode_text = texts.get(mode, "")
         if len({value for _name, value in own}) > 1:
             mode = MIXED
-            mode_text = ", ".join(f"{texts[value]} ({name})" for name, value in own)
+            mode_text = _values_text([(name, texts[value]) for name, value in own])
             modes.append((MIXED, mode_text))
         silent = mode == "Off" and not self.each_app
         switches = [self._switch(table, app, silent) for table in SWITCHES]
         spoken = app.shown(LANGUAGE) if self.each_app else []
-        language = _("Vietnamese") if spoken and spoken[0][1] else _("English") if spoken else ""
+        language = _values_text(
+            [(name, _("Vietnamese") if on else _("English")) for name, on in spoken]
+        )
         parts = [mode_text]
         parts += [s.title for s in switches if s.on and not silent]
         if language:
             parts.append(_("Remembered: {}").format(language))
         return Row(
             key=key,
-            name=self.names.name(key),
+            name=name,
             ident=app.name,
             summary=" · ".join(filter(None, parts)) or _("Like other apps"),
             mode=mode,
@@ -154,6 +166,7 @@ class PerAppList:
             else "",
             switches=switches,
             language=language,
+            removable=not any(table in self.found.absent for table in app.values),
         )
 
     def _switch(self, table, app, silent):
@@ -176,11 +189,10 @@ class PerAppList:
         except CallError:
             opened = []
         listed = {row.key for row in self.rows()}
-        apps = {}
-        for app in opened:
-            key = bare_name(app)
-            if key and not NOT_OFFERED.fullmatch(key):
-                apps.setdefault(key, (key, self.names.name(key), key in listed))
+        keys = dict.fromkeys(bare_name(app) for app in opened)
+        keys = [key for key in keys if key and not NOT_OFFERED.fullmatch(key)]
+        names = self._names_of({*keys, *listed})
+        apps = [(key, names[key], key in listed) for key in keys]
         if not apps and "GNOME" in self.env.get("XDG_CURRENT_DESKTOP", "").split(":"):
             note = _(
                 "GNOME has not told Ngó Sen which app you type in. Check my machine says how to"
@@ -188,7 +200,7 @@ class PerAppList:
             )
             return Offer([], note, open_check=True)
         note = _("App not here? Open it, click where you type, then come back.")
-        return Offer(list(apps.values()), note)
+        return Offer(apps, note)
 
     def add(self, key):
         """Puts the app on the page; nothing is saved until something is changed for it."""
@@ -216,8 +228,13 @@ class PerAppList:
         return self._change(key, [(LANGUAGE, None)])
 
     def empties_languages(self, key):
-        """Whether forgetting the app's language empties the table, which the engine reads as reset."""
-        return self.load() and self.found.empties(LANGUAGE, self._app(key))
+        """Whether forgetting the app's language empties the table, which the engine reads as reset.
+
+        Picking a mode and removing the app forget it too. Undo cannot bring back what a reset takes.
+        """
+        if not self.load() or not self.each_app:
+            return False
+        return self.found.empties(LANGUAGE, self._app(key))
 
     def remove(self, key):
         """Makes the app like the others and takes it off the page."""
@@ -237,35 +254,46 @@ class PerAppList:
                 undos.append(undo)
             if not saved:
                 # All of it or nothing: half a change would not be what the message says.
-                _put_back(undos)
-                self.load()
-                return _("Could not save. Check that fcitx5 is running."), True, None
+                back = self._take_back(key, undos)
+                text = _("Could not save. Check that fcitx5 is running.")
+                return text, True, None if back() else back
         was_kept = key in self._kept
+        name = next((r.name for r in self.rows() if r.key == key), key)
         (self._kept.discard if gone else self._kept.add)(key)
-        name = self.names.name(key)
         self.load()
         if gone:
             message = _("{} is like other apps now.").format(name)
         else:
             summary = next((r.summary for r in self.rows() if r.key == key), "")
             message = _("Saved for {app}: {summary}.").format(app=name, summary=summary)
+        if gone and was_kept:
+            undos.append(lambda: (self._kept.add(key) is None, []))
+        return message, False, self._take_back(name, undos) if undos else None
+
+    def _take_back(self, name, undos):
+        """An undo of several writes; run again, it retries only those that failed."""
+        left = list(undos)
+        again = []
 
         def take_back():
-            done, again = _put_back(undos)
-            if was_kept:
-                self._kept.add(key)
+            for undo in reversed(left[:]):
+                done, set_again = undo()
+                again.extend(set_again)
+                if done:
+                    left.remove(undo)
             self.load()
-            if done and again:
+            if not left and again:
                 return _("Not all put back in {}: it was set again from the keyboard.").format(name)
-            return done
+            return not left
 
-        return message, False, take_back if undos else None
+        return take_back
 
 
-def _put_back(undos):
-    """(whether every table was written, whether the keyboard had set one of them again)."""
-    results = [undo() for undo in reversed(undos)]
-    return all(done for done, _again in results), any(again for _done, again in results)
+def _values_text(held):
+    """The one value of (spelling, text) pairs, or each with its spelling when they differ."""
+    if len({text for _name, text in held}) > 1:
+        return ", ".join(f"{text} ({name})" for name, text in held)
+    return held[0][1] if held else ""
 
 
 def apps_on_text(apps):

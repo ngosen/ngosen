@@ -66,6 +66,9 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
+        no_apps = mock.patch("core.app_names.data_dirs", return_value=[])
+        no_apps.start()
+        self.addCleanup(no_apps.stop)
 
     def older_ngosen(self, **options):
         """One that keeps Vim mode in a file only it writes."""
@@ -218,6 +221,10 @@ class GtkPerAppPageTest(unittest.TestCase):
         rows = self.offered(w)
         self.assertEqual([r.get_title() for r in rows], ["vesktop", "zalo"])
         self.assertEqual([bool(r.get_subtitle()) for r in rows], [False, True])
+        fake.ngosen_answers = {"OpenApps": ["vesktop", "zalo", "gedit"]}
+        w._refresh_statuses()
+        rows = self.offered(w)
+        self.assertEqual([r.get_title() for r in rows], ["vesktop", "zalo", "gedit"])
         closed = []
         dialog.connect("closed", lambda _d: closed.append(True))
         rows[0].activate()
@@ -260,6 +267,22 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.per_app.app_rows["kitty"].forget.emit("clicked")
         w.per_app.dialog.emit("response", "forget")
         self.assertEqual(fake.sub_configs["app_switches"], [])
+
+    def test_whatever_forgets_the_last_language_asks_first(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        w = self.window(fake)
+        row = w.per_app.app_rows["kitty"]
+        row.mode.set_selected(1)
+        self.assertEqual(row.mode.get_selected(), 0)
+        w.per_app.dialog.emit("response", "cancel")
+        row.remove_button.emit("clicked")
+        w.per_app.dialog.emit("response", "cancel")
+        self.assertEqual(fake.sub_configs, TABLES)
+        row.mode.set_selected(1)
+        w.per_app.dialog.emit("response", "forget")
+        self.assertIn({"App": "kitty", "Mode": "2"}, fake.sub_configs["app_rules"])
+        self.assertEqual(fake.sub_configs["app_switches"], [])
+        self.assertEqual(row.mode.get_selected(), 1)
 
     def test_the_page_follows_the_keyboard_and_keeps_focus(self):
         fake = FakeDBusHandler(sub_configs=tables())

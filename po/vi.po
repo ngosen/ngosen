@@ -3534,7 +3534,7 @@ msgstr "Xoá cài đặt riêng của {}"
 
 #: settings-gui/ui/pages/per_app.py
 msgid "{} (already here)"
-msgstr "{} (đã đặt riêng, bấm để sửa)"
+msgstr "{} (đã có trong danh sách, bấm để sửa)"
 
 #: settings-gui/ui_gtk/per_app.py
 msgid "Apps with own settings"
@@ -3546,4 +3546,4 @@ msgstr "Chọn app đang mở"
 
 #: settings-gui/ui_gtk/per_app.py
 msgid "Already here, choose to change it"
-msgstr "Đã đặt riêng, bấm để sửa"
+msgstr "Đã có trong danh sách, bấm để sửa"

@@ -169,6 +169,7 @@ class AppRow(Row):
         )
         self.language.setVisible(bool(row.language))
         self.ident.setText(_("The app calls itself {}").format(row.ident))
+        self.remove.setEnabled(row.removable)
         # Each starts with the button's own words, so voice control finds it by them.
         self.remove.setAccessibleName(_("Remove own settings of {}").format(row.name))
         self.forget.setAccessibleName(_("Forget the language of {}").format(row.name))
@@ -176,7 +177,7 @@ class AppRow(Row):
     def _mode_picked(self, index):
         value = self.mode.itemData(index)
         if value != per_app_page.MIXED:
-            self.page.change("set_mode", self.key, value)
+            self.page.set_mode(self.key, value)
 
 
 class PerAppPage(QWidget):
@@ -185,6 +186,9 @@ class PerAppPage(QWidget):
         self.dbus = dbus_handler
         self.list = PerAppList(dbus_handler)
         self.app_rows = {}
+        # What "Add app…" lists while open, and its buttons by app key.
+        self._offer = None
+        self.offered = {}
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -223,6 +227,9 @@ class PerAppPage(QWidget):
         """Reads again from fcitx5; rows still listed keep their controls and focus."""
         self.list.load()
         self._show()
+        if self.add.isChecked():
+            # The user may have come back from opening the app to add.
+            self._fill_offer()
 
     refresh_status = load_data
 
@@ -249,7 +256,7 @@ class PerAppPage(QWidget):
             # while another window is active.
             widget.show()
         if added:
-            self._order_tabs([self.app_rows[row.key] for row in rows])
+            self._order_tabs()
 
     def _drop(self, listed):
         order = [self.lines.rows.itemAt(i).widget() for i in range(self.lines.rows.count())]
@@ -271,10 +278,12 @@ class PerAppPage(QWidget):
         row = next(left, None)
         self._give_focus(row.header.arrow if row else self.add)
 
-    def _order_tabs(self, rows):
+    def _order_tabs(self):
         # New controls join the end of the Tab order, after the window's bottom bar.
         before = self.add
-        for control in [c for row in rows for c in row.controls()]:
+        rows = [self.lines.rows.itemAt(i).widget() for i in range(self.lines.rows.count())]
+        controls = [c for row in rows if isinstance(row, AppRow) for c in row.controls()]
+        for control in [*self.offered.values(), *controls]:
             QWidget.setTabOrder(before, control)
             before = control
         getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
@@ -291,16 +300,30 @@ class PerAppPage(QWidget):
             self.scroll.ensureWidgetVisible(widget)
 
     def _show_offer(self, on):
+        self.offer.setVisible(on)
+        self._clear_offer()
+        if on:
+            self._fill_offer()
+            if self.offered:
+                self._give_focus(next(iter(self.offered.values())))
+
+    def _clear_offer(self):
         rows = self.offer.rows
         while rows.count():
             widget = rows.takeAt(0).widget()
             widget.hide()
             widget.deleteLater()
-        self.offer.setVisible(on)
-        if not on:
-            return
+        self._offer = None
+        self.offered = {}
+
+    def _fill_offer(self):
         offer = self.list.offer()
-        self.offered = []
+        if offer == self._offer:
+            return
+        focus = self.window().focusWidget()
+        held = next((key for key, button in self.offered.items() if button is focus), None)
+        self._clear_offer()
+        self._offer = offer
         for key, name, listed in offer.apps:
             text = _("{} (already here)").format(name) if listed else name
             # A single & would become the button's shortcut.
@@ -309,30 +332,22 @@ class PerAppPage(QWidget):
             button.setStyleSheet("text-align: left; padding: 6px 10px;")
             button.searchable = False
             button.clicked.connect(lambda _c=False, k=key: self.pick(k))
-            self.offered.append(button)
-            rows.addWidget(button)
+            self.offered[key] = button
+            self.offer.rows.addWidget(button)
         note = _label(offer.note, mute, kind=HintLabel)
         note.setContentsMargins(10, 8, 10, 8)
-        rows.addWidget(note)
+        self.offer.rows.addWidget(note)
         if offer.open_check:
             check = QPushButton(_("Check my machine"))
             check.clicked.connect(lambda: self.window().show_page("check"))
-            self.offered.append(check)
-            rows.addWidget(check, 0, Qt.AlignLeft)
-        before = self.add
-        for button in self.offered:
-            QWidget.setTabOrder(before, button)
-            before = button
-        self._order_offer(before)
-        if self.offered:
-            self._give_focus(self.offered[0])
-
-    def _order_offer(self, last):
-        rows = [self.lines.rows.itemAt(i).widget() for i in range(self.lines.rows.count())]
-        for control in [c for row in rows if isinstance(row, AppRow) for c in row.controls()]:
-            QWidget.setTabOrder(last, control)
-            last = control
-        getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
+            self.offered[""] = check
+            self.offer.rows.addWidget(check, 0, Qt.AlignLeft)
+        for button in self.offered.values():
+            # Hidden until the next event loop pass otherwise, and focus would not stick.
+            button.show()
+        self._order_tabs()
+        if held is not None:
+            self._give_focus(self.offered.get(held, self.add))
 
     def pick(self, key):
         """Opens the app's row, adding it when it is new."""
@@ -354,11 +369,8 @@ class PerAppPage(QWidget):
         tell = getattr(self.window(), "show_page_message", lambda *_a, **_k: None)
         tell(message, undo=undo and self._undo(undo), error=error)
 
-    def remove(self, key):
-        self.change("remove", key)
-
-    def forget_language(self, key):
-        if self.list.empties_languages(key) and not confirm(
+    def _may_forget(self, key):
+        return not self.list.empties_languages(key) or confirm(
             self,
             _("Forget the last remembered language?"),
             _(
@@ -366,7 +378,21 @@ class PerAppPage(QWidget):
                 " language it kept for open windows without a name."
             ),
             _("Forget"),
-        ):
+        )
+
+    def set_mode(self, key, mode):
+        if self._may_forget(key):
+            self.change("set_mode", key, mode)
+        else:
+            # Puts the choice back to the mode still held.
+            self._show()
+
+    def remove(self, key):
+        if self._may_forget(key):
+            self.change("remove", key)
+
+    def forget_language(self, key):
+        if not self._may_forget(key):
             return
         row = self.app_rows.get(key)
         self.change("forget_language", key)

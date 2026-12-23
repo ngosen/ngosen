@@ -63,8 +63,12 @@ def replace_rows(dbus, path, root_key, apps, same_app, row=None):
     if not dbus.set_sub_config_list(path, root_key, kept):
         return False, None
     ids = {same_app(app) for app in apps}
-    # Rows of the app after this save: only a row not among them was set again since.
-    left = [r for r in kept if same_app(r.get("App", "")) in ids]
+
+    def of_app(rows):
+        return [r for r in rows if same_app(r.get("App", "")) in ids]
+
+    # Rows of the app after this save: any other set of them was changed again since.
+    left = of_app(kept)
 
     def undo():
         try:
@@ -75,8 +79,10 @@ def replace_rows(dbus, path, root_key, apps, same_app, row=None):
         if current is None:
             return False, []
         current = _named(current)
-        mine = [r for r in current if same_app(r.get("App", "")) in ids and r not in left]
-        again = set(apps_in(mine))
+        mine = of_app(current)
+        again = set(apps_in(r for r in mine if r not in left))
+        if not again and any(r not in mine for r in left):
+            again = set(apps_in(left))
         keep = set(apps) if again else set()
         rows = [r for r in current if again or r != row]
         # Back where each was, in order, so the first of two rows for an app still comes first.

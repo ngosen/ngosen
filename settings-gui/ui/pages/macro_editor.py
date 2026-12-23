@@ -33,7 +33,12 @@ from core import chat_shorthand, macro_file, macros, page_status
 from ui import brand
 from ui.components import NoWheelComboBox, without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget, HintLabel, read_failed_line, with_hint_below
+from ui.pages.dynamic_settings import (
+    CardWidget,
+    HintLabel,
+    read_failed_line,
+    with_hint_below,
+)
 from ui.typography import mute, page_title
 
 # The macro table's columns; Expand is ticked only on the built-in rows.
@@ -178,6 +183,8 @@ class MacroEditorPage(BaseEditorPage):
         input_layout.addWidget(self.input_val, 1, 1)
         input_layout.addWidget(self.btn_add, 1, 2)
         content_layout.addLayout(input_layout)
+        self.key_note = read_failed_line(_(macros.INVALID_KEY), False)
+        content_layout.addWidget(self.key_note)
 
         content_layout.addLayout(self._filter_line())
 
@@ -868,9 +875,7 @@ class MacroEditorPage(BaseEditorPage):
             bg_color = QColor(Qt.red)
             bg_color.setAlpha(60)
             icon = QIcon.fromTheme("dialog-warning")
-            tooltip = _(
-                "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
-            )
+            tooltip = _(macros.INVALID_KEY)
 
         for col in range(self.table.columnCount()):
             item = self.table.item(row, col)
@@ -935,16 +940,8 @@ class MacroEditorPage(BaseEditorPage):
         is_invalid = macros.is_invalid_key(key)
 
         # Validation feedback for input field
-        if is_invalid:
-            self.input_key.setStyleSheet("color: red;")
-            self.input_key.setToolTip(
-                _(
-                    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
-                )
-            )
-        else:
-            self.input_key.setStyleSheet("")
-            self.input_key.setToolTip("")
+        self.input_key.setStyleSheet("color: red;" if is_invalid else "")
+        self.key_note.setVisible(is_invalid)
 
         # Disable button if key is invalid, empty, or value is empty
         # A row added to a table that was not read could never be saved.

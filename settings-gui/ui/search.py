@@ -3,16 +3,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Finds settings by the words shown on screen."""
 
+from core.search_words import known_by
 from core.text import fold
-from qtpy.QtWidgets import QAbstractButton, QCheckBox, QLabel, QRadioButton
+from qtpy.QtWidgets import QAbstractButton, QCheckBox, QComboBox, QLabel, QRadioButton
 
 
 def find(pages, query):
-    """Returns (text, widget to focus, page, setting key or None) for each matching label."""
+    """Returns (text, widget to focus, page, setting key or None) for each matching label.
+
+    Then come the settings known by the words through their choices or usual names.
+    """
     words = fold(query).split()
     if not words:
         return []
-    found = {}
+    found, known = {}, {}
     for page in pages:
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
@@ -33,15 +37,29 @@ def find(pages, query):
                 continue
             text = getattr(widget, "search_text", None) or widget.text()
             text = text.replace("&", "").strip().rstrip(":")
-            if not text or len(text) > 80 or not all(w in fold(text) for w in words):
+            if not text or len(text) > 80:
                 continue
             buddy = widget.buddy() if isinstance(widget, QLabel) else None
             # A page rebuilt in place still holds its old widgets until the event loop
             # deletes them; the newer one comes later and wins.
             target = buddy or widget
             key = getattr(target, "setting_key", None) or _setting_of(target, page)
-            found[(text, page)] = (text, target, page, key)
-    return list(found.values())
+            if all(w in fold(text) for w in words):
+                found[(text, page)] = (text, target, page, key)
+            elif key and (buddy or not isinstance(widget, QLabel)):
+                if known_by(words, text, key, _choices(target)):
+                    # Several can lead to one setting: a checkbox names it better than a label
+                    # naming its group, and a label better than the longer hint.
+                    rank = (isinstance(widget, QLabel), len(text))
+                    if (key, page) not in known or rank <= known[(key, page)][0]:
+                        known[(key, page)] = (rank, (text, target, page, key))
+    shown = {(key, page) for _text, _target, page, key in found.values()}
+    return [*found.values(), *(k for place, (_rank, k) in known.items() if place not in shown)]
+
+
+def _choices(target):
+    boxes = [target] if isinstance(target, QComboBox) else target.findChildren(QComboBox)
+    return [box.itemText(i) for box in boxes for i in range(box.count())]
 
 
 def _setting_of(widget, page):

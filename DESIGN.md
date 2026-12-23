@@ -156,7 +156,9 @@ settings only through `settings-gui/core/`, so both windows save the same values
   and `enamel-dark` (dark) with `on-enamel` text, so switches, checkboxes, focus rings
   and suggested buttons are enamel. This one window ignores the accent the user picked in GNOME.
 - **Light and dark** come from `AdwStyleManager`.
+- What cannot be added says why under its box, not in a tooltip, and an empty list says it is empty.
 - **Search** is a `GtkSearchEntry` at the top of the sidebar that lists matching rows across pages,
-  like the Qt window's search field.
+  like the Qt window's search field. Both also find a setting by its choices and the names in
+  `core/search_words.py`.
 - **Check before merging** a GTK page: screenshots light and dark at 1.5 and the newest
   libadwaita, a real window on GNOME and on Cinnamon, and keyboard-only use.

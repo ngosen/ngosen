@@ -20,6 +20,22 @@ def show_status(row, text):
     row.set_visible(bool(text))
 
 
+def show_refusal(entry, note, error):
+    """Marks what is typed in the entry as refused, with the reason in the row under it."""
+    for widget in (entry, note):
+        if error:
+            widget.add_css_class("error")
+        else:
+            widget.remove_css_class("error")
+    show_status(note, error)
+
+
+def refusal_row():
+    row = status_row()
+    row.remove_css_class("dim-label")
+    return row
+
+
 def older_fcitx_group(model, category):
     """A group holding the older-fcitx5 row, and the row."""
     row = status_row()

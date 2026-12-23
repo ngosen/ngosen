@@ -92,6 +92,14 @@ class PageTest(unittest.TestCase):
         for version in {f["version"] for f in FEATURES} - {newest}:
             self.assertGreater(top(labels[f"New in {version}"]), top(page.earlier_header))
 
+    def test_the_tip_link_puts_the_tips_at_the_top(self):
+        page = self.window.show_page("whats-new")
+        self.window.resize(900, 500)
+        app.processEvents()
+        page.show_tips()
+        view = page.scroll.viewport()
+        self.assertLess(page.tips_heading.mapTo(view, page.tips_heading.rect().topLeft()).y(), 100)
+
     def test_card_button_opens_its_setting(self):
         page = self.window.show_page("whats-new")
         button = next(

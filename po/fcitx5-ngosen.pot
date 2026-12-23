@@ -2634,6 +2634,26 @@ msgstr ""
 msgid "Earlier versions"
 msgstr ""
 
+#: settings-gui/core/search_words.py
+msgid "Spelling"
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
+msgid "No macros found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys yet."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "A key is one character, not a space."
+msgstr ""
+
 #: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
 msgstr ""

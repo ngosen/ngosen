@@ -86,7 +86,9 @@ class WhatsNewPage(QWidget):
             layout.addWidget(self._card(feature))
 
     def show_tips(self):
+        # Lays the page out first; alone it would stop with the heading at the bottom edge.
         self.scroll.ensureWidgetVisible(self.tips_heading)
+        self.scroll.verticalScrollBar().setValue(self.tips_heading.y() - 20)
 
     @staticmethod
     def _heading(text):

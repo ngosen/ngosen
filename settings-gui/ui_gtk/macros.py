@@ -10,8 +10,9 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
 from core import chat_shorthand, macro_file, macros, page_status
+from ui_gtk import lists
 from ui_gtk.entries import without_auto_capitals
-from ui_gtk.status_row import show_status, status_row
+from ui_gtk.status_row import refusal_row, show_refusal, show_status, status_row
 
 SWITCHES = {
     "EnableMacro": N_("Enable Macro"),
@@ -19,9 +20,6 @@ SWITCHES = {
 # Pixels of macro list shown before it scrolls.
 LIST_HEIGHT = 400
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}
-INVALID_KEY = N_(
-    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
-)
 
 
 class MacroPage:
@@ -339,6 +337,9 @@ class MacroPage:
             row.connect("changed", lambda _r: self._check())
             row.connect("entry-activated", lambda _r: self._add())
             group.add(row)
+            if row is self.key_row:
+                self.key_note = refusal_row()
+                group.add(self.key_note)
         return group
 
     def _list(self):
@@ -350,6 +351,7 @@ class MacroPage:
         group.add(self._filter_line())
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
+        self.empty = lists.add_empty_line(self.list)
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
@@ -527,11 +529,7 @@ class MacroPage:
     def _check(self):
         key = self.key_row.get_text()
         bad = macros.is_invalid_key(key)
-        if bad:
-            self.key_row.add_css_class("error")
-        else:
-            self.key_row.remove_css_class("error")
-        self.key_row.set_tooltip_text(_(INVALID_KEY) if bad else None)
+        show_refusal(self.key_row, self.key_note, _(macros.INVALID_KEY) if bad else "")
         self.add_button.set_label(_("Update") if self._index(key) is not None else _("Add"))
         self.add_button.set_sensitive(bool(key) and not bad and bool(self.value_row.get_text()))
 
@@ -608,7 +606,8 @@ class MacroPage:
         self.list_group.set_description(
             macros.read_failed_text() if self.table.read_failed else None
         )
-        self.list.remove_all()
+        self.empty.set_label("" if self.table.read_failed else _("No macros found."))
+        lists.clear(self.list)
         for entry in self.table.entries:
             self.list.append(self._row(entry))
         # The engine looks up the user's macros only while they are turned on.
@@ -642,7 +641,7 @@ class MacroPage:
             row.add_css_class("dim-label")
         if macros.is_invalid_key(entry["Key"]):
             row.add_css_class("error")
-            row.set_tooltip_text(_(INVALID_KEY))
+            row.set_tooltip_text(_(macros.INVALID_KEY))
         row.connect("activated", lambda _r: self._edit(entry))
         remove = Gtk.Button(
             icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Remove")

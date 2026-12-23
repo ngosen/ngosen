@@ -329,3 +329,42 @@ fn english_words_macros_and_removed_words_beat_a_kept_misspelling() {
         assert_eq!(text.trim_end(), "phaafm", "{keys}");
     }
 }
+
+#[test]
+fn what_the_user_taught_beats_a_kept_misspelling() {
+    let dir = TempDir::new("taught-misspellings");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nmowi\n").unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    store.set_learning(true);
+    for _ in 0..2 {
+        store.0.learning.count_typed_over("gaij", "gài");
+    }
+    assert_eq!(store.corrections(), [("gaij".into(), "gài".into())]);
+    let mut wrong = Vec::new();
+    for (keys, text) in [
+        ("gaij ", "gài "),
+        ("Gaij ", "Gài "),
+        ("mowi ", "mowi "),
+        ("Mowi ", "Mowi "),
+        ("mooij ", "mội "),
+    ] {
+        let field_of = || {
+            let mut t = with(Settings::default(), &Lists::new(ENGLISH, KEEP));
+            t.set_store(Some(&store));
+            t.set_correcting(true);
+            t.set_guessing(Guessing {
+                fixing: Fixing::Off,
+                ..Guessing::default()
+            });
+            t
+        };
+        // Only the first may replace a word already committed.
+        for got in [field(&mut field_of(), keys), typed(&mut field_of(), keys)] {
+            if got.trim_end() != text.trim_end() {
+                wrong.push((keys, got));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

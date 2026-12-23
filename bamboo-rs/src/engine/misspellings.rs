@@ -9,9 +9,9 @@ use std::sync::{LazyLock, OnceLock};
 
 use crate::text::without_tone_position;
 
-use super::Dictionary;
 use super::offered::is_built_in;
 use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
+use super::{Diacritics, Dictionary};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
 const KEPT_MISSPELLINGS: &str = include_str!("../../../data/kept-misspellings.txt");
@@ -68,9 +68,20 @@ impl BambooEngine {
     /// misspelling, so one it lacks was removed by the user.
     fn keeps_misspellings(&self, shown: &str) -> bool {
         !self.keys_win()
-            && !self.is_own_word(&self.raw_text().to_lowercase())
+            && !self.user_taught(&self.raw_text().to_lowercase())
             && !(self.dictionary.removed).contains(&without_tone_position(shown))
             && !is_copy_of_older(&self.dictionary)
+    }
+
+    /// Whether the user added `keys` as a word, or typed over them often enough to correct them.
+    fn user_taught(&self, keys: &str) -> bool {
+        let corrected = |d: &Diacritics| d.correction(keys).is_some();
+        self.is_own_word(keys)
+            || self
+                .my_words
+                .as_ref()
+                .is_some_and(|words| words.has_own_word(keys))
+            || self.corrects && self.learned().is_some_and(corrected)
     }
 
     /// The misspelt word the keys compose and the word meant, when the key ending it, None for

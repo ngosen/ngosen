@@ -654,8 +654,10 @@ namespace {
 
     // Calc can report the deletion before the space that follows it.
     void testReportOfDeletionAloneIsNoHiddenSpace() {
-        const std::string text = typeGuessingInApp(makeField("dbus", true, "soffice"), ngosen::Mode::Sen, "dduowjcd \b",
-                                                   {.quirks = {.reportsDeletionOnly = true, .cutsDeletedText = true}, .guess = false, .learn = false, .keyMs = 100});
+        const std::string text = backspaceAfterLateReport(makeField("dbus", true, "soffice"), "dduowjcd", 0, [](auto& app, auto& loop) {
+            app.freeze("được", 4);
+            loop.pump(100);
+        });
         check(text == "được", "Calc: Backspace on a report of the deletion alone", text);
     }
 

@@ -6,9 +6,11 @@ import time
 import unittest
 from unittest import mock
 
-from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS, MORE
+from core.catalog import EXAMPLES, MODE_BUTTON_ORDER, MODE_HINTS, MORE
 from qtpy.QtCore import QEvent, Qt
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
+    QApplication,
     QCheckBox,
     QFormLayout,
     QLabel,
@@ -25,6 +27,7 @@ from ui.pages.dynamic_settings import (
     SETTINGS_MAP,
     DynamicSettingsPage,
     GroupHeader,
+    HintLabel,
     SettingsCategory,
 )
 
@@ -99,7 +102,64 @@ class TypingPageTest(unittest.TestCase):
             if c.text() == "Auto Restore Invalid Words"
         )
         hints = [w.text() for w in cb.parentWidget().findChildren(QLabel)]
-        self.assertIn("Typing windows still gives windows.", hints)
+        self.assertIn("Typing google still gives google, not gôgle.", hints)
+
+    def test_the_keys_to_try_are_on_a_line_of_their_own(self):
+        page = self.advanced()
+        for key, keys_to_try in EXAMPLES.items():
+            if key not in page._fields:
+                continue
+            with self.subTest(key=key):
+                example = page._examples[key]
+                self.assertEqual(example.text(), keys_to_try)
+                name = page.control_for(key).font()
+                self.assertEqual(example.font().pixelSize(), name.pixelSize())
+                self.assertEqual(example.font().pointSize(), name.pointSize())
+                hints = [x for x in page._fields[key].findChildren(HintLabel) if x.text().strip()]
+                for hint in hints:
+                    self.assertNotIn("→", getattr(hint, "search_text", None) or hint.text())
+        self.assertIn("RetoneSelection", page._examples)
+
+    def test_the_keys_to_try_follow_the_input_method(self):
+        page = DynamicSettingsPage(
+            FakeDBusHandler({"InputMethod": "VNI"}), category=SettingsCategory.QUICK
+        )
+        self.assertEqual(page._examples["ShortFinals"].text(), "kho6g → không    ah → anh")
+        self.assertEqual(page._examples["W2U"].text(), "nhw → như")
+        engine = FakeDBusHandler()
+        page = DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED)
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + s → nhánh")
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + 1 → nhánh")
+        self.assertIn("Press 1 again to get 1 back", page._method_hints["RetoneSelection"].text())
+        self.assertEqual(page._examples["LockWordModifier"].text(), "tun4, Ctrl → tũn")
+
+    def test_tab_reaches_the_link_of_a_hint_at_once(self):
+        page = opened(self.advanced())
+        self.addCleanup(page.close)
+        page.show()
+        QApplication.setActiveWindow(page)
+        short = HINTS["GuessDiacritics"]
+        hint = next(
+            x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+        )
+        page.control_for("GuessDiacritics").setFocus()
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        self.assertIs(QApplication.focusWidget(), hint)
+        QTest.keyClick(hint, Qt.Key_Return)
+        self.assertEqual(hint.text(), f"{short} {MORE['GuessDiacritics']}")
+
+    def test_the_restore_hint_follows_the_input_method(self):
+        engine = FakeDBusHandler()
+        page = opened(DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED))
+        self.addCleanup(page.close)
+        hint = page._method_hints["AutoNonVnRestore"]
+        self.assertEqual(hint.text(), "Typing google still gives google, not gôgle.")
+        self.assertNotIn("AutoNonVnRestore", page._examples)
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(hint.text(), "Typing iphone17 still gives iphone17, not iphoné7.")
 
     def test_hints_take_one_line(self):
         page = self.advanced()
@@ -110,7 +170,7 @@ class TypingPageTest(unittest.TestCase):
         hints = [
             label
             for label in page.findChildren(QLabel)
-            if label.text() == "Typing windows still gives windows."
+            if label.text() == "The tray menu changes at once, this window the next time it opens."
         ]
         self.assertEqual(len(hints), 1)
         for hint in hints:
@@ -450,7 +510,7 @@ class HintTest(unittest.TestCase):
                 for key in keys:
                     if key in self.NO_HINT:
                         continue
-                    hint = HINTS.get(key)
+                    hint = HINTS.get(key) or EXAMPLES[key]
                     if key in key_savings.KEYS:
                         # These hints also say how many keys the setting saves.
                         hint = page_status.hint_with_saving(page.model, key)

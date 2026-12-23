@@ -50,7 +50,7 @@ class BaseEditorPage(QWidget):
 
     def refresh_status(self):
         """Shows why this page is not in use now, without rebuilding it."""
-        model = page_status.read(self.dbus)
+        model = self.settings = page_status.read(self.dbus)
         if model is None:
             self.status_line.hide()
             return

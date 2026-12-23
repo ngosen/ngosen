@@ -8,7 +8,7 @@ Implements UI with row reordering and Unikey macro file import/export.
 
 import os
 
-from core.catalog import HINTS, locked_by
+from core.catalog import EXAMPLES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
 from qtpy.QtCore import QEvent, QItemSelectionModel, QModelIndex, QSignalBlocker, Qt
@@ -37,7 +37,7 @@ from ui.pages.dynamic_settings import (
     CardWidget,
     HintLabel,
     read_failed_line,
-    with_hint_below,
+    with_hint_and_example,
 )
 from ui.typography import mute, page_title
 
@@ -395,15 +395,21 @@ class MacroEditorPage(BaseEditorPage):
         self.cb_chat.toggled.connect(self._on_item_changed)
         self.cb_chat.toggled.connect(lambda _checked: self._apply_locks())
         self.cb_chat.toggled.connect(lambda _checked: self._paint_rows())
-        self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
+        self._hinted["ChatShorthand"] = with_hint_and_example(
+            self.cb_chat, "ChatShorthand", EXAMPLES["ChatShorthand"]
+        )[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
         card.content_layout.addWidget(self._chat_offer())
         card.content_layout.addWidget(self._chat_preview())
         self.cb_chat_terminals = QCheckBox(_("Also in terminals, with slip fixes"))
         self.cb_chat_terminals.toggled.connect(self._on_item_changed)
-        self._hinted["ChatShorthandInTerminals"] = with_hint_below(
-            self.cb_chat_terminals, _(HINTS["ChatShorthandInTerminals"])
-        )[0]
+        self._hinted["ChatShorthandInTerminals"], _hint, self._terminal_keys = (
+            with_hint_and_example(
+                self.cb_chat_terminals,
+                "ChatShorthandInTerminals",
+                EXAMPLES["ChatShorthandInTerminals"],
+            )
+        )
         card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
         return card
 
@@ -694,6 +700,10 @@ class MacroEditorPage(BaseEditorPage):
 
     def refresh_status(self):
         super().refresh_status()
+        # Settings that could not be read say nothing about the input method.
+        if self.settings is not None:
+            keys = page_status.example(self.settings, "ChatShorthandInTerminals")
+            self._terminal_keys.setText(keys)
         self._show_builtin()
 
     def control_for(self, key):

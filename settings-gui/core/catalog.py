@@ -150,6 +150,15 @@ MORE = {
         "This goes on while adding marks and fixing typos are off. A word you put back twice, with"
         " Backspace or Ctrl, is then typed as it was. Never in password fields."
     ),
+    "ChatShorthand": N_("To keep one as typed, turn off Expand for it in the macro list."),
+    "ChatShorthandInTerminals": N_(
+        "Commands get them too. Two keys swapped or one too many are fixed when sure."
+    ),
+    "AutoCapitalizeAfterPunctuation": N_(
+        "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an"
+        " empty field."
+    ),
+    "ModeMenuKey": N_("OFF keeps the app in English even when other apps type Vietnamese."),
     "OutputCharset": N_(
         "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps"
         " handle badly. Cứu dấu works only with Unicode."
@@ -183,17 +192,11 @@ HINTS = {
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),
-    "ChatShorthand": N_(
-        "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
-        " To keep one as typed, turn off Expand for it in the macro list."
-    ),
-    "ChatShorthandInTerminals": N_(
-        "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. "
-        "Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
-    ),
-    "AutoNonVnRestore": N_("Typing windows still gives windows."),
+    "ChatShorthand": N_("Backspace right after the space gives back what you typed."),
+    "ChatShorthandInTerminals": N_("For chatting in a terminal app, in Gõ Sen."),
+    "AutoNonVnRestore": N_("Typing google still gives google, not gôgle."),
     "LockWordModifier": N_(
-        "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
+        "Tap the key alone to keep the word as shown, with no restore or macro."
     ),
     "UiLanguage": N_("The tray menu changes at once, this window the next time it opens."),
     "SettingsToolkit": N_(
@@ -203,52 +206,46 @@ HINTS = {
         "Keep Unicode unless an old document or app needs another one, such as TCVN3 (ABC)."
     ),
     "W2U": N_(
-        "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
+        "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
     ),
-    "BracketTransform": N_(
-        "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-    ),
+    "BracketTransform": N_("Non-Start leaves a bracket at the start of a word: [[ stays [[."),
     "ShortFinals": N_(
-        "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh."
-        " A few English words change too: log gives long."
+        "At the end of a word, g for ng, h for nh and k for ch. A few English words change too:"
+        " log gives long."
     ),
     "ShortOnsets": N_(
-        "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió."
-        " zalo and facebook stay as typed, but fair gives phải."
+        "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay"
+        " as typed, but fair gives phải."
     ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
-    "DoubleHyphenToEmDash": N_("a--b → a—b."),
-    "AutoCapitalizeAfterPunctuation": N_(
-        "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-    ),
+    "AutoCapitalizeAfterPunctuation": N_("The first word in an empty field or on a new line too."),
     "RetoneSelection": N_(
-        "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
+        "Select one word to change its tone. Press s again to get s back, or use Tab or Esc in Gõ Sen."
     ),
     "GuessDiacritics": N_(
-        "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes"
-        " words meant without marks, such as mac, so it is off by default."
+        "Adds marks to words typed without them. It also changes words meant without marks, such"
+        " as mac, so it is off by default."
     ),
     "FixMisspellings": N_(
-        "chổ becomes chỗ, cũa becomes của. Backspace right after the space gives back what you"
-        " typed. Words you added to the dictionary stay."
+        "Backspace right after the space gives back what you typed. Words you added to the"
+        " dictionary stay."
     ),
     "FixTypos": N_(
-        "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim."
-        " Backspace right after a fixed word puts it back as typed."
+        "Fixes a word whose keys slipped, keeping the marks you typed. Backspace right after a"
+        " fixed word puts it back as typed."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"
         " sent anywhere."
     ),
     "ModeMenuKey": N_(
-        "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "
-        "OFF keeps the app in English even when other apps type Vietnamese."
+        "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English"
+        " the key types as usual."
     ),
     "ConvertKey": N_(
         "Select text in an app, then press this key. The text changes in place; Ctrl+Z brings it back."
     ),
     "ConvertFrom": N_("Old documents are often TCVN3."),
-    "ConvertStripDiacritics": N_("Tiếng Việt becomes Tieng Viet."),
     "TrayIconKind": N_("Picking V / E or vi / en adds a choice of colour for them."),
     "TrayImageVietnamese": N_("Square SVG, or PNG from 64×64, on a transparent background."),
     "TrayIconSize": N_(
@@ -261,17 +258,49 @@ HINTS = {
 
 # In place of HINTS while the input method is VNI.
 VNI_HINTS = {
-    "BracketTransform": N_(
-        "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    # google comes out right in VNI with or without the setting.
+    "AutoNonVnRestore": N_("Typing iphone17 still gives iphone17, not iphoné7."),
+    "RetoneSelection": N_(
+        "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
     ),
     "ShortFinals": N_(
-        "At the end of a word, g for ng, h for nh and k for ch: kho6g → không, ah → anh."
-        " A few English words and codes change too: log gives long, log2 gives lòng."
+        "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes"
+        " change too: log gives long, log2 gives lòng."
     ),
     "ShortOnsets": N_(
-        "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, fai3 → phải."
-        " zalo and facebook stay as typed, but fan1 gives phán."
+        "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay"
+        " as typed, but fan1 gives phán."
     ),
+}
+
+# The keys typed and what they give, on a line of its own under the hint.
+EXAMPLES = {
+    "FixTypos": "xem phmi → xem phim",
+    "FixMisspellings": "chổ → chỗ    cũa → của",
+    "ChatShorthand": "ko → không    dc → được",
+    "ChatShorthandInTerminals": "cd ko → cd không    xin hcaof → xin chào",
+    "W2U": "nhw → như",
+    "BracketTransform": "ch]a → chưa    m[f → mờ",
+    "ShortFinals": "khoog → không    ah → anh",
+    "ShortOnsets": "zi → đi    jos → gió",
+    "AutoCapitalizeAfterPunctuation": "ban. tooi → ban. Tôi    xin → Xin",
+    "GuessDiacritics": "toi di hoc → toi đi học",
+    "RetoneSelection": "nhanh + s → nhánh",
+    "LockWordModifier": "tunx, Ctrl → tũn",
+    "DoubleHyphenToEmDash": "a--b → a—b",
+    "ConvertStripDiacritics": "Tiếng Việt → Tieng Viet",
+}
+
+# In place of EXAMPLES while the input method is VNI.
+VNI_EXAMPLES = {
+    "BracketTransform": "ch]a → chưa    m[2 → mờ",
+    "ShortFinals": "kho6g → không    ah → anh",
+    "ShortOnsets": "zi → đi    fai3 → phải",
+    # A slip with a tone digit in it is left alone, so the word fixed here has none.
+    "ChatShorthandInTerminals": "cd ko → cd không    hoc5 snih → học sinh",
+    "AutoCapitalizeAfterPunctuation": "ban. to6i → ban. Tôi    xin → Xin",
+    "RetoneSelection": "nhanh + 1 → nhánh",
+    "LockWordModifier": "tun4, Ctrl → tũn",
 }
 
 MODE_BUTTON_ORDER = ["Sen", "Preedit"]

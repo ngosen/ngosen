@@ -124,8 +124,10 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Vietnamese, short. Use "test" and "lỗi"; keep common tech terms in English (app, preedit,
   surrounding text, backspace).
-- A setting's hint says what the user sees ("Gõ windows vẫn ra windows"), one line, muted. The longer
-  hints for Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ and Bảng mã show the rest with Tìm hiểu thêm.
+- A setting's hint says what the user sees, at most two lines in the default window, muted. The keys
+  to try and what they give ("windows → windows") go on a line of their own below it, not in the
+  sentence; a setting whose name says enough has only that line. Limits and exceptions wait behind
+  Tìm hiểu thêm.
 
 ## Check before merging a GUI change
 

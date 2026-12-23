@@ -15,6 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)
 
 ### Thay đổi
+- Cửa sổ cài đặt nay có chú thích ngắn gọn hơn và dòng riêng cho ví dụ gõ như `xem phmi → xem phim`. Bấm **Tìm hiểu thêm** để xem chi tiết. (#1610)
 - Trên KDE, trang **Gõ nhanh** nay ghi số phím bớt được ngay dưới tiêu đề, giống bản GNOME, IBus và Windows. (#1604)
 - Trong cửa sổ cài đặt GNOME, nút **Quên hết…** ở trang Chữ đã học nay có màu đỏ để cảnh báo thao tác không thể hoàn tác. (#1603)
 - Danh sách chính tả tiếng Việt được làm lại: nhiều chữ sai như `phầm` không còn được coi là đúng, nên gõ xong sẽ hiện lại phím đã gõ. Từ điển bạn tự sửa được giữ nguyên. (#1592, #1611)
@@ -36,6 +37,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `đượcd` rồi dấu cách ra `được`, Backspace trả lại `đượcd`. (#1612)
+- Trong cửa sổ cài đặt, khi chọn VNI, ví dụ ở bốn mục tự viết hoa, chốt chữ, cứu dấu và gõ tắt chat trong terminal nay dùng đúng phím VNI, như `nhanh + 1 → nhánh`. (#1613)
+- Trên KDE, **Tìm hiểu thêm** nay chỉ cần bấm Tab một lần để tới. Ô tìm kiếm cũng tìm ra mục theo chữ trong phần chú thích nằm sau **Tìm hiểu thêm**. (#1613)
 - **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#1585, ngosen/ibus-ngosen#300)
 - **Gõ Sen** trong ô soạn thảo của voz.vn trên Chrome, GNOME nay ít mất đuôi chữ hơn, như `tiviệt` thay vì `tiếng việt`. (#1585)
 - Gõ Sen trong thanh địa chỉ của Helium, Naver Whale và Yandex Browser trên X11 nay ra đúng dấu, như `tiếng` thay vì `tieếng`. (#1580)

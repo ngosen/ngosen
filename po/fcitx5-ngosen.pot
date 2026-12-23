@@ -1054,14 +1054,6 @@ msgid "Type here to test"
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Typing windows still gives windows."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Language"
 msgstr ""
 
@@ -1362,39 +1354,11 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "a--b → a—b."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes words meant without marks, such as mac, so it is off by default."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -2104,18 +2068,6 @@ msgstr ""
 
 #: settings-gui/core/defaults.py
 msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim. Backspace right after a fixed word puts it back as typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
 msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py
@@ -3016,4 +2968,92 @@ msgstr ""
 
 #: src/ngosen-engine.cpp
 msgid "{} in this app"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Adds marks to words typed without them. It also changes words meant without marks, such as mac, so it is off by default."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes change too: log gives long, log2 gives lòng."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words change too: log gives long."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fair gives phải."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fan1 gives phán."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Commands get them too. Two keys swapped or one too many are fixed when sure."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Fixes a word whose keys slipped, keeping the marks you typed. Backspace right after a fixed word puts it back as typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start leaves a bracket at the start of a word: [[ stays [[."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "OFF keeps the app in English even when other apps type Vietnamese."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press s again to get s back, or use Tab or Esc in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Tap the key alone to keep the word as shown, with no restore or macro."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field or on a new line too."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "To keep one as typed, turn off Expand for it in the macro list."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing google still gives google, not gôgle."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing iphone17 still gives iphone17, not iphoné7."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
 msgstr ""

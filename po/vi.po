@@ -1160,22 +1160,6 @@ msgstr "Âm cuối một phím"
 msgid "One key for đ, ph, gi and qu at the start of a word"
 msgstr "Phụ âm đầu một phím"
 
-#: settings-gui/core/catalog.py
-msgid "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh. A few English words change too: log gives long."
-msgstr "Cuối chữ, g thay ng, h thay nh, k thay ch: khoog → không, ah → anh. Vài từ tiếng Anh cũng đổi theo: log ra long."
-
-#: settings-gui/core/catalog.py
-msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió. zalo and facebook stay as typed, but fair gives phải."
-msgstr "Đầu chữ, z thay đ, f thay ph, j thay gi, q thay qu: zi → đi, jos → gió. zalo, facebook vẫn giữ nguyên, nhưng fair ra phải."
-
-#: settings-gui/core/catalog.py
-msgid "At the end of a word, g for ng, h for nh and k for ch: kho6g → không, ah → anh. A few English words and codes change too: log gives long, log2 gives lòng."
-msgstr "Cuối chữ, g thay ng, h thay nh, k thay ch: kho6g → không, ah → anh. Vài từ tiếng Anh và mã cũng đổi theo: log ra long, log2 ra lòng."
-
-#: settings-gui/core/catalog.py
-msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, fai3 → phải. zalo and facebook stay as typed, but fan1 gives phán."
-msgstr "Đầu chữ, z thay đ, f thay ph, j thay gi, q thay qu: zi → đi, fai3 → phải. zalo, facebook vẫn giữ nguyên, nhưng fan1 ra phán."
-
 #: settings-gui/core/page_status.py
 msgid "Words typed in full still come out right."
 msgstr "Gõ đủ chữ vẫn ra đúng."
@@ -1264,14 +1248,6 @@ msgstr "Gõ thử:"
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Type here to test"
 msgstr "Gõ vào đây để thử"
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Typing windows still gives windows."
-msgstr "Gõ windows vẫn ra windows."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
-msgstr "Bấm rồi thả riêng phím để giữ nguyên từ: tunx, Ctrl → tũn, không khôi phục hay bung gõ tắt."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Language"
@@ -1663,44 +1639,12 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr "Cứ để Unicode, trừ khi văn bản hay app cũ cần bảng mã khác như TCVN3 (ABC)."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
-msgstr "Trừ đầu chữ: nhw → như, còn w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[f → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
-
-#: settings-gui/core/catalog.py
-msgid "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[2 → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
 msgstr "Gõ ban rồi hai dấu cách ra “ban. ”."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "a--b → a—b."
-msgstr "a--b → a—b."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr "ban. tooi → ban. Tôi, và xin → Xin ở ô trống hoặc đầu dòng mới. Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."
 msgstr "Lỡ gõ tieengs vieetj khi chưa bật? Bật tiếng Việt là thành tiếng việt. Tab hoặc Esc để trả lại chữ đã gõ."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
-msgstr "Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes words meant without marks, such as mac, so it is off by default."
-msgstr "Thêm dấu cho chữ gõ không dấu: toi di hoc ra toi đi học. Nó cũng đổi cả chữ bạn cố ý gõ không dấu, như mac, nên được tắt sẵn."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
-msgstr "Mở menu chọn chế độ gõ cho app đang dùng. Chỉ khi đang gõ tiếng Việt; lúc gõ tiếng Anh phím gõ ra như thường. Chọn Tắt thì app đó luôn gõ tiếng Anh, kể cả khi các app khác gõ tiếng Việt."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "With the mode menu open, press a mode's key to pick it for the app in use. Pick the app's default mode (usually Sen, sometimes Preedit) to follow the global setting and switch key again; OFF stays set for the app and keeps it in English even when other apps type Vietnamese. With All apps, the switch key in an OFF app opens the mode menu; pick Sen or Preedit there to type Vietnamese in that app."
@@ -2430,10 +2374,6 @@ msgstr "Bôi đen chữ trong app rồi bấm phím này. Chữ được đổi 
 msgid "Old documents are often TCVN3."
 msgstr "Văn bản cũ thường gõ bằng TCVN3."
 
-#: settings-gui/core/catalog.py
-msgid "Tiếng Việt becomes Tieng Viet."
-msgstr "Tiếng Việt thành Tieng Viet."
-
 #: settings-gui/core/convert.py
 msgid "No desktop session bus, so Ngó Sen cannot be reached."
 msgstr "Không có session bus của desktop nên không gọi được Ngó Sen."
@@ -2655,22 +2595,6 @@ msgstr "Học thế nào, lưu ở đâu"
 #: settings-gui/core/defaults.py
 msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
 msgstr "Những gì Đoán dấu đã học vẫn được giữ, cùng công tắc học; muốn xoá thì bấm Quên hết ở trang Gõ chữ."
-
-#: settings-gui/core/catalog.py
-msgid "chổ becomes chỗ, cũa becomes của. Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
-msgstr "chổ thành chỗ, cũa thành của. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ bạn tự thêm vào từ điển được giữ nguyên."
-
-#: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim. Backspace right after a fixed word puts it back as typed."
-msgstr "Sửa chữ gõ trượt phím, giữ đúng dấu bạn gõ: xem phmi ra xem phim. Bấm Backspace ngay sau chữ bị sửa thì trả lại chữ như đã gõ."
-
-#: settings-gui/core/catalog.py
-msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."
-msgstr "ko thành không, dc thành được. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ nào không muốn bung thì tắt Bung ở chữ đó trong bảng gõ tắt."
-
-#: settings-gui/core/catalog.py
-msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
-msgstr "Cho ai chat trong app terminal, ở kiểu Gõ Sen. Lệnh gõ ra cũng bị bung: cd ko thành cd không. Gõ đảo hai phím hay thừa một phím thì sửa khi chắc: xin hcaof thành xin chào."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"
@@ -3555,3 +3479,91 @@ msgstr "Như chung ({})"
 #: src/ngosen-engine.cpp
 msgid "{} in this app"
 msgstr "{} trong app này"
+
+#: settings-gui/core/catalog.py
+msgid "Adds marks to words typed without them. It also changes words meant without marks, such as mac, so it is off by default."
+msgstr "Thêm dấu cho chữ gõ không dấu. Nó cũng đổi cả chữ bạn cố ý gõ không dấu, như mac, nên được tắt sẵn."
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes change too: log gives long, log2 gives lòng."
+msgstr "Cuối chữ, g thay ng, h thay nh, k thay ch. Vài từ tiếng Anh và mã cũng đổi theo: log ra long, log2 ra lòng."
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words change too: log gives long."
+msgstr "Cuối chữ, g thay ng, h thay nh, k thay ch. Vài từ tiếng Anh cũng đổi theo: log ra long."
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fair gives phải."
+msgstr "Đầu chữ, z thay đ, f thay ph, j thay gi, q thay qu. zalo, facebook vẫn giữ nguyên, nhưng fair ra phải."
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fan1 gives phán."
+msgstr "Đầu chữ, z thay đ, f thay ph, j thay gi, q thay qu. zalo, facebook vẫn giữ nguyên, nhưng fan1 ra phán."
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed."
+msgstr "Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ."
+
+#: settings-gui/core/catalog.py
+msgid "Commands get them too. Two keys swapped or one too many are fixed when sure."
+msgstr "Lệnh gõ ra cũng bị bung. Gõ đảo hai phím hay thừa một phím thì sửa khi chắc."
+
+#: settings-gui/core/catalog.py
+msgid "Fixes a word whose keys slipped, keeping the marks you typed. Backspace right after a fixed word puts it back as typed."
+msgstr "Sửa chữ gõ trượt phím, giữ đúng dấu bạn gõ. Bấm Backspace ngay sau chữ bị sửa thì trả lại chữ như đã gõ."
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen."
+msgstr "Cho ai chat trong app terminal, ở kiểu Gõ Sen."
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start leaves a bracket at the start of a word: [[ stays [[."
+msgstr "Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
+msgstr "Trừ đầu chữ: w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
+
+#: settings-gui/core/catalog.py
+msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr "Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
+
+#: settings-gui/core/catalog.py
+msgid "OFF keeps the app in English even when other apps type Vietnamese."
+msgstr "Chọn Tắt thì app đó luôn gõ tiếng Anh, kể cả khi các app khác gõ tiếng Việt."
+
+#: settings-gui/core/catalog.py
+msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
+msgstr "Mở menu chọn chế độ gõ cho app đang dùng. Chỉ khi đang gõ tiếng Việt; lúc gõ tiếng Anh phím gõ ra như thường."
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press s again to get s back, or use Tab or Esc in Gõ Sen."
+msgstr "Bôi đen một từ để sửa dấu thanh. Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen."
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+msgstr "Bôi đen một từ để sửa dấu thanh. Gõ 1 lần nữa để trả lại 1, hoặc bấm Tab hay Esc ở Gõ Sen."
+
+#: settings-gui/core/catalog.py
+msgid "Tap the key alone to keep the word as shown, with no restore or macro."
+msgstr "Bấm rồi thả riêng phím để giữ nguyên từ, không khôi phục hay bung gõ tắt."
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field or on a new line too."
+msgstr "Cả chữ đầu ở ô trống hoặc đầu dòng mới."
+
+#: settings-gui/core/catalog.py
+msgid "To keep one as typed, turn off Expand for it in the macro list."
+msgstr "Chữ nào không muốn bung thì tắt Bung ở chữ đó trong bảng gõ tắt."
+
+#: settings-gui/core/catalog.py
+msgid "Typing google still gives google, not gôgle."
+msgstr "Gõ google vẫn ra google, không thành gôgle."
+
+#: settings-gui/core/catalog.py
+msgid "Typing iphone17 still gives iphone17, not iphoné7."
+msgstr "Gõ iphone17 vẫn ra iphone17, không thành iphoné7."
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
+msgstr "Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ bạn tự thêm vào từ điển được giữ nguyên."

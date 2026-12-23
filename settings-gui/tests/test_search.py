@@ -50,6 +50,21 @@ class SearchTest(unittest.TestCase):
         self.open_result("Built-in chat abbreviations")
         self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
 
+    def test_the_rest_of_a_hint_finds_its_setting(self):
+        self.window.search_field.setText("phone keyboards")
+        self.assertEqual(len(self.results()), 1)
+        self.assertTrue(self.results()[0].startswith("Fix"), self.results())
+        # The setting's own name, not the heading of a group it is alone in.
+        self.window.search_field.setText("tôi thay pin")
+        self.assertFalse(
+            [r for r in self.results() if r.startswith("Fixing words")], self.results()
+        )
+        self.window.search_field.setText("address bars")
+        self.open_result("Capitalize the start of a sentence or line")
+        self.assertEqual(
+            self.window.focusWidget().text(), "Capitalize the start of a sentence or line"
+        )
+
     def test_a_group_name_opens_its_folded_group(self):
         self.window.search_field.setText("fixing words")
         self.open_result("Fixing words")

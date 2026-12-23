@@ -32,6 +32,7 @@ from core.catalog import (
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     TYPING_EXAMPLES,
+    VNI_HINTS,
     SettingsCategory,
     group_size,
     offered_values,
@@ -104,6 +105,13 @@ class HintLabel(QLabel):
         # The pinned height was for the old text, and a label that keeps its width gets no resize.
         self._fit_height()
 
+    # A label takes the focus before its link does, which made the link two Tab presses away.
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        if event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
+            if self.textInteractionFlags() & Qt.LinksAccessibleByKeyboard:
+                self.focusNextPrevChild(event.reason() == Qt.TabFocusReason)
+
     def _fit_height(self):
         # A pinned label measures no shorter than its pin.
         self.setMinimumHeight(0)
@@ -142,6 +150,24 @@ def with_hint_below(widget, text):
     return wrapper, hint
 
 
+def with_hint_and_example(widget, key, shown, hint_text=None):
+    """The control with its hint, the keys to try and the link to the rest, each when it has one."""
+    if hint_text is None:
+        hint_text = _(HINTS[key]) if key in HINTS else ""
+    wrapper, hint = with_hint_below(widget, hint_text)
+    hint.setVisible(bool(hint_text))
+    if key in MORE:
+        _offer_more(hint, hint_text, _(MORE[key]))
+    if not shown:
+        return wrapper, hint, None
+    # In the font of the setting's name, so it is no larger than the setting it is under.
+    example = QLabel(shown)
+    example.setObjectName("SettingExample")
+    example.setContentsMargins(hint.contentsMargins())
+    wrapper.layout().addWidget(example)
+    return wrapper, hint, example
+
+
 def _offer_more(hint, short, more):
     """Ends a hint with a link that shows the rest of it in place."""
     plain = hint.textInteractionFlags()
@@ -149,6 +175,7 @@ def _offer_more(hint, short, more):
     hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
     hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
     hint.search_text = short
+    hint.search_more = more
 
     def show_all(_link):
         hint.setTextFormat(Qt.PlainText)
@@ -368,6 +395,8 @@ class DynamicSettingsPage(QWidget):
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
+            self._examples = {}
+            self._method_hints = {}
             self._convert_box = None
             self._learned = None
             self._mode_hint = None
@@ -695,14 +724,17 @@ class DynamicSettingsPage(QWidget):
         return line
 
     def _with_hint(self, widget, key):
-        hint_text = HINTS.get(key)
+        hint_text = page_status.hint(self.model, key)
         self._fields[key] = widget
-        if not hint_text:
+        shown = page_status.example(self.model, key)
+        if not hint_text and not shown:
             return widget
-        wrapper, hint = with_hint_below(widget, _(hint_text))
-        if key in MORE:
-            _offer_more(hint, _(hint_text), _(MORE[key]))
+        wrapper, hint, example = with_hint_and_example(widget, key, shown, hint_text)
         layout = wrapper.layout()
+        if example is not None:
+            self._examples[key] = example
+        if key in VNI_HINTS and key not in key_savings.KEYS:
+            self._method_hints[key] = hint
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
         if key == "RetoneSelection":
@@ -794,6 +826,10 @@ class DynamicSettingsPage(QWidget):
         return self._lifted_savings_note
 
     def _show_savings(self):
+        for key, hint in self._method_hints.items():
+            hint.setText(page_status.hint(self.model, key))
+        for key, example in self._examples.items():
+            example.setText(page_status.example(self.model, key))
         if self._savings_note is None:
             return
         line = page_status.savings_line(self.model)

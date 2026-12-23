@@ -2753,48 +2753,12 @@ msgid "English"
 msgstr "Tiếng Anh"
 
 #: settings-gui/core/per_app_page.py
-msgid "Remove own mode"
-msgstr "Bỏ chế độ riêng"
-
-#: settings-gui/core/per_app_page.py
 msgid "Forget"
 msgstr "Quên"
 
 #: settings-gui/core/per_app_page.py
 msgid "Forget the language of {}"
 msgstr "Quên ngôn ngữ đã nhớ cho {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "{} has no mode of its own now."
-msgstr "{} không còn chế độ riêng."
-
-#: settings-gui/core/per_app_page.py
-msgid "The switch key forgot the language of {}."
-msgstr "Phím chuyển đã quên ngôn ngữ của {}."
-
-#: settings-gui/core/per_app_page.py
-msgid "Teencode is off in {}."
-msgstr "Đã tắt teencode trong {}."
-
-#: settings-gui/core/per_app_page.py
-msgid "Vim mode is off in {}."
-msgstr "Đã tắt Vim mode trong {}."
-
-#: settings-gui/core/per_app_page.py
-msgid "LaTeX symbols are off in {}."
-msgstr "Đã tắt Ký hiệu LaTeX trong {}."
-
-#: settings-gui/core/per_app_page.py
-msgid "Not put back in {}: it was set again from the keyboard."
-msgstr "Không trả lại cho {}: bàn phím đã đặt lại."
-
-#: settings-gui/core/per_app_page.py
-msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
-msgstr "Những gì mỗi app có riêng, đặt từ menu chế độ trong chính app đó. Muốn thêm app thì làm ở đó."
-
-#: settings-gui/core/per_app_page.py
-msgid "An app without its own mode still gets the language the switch key remembered for it."
-msgstr "App không có chế độ riêng vẫn dùng ngôn ngữ phím chuyển đã nhớ cho nó."
 
 #: settings-gui/core/per_app_page.py
 msgid "Could not read what each app has of its own. Check that fcitx5 is running."
@@ -2815,30 +2779,6 @@ msgstr "Quên ngôn ngữ cuối cùng đã nhớ?"
 #: settings-gui/ui/pages/per_app.py
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
 msgstr "Sẽ không còn app nào được nhớ ngôn ngữ, nên Ngó Sen cũng quên ngôn ngữ đã giữ cho các cửa sổ đang mở không có tên."
-
-#: settings-gui/core/per_app_page.py
-msgid "Remove own mode of {}"
-msgstr "Bỏ chế độ riêng của {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off teencode in {}"
-msgstr "Tắt teencode trong {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off Vim mode in {}"
-msgstr "Tắt Vim mode trong {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off LaTeX symbols in {}"
-msgstr "Tắt Ký hiệu LaTeX trong {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
-msgstr "Chưa app nào có gì riêng. Đặt phím menu chế độ ở trang Nâng cao, rồi bấm phím đó trong một app khi đang gõ tiếng Việt để chọn chế độ riêng cho app đó, hoặc bật Teencode ở đó."
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Teencode on there."
-msgstr "Chưa app nào có gì riêng. Trong app đang gõ, bấm {} khi đang gõ tiếng Việt để chọn chế độ riêng cho app đó, hoặc bật Teencode ở đó."
 
 #: settings-gui/core/per_app_page.py
 msgid "On in {}"
@@ -3487,3 +3427,123 @@ msgstr "Unicode tổ hợp gửi dấu thanh tách khỏi chữ, nên terminal v
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Learn more"
 msgstr "Tìm hiểu thêm"
+
+#: settings-gui/core/per_app_page.py
+msgid "Apps not listed here use the common settings. A change takes effect at once."
+msgstr "App không có ở đây dùng cài đặt chung. Đổi là có tác dụng ngay."
+
+#: settings-gui/core/per_app_page.py
+msgid "The Ngó Sen running is older than this window. Restart the computer to add apps here; until then, use the mode menu in each app."
+msgstr "Ngó Sen đang chạy là version cũ hơn cửa sổ này. Khởi động lại máy để thêm app ở đây; trước lúc đó, hãy dùng menu chế độ trong từng app."
+
+#: settings-gui/core/per_app_page.py
+msgid "Keeps words like zậy, đag and nhữg."
+msgstr "Giữ chữ như zậy, đag, nhữg."
+
+#: settings-gui/core/per_app_page.py
+msgid "Commands after Esc go through as typed."
+msgstr "Lệnh sau Esc giữ nguyên như gõ."
+
+#: settings-gui/core/per_app_page.py
+msgid "\\alpha gives α."
+msgstr "\\alpha ra α."
+
+#: settings-gui/core/per_app_page.py
+msgid "App not here? Open it, click where you type, then come back."
+msgstr "Chưa thấy app cần tìm? Mở app đó, bấm vào ô gõ chữ rồi quay lại đây."
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…” to set one up."
+msgstr "Chưa app nào đặt riêng. Bấm “Thêm app…” để đặt cho một app."
+
+#: settings-gui/core/per_app_page.py
+msgid "Start in English"
+msgstr "Bắt đầu ở tiếng Anh"
+
+#: settings-gui/core/per_app_page.py
+msgid "No Vietnamese"
+msgstr "Tắt tiếng Việt"
+
+#: settings-gui/core/per_app_page.py
+msgid "Nothing to do while the app types no Vietnamese."
+msgstr "Không có tác dụng khi app đã tắt tiếng Việt."
+
+#: settings-gui/core/per_app_page.py
+msgid "GNOME has not told Ngó Sen which app you type in. Check my machine says how to turn that on."
+msgstr "GNOME chưa báo cho Ngó Sen đang gõ ở app nào. Trang Kiểm tra máy chỉ cách bật."
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…”, or press {} in an app while typing Vietnamese."
+msgstr "Chưa app nào đặt riêng. Bấm “Thêm app…”, hoặc bấm {} trong một app khi đang gõ tiếng Việt."
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps"
+msgstr "Như chung"
+
+#: settings-gui/core/per_app_page.py
+msgid "Not needed while Auto Restore Invalid Words is off."
+msgstr "Không cần khi Tự khôi phục từ gõ sai đang tắt."
+
+#: settings-gui/core/per_app_page.py
+msgid "The switch key can still turn Vietnamese on there."
+msgstr "Phím chuyển vẫn bật lại được tiếng Việt trong app này."
+
+#: settings-gui/core/per_app_page.py
+msgid "Works only with the Unicode charset."
+msgstr "Chỉ chạy với bảng mã Unicode."
+
+#: settings-gui/core/per_app_page.py
+msgid "{} is like other apps now."
+msgstr "Đã xoá cài đặt riêng của {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Saved for {app}: {summary}."
+msgstr "Đã lưu cho {app}: {summary}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Remembered: {}"
+msgstr "Đang nhớ: {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Not all put back in {}: it was set again from the keyboard."
+msgstr "Chưa trả lại hết cho {}: bàn phím đã đặt lại."
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings"
+msgstr "Xoá cài đặt riêng"
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Open settings of {}"
+msgstr "Mở cài đặt của {}"
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Close settings of {}"
+msgstr "Đóng cài đặt của {}"
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Add app…"
+msgstr "Thêm app…"
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "The app calls itself {}"
+msgstr "Tên app báo cho Ngó Sen: {}"
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings of {}"
+msgstr "Xoá cài đặt riêng của {}"
+
+#: settings-gui/ui/pages/per_app.py
+msgid "{} (already here)"
+msgstr "{} (đã có trong danh sách, bấm để sửa)"
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Apps with own settings"
+msgstr "App đặt riêng"
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Choose an open app"
+msgstr "Chọn app đang mở"
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Already here, choose to change it"
+msgstr "Đã có trong danh sách, bấm để sửa"

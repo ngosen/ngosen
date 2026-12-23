@@ -2211,47 +2211,11 @@ msgid "English"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Remove own mode"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "Forget"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
 msgid "Forget the language of {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "{} has no mode of its own now."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "The switch key forgot the language of {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Teencode is off in {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Vim mode is off in {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "LaTeX symbols are off in {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Not put back in {}: it was set again from the keyboard."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "An app without its own mode still gets the language the switch key remembered for it."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2272,30 +2236,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/per_app.py
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Remove own mode of {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off teencode in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off Vim mode in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off LaTeX symbols in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2952,4 +2892,124 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Learn more"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Apps not listed here use the common settings. A change takes effect at once."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "The Ngó Sen running is older than this window. Restart the computer to add apps here; until then, use the mode menu in each app."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Keeps words like zậy, đag and nhữg."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Commands after Esc go through as typed."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "\\alpha gives α."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "App not here? Open it, click where you type, then come back."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…” to set one up."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Start in English"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No Vietnamese"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Nothing to do while the app types no Vietnamese."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "GNOME has not told Ngó Sen which app you type in. Check my machine says how to turn that on."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…”, or press {} in an app while typing Vietnamese."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Not needed while Auto Restore Invalid Words is off."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "The switch key can still turn Vietnamese on there."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Works only with the Unicode charset."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "{} is like other apps now."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Saved for {app}: {summary}."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Remembered: {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Not all put back in {}: it was set again from the keyboard."
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Open settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Close settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Add app…"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "The app calls itself {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "{} (already here)"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Apps with own settings"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Choose an open app"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Already here, choose to change it"
 msgstr ""

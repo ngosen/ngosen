@@ -1488,7 +1488,7 @@ fn test_shipped_lists_keep_doubled_keys_and_names() {
         ("draw", "draw"),
         ("drawng", "drăng"),
         ("ploong", "plông"),
-        ("sreepoocs", "srêpốc"),
+        ("phnoom", "phnôm"),
     ] {
         let mut e = engine_with_default_settings("Telex");
         e.english_words = shipped_english_words();
@@ -5478,7 +5478,7 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("gi", "giếng"),
         ("ho", "hoán"),
         ("ho", "hoà"),
-        ("nho", "nhoé"),
+        ("kho", "khoẻ"),
         ("kh", "khươu"),
         ("ca", "café"),
         ("ph", "phan"),
@@ -7604,4 +7604,24 @@ fn a_fix_held_back_for_lacking_only_a_tone_offers_no_undo() {
     type_into(&mut e, &mut field, &[("vuaw", ' '), ("roi", ' ')]);
     assert_eq!(field, ["vưa", "roi"]);
     assert_eq!(e.earlier_fix_shown(), None);
+}
+
+#[test]
+fn test_rare_words_and_names_pass_the_spelling_check() {
+    for (keys, word) in [
+        ("ko6ng", "kông"),
+        ("pa1c", "pác"),
+        ("chie65n", "chiện"),
+        ("de63", "dể"),
+        ("bi3u", "bỉu"),
+        ("tu4m", "tũm"),
+        ("the2n", "thèn"),
+        // The end of a word whose first letter is already in the field.
+        ("u7o75c", "ược"),
+    ] {
+        let mut e = engine_with_default_settings("VNI");
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.commit_text, format!("{word} "), "keys {keys}");
+    }
 }

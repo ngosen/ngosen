@@ -1881,8 +1881,7 @@ namespace fcitx {
             constexpr int32_t timeoutMs = 6000;
             pinnedOffNotificationId_    = addon->call<INotifications::sendNotification>(
                 "fcitx", pinnedOffNotificationId_, ngosenIconName, _("This app is set to English"),
-                _("To use the toggle key here, go to Settings → Advanced → Modes and the ` menu → Switch Applies To and choose Each app."), std::vector<std::string>{}, timeoutMs,
-                nullptr, nullptr);
+                _("To use the toggle key here, go to Settings → Per app → Switch Applies To and choose Each app."), std::vector<std::string>{}, timeoutMs, nullptr, nullptr);
         }
 #endif
     }

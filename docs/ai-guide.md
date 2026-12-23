@@ -32,16 +32,16 @@ Installing, updating, restarting after an update and uninstalling are in the REA
 - The tray shows whether Vietnamese is on: an icon, V / E, vi / en or the user's own pictures, as set in "Khay
   hiện" (Tray Icon Shows) under "Giao diện" (Appearance) on "Nâng cao" (Advanced). The first entry of the
   fcitx5 tray menu, "✔ Tiếng Việt" or "✖ Tiếng Việt", switches too.
-- By default the switch changes every app at once. On "Nâng cao", under "Chế độ và menu \`" (Modes and the
-  \` menu), set "Phím chuyển áp dụng cho" (Switch Applies To) to "Từng app" (Each app) to make each app
-  remember its own choice.
+- By default the switch changes every app at once. On "Theo từng app" (Per app), under
+  "Phím" (Keys), set "Phím chuyển áp dụng cho" (Switch Applies To) to "Từng app" (Each app) to make each
+  app remember its own choice.
 - An app set to "Tắt" in the `` ` `` menu stays English while the switch applies to "Mọi app".
 
 ## Typing method and charset
 
 "Kiểu gõ" (Input Method: Telex, VNI, VIQR and a few more) is at the top of the "Gõ chữ" (Typing) page.
-"Bảng mã" (Output Charset: Unicode, TCVN3, VNI Windows and others) is under "Bảng mã" (Charset) on
-"Nâng cao" (Advanced). The window lists every choice.
+"Bảng mã" (Output Charset: Unicode, TCVN3, VNI Windows and others) is under "Chế độ và bảng mã" (Mode
+and charset) on "Nâng cao" (Advanced). The window lists every choice.
 Telex is tested every day; the others work but are tested less. The tray menu switches between Telex and VNI.
 
 ## Typing modes
@@ -52,8 +52,8 @@ Telex is tested every day; the others work but are tested less. The tray menu sw
   app where Sen types wrong.
 - **Tắt (OFF):** English only, for one app.
 
-The default mode for all apps is "Chế độ gõ" (Mode) under "Chế độ và menu \`" (Modes and the \` menu) on the
-"Nâng cao" (Advanced) page. A mode for one app is picked in the `` ` `` menu.
+The default mode for all apps is "Chế độ gõ" (Mode) under "Chế độ và bảng mã" (Mode and charset) on the
+"Nâng cao" (Advanced) page. A mode for one app is picked on "Theo từng app" (Per app) or in the `` ` `` menu.
 
 ## Mode menu (`` ` ``)
 
@@ -65,19 +65,18 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 | --- | --- | --- |
 | `1` | Gõ Sen (Sen) | Types straight into the app, no underline. Usually the default. |
 | `q` | Gạch chân (Preedit) | Underlines the word until it is finished. Try it when Sen types wrong in one app. |
-| `t` | Teencode: tắt/bật (hidden until shown) | Keeps marks on chat spellings like `zậy`, `đag`. |
+| `t` | Teencode: tắt/bật (hidden until turned on) | Keeps marks on chat spellings like `zậy`, `đag`. |
 | `e` | Tắt (OFF) | Types English in this app only, for example a game or a code editor. |
-| `v` | Vim mode: tắt/bật (hidden until shown) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
-| `l` | Ký hiệu LaTeX: tắt/bật (hidden until shown) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
+| `v` | Vim mode: tắt/bật (hidden until turned on) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
+| `l` | Ký hiệu LaTeX: tắt/bật (hidden until turned on) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
 | `` ` `` | Gõ `` ` `` | Types the `` ` `` character itself. |
 
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
 closes it; any other key closes it and is typed. "Phím tắt menu chế độ gõ" (Mode Menu Hotkey) is under
-"Chế độ và menu \`" on "Nâng cao". The keys inside the menu and its order are fixed.
+"Phím" (Keys) on "Theo từng app" (Per app). The keys inside the menu and its order are fixed.
 
-`t`, `v` and `l` are hidden on a new install. To use one, first tick "Hiển thị Teencode", "Hiển thị Vim mode"
-or "Hiển thị Ký hiệu LaTeX" under "Chế độ và menu \`" on "Nâng cao", then press its key in
-the menu of the app that needs it. They stay shown for people who upgraded, and an item already on in an app
+`t`, `v` and `l` are hidden on a new install. To use one, turn it on for the app on "Theo từng app" (Per app)
+in the settings window. They stay shown for people who upgraded, and an item already on in an app
 always shows there so it can be turned off. The `t` item also needs "Tự khôi phục từ gõ sai" (Auto restore
 invalid words) on.
 
@@ -164,8 +163,7 @@ Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-n
 (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo"
 (What's new & tips), "Kiểm tra máy" (Check my machine), "Giới thiệu" (About).
 
-On "Nâng cao", groups start folded. "Mở danh sách app…" (Open the app list…) under "App chọn riêng"
-(Apps set apart) opens "Theo từng app" too. The two links under "Từ điển và sơ đồ phím" open the
+On "Nâng cao", groups start folded. The two links under "Từ điển và sơ đồ phím" open the
 dictionary and keymap tabs, with a back button to "Nâng cao".
 
 "Theo từng app" sets the typing mode, Teencode, Vim mode and LaTeX symbols of one app: press "Thêm app…"

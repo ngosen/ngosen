@@ -12,11 +12,13 @@ from unittest import mock
 from core.app_names import AppNames
 from core.brand import APP_ID
 from core.per_app import LATEX, TEENCODE, VIM
+from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QApplication
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
+from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
 
 from core import per_app_page
@@ -321,21 +323,6 @@ class CoreTest(PerAppTestCase):
         listing.values = {"ModeMenuKey": {}}
         self.assertIn("kitty", [r.key for r in listing.rows()])
 
-    def test_a_line_names_up_to_three_apps_and_counts_more(self):
-        self.assertEqual(per_app_page.apps_on_text([]), "Not on in any app.")
-        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c"]), "On in a, b, c")
-        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c", "d"]), "On in 4 apps")
-
-    def test_a_line_counts_an_app_once_under_both_spellings(self):
-        apps = ["discord", "firefox", "firefox.desktop", "kate"]
-        self.assertEqual(per_app_page.apps_on_text(apps), "On in discord, firefox, kate")
-        self.assertEqual(per_app_page.apps_on_text(["zalo.desktop"]), "On in zalo.desktop")
-
-    def test_a_line_counts_an_app_once_with_and_without_the_ibus_prefix(self):
-        apps = ["gtk3-im:org.mozilla.firefox", "org.mozilla.firefox"]
-        self.assertEqual(per_app_page.apps_on_text(apps), "On in org.mozilla.firefox")
-        self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
-
     def test_the_empty_text_names_the_mode_menu_key(self):
         self.assertNotIn("press", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
@@ -545,24 +532,103 @@ class QtPageTest(PerAppTestCase):
             if QApplication.focusWidget() is window.btn_reset:
                 break
             reached.append(QApplication.focusWidget())
-        self.assertEqual(reached, expected)
+        self.assertEqual(reached[: len(expected)], expected)
+        # The keys below the list come next, and nothing else.
+        after = reached[len(expected) :]
+        self.assertTrue(window.open_setting("ModeMenuKey"))
+        self.assertIs(after[0], QApplication.focusWidget())
+        self.assertTrue(window.open_setting("ToggleScope"))
+        self.assertIs(after[-1], QApplication.focusWidget())
+        self.assertEqual(len(after), 3)
+
+    def test_the_keys_stay_before_the_bottom_bar_after_an_undo(self):
+        window, page = self.window(FakeDBusHandler(), show=True)
+        # Adding a page puts the order right too, so all of them come first.
+        window._build_all_pages()
+        window.reload_pages()
+        # What the next event loop pass does: the new controls show and the old ones go.
+        QApplication.sendPostedEvents()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        page.add.setFocus()
+        reached = []
+        while not reached or reached[-1] not in (*window._bottom_buttons, page.add):
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+            reached.append(QApplication.focusWidget())
+        self.assertIn(reached.pop(), window._bottom_buttons)
+        self.assertEqual(len(reached), 3, "the mode menu key, its clear button and the scope")
+
+    def test_the_mode_menu_key_opened_from_elsewhere_records_with_the_keyboard(self):
+        window, _page = self.window(FakeDBusHandler(), show=True)
+        self.assertTrue(window.open_setting("ModeMenuKey"))
+        capture = QApplication.focusWidget()
+        QTest.keyClick(capture, Qt.Key_Space)
+        self.assertTrue(capture.isChecked())
+
+    def test_the_mode_menu_key_follows_a_change_made_elsewhere(self):
+        fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave"}})
+        window, _page = self.window(fake)
+        window.open_setting("ModeMenuKey")
+        capture = window.focusWidget()
+        fake.values["ModeMenuKey"] = {"0": "F12"}
+        capture.setChecked(True)
+        window._refresh_statuses()
+        self.assertTrue(capture.isChecked(), "a recording must go on")
+        QTest.keyClick(capture, Qt.Key_Escape)
+        self.assertEqual([cap.text() for cap in capture.findChildren(KeyCap)][-1:], ["F12"])
+
+    def test_an_older_ngosen_without_the_switch_scope_still_follows_the_key(self):
+        fake = OlderFcitx(missing=("ToggleScope",), values={"ModeMenuKey": {"0": "grave"}})
+        window, _page = self.window(fake)
+        window.open_setting("ModeMenuKey")
+        fake.values["ModeMenuKey"] = {"0": "F12"}
+        window._refresh_statuses()
+        self.assertEqual(window.focusWidget().current_key, "F12")
+
+    def test_clearing_the_first_mode_menu_key_shows_the_next(self):
+        window, _page = self.window(FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "F12"}}))
+        window.open_setting("ModeMenuKey")
+        capture = window.focusWidget()
+        capture.parentWidget().btn_clear.click()
+        self.assertEqual(capture.current_key, "F12")
+
+    def test_a_new_switch_scope_shows_in_the_list_at_once(self):
+        window, page = self.window(FakeDBusHandler(sub_configs=tables()))
+        self.assertNotIn("kitty", page.app_rows)
+        self.assertTrue(window.open_setting("ToggleScope"))
+        combo = window.focusWidget()
+        combo.setCurrentIndex(combo.findData("Each app"))
+        window.save_pending()
+        self.assertIn("kitty", page.app_rows)
+
+    def test_a_mode_picked_right_after_a_new_scope_uses_that_scope(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        fake.sub_configs["app_switches"] = [
+            {"App": "kate", "Vietnamese": "False"},
+            {"App": "kitty", "Vietnamese": "False"},
+        ]
+        window, page = self.window(fake)
+        window.open_setting("ToggleScope")
+        combo = window.focusWidget()
+        combo.setCurrentIndex(combo.findData("Each app"))
+        self.pick_mode(page, "kate", "Preedit")
+        left = [row["App"] for row in fake.sub_configs["app_switches"]]
+        self.assertEqual(left, ["kitty"])
 
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         self.assertEqual(search.find([page], "zalo"), [])
-        self.assertEqual(search.find([page], "Teencode"), [])
+        # Only the entry that stands in for the switches, not each app's own.
+        found = search.find([page], "Teencode")
+        self.assertEqual([target for _label, target, _page, _key in found], [page.add])
         self.assertTrue(search.find([page], "Per app"))
 
-    def test_defaults_and_the_advanced_page_follow_a_change_made_here(self):
+    def test_defaults_follow_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "zalo"}]})
         window, page = self.window(fake)
-        advanced = window.show_page("advanced")
-        window.show_page("per-app")
         window._check_all_pages()
         self.assertTrue(window.btn_reset.isEnabled())
         self.box(page, "zalo", TEENCODE).click()
         self.assertFalse(window.btn_reset.isEnabled())
-        self.assertEqual(advanced._teencode.text.text(), "Not on in any app.")
 
     def test_undo_here_leaves_another_change_waiting_to_save(self):
         window, page = self.window(FakeDBusHandler(sub_configs=tables()))

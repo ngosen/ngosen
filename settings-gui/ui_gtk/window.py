@@ -163,7 +163,8 @@ class Window(Adw.ApplicationWindow):
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
             self.per_app = PerAppPage(
-                self.dbus,
+                self.model,
+                self.save,
                 self.show_check_message,
                 self._refresh_statuses,
                 open_check=lambda: self.show_page("check"),
@@ -557,6 +558,7 @@ class Window(Adw.ApplicationWindow):
             ("typing", self.typing),
             ("quick", self.quick),
             ("advanced", self.advanced),
+            ("per-app", self.per_app),
             ("convert", self.convert),
             ("quick", self.macros),
         ):

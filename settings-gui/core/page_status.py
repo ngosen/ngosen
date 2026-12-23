@@ -119,7 +119,7 @@ def hint_with_saving(model, key):
 
 
 # Settings a newer engine dropped: a running fcitx5 that still describes one keeps its old behaviour.
-RETIRED = {SettingsCategory.ADVANCED: ("CycleModeKey",)}
+RETIRED = {SettingsCategory.PER_APP: ("CycleModeKey",)}
 
 
 def older_fcitx_line(model, category):

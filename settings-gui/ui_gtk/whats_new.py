@@ -13,6 +13,7 @@ from ui_gtk.focus import focus_when_laid_out
 PAGE_TITLES = {
     "macros": _("Quick typing"),
     "check": _("Check my machine"),
+    "per-app": _("Per app"),
 }
 
 
@@ -75,7 +76,9 @@ class WhatsNewPage:
         # A row hands its buttons their narrowest width, so a wrapping label needs a floor.
         label = button.get_child()
         label.set_wrap(True)
-        label.set_width_chars(min(len(label.get_text()), 15))
+        length = len(label.get_text())
+        # Half of a long label and a little more: two lines, and no wider than they need.
+        label.set_width_chars(min(length, max(12, length // 2 + 2), 15))
         button.target = target
         row.add_suffix(button)
 

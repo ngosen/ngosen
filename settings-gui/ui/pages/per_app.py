@@ -209,6 +209,7 @@ class PerAppPage(QWidget):
         layout.addWidget(self.older)
         self.add = QPushButton(_("Add app…"))
         self.add.setCheckable(True)
+        self.add.search_text = per_app_page.search_text()
         self.add.toggled.connect(self._show_offer)
         layout.addWidget(self.add, 0, Qt.AlignLeft)
         self.offer = Lines()
@@ -221,7 +222,12 @@ class PerAppPage(QWidget):
         self.empty.setContentsMargins(10, 8, 10, 8)
         self.lines.rows.addWidget(self.empty)
         layout.addWidget(self.lines)
+        self._sections = layout
         self.load_data()
+
+    def add_section(self, widget):
+        """Puts another page's settings below the apps, in the same scroll area."""
+        self._sections.addWidget(widget)
 
     def load_data(self):
         """Reads again from fcitx5; rows still listed keep their controls and focus."""
@@ -363,13 +369,19 @@ class PerAppPage(QWidget):
 
     def change(self, action, *args):
         """Runs a change of self.list, then shows and tells what came of it."""
+        self._save_keys()
         message, error, undo = getattr(self.list, action)(*args)
         self._show()
         self._tell_window()
         tell = getattr(self.window(), "show_page_message", lambda *_a, **_k: None)
         tell(message, undo=undo and self._undo(undo), error=error)
 
+    def _save_keys(self):
+        # What a change does depends on the switch scope, which saves only after a pause.
+        getattr(self.window(), "save_pending", lambda: None)()
+
     def _may_forget(self, key, removing=False):
+        self._save_keys()
         return not self.list.empties_languages(key, removing) or confirm(
             self,
             _("Forget the last remembered language?"),

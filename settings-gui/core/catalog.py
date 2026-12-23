@@ -13,15 +13,16 @@ class SettingsCategory(Enum):
     QUICK = "quick"
     ADVANCED = "advanced"
     CONVERT = "convert"
+    PER_APP = "per-app"
 
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
 SHORT_TYPING_GROUP = N_("Short typing")
-MODE_GROUP = N_("Modes and the ` menu")
+MODE_GROUP = N_("Mode and charset")
 FIXING_GROUP = N_("Fixing words")
 LOOK_GROUP = N_("Appearance")
-APPS_GROUP = N_("Apps set apart")
+KEYS_GROUP = N_("Keys")
 LISTS_GROUP = N_("Dictionary and keymap")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
@@ -37,6 +38,9 @@ HIDDEN_DEFAULTS = {
     "RawWordAfterSlash": "True",
     "EnableMacroInOffMode": "True",
     "GuessInTerminals": "False",
+    "ShowModeTeencode": "False",
+    "ShowModeVim": "False",
+    "ShowModeLatex": "False",
 }
 # Choices shown as one checkbox: the value it sets when ticked, and when not.
 ON_OFF_ENUMS = {"LockWordModifier": ("Ctrl", "Disabled")}
@@ -93,16 +97,7 @@ SETTINGS_MAP = {
             "RetoneSelection",
             "LockWordModifier",
         ],
-        APPS_GROUP: [],
-        MODE_GROUP: [
-            "Mode",
-            "ModeMenuKey",
-            "ToggleScope",
-            "ShowModeTeencode",
-            "ShowModeVim",
-            "ShowModeLatex",
-        ],
-        N_("Charset"): ["OutputCharset"],
+        MODE_GROUP: ["Mode", "OutputCharset"],
         LISTS_GROUP: [],
         N_("Macros"): ["DoubleHyphenToEmDash"],
         # The tray preview follows the last of these.
@@ -115,6 +110,9 @@ SETTINGS_MAP = {
             "TrayIconSize",
             "IconTheme",
         ],
+    },
+    SettingsCategory.PER_APP: {
+        KEYS_GROUP: ["ModeMenuKey", "ToggleScope"],
     },
     SettingsCategory.CONVERT: {
         N_("Hotkey"): ["ConvertKey"],
@@ -154,13 +152,6 @@ MORE = {
 
 # Rows that open a page of their own, as (page name, button, hint): the tables need the room.
 PAGE_LINKS = {
-    APPS_GROUP: [
-        (
-            "per-app",
-            N_("Open the app list…"),
-            N_("What each app keeps of its own, such as its mode or language."),
-        )
-    ],
     LISTS_GROUP: [
         (
             "dictionary",
@@ -176,7 +167,7 @@ SUBPAGES = {"dictionary": "advanced", "keymap": "advanced"}
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TYPING_GROUP, LOOK_GROUP, LEARNING_GROUP}
+GROUPS_WITH_NAME_LINE = {KEYS_GROUP, TYPING_KEYS, SHORT_TYPING_GROUP, LOOK_GROUP, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
@@ -240,15 +231,6 @@ HINTS = {
     "ModeMenuKey": N_(
         "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "
         "OFF keeps the app in English even when other apps type Vietnamese."
-    ),
-    "ShowModeTeencode": N_(
-        "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
-    ),
-    "ShowModeVim": N_(
-        "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
-    ),
-    "ShowModeLatex": N_(
-        "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
     ),
     "ConvertKey": N_(
         "Select text in an app, then press this key. The text changes in place; Ctrl+Z brings it back."

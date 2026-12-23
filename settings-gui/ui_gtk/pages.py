@@ -30,7 +30,7 @@ from core.learned import Learned, how_it_learns
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import key_savings, mode_page, page_status, per_app_page
+from core import key_savings, page_status
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
 from ui_gtk.hotkey_button import HotkeyButton
@@ -152,18 +152,6 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
-        self._show_switch_hints()
-
-    def _show_switch_hints(self):
-        """Says which apps have each mode menu switch on, and why one is missing from the menu."""
-        switches = mode_page.SWITCH_TABLES.keys() & self.rows.keys()
-        if not switches:
-            return
-        # A change that failed to save is still in the model, but not in the engine's menu.
-        values = (self.model.dbus.get_config() or {}).get("values") or self.model.current
-        hints = mode_page.switch_hints(self.model.dbus, values)
-        for key in switches:
-            self.rows[key].set_subtitle(hints[key])
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
@@ -188,6 +176,12 @@ class SettingsPage:
                 row.set_active(self.value(key).lower() == "true")
             elif isinstance(row, Adw.ComboRow) and self.value(key) in row.values:
                 row.set_selected(row.values.index(self.value(key)))
+        for key, button in self.hotkeys.items():
+            # A recording goes on, and Escape shows this key.
+            if button.key != self.model.shown_hotkey(key):
+                button.set_key(self.model.shown_hotkey(key))
+        if self.offer is not None:
+            self.offer.set_visible(not self.model.toggle_is_ctrl_shift())
         if "Mode" in self.rows and shown_mode(self.value("Mode")) in self.mode_buttons:
             self.mode_buttons[shown_mode(self.value("Mode"))].set_active(True)
         self._following = False
@@ -355,51 +349,6 @@ def _try_it_row():
     entry = Adw.EntryRow(title=_("Type here to test"))
     entry.add_css_class("typed")
     return entry
-
-
-class AppsOnGroup:
-    """Which apps a mode menu key turned something on in, as a row under a group's settings.
-
-    read_apps() gives the apps and hint() describes them; the row opens the Per app page.
-    """
-
-    def __init__(self, read_apps, hint, group):
-        self._read_apps = read_apps
-        self._hint = hint
-        self.group = group
-        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        # libadwaita leaves no gap between the group's rows and other widgets.
-        self.list.set_margin_top(12)
-        # App names are the user's own entries, not settings to find.
-        self.list.searchable = False
-        self.row = Adw.ActionRow(use_markup=False)
-        self.arrow = Gtk.Image(icon_name="go-next-symbolic")
-        self.row.add_suffix(self.arrow)
-        self.row.connect("activated", self._open)
-        self.list.append(self.row)
-        self.group.add(self.list)
-
-    def refresh(self):
-        # The keyboard may have turned it on in an app since the page was built.
-        self.show(self._read_apps())
-
-    def show(self, apps):
-        self.row.set_subtitle(self._hint())
-        self.row.set_title(per_app_page.apps_on_text(apps))
-        # With no app there is nothing to open, so the row is no Tab stop either.
-        self.row.set_activatable(bool(apps))
-        self.row.set_focusable(bool(apps))
-        self.row.set_tooltip_text(_("View on the Per app page") if apps else None)
-        self.arrow.set_visible(bool(apps))
-        if apps:
-            self.row.remove_css_class("dim-label")
-        else:
-            self.row.add_css_class("dim-label")
-
-    def _open(self, _row):
-        # AdwActionRow says it was activated even when it is not activatable.
-        if self.row.get_activatable():
-            getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
 
 
 class QuickPage(SettingsPage):

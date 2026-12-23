@@ -1515,7 +1515,7 @@ msgid "Menu"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
+msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app are cleared too. You can undo this right after."
 msgstr ""
 
 #: settings-gui/core/defaults.py
@@ -2235,6 +2235,14 @@ msgid "Teencode is off in {}."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
+msgid "Vim mode is off in {}."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "LaTeX symbols are off in {}."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
 msgid "Not put back in {}: it was set again from the keyboard."
 msgstr ""
 
@@ -2272,6 +2280,14 @@ msgstr ""
 
 #: settings-gui/core/per_app_page.py
 msgid "Turn off teencode in {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off Vim mode in {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off LaTeX symbols in {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py

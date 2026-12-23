@@ -26,6 +26,7 @@ TABLES = {
     ],
     "app_switches": [{"App": "kitty", "Vietnamese": "False"}],
     "teencode_apps": [{"App": "zalo"}, {"App": "discord"}],
+    "vim_apps": [{"App": "kate"}],
 }
 
 
@@ -42,10 +43,6 @@ class PerAppTestCase(unittest.TestCase):
     def setUp(self):
         self.config = tempfile.mkdtemp(prefix="ngosen-per-app-page-")
         self.addCleanup(shutil.rmtree, self.config, ignore_errors=True)
-        conf = os.path.join(self.config, "fcitx5", "conf")
-        os.makedirs(conf)
-        with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
-            f.write("kate\n")
         patcher = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.config})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -61,9 +58,17 @@ class CoreTest(PerAppTestCase):
         kate = self.apps()["kate"]
         self.assertEqual(kate[0].value, "OFF (kate), Preedit (kate.desktop)")
 
-    def test_vim_mode_has_no_button(self):
+    def test_vim_mode_has_no_button_while_an_older_ngosen_runs(self):
         kate = self.apps()["kate"]
         self.assertEqual([i.table for i in kate], [MODE, VIM])
+        self.assertEqual([i.removable for i in kate], [True, True])
+        os.makedirs(os.path.join(self.config, "fcitx5", "conf"))
+        with open(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
+            f.write("kate\n")
+        older = FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM,))
+        listing = per_app_page.PerAppList(older)
+        self.assertTrue(listing.load({"ToggleScope": "Each app"}))
+        kate = {a.name: items for a, items in listing.apps()}["kate"]
         self.assertEqual([i.removable for i in kate], [True, False])
 
     def test_remembered_languages_show_only_when_the_switch_is_per_app(self):
@@ -178,7 +183,6 @@ class QtPageTest(PerAppTestCase):
         self.assertEqual(self.texts(page), [per_app_page.read_failed_text()])
 
     def test_the_page_follows_the_keyboard(self):
-        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         fake = FakeDBusHandler(sub_configs={})
         window, page = self.window(fake)
         self.assertIn("No app has anything of its own yet", self.texts(page)[0])
@@ -211,7 +215,6 @@ class QtPageTest(PerAppTestCase):
 
     def test_defaults_follow_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
         window._check_all_pages()
         self.assertTrue(window.btn_reset.isEnabled())
@@ -288,7 +291,6 @@ class QtPageTest(PerAppTestCase):
 
     def test_removing_the_last_entry_keeps_focus_on_the_page(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
         window.show()
         QApplication.setActiveWindow(window)
@@ -397,7 +399,6 @@ class QtPageTest(PerAppTestCase):
 
     def test_a_gone_item_still_updates_defaults(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
         window._check_all_pages()
         fake.sub_configs["teencode_apps"] = []
@@ -417,7 +418,6 @@ class QtPageTest(PerAppTestCase):
         )
 
     def test_the_empty_text_follows_the_mode_menu_key(self):
-        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         fake = FakeDBusHandler(values={"ModeMenuKey": {"0": "grave"}}, sub_configs={})
         window, page = self.window(fake)
         fake.values["ModeMenuKey"] = {"0": "Control+grave"}

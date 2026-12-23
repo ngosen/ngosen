@@ -187,7 +187,7 @@ chat abbreviations and Sửa chữ gõ sai, which turn on as they are on Windows
 "Học" (Learning) on "Gõ chữ" saves and adds learned words on their own, forgets one new word at a time, and
 keeps "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,
-and the mode, switch choice and Teencode saved for each app (Vim mode and LaTeX symbols stay); suggest "Sao lưu…" first. It can be undone right after.
+and what is saved for each app (mode, switch choice, Teencode, Vim mode, LaTeX symbols); suggest "Sao lưu…" first. It can be undone right after.
 "Tìm cài đặt" (Search settings) finds every setting by name, including those on pages opened from
 "Nâng cao". The longer hints for Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ and Bảng mã open with
 "Tìm hiểu thêm" (Learn more). A change can be undone from the "Hoàn tác" button on the message that confirms it.

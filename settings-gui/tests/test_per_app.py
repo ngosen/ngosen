@@ -86,16 +86,22 @@ class ReadTest(unittest.TestCase):
         found = self.read(app_switches=[switch("foo", True), switch("foo", False)])
         self.assertEqual(found.app("foo").shown(LANGUAGE), [(None, True)])
 
-    def test_vim_mode_comes_from_the_file(self):
-        self.vim("kate", "foo.desktop")
-        found = self.read(teencode_apps=[{"App": "foo"}])
+    def test_vim_mode_comes_from_its_table_and_not_the_file(self):
+        self.vim("kitty")
+        found = self.read(
+            teencode_apps=[{"App": "foo"}], vim_apps=[{"App": "kate"}, {"App": "foo.desktop"}]
+        )
+        self.assertEqual([a.name for a in found.apps], ["foo", "kate"])
         self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
         self.assertEqual(found.app("foo").shown(VIM), [("foo.desktop", True)])
 
-    def test_latex_symbols_come_from_their_file(self):
+    def test_an_older_ngosen_has_vim_mode_and_latex_in_files(self):
+        self.vim("kate")
         self.latex("obsidian", "ctx_0x1")
-        found = self.read()
-        self.assertEqual([a.name for a in found.apps], ["obsidian"])
+        found = per_app.read(FakeDBusHandler(absent_tables=(VIM, LATEX)), self.config)
+        self.assertEqual(found.absent, {VIM, LATEX})
+        self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
+        self.assertEqual([a.name for a in found.apps], ["kate", "obsidian"])
         self.assertEqual(found.app("obsidian").shown(LATEX), [(None, True)])
         self.assertEqual(found.app("obsidian").shown(VIM), [])
 

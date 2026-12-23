@@ -1860,8 +1860,8 @@ msgid "Menu"
 msgstr "Menu"
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
-msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt và những gì đã nhớ cho từng app, trừ Vim mode và Ký hiệu LaTeX, cũng bị xoá. Có thể hoàn tác ngay sau đó."
+msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app are cleared too. You can undo this right after."
+msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt và những gì đã nhớ cho từng app cũng bị xoá. Có thể hoàn tác ngay sau đó."
 
 #: settings-gui/core/defaults.py
 msgid "The key that switches between Vietnamese and English goes back to Ctrl+Shift."
@@ -2777,6 +2777,14 @@ msgid "Teencode is off in {}."
 msgstr "Đã tắt teencode trong {}."
 
 #: settings-gui/core/per_app_page.py
+msgid "Vim mode is off in {}."
+msgstr "Đã tắt Vim mode trong {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "LaTeX symbols are off in {}."
+msgstr "Đã tắt Ký hiệu LaTeX trong {}."
+
+#: settings-gui/core/per_app_page.py
 msgid "Not put back in {}: it was set again from the keyboard."
 msgstr "Không trả lại cho {}: bàn phím đã đặt lại."
 
@@ -2815,6 +2823,14 @@ msgstr "Bỏ chế độ riêng của {}"
 #: settings-gui/core/per_app_page.py
 msgid "Turn off teencode in {}"
 msgstr "Tắt teencode trong {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off Vim mode in {}"
+msgstr "Tắt Vim mode trong {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off LaTeX symbols in {}"
+msgstr "Tắt Ký hiệu LaTeX trong {}"
 
 #: settings-gui/core/per_app_page.py
 msgid "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."

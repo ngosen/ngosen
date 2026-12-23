@@ -17,15 +17,19 @@ from core import defaults
 
 PER_APP = {
     "teencode_apps": [{"App": "zalo"}],
+    "vim_apps": [{"App": "kitty"}],
+    "latex_apps": [{"App": "obsidian"}],
 }
 RULE = [{"App": "kate", "Mode": "Preedit"}]
 
 
 class CoreDefaultsTest(unittest.TestCase):
-    def test_teencode_per_app_is_cleared(self):
+    def test_every_per_app_switch_is_cleared(self):
         fake = FakeDBusHandler(sub_configs=dict(PER_APP))
         self.assertTrue(defaults.restore(fake))
-        self.assertEqual(fake.sub_configs["teencode_apps"], [])
+        self.assertEqual(
+            {name: fake.sub_configs[name] for name in PER_APP}, dict.fromkeys(PER_APP, [])
+        )
 
     def test_an_older_ngosen_without_those_tables_still_restores(self):
         fake = FakeDBusHandler(absent_tables=("teencode_apps",))
@@ -35,8 +39,8 @@ class CoreDefaultsTest(unittest.TestCase):
         self.assertTrue(defaults.restore(fake))
         self.assertIn(("teencode_apps", "Apps"), written)
 
-    def test_the_warning_says_vim_mode_stays(self):
-        self.assertIn("except Vim mode and LaTeX symbols", defaults.warning(_model()))
+    def test_the_warning_covers_what_each_app_has(self):
+        self.assertIn("remembered for each app are cleared too", defaults.warning(_model()))
 
 
 def _model():
@@ -84,13 +88,15 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.reset(window)
         self.assertEqual(fake.sub_configs["app_rules"], [])
 
-    def test_teencode_per_app_is_cleared_and_undone(self):
+    def test_per_app_switches_are_cleared_and_undone(self):
         fake = FakeDBusHandler(sub_configs=dict(PER_APP))
         window = self.window(fake)
         self.reset(window)
-        self.assertEqual(fake.sub_configs["teencode_apps"], [])
+        self.assertEqual(
+            {name: fake.sub_configs[name] for name in PER_APP}, dict.fromkeys(PER_APP, [])
+        )
         window.undo()
-        self.assertEqual(fake.sub_configs["teencode_apps"], PER_APP["teencode_apps"])
+        self.assertEqual({name: fake.sub_configs[name] for name in PER_APP}, PER_APP)
 
     def test_the_button_sees_teencode_turned_on_for_an_app(self):
         window = self.window(FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]}))

@@ -27,6 +27,7 @@ TABLES = {
     "app_rules": [{"App": "kate", "Mode": "0"}, {"App": "writer", "Mode": "5"}],
     "app_switches": [{"App": "kitty", "Vietnamese": "False"}],
     "teencode_apps": [{"App": "zalo"}, {"App": "discord"}],
+    "vim_apps": [{"App": "kate"}],
 }
 
 
@@ -56,10 +57,6 @@ class GtkPerAppPageTest(unittest.TestCase):
         Adw.init()
         tmp = tempfile.mkdtemp(prefix="ngosen-gtk-per-app-")
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        conf = os.path.join(tmp, "config", "fcitx5", "conf")
-        os.makedirs(conf)
-        with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
-            f.write("kate\n")
         patcher = mock.patch.dict(
             os.environ,
             {
@@ -69,6 +66,14 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def older_ngosen(self, **options):
+        """One that keeps Vim mode in a file only it writes."""
+        conf = os.path.join(os.environ["XDG_CONFIG_HOME"], "fcitx5", "conf")
+        os.makedirs(conf)
+        with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
+            f.write("kate\n")
+        return FakeDBusHandler(sub_configs=tables(), absent_tables=("vim_apps",), **options)
 
     def window(self, fake):
         w = window.Window(None, fake)
@@ -137,8 +142,19 @@ class GtkPerAppPageTest(unittest.TestCase):
             shown[0][1](), "Not put back in writer: it was set again from the keyboard."
         )
 
-    def test_vim_mode_has_no_button(self):
-        w = self.window(FakeDBusHandler(sub_configs=tables()))
+    def test_vim_mode_turns_off_and_comes_back(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        shown = []
+        w.per_app.show_message = lambda text, undo: shown.append((text, undo))
+        w.per_app.remove(("kate", "vim_apps", 0, 0))
+        self.assertEqual(shown[0][0], "Vim mode is off in kate.")
+        self.assertEqual(fake.sub_configs["vim_apps"], [])
+        self.assertTrue(shown[0][1]())
+        self.assertEqual(fake.sub_configs["vim_apps"], TABLES["vim_apps"])
+
+    def test_vim_mode_has_no_button_while_an_older_ngosen_runs(self):
+        w = self.window(self.older_ngosen())
         kate = self.app_rows(w)[1]
         buttons = [b for b in children(kate) if isinstance(b, Gtk.Button) and b.get_label()]
         self.assertEqual([b.get_label() for b in buttons], ["Remove own mode"])
@@ -201,7 +217,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         self.assertEqual(w.get_focus().get_title(), "discord")
 
     def test_cancel_returns_to_an_app_left_with_only_vim_mode(self):
-        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake = self.older_ngosen(values={"ToggleScope": "Each app"})
         fake.sub_configs["app_rules"] = [{"App": "writer", "Mode": "5"}]
         fake.sub_configs["app_switches"] = [{"App": "kate", "Vietnamese": "True"}]
         w = self.shown(fake)

@@ -73,8 +73,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Từ điển and Keymap. Gõ tắt holds Hai gạch nối thành gạch dài.
   Giao diện holds the interface language, settings window and tray icon settings.
 - Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
-  language the switch key remembered (only when the switch is per app) and Teencode,
-  each with a button that takes it off with Undo, and Vim mode and LaTeX shown without one.
+  language the switch key remembered (only when the switch is per app), Teencode, Vim mode and
+  LaTeX symbols, each with a button that takes it off with Undo.
   Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
   The Chế độ và menu \` group on Nâng cao shows one line for Teencode per app: the apps by name (three
   or fewer) or how many, with a Xem button (GTK: a row) to this page. Mở danh sách app… in App chọn

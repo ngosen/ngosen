@@ -15,6 +15,8 @@ SUB_CONFIGS = (
     ("ngosen-macro", "Macro"),
     ("custom_keymap", "CustomKeymap"),
     ("teencode_apps", "Apps"),
+    ("vim_apps", "Apps"),
+    ("latex_apps", "Apps"),
 )
 
 # fcitx5 sets these once it told the user something; putting back an older value would tell again.

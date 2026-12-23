@@ -35,7 +35,7 @@ def _value_text(table, value):
 class Item:
     """One thing an app has of its own, as a line of the page."""
 
-    def __init__(self, table, app):
+    def __init__(self, table, app, removable=True):
         self.table = table
         self.app = app
         # Stays the same when the other spelling of the app comes or goes.
@@ -47,8 +47,8 @@ class Item:
         else:
             # The engine matches one way, so each spelling says what it gets.
             self.value = ", ".join(f"{_value_text(table, v)} ({name})" for name, v in shown)
-        # Vim mode and LaTeX symbols live in files the engine owns, so the window only shows them.
-        self.removable = table not in (VIM, LATEX)
+        # What a Ngó Sen without the table keeps in a file can only be shown.
+        self.removable = removable
 
     @property
     def button(self):
@@ -62,12 +62,14 @@ class Item:
             MODE: _("Remove own mode of {}"),
             LANGUAGE: _("Forget the language of {}"),
             TEENCODE: _("Turn off teencode in {}"),
+            VIM: _("Turn off Vim mode in {}"),
+            LATEX: _("Turn off LaTeX symbols in {}"),
         }
         return names[self.table].format(self.app.name)
 
 
 class PerAppList:
-    """The apps that have something of their own, read from fcitx5 and the Vim file."""
+    """The apps that have something of their own, read from fcitx5."""
 
     def __init__(self, dbus, config_dir=None):
         self.dbus = dbus
@@ -98,7 +100,7 @@ class PerAppList:
             # The engine reads the remembered languages only when the switch is per app.
             tables = [t for t in ORDER if t in app.values and (t != LANGUAGE or self.each_app)]
             if tables:
-                result.append((app, [Item(t, app) for t in tables]))
+                result.append((app, [self._item(t, app) for t in tables]))
         return result
 
     def current(self, key, table):
@@ -116,7 +118,10 @@ class PerAppList:
         app = next((a for a in self.found.apps if per_app.bare_name(a.name) == key), None)
         if app is None or table not in app.values:
             return None
-        return Item(table, app)
+        return self._item(table, app)
+
+    def _item(self, table, app):
+        return Item(table, app, table not in self.found.absent)
 
     def needs_confirm(self, item):
         """Whether removing the item empties the language table, which the engine reads as reset."""
@@ -136,6 +141,8 @@ class PerAppList:
             MODE: _("{} has no mode of its own now."),
             LANGUAGE: _("The switch key forgot the language of {}."),
             TEENCODE: _("Teencode is off in {}."),
+            VIM: _("Vim mode is off in {}."),
+            LATEX: _("LaTeX symbols are off in {}."),
         }
         self.load()
         if undo is None:

@@ -21,6 +21,8 @@ COMPONENTS = (
     "rules",
     "switches",
     "teencode_apps",
+    "vim_apps",
+    "latex_apps",
     "dictionary",
     "dictionary_added",
     "kept_shorthand",
@@ -32,6 +34,8 @@ SUB_CONFIGS = {
     "rules": ("app_rules", "Rules"),
     "switches": ("app_switches", "Switches"),
     "teencode_apps": ("teencode_apps", "Apps"),
+    "vim_apps": ("vim_apps", "Apps"),
+    "latex_apps": ("latex_apps", "Apps"),
 }
 
 

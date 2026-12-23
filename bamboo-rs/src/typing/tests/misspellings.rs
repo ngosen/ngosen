@@ -2,9 +2,11 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use super::fixing::telex_keys;
 use super::short_typing::vni_keys;
 use super::store::{TempDir, open, type_key};
 use super::*;
+use crate::text::without_tone_position;
 
 const MISSPELLINGS: &str = include_str!("../../../../data/misspellings.tsv");
 
@@ -266,4 +268,49 @@ fn a_kept_word_is_not_fixed_whichever_vowel_carries_its_tone() {
     let mut t = with(Settings::default(), &lists);
     // The spelling list still lacks it, so its keys come back.
     assert_eq!(field(&mut t, "huyx "), "huyx ");
+}
+
+#[test]
+fn every_kept_misspelling_stays_however_the_word_ends() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut wrong = Vec::new();
+    for word in include_str!("../../../../data/kept-misspellings.txt").lines() {
+        for (method, keys) in [("Telex", telex_keys(word)), ("VNI", vni_keys(word))] {
+            for end in [" ", ".", "⏎"] {
+                let settings = Settings {
+                    input_method: method.into(),
+                    ..Settings::default()
+                };
+                let mut t = with(settings, &lists);
+                t.set_fixing_misspellings(false);
+                let text = typed(&mut t, &format!("{keys}{end}"));
+                let shown = text.trim_end_matches([' ', '.', '\n']);
+                if without_tone_position(shown) != without_tone_position(word) {
+                    wrong.push((word, method, end, text));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
+fn english_words_macros_and_removed_words_beat_a_kept_misspelling() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    // dêp would begin đệp, and día đía.
+    for keys in ["deep", "disa"] {
+        for end in [" ", "⏎"] {
+            let text = typed(
+                &mut with(Settings::default(), &lists),
+                &format!("{keys}{end}"),
+            );
+            assert_eq!(text.trim_end(), keys);
+        }
+    }
+    let mut t = with(Settings::default(), &lists);
+    t.set_macros(Some(&Macros::new([("phaafm", "phần mềm")], true)));
+    assert_eq!(typed(&mut t, "phaafm "), "phần mềm ");
+    let removed = lists.with_dictionary_edits("", "phầm");
+    let mut t = with(Settings::default(), &removed);
+    assert_eq!(typed(&mut t, "phaafm mooij "), "phaafm mội ");
 }

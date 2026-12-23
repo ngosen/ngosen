@@ -57,17 +57,20 @@ static KEPT: LazyLock<Dictionary> =
 impl BambooEngine {
     /// Whether `syllable` is a misspelling to leave as written.
     pub(super) fn is_kept_misspelling(&self, syllable: &str) -> bool {
-        KEPT.contains(syllable) && self.keeps_misspellings()
+        KEPT.contains(syllable)
+            && !(self.dictionary.removed).contains(&without_tone_position(syllable))
+            && self.keeps_misspellings()
     }
 
     pub(super) fn starts_kept_misspelling(&self, typed: &str) -> bool {
         KEPT.starts_word(typed) && self.keeps_misspellings()
     }
 
-    /// Not in a password. A copy of the older list has them all, so one it lacks was removed by
-    /// the user.
+    /// A copy of the older list has them all, so one it lacks was removed by the user.
     fn keeps_misspellings(&self) -> bool {
-        !self.private_field && !is_copy_of_older(&self.dictionary)
+        !self.keys_win()
+            && !self.keep_guard.contains(&self.raw_text().to_lowercase())
+            && !is_copy_of_older(&self.dictionary)
     }
 
     /// The misspelt word the keys compose and the word meant, when the key ending it, None for

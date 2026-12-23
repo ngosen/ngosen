@@ -226,7 +226,6 @@ pạ
 quàu
 quáo
 quã
-quýu
 quảnh
 quẩng
 quẵng
@@ -339,7 +338,6 @@ xố
 xỡ
 xợt
 xừng
-zô
 đeng
 điêm
 điến

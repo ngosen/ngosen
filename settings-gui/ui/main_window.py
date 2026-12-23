@@ -348,6 +348,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 category=SettingsCategory.TYPING,
                 tip=whats_new_content.random_tip(),
                 on_tip=self.show_tips,
+                open_page=self.show_page,
             )
 
         def create_quick():
@@ -365,6 +366,11 @@ class NgoSenSettingsWindow(QMainWindow):
             from ui.pages.dict_editor import DictEditorPage
 
             return DictEditorPage(self.dbus_handler)
+
+        def create_learned():
+            from ui.pages.learned_page import LearnedPage
+
+            return LearnedPage(self.dbus_handler)
 
         def create_keymap():
             from ui.pages.keymap_editor import KeymapEditorPage
@@ -457,6 +463,9 @@ class NgoSenSettingsWindow(QMainWindow):
             (_("Dictionary"), create_dict),
             (_("Keymap"), create_keymap),
             names=["dictionary", "keymap"],
+        )
+        self._add_page(
+            _("Learned words"), None, (None, create_learned), names=["learned"], bottom_bar=False
         )
         self._add_page(
             _("About"),

@@ -1,32 +1,12 @@
-########################################################################################################################
-Bộ dữ liệu từ tiếng Việt này được trích xuất từ:
-- Dữ liệu từ điển tiếng Việt của Hồ Ngọc Đức (http://www.informatik.uni-leipzig.de/~duc/Dict/),
-  phát hành dưới giấy phép GPL.
-  Archived copy (2025-01-22): https://web.archive.org/web/20250122074846/http://www.informatik.uni-leipzig.de/~duc/Dict/
+vietnamese.cm.dict lists the Vietnamese syllables Ngó Sen's spelling check knows. Most were chosen by
+their counts in FineWeb-2 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2, vie_Latn), made
+available under the Open Data Commons Attribution License v1.0 (LICENSES/ODC-By-1.0.txt), and by the
+Vietnamese spelling rules, then read through. The list holds no text from FineWeb-2.
 
-- Wiktionary tiếng Việt (https://vi.wiktionary.org/wiki/Trang_Chính) phát hành dưới giấy phép CC-BY-SA
+vietnamese.cm.sources.tsv gives the reason for each word added after that: a phrase that uses it and
+its count in FineWeb-2, a name in data/diacritics.names, a commune in misc/word-endings/places.tsv or
+an ethnic group in misc/word-endings/ethnic-groups.tsv. It also names the ends of listed syllables
+(`ược` of `được`), kept so that a word whose first letters are already there can be finished.
 
-- Danh sách viết tắt trong tiếng Việt của Ngô Quốc Hưng (https://sites.google.com/site/ngo2uochung/research/dsviettat-tieng-viet),
-  đã được tác giả cho phép sử dụng.
-  Archived copy (2020-11-04): https://web.archive.org/web/20201104230906/https://sites.google.com/site/ngo2uochung/research/dsviettat-tieng-viet
-
-Bộ dữ liệu này là một phần của ibus-bamboo, được phát hành dưới giấy phép GPLv3.
-Để rõ các điều khoản và điều kiện khi sử dụng bộ dữ liệu này, xin hãy xem tại:
-https://www.gnu.org/licenses/gpl-3.0.en.html
-
-
-########################################################################################################################
-Free Vietnamese Dictionary Project's database license
-------------------------------------------------------------------------------------------------------------------------
-This is the English-Vietnamese dictionary database of the Free Vietnamese Dictionary Project.
-It contains more than 109.000 entries with definitions and illustrative examples.
-This database was compiled by Ho Ngoc Duc and other members of
-the Free Vietnamese Dictionary Project (http://www.informatik.uni-leipzig.de/~duc/Dict/)
-About 5.000 technical terms were imported from VACETS Dictionary Project (http://www.saigon.com/~diction/)
-Copyright (C) 1997-2003 The Free Vietnamese Dictionary Project
-Last updated 2004-07-01
-This program is free software; you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software Foundation
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY
-See the GNU General Public License for more details.
-------------------------------------------------------------------------------------------------------------------------
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later AND ODC-By-1.0

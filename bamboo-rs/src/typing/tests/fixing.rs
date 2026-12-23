@@ -827,8 +827,8 @@ fn a_key_moved_back_keeps_its_word_with_short_typing() {
     let store = open(&dir.learned());
     let mut wrong = Vec::new();
     for (own, keys, want) in [
-        ("phải", "hieeu fair ", "hiều phải "),
-        ("phải", "hieeu fail⌫r ", "hiều phải "),
+        ("phải", "rooi fair ", "rồi phải "),
+        ("phải", "rooi fail⌫r ", "rồi phải "),
         ("", "laaj prog ", "lập prog "),
         ("", "truowc skeg ", "trước skeg "),
         ("", "truowc sba ", "trước ba "),
@@ -856,7 +856,7 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
         ("sen", "truowc sen ", "trước sen "),
         ("sale", "truowc sale ", "trước sale "),
         ("ssd", "truowc ssd ", "trước ssd "),
-        ("figma", "hieeu figma ", "hiều figma "),
+        ("figma", "rooi figma ", "rồi figma "),
         ("jira", "hieeu jira ", "hiệu jira "),
         ("rmi", "hieeu rmi ", "hiểu rmi "),
         ("roé", "hieeu roes ", "hiểu roé "),
@@ -901,7 +901,7 @@ fn a_word_only_in_the_users_dictionary_keeps_its_first_key() {
     let mut wrong = Vec::new();
     for (own, keys, want) in [
         ("sbo", "truowc sbo ", "trước sbo "),
-        ("sbo\nfbo", "hieeu fbo ", "hiều fbo "),
+        ("sbo\nfbo", "rooi fbo ", "rồi fbo "),
         // Without the word, the first key is a slip of the one before.
         ("", "truowc sbo ", "trước bo "),
     ] {

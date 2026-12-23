@@ -1019,14 +1019,14 @@ fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
     store.set_learning(true);
     let mut t = suggesting(&store);
     let mut text = String::new();
-    // xợ shows while typed, but Space would put back the keys, as the dictionary lacks it.
-    for c in "xowj".chars() {
+    // chạt shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "chatj".chars() {
         t.key(key_of(c));
     }
-    assert_eq!(t.preedit(), "xợ");
-    assert_eq!(t.suggestions().first().map(String::as_str), Some("xợ"));
-    pick_into(&mut t, &mut text, "xợ");
-    assert_eq!(text, "xợ ");
+    assert_eq!(t.preedit(), "chạt");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("chạt"));
+    pick_into(&mut t, &mut text, "chạt");
+    assert_eq!(text, "chạt ");
     // A syllable the dictionary holds is not offered as the word already shown.
     let mut t = suggesting(&store);
     for c in "cuar".chars() {
@@ -1093,14 +1093,14 @@ fn a_learned_syllable_leaves_an_english_word_as_typed() {
     let store = open(&dir.learned());
     store.set_learning(true);
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "pisn");
-    pick_into(&mut t, &mut text, "pín");
+    let mut text = field(&mut t, "gusn");
+    pick_into(&mut t, &mut text, "gún");
     field(&mut t, "ddaay. ");
     let mut t = telex();
     t.set_store(Some(&store));
-    assert_eq!(field(&mut t, "insert pins "), "insert pins ");
-    assert_eq!(field(&mut t, "pins2 "), "pins2 ");
-    assert_eq!(field(&mut t, "2pins "), "2pins ");
+    assert_eq!(field(&mut t, "insert guns "), "insert guns ");
+    assert_eq!(field(&mut t, "guns2 "), "guns2 ");
+    assert_eq!(field(&mut t, "2guns "), "2guns ");
 }
 
 #[test]
@@ -1131,12 +1131,12 @@ fn a_learned_syllable_leaves_a_macro_to_expand() {
     let store = open(&dir.learned());
     store.set_learning(true);
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "choest");
-    pick_into(&mut t, &mut text, "choét");
+    let mut text = field(&mut t, "choops");
+    pick_into(&mut t, &mut text, "chốp");
     field(&mut t, "ddaay. ");
     let mut t = suggesting(&store);
-    t.set_macros(Some(&Macros::new([("choets", "chói lọi")], true)));
-    assert_eq!(field(&mut t, "ddaay. choets "), "đây. chói lọi ");
+    t.set_macros(Some(&Macros::new([("choops", "chói lọi")], true)));
+    assert_eq!(field(&mut t, "ddaay. choops "), "đây. chói lọi ");
 }
 
 #[test]
@@ -1145,12 +1145,12 @@ fn a_picked_syllable_the_table_knows_is_learned_too() {
     let store = open(&dir.learned());
     store.set_learning(true);
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "choets");
-    pick_into(&mut t, &mut text, "choét");
+    let mut text = field(&mut t, "choops");
+    pick_into(&mut t, &mut text, "chốp");
     field(&mut t, "ddaay. ");
     assert_eq!(
-        field(&mut suggesting(&store), "ddaay. choets "),
-        "đây. choét "
+        field(&mut suggesting(&store), "ddaay. choops "),
+        "đây. chốp "
     );
 }
 
@@ -1546,14 +1546,14 @@ fn a_word_is_taken_back_only_once_the_change_with_it_is_in() {
     assert_eq!(t.take_back_word(), None, "the change took the word before");
 
     let mut t = guessing(&store);
-    assert_eq!(typed(&mut t, "toi dasgz"), "toi ");
+    assert_eq!(typed(&mut t, "toi dafgz"), "toi ");
     t.set_drop_kept_tail(true);
     assert_eq!(typed(&mut t, " "), "dang ");
     let change = ("dang ".to_string(), "đang ".to_string());
     assert_eq!(t.take_change(), Some(change));
     assert_eq!(t.take_back_shown(), Some("đang "));
     assert_eq!(t.take_back_word().as_deref(), Some("đang "));
-    assert_eq!(t.preedit(), "dágz");
+    assert_eq!(t.preedit(), "dàgz");
 }
 
 #[test]

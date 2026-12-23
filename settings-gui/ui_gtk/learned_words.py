@@ -26,9 +26,19 @@ def _button(label, name, clicked):
 
 
 class LearnedWords:
-    """Adds its rows to `group`; message(text) shows a toast."""
+    """Adds its rows to `group`, or the user's words and the file to groups of their own;
+    message(text) shows a toast."""
 
-    def __init__(self, dbus, group, message, learned_file=None, my_words_file=None):
+    def __init__(
+        self,
+        dbus,
+        group,
+        message,
+        learned_file=None,
+        my_words_file=None,
+        mine_group=None,
+        file_group=None,
+    ):
         self.message = message
         self.new_words = NewWords(dbus)
         self.learned = Learned(dbus, learned_file)
@@ -55,7 +65,7 @@ class LearnedWords:
         self.phrase.connect("apply", lambda _e: self.add())
         self.phrase.connect("entry-activated", lambda _e: self.add())
         self.mine_list.add_row(self.phrase)
-        group.add(self.mine_list)
+        (mine_group or group).add(self.mine_list)
         self.file_row = Adw.ActionRow(
             title=_("File of what it learned"),
             subtitle=_("It can show sentences you typed."),
@@ -67,7 +77,7 @@ class LearnedWords:
         self.file_row.add_suffix(
             _button(_("Add…"), _("Add learned words from a file"), self.choose_import)
         )
-        group.add(self.file_row)
+        (file_group or group).add(self.file_row)
 
     def refresh(self):
         entries, why = self.new_words.entries()

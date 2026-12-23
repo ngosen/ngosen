@@ -162,8 +162,10 @@ PAGE_LINKS = {
     ],
 }
 
+LEARNED_LINK = N_("Learned words…")
+
 # Pages reached from a row of another page rather than from the sidebar.
-SUBPAGES = {"dictionary": "advanced", "keymap": "advanced"}
+SUBPAGES = {"dictionary": "advanced", "keymap": "advanced", "learned": "typing"}
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.

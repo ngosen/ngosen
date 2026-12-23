@@ -31,6 +31,7 @@ use packed::Packed;
 mod diacritics;
 mod elongated;
 mod learned_lists;
+mod misspellings;
 mod nearby;
 mod offered;
 mod packed;
@@ -197,6 +198,8 @@ enum Expansion {
     Correction,
     /// A word with two keys typed in the wrong order or one too many, on a command line.
     Slip,
+    /// A common misspelling (`chổ` for chỗ).
+    Spelling,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -460,6 +463,14 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether a word with hỏi written for ngã, or ngã for hỏi, becomes the one meant.
+    pub(crate) fix_misspellings: bool,
+    /// Knows the words of the user's own file, which are never fixed.
+    pub(crate) my_words: Option<Arc<Learning>>,
+    /// Whether the field shows text of the same sentence before the word being typed.
+    inside_sentence: bool,
+    /// Backspace went back past the word being typed since the last word ended.
+    erased_words: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
@@ -666,6 +677,10 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            fix_misspellings: false,
+            my_words: None,
+            inside_sentence: false,
+            erased_words: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
@@ -1636,12 +1651,20 @@ impl BambooEngine {
                 .map(|text| (text, Expansion::Slip))
         };
         let expansion = self.expansion_of(old_text, Some(key)).or(correction);
-        if let Some((expanded, kind)) = expansion.or_else(slip) {
+        let misspelt = match expansion {
+            None => self.fixed_misspelling(Some(key)),
+            Some(_) => None,
+        };
+        let (old_text, spelling) = match &misspelt {
+            Some((word, meant)) => (word.as_str(), Some((meant.clone(), Expansion::Spelling))),
+            None => (old_text, None),
+        };
+        if let Some((expanded, kind)) = expansion.or(spelling).or_else(slip) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
             self.commits_abbreviation = kind == Expansion::Abbreviation;
-            self.commits_correction = kind == Expansion::Correction;
+            self.commits_correction = matches!(kind, Expansion::Correction | Expansion::Spelling);
             if kind == Expansion::Abbreviation {
                 self.unjudged = old_text.to_string();
                 self.shorthand.expanded(old_text, &expanded);
@@ -1709,6 +1732,7 @@ impl BambooEngine {
         if (has_any_vietnamese_rune(old_text)
             && self.must_fallback_to_english()
             && !kept()
+            && !self.keeps_misspelling(old_text)
             && !chat_word())
             || self.lost_a_letter_of_listed_word(old_text)
         {
@@ -1891,6 +1915,7 @@ impl BambooEngine {
                 learning.uncount_typed_over(&reopened.to_lowercase());
             }
         }
+        self.note_sentence(&s);
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
@@ -2326,6 +2351,7 @@ impl BambooEngine {
             self.word_before = None;
         }
         if key_val == KEY_BACKSPACE {
+            self.erased_words |= self.preedit_text.is_empty();
             self.word_shown_again(opens);
         } else {
             self.word_may_start(opens);
@@ -2371,6 +2397,10 @@ impl BambooEngine {
                 let word = self.macro_word();
                 // As at a word break, no rule replaces a swiped word.
                 let enter = enter && self.commits_swipe.is_none();
+                let misspelt = enter
+                    .then(|| self.fixed_misspelling(None))
+                    .flatten()
+                    .map(|(_, meant)| meant);
                 let text = match self.expansion_of(&word, None) {
                     Some((macro_text, kind)) if enter => {
                         self.commits_macro = true;
@@ -2380,6 +2410,11 @@ impl BambooEngine {
                             self.unjudged = word;
                         }
                         macro_text
+                    }
+                    _ if misspelt.is_some() => {
+                        self.commits_macro = true;
+                        self.commits_correction = true;
+                        misspelt.unwrap_or_default()
                     }
                     _ if enter && self.kept.is_some() => {
                         let shown = self.text_of_finished_word();
@@ -2406,9 +2441,10 @@ impl BambooEngine {
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
             self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
-            let after_word = (has_preedit && Self::is_valid_state(state))
+            let after_word_or_alone = (Self::is_valid_state(state))
                 .then(|| typed_char(key_val))
                 .flatten();
+            let after_word = after_word_or_alone.filter(|_| has_preedit);
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
             {
@@ -2420,6 +2456,13 @@ impl BambooEngine {
                 } else {
                     d.ended_at_key(Self::types_on(key_val, state));
                 }
+            }
+            match after_word_or_alone {
+                Some(key) => self.note_sentence(&key.to_string()),
+                None if matches!(key_val, KEY_RETURN | KEY_KP_ENTER) => {
+                    self.inside_sentence = false
+                }
+                None => {}
             }
             self.forget_committed();
             return false;
@@ -2768,6 +2811,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.choice_counted = None;
         self.hold_rebuilt_word(None);
+        self.inside_sentence = false;
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -2996,8 +3040,15 @@ impl BambooEngine {
     /// comes before the next one.
     pub fn reset_after_word(&mut self) {
         let before = self.word_before.take();
-        self.reset();
+        self.reset_between_words();
         self.word_before = before;
+    }
+
+    /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
+    pub fn reset_between_words(&mut self) {
+        let sentence = (self.inside_sentence, self.erased_words);
+        self.reset();
+        (self.inside_sentence, self.erased_words) = sentence;
     }
 
     pub fn pull_commit(&mut self) -> String {
@@ -3022,6 +3073,8 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        self.inside_sentence = false;
+        self.erased_words = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

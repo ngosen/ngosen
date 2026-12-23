@@ -92,6 +92,9 @@ RawWordAfterSlash=True
 # Add marks to words typed without them
 GuessDiacritics=False
 
+# Fix mixed-up hỏi and ngã
+FixMisspellings=True
+
 # Fix mistyped words
 FixTypos=False
 

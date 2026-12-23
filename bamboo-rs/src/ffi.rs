@@ -568,6 +568,41 @@ pub extern "C" fn EngineSetDropKeptTail(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.drop_kept_tail = on != 0);
 }
 
+/// Whether a common misspelling of hỏi and ngã (`chổ`) becomes the word meant (`chỗ`) when
+/// `EngineSetDropKeptTail` lets the key ending it do so. Off until asked for. The user's own words
+/// of the Đoán dấu handle, 0 for none, stay.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetFixMisspellings(engine: usize, on: u8, handle: usize) {
+    let store = handles::diacritics(handle);
+    handles::with_engine(engine, |e| {
+        e.fix_misspellings = on != 0;
+        e.my_words = store.map(|store| Arc::clone(&store.learning));
+    });
+}
+
+/// The front end put `text` in the field itself, so whether a sentence goes on follows from it.
+///
+/// # Safety
+/// `text` is null or a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineNoteTextPut(engine: usize, text: *const c_char) {
+    // SAFETY: the caller passes a valid string or null.
+    let text = unsafe { string_from_c(text) };
+    handles::with_engine(engine, |e| e.note_sentence(&text));
+}
+
+/// What the field shows before the word about to be typed, or the end of it: a capital inside a
+/// sentence there begins a name.
+///
+/// # Safety
+/// `text` is null or a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineNoteTextBefore(engine: usize, text: *const c_char) {
+    // SAFETY: the caller passes a valid string or null.
+    let text = unsafe { string_from_c(text) };
+    handles::with_engine(engine, |e| e.note_text_before(&text));
+}
+
 /// The changes Đoán dấu made since the last call, as one replacement: the byte length of the old
 /// text, a tab, the old text and the new one. Once the last commit is in the field, the field ends
 /// with the old text and should end with the new one. Empty when nothing changed. The front end
@@ -842,6 +877,12 @@ pub extern "C" fn EngineEndWord(engine: usize) {
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineResetAfterWord(engine: usize) {
     handles::with_engine(engine, BambooEngine::reset_after_word);
+}
+
+/// `ResetEngine` where the cursor has not moved, as at a second space.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineResetBetweenWords(engine: usize) {
+    handles::with_engine(engine, BambooEngine::reset_between_words);
 }
 
 /// The margin Đoán dấu fixes syllables nothing knows by in runs started from now: 4, 3 or 2 from

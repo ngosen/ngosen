@@ -609,6 +609,9 @@ namespace fcitx {
     }
 
     std::pair<std::string, std::string> NgoSenEngine::reloadMyWords() {
+        // The first word added while Đoán dấu is off creates the file that opens it.
+        if (!options_.opensDiacritics())
+            openDiacritics();
         if (!diacritics_)
             return {"closed", ""};
         const ngosen::UniqueCPtr<char> error(DiacriticsLoadMine(diacritics_.handle()));
@@ -751,10 +754,12 @@ namespace fcitx {
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
-        if (diacritics_ || (!options_.opensDiacritics() && !evenIfOff))
-            return;
         const auto      dir = userDataDir();
         std::error_code error;
+        // Đoán dấu is off, but fixing misspellings must leave the words the user added.
+        const bool guardsMyWords = options_.fixMisspellings && std::filesystem::exists(dir / "my-words", error);
+        if (diacritics_ || (!options_.opensDiacritics() && !guardsMyWords && !evenIfOff))
+            return;
         std::filesystem::create_directories(dir, error);
         // The dictionary learns from what the user typed; keep it from other users.
         std::filesystem::permissions(dir, std::filesystem::perms::owner_all, error);
@@ -970,6 +975,7 @@ namespace fcitx {
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
         o.guessDiacritics                = config_.guessDiacritics.value();
+        o.fixMisspellings                = config_.fixMisspellings.value();
         o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.learnDiacritics                = config_.learnDiacritics.value();

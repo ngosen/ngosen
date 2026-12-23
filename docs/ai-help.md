@@ -142,6 +142,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
   thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
   what was learned work as before.
+- `chổ` becomes `chỗ`: "Sửa lỗi hỏi, ngã" (Fix mixed-up hỏi and ngã, `FixMisspellings`) under "Sửa lỗi gõ"
+  (Fixing typos) on "Gõ chữ" (Typing) is on by default and fixes common spellings that are never right.
+  Backspace right after the space gives the word back. A capitalized word inside a sentence and a word the
+  user added to the dictionary stay. Turn the switch off to stop it.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
   Turn it on under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With

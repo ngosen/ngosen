@@ -1340,6 +1340,7 @@ namespace ngosen {
         bool fieldLostWord() const;
         // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
         // the word in the field.
+        void noteTextBeforeWord(const Surrounding& s);
         bool mayFixKeptWord(bool inPreedit, uint32_t sym) const;
         bool mayFixKeptWordBeforeEnter() const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);

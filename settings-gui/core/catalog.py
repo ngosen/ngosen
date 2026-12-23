@@ -84,7 +84,7 @@ def group_size(count):
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["InputMethod", "ToggleKey"],
-        N_("Fixing typos"): ["FixTypos"],
+        N_("Fixing typos"): ["FixMisspellings", "FixTypos"],
         LEARNING_GROUP: ["LearnDiacritics"],
     },
     SettingsCategory.QUICK: {
@@ -227,6 +227,10 @@ HINTS = {
     "GuessDiacritics": N_(
         "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes"
         " words meant without marks, such as mac, so it is off by default."
+    ),
+    "FixMisspellings": N_(
+        "chổ becomes chỗ, cũa becomes của. Backspace right after the space gives back what you"
+        " typed. Words you added to the dictionary stay."
     ),
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim."

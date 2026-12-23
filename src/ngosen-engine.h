@@ -233,6 +233,9 @@ namespace fcitx {
         uintptr_t diacritics() const override {
             return options_.opensDiacritics() ? diacritics_.handle() : 0;
         }
+        uintptr_t ownWords() const override {
+            return diacritics_.handle();
+        }
         uintptr_t         shellDiacritics() override;
 
         ngosen::Recorder& recorder() override {

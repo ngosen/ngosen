@@ -539,7 +539,7 @@ namespace {
     void testSpaceFixGivenBackInWriter() {
         const Field field = makeField("dbus", true, "soffice");
         for (const auto& [keys, want] :
-             std::vector<std::pair<std::string, std::string>>{{"ddi choor \b.", "đi chổ."}, {"dduowjcd \b ", "đượcd "}, {"ban \bf ", "bàn "}, {"ddi choor \b\b\bas ", "đi cá "}}) {
+             std::vector<std::pair<std::string, std::string>>{{"ddi choor \b.", "đi chổ."}, {"dduowjcd \b ", "được "}, {"ban \bf ", "bàn "}, {"ddi choor \b\b\bas ", "đi cá "}}) {
             const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false, .keyMs = 300});
             check(text == want, "Writer: Backspace after Space: " + keys, text);
         }
@@ -652,13 +652,30 @@ namespace {
         }
     }
 
-    // Calc can report the deletion before the space that follows it.
+    // Calc can report the deletion before the commit that follows it.
     void testReportOfDeletionAloneIsNoHiddenSpace() {
-        const std::string text = backspaceAfterLateReport(makeField("dbus", true, "soffice"), "dduowjcd", 0, [](auto& app, auto& loop) {
-            app.freeze("được", 4);
-            loop.pump(100);
-        });
-        check(text == "được", "Calc: Backspace on a report of the deletion alone", text);
+        for (const int waited : {100, 300}) {
+            const std::string text = backspaceAfterLateReport(makeField("dbus", true, "soffice"), "dduowjcd", 0, [&](auto& app, auto& loop) {
+                app.freeze("được", 4);
+                loop.pump(waited);
+            });
+            check(text == "được", "Calc: Backspace on a report of the deletion alone after " + std::to_string(waited) + " ms", text);
+        }
+    }
+
+    // A click can put the cursor after the same word in another sentence, which Writer reports alone.
+    void testSameWordElsewhereIsNotReopenedInWriter() {
+        for (const auto& [keys, shown, want] : std::vector<std::tuple<std::string, std::string, std::string>>{{"ban", "other ban", "banf"}, {"choor", "other chỗ", "chỗf"}}) {
+            backspaceAfterLateReport(makeField("dbus", true, "soffice"), keys, 0, [&, shown = shown, want = want](auto& app, auto& loop) {
+                loop.pump(300);
+                app.freeze(shown, static_cast<unsigned>(ngosen::utf8::length(shown)));
+                app.type(ngosen::key::BackSpace);
+                loop.pump(50);
+                app.type('f');
+                loop.pump(50);
+                check(app.text() == want, "Writer: a tone after the same word elsewhere: " + shown, app.text());
+            });
+        }
     }
 
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
@@ -10913,6 +10930,7 @@ int main() {
     testLateReportIsNoHiddenSpace();
     testOldReportAfterFixIsNoHiddenSpace();
     testReportOfDeletionAloneIsNoHiddenSpace();
+    testSameWordElsewhereIsNotReopenedInWriter();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

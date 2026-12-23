@@ -907,7 +907,11 @@ namespace ngosen {
         std::string              deletedPart;
         std::string              addedPart;
         ngosen::utf8::compareAndSplitStrings(inField, commitStr, deletedPart, addedPart);
-        const bool shown = endsBeforeCursor(host_->surrounding(), inField, false);
+        std::optional<std::string> textBefore;
+        if (const Surrounding s = host_->surrounding(); endsBeforeCursor(s, inField, false)) {
+            textBefore = textBeforeCursor(s);
+            textBefore->resize(textBefore->size() - inField.size());
+        }
 
         if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
             if (guess)
@@ -943,15 +947,15 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
-        typedWordShown_ = shown;
+        textBeforeWord_ = std::move(textBefore);
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
         if (!symbolRun_.empty() && !host_->field().hidesText())
             symbolRunShown_ += committed;
-        lastWord_       = rebuildable(committed) ? committed : std::string();
-        droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
-        typedWordShown_ = false;
+        lastWord_    = rebuildable(committed) ? committed : std::string();
+        droppedWord_ = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        textBeforeWord_.reset();
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
     }
@@ -1018,9 +1022,10 @@ namespace ngosen {
         const uint64_t     sentAt      = std::max(lastWordAtUs_, editSentAtUs_);
         const bool         settled     = ngosen::monotonicUs() - sentAt >= FixShownUs;
         const bool         notShownYet = !droppedWord_.empty() && !settled && typedBeforeCursor(droppedWord_, true);
-        // Reports come in order: past the typed word, this one shows the fix. Calc, which has Writer's name,
-        // may still show the deletion alone.
-        const bool        spaceHidden = settled && typedWordShown_ && typedBeforeHiddenSpace(lastWord_);
+        // One commit brought the changed letters and the space, so a report with those letters alone hides the
+        // space. When only letters were dropped, it may be Calc, which has Writer's name, before that commit.
+        const std::string fixed       = lastWord_.substr(0, lastWord_.find_last_not_of(' ') + 1);
+        const bool        spaceHidden = !droppedWord_.empty() && !isStartsWith(droppedWord_, fixed) && typedBeforeHiddenSpace(lastWord_);
         const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
         const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {

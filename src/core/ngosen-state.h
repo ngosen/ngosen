@@ -229,32 +229,32 @@ namespace ngosen {
         bool passesHiddenInput();
 
       private:
-        static constexpr size_t  MAX_BUFFERED_KEYS = 50;
+        static constexpr size_t    MAX_BUFFERED_KEYS = 50;
 
-        ngosen::EngineResources* engine_;
-        CGoObject                bambooEngine_;
-        std::string              oldPreBuffer_;
-        std::string              offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
-        std::string              offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
-        std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
-        std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
-        bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
-        bool                     typedWordShown_      = false; ///< The field had reported droppedWord_ when Space changed it
-        uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
-        std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
-        uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
-        Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
-        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
-        std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
-        std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
-        uint64_t                 lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
-        bool                     hasHistory_           = false;
-        bool                     preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
-        std::string              wordModeNote_;                 ///< why the word switched, logged after the key's field line
-        int                      expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
-        int                      current_backspace_count_ = 0;
-        std::string              pending_commit_string_;
-        std::string              symbolRun_;
+        ngosen::EngineResources*   engine_;
+        CGoObject                  bambooEngine_;
+        std::string                oldPreBuffer_;
+        std::string                offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
+        std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
+        std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
+        std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
+        std::optional<std::string> textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
+        uint64_t                   lastWordAtUs_ = 0;            ///< When lastWord_ was committed
+        std::string                slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
+        uint64_t                   slipMovedAtUs_ = 0;           ///< When that key moved
+        Surrounding                lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding                wordStartReport_;             ///< What the field reported before the preedit word's first key
+        std::string                lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
+        std::string                droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
+        uint64_t                   lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
+        bool                       hasHistory_           = false;
+        bool                       preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
+        std::string                wordModeNote_;                 ///< why the word switched, logged after the key's field line
+        int                        expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
+        int                        current_backspace_count_ = 0;
+        std::string                pending_commit_string_;
+        std::string                symbolRun_;
         // Text reported around the cursor at the run's first key.
         std::string              symbolRunAhead_;
         std::string              symbolRunBehind_;

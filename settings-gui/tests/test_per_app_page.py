@@ -645,7 +645,7 @@ class QtPageTest(PerAppTestCase):
         self.assertTrue(window.open_setting("ToggleScope"))
         self.assertIs(after[-1], QApplication.focusWidget())
         # The key, its clear button, the link to the rest of its hint, and the scope.
-        self.assertEqual(len(set(after)), 4)
+        self.assertEqual(len(after), 4)
         self.assertIn("Learn more", after[2].text())
 
     def test_the_keys_stay_before_the_bottom_bar_after_an_undo(self):
@@ -663,7 +663,7 @@ class QtPageTest(PerAppTestCase):
             reached.append(QApplication.focusWidget())
         self.assertIn(reached.pop(), window._bottom_buttons)
         self.assertEqual(
-            len(set(reached)), 4, "the mode menu key, its clear button, its hint link and the scope"
+            len(reached), 4, "the mode menu key, its clear button, its hint link and the scope"
         )
 
     def test_the_mode_menu_key_opened_from_elsewhere_records_with_the_keyboard(self):

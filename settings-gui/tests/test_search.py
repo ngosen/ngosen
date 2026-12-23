@@ -54,6 +54,11 @@ class SearchTest(unittest.TestCase):
         self.window.search_field.setText("phone keyboards")
         self.assertEqual(len(self.results()), 1)
         self.assertTrue(self.results()[0].startswith("Fix"), self.results())
+        # The setting's own name, not the heading of a group it is alone in.
+        self.window.search_field.setText("tôi thay pin")
+        self.assertFalse(
+            [r for r in self.results() if r.startswith("Fixing words")], self.results()
+        )
         self.window.search_field.setText("address bars")
         self.open_result("Capitalize the start of a sentence or line")
         self.assertEqual(

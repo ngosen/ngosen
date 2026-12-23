@@ -16,7 +16,7 @@ def find(pages, query):
     words = fold(query).split()
     if not words:
         return []
-    found, known, named, behind = {}, {}, {}, set()
+    found, known, named, behind = {}, {}, {}, {}
     for page in pages:
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
@@ -49,8 +49,10 @@ def find(pages, query):
             # Several can lead to one setting: a checkbox names it better than a label
             # naming its group, and a label better than the longer hint.
             rank = (isinstance(widget, QLabel), len(text))
-            if names_setting and ((key, page) not in named or rank <= named[(key, page)][0]):
-                named[(key, page)] = (rank, (text, target, page, key))
+            # A group heading can lead to its only setting, but does not name it.
+            own = (not (buddy or isinstance(widget, (QCheckBox, QRadioButton))), *rank)
+            if names_setting and ((key, page) not in named or own <= named[(key, page)][0]):
+                named[(key, page)] = (own, (text, target, page, key))
             if len(text) <= 80 and all(w in fold(text) for w in words):
                 found[(text, page)] = (text, target, page, key)
             elif names_setting and known_by(words, text, key, _choices(target)):
@@ -58,9 +60,10 @@ def find(pages, query):
                     known[(key, page)] = (rank, (text, target, page, key))
             # The rest of a hint is behind its link, so the result is the setting's name.
             elif more and key and all(w in fold(f"{text} {more}") for w in words):
-                behind.add((key, page))
-    for place in behind & named.keys():
-        known.setdefault(place, named[place])
+                behind[(key, page)] = None
+    for place in behind:
+        if place in named:
+            known.setdefault(place, named[place])
     shown = {(key, page) for _text, _target, page, key in found.values()}
     return [*found.values(), *(k for place, (_rank, k) in known.items() if place not in shown)]
 

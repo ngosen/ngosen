@@ -1079,7 +1079,6 @@ namespace ngosen {
         if (!replace_logging_)
             return;
         replace_logging_      = false;
-        editEndedAtUs_        = monotonicUs();
         const std::string how = std::string("method=") + replace_method_ + " wait=" + replace_wait_ + " ended=" + ended + " after " +
             std::to_string((monotonicUs() - replace_started_us_) / 1000) + " ms";
         NGOSEN_DEBUG("Replace: " + how);

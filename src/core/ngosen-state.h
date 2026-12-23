@@ -240,7 +240,6 @@ namespace ngosen {
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
-        uint64_t                 editEndedAtUs_       = 0;     ///< When the last replacement went out, after any wait
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
@@ -374,6 +373,7 @@ namespace ngosen {
         bool               terminalHidesInput() const;
         bool               typedBeforeCursor(const std::string& typed, bool mayDropStart = false) const;
         bool               typedBeforeHiddenSpace(const std::string& typed) const; ///< the report leaves out the space typed ends with
+        static bool        showsSpaceAtEnd(const Surrounding& s);
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
         static std::string textAfterCursor(const Surrounding& s);
@@ -1144,6 +1144,7 @@ namespace ngosen {
             bool        copyFitted        = false; ///< a copy wait ended on a copy that fits
             bool        longWaitRanOut    = false; ///< a longer copy wait ran out with no copy that fits
             int         answeredUnasked   = 0;     ///< checks answered with no key since the edit
+            bool        spaceAtEndShown   = false; ///< a report showed a space right before a cursor at the end
             int         checksMissed      = 0;     ///< checks left unanswered
             int         quickReplacements = 0;     ///< paced replacements in a row whose presses all came straight back
 

@@ -673,7 +673,7 @@ namespace ngosen {
 
     void TypingState::reopenLastWord() {
         // The user may have clicked elsewhere; only an app that reports its text can tell us.
-        if (!typedBeforeCursor(lastWord_, true) || !ngosen::utf8::validate(lastWord_)) {
+        if ((!typedBeforeCursor(lastWord_, true) && !typedBeforeHiddenSpace(lastWord_)) || !ngosen::utf8::validate(lastWord_)) {
             lastWord_.clear();
             return;
         }
@@ -1012,11 +1012,13 @@ namespace ngosen {
         // A slow app may not show the fix yet; it still applies the edits in the order sent. Later, the
         // typed word before the cursor is other text: the page's, or where a click put the cursor.
         constexpr uint64_t FixShownUs  = 250000;
-        const uint64_t     sentAt      = std::max(lastWordAtUs_, editEndedAtUs_);
-        const bool         notShownYet = !droppedWord_.empty() && ngosen::monotonicUs() - sentAt < FixShownUs && typedBeforeCursor(droppedWord_, true);
-        const bool         spaceHidden = typedBeforeHiddenSpace(lastWord_);
-        const bool         inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
-        const std::string  restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
+        const uint64_t     sentAt      = std::max(lastWordAtUs_, editSentAtUs_);
+        const bool         settled     = ngosen::monotonicUs() - sentAt >= FixShownUs;
+        const bool         notShownYet = !droppedWord_.empty() && !settled && typedBeforeCursor(droppedWord_, true);
+        // Until then a report that lacks the space may just be late, as Calc's can be.
+        const bool        spaceHidden = settled && typedBeforeHiddenSpace(lastWord_);
+        const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
+        const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {
             droppedWord_.clear();
             return false;

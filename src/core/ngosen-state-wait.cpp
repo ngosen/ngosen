@@ -514,6 +514,7 @@ namespace ngosen {
         const bool        overtyping = overtype_.watching;
         const std::string report     = host_->field().hidesText() ? "hidden" : ngosen::describeSurrounding(host_->surrounding());
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
+        sinceFocus_.spaceAtEndShown  = sinceFocus_.spaceAtEndShown || showsSpaceAtEnd(host_->surrounding());
         reportSinceEdit_             = true;
         editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
         noteStillReport();

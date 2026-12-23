@@ -540,34 +540,80 @@ namespace {
         const Field field = makeField("dbus", true, "soffice");
         for (const auto& [keys, want] :
              std::vector<std::pair<std::string, std::string>>{{"ddi choor \b.", "đi chổ."}, {"dduowjcd \b ", "đượcd "}, {"ban \bf ", "bàn "}, {"ddi choor \b\b\bas ", "đi cá "}}) {
-            const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false});
+            const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false, .keyMs = 300});
             check(text == want, "Writer: Backspace after Space: " + keys, text);
         }
     }
 
-    // The field waits for the page's report before the fix, so the fix goes out long after Space.
-    void testMisspellingGivenBackAfterSlowPage() {
+    // The tone key changes the word at once, before the report that shows the key.
+    void testWordReopenedInWriter() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop            loop;
         FakeResources       resources;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), ngosen::test::AppQuirks{.reportsTextAtChange = true});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "soffice"), ngosen::test::AppQuirks{.hidesSpaceAtEnd = true});
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        for (const char key : std::string("ddi choo")) {
-            app->type(static_cast<uint32_t>(key));
+        for (const uint32_t key : {uint32_t{'b'}, uint32_t{'a'}, uint32_t{'n'}, uint32_t{' '}, uint32_t{ngosen::key::BackSpace}}) {
+            app->type(key);
             loop.pump(50);
         }
-        app->setReportDelay(400);
-        app->type('r');
+        app->setReportDelay(10000);
+        app->type('f');
         loop.pump(50);
+        check(app->text() == "bàn", "Writer: a tone after Backspace over the space", app->text());
+    }
+
+    // Types keys at 50 ms, the last one with the reports held up for delayMs, and runs then before a Backspace.
+    std::string backspaceAfterLateReport(const Field& field, const std::string& keys, int delayMs, const std::function<void(ngosen::test::FakeApp&, FakeLoop&)>& then) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.reportsTextAtChange = true});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i + 1 == keys.size())
+                app->setReportDelay(delayMs);
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(50);
+        }
         app->type(' ');
-        loop.pump(355);
-        check(app->text() == "đi chỗ ", "Misspelling: fixed once a slow page reports", app->text());
+        then(*app, loop);
         app->type(ngosen::key::BackSpace);
-        loop.pump(1000);
-        check(app->text() == "đi chổ", "Misspelling: given back after a slow page", app->text());
+        loop.pump(2000);
+        return app->text();
+    }
+
+    // The field waits for the page's report before the fix, so the fix goes out long after Space.
+    void testMisspellingGivenBackAfterSlowPage() {
+        const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 400, [](auto& app, auto& loop) {
+            loop.pump(355);
+            check(app.text() == "đi chỗ ", "Misspelling: fixed once a slow page reports", app.text());
+        });
+        check(text == "đi chổ", "Misspelling: given back after a slow page", text);
+    }
+
+    // Focus that leaves during the wait drops the fix, so there is nothing to give back.
+    void testNothingGivenBackForDroppedFix() {
+        const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 745, [](auto& app, auto& loop) {
+            loop.pump(680);
+            app.leaveFocus(90);
+            loop.pump(93);
+        });
+        check(text == "đi ch", "Misspelling: Backspace after focus left during the wait", text);
+    }
+
+    // Calc has the name of Writer but reports the space, sometimes late.
+    void testLateReportIsNoHiddenSpace() {
+        const Field field = makeField("dbus", true, "soffice");
+        for (const auto& [before, waited] : std::vector<std::pair<std::string, int>>{{"", 705}, {"anh ", 1100}}) {
+            const std::string text = backspaceAfterLateReport(field, before + "dduowjcd", 2000, [&](auto& /*app*/, auto& loop) { loop.pump(waited); });
+            check(text == before + "được", "Calc: Backspace on a late report: " + before, text);
+        }
     }
 
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
@@ -10816,7 +10862,10 @@ int main() {
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();
     testSpaceFixGivenBackInWriter();
+    testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();
+    testNothingGivenBackForDroppedFix();
+    testLateReportIsNoHiddenSpace();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

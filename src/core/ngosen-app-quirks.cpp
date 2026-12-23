@@ -335,8 +335,8 @@ namespace ngosen {
         return program == "soffice" || isStartsWith(program, "libreoffice");
     }
 
-    bool hidesSpaceAtEnd(const Field& field) {
-        // A report that has not caught up with the space looks the same, so only the name tells.
+    bool mayHideSpaceAtEnd(const Field& field) {
+        // The name stands for Writer and Calc alike; Calc shows the space once it reports.
         return appName(field) == "soffice" && field.surroundingText;
     }
 

@@ -67,8 +67,9 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
   Chế độ và bảng mã holds the default mode and the output charset.
   Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
-  Từ điển and Sơ đồ phím, on a page with a back button to Nâng cao. Gõ tắt holds Hai gạch nối ra gạch dài.
+  Từ điển and Sơ đồ phím, on a page with a back button to Nâng cao.
   Giao diện holds the interface language, settings window and tray icon settings.
+  Khác, last and not folded, holds what would be a group of one: Hai gạch nối ra gạch dài.
 - Theo từng app: one line per app with something of its own, naming what differs from the common
   settings. The line opens in place to Chế độ gõ, Kiểu gõ, Bảng mã, Teencode, Vim mode, Ký hiệu LaTeX, the language the
   switch key remembered (only when the switch is per app), the name the app gives itself and Xoá cài

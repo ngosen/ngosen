@@ -123,7 +123,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   `~/.config/fcitx5/conf/ngosen.conf`, then run
   `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,
   or the next English/Vietnamese switch writes over the edit.
-- `--` becomes `—`: "Hai gạch nối ra gạch dài" (Double Hyphen to Em-Dash (--)) under "Gõ tắt" (Macros)
+- `--` becomes `—`: "Hai gạch nối ra gạch dài" (Double Hyphen to Em-Dash (--)) under "Khác" (Other)
   on "Nâng cao" (Advanced).
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay

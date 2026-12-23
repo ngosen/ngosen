@@ -1173,6 +1173,13 @@ class GtkAdvancedPageTest(unittest.TestCase):
         self.assertTrue(settle_until(lambda: w.get_focus() is row))
         self.assertTrue(folds["Mode and charset"].get_expanded())
 
+    def test_no_folded_group_hides_a_single_setting(self):
+        sizes = {title: fold.get_subtitle() for title, fold in self.page.folds.items()}
+        self.assertNotIn("1 setting", sizes.values())
+        row = self.page.rows["DoubleHyphenToEmDash"]
+        self.assertIsNone(row.get_ancestor(Adw.ExpanderRow))
+        self.assertEqual(row.get_ancestor(Adw.PreferencesGroup).get_title(), "Other")
+
     def test_switching_reopens_in_qt_when_it_is_installed(self):
         row = self.page.rows["SettingsToolkit"]
         button = next(w for w in _children(row) if isinstance(w, Gtk.Button) and w.get_label())

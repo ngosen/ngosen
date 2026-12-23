@@ -22,6 +22,8 @@ SHORT_TYPING_GROUP = N_("Short typing")
 MODE_GROUP = N_("Mode and charset")
 FIXING_GROUP = N_("Fixing words")
 LOOK_GROUP = N_("Appearance")
+# Settings that would each be a group of one.
+OTHER_GROUP = N_("Other")
 KEYS_GROUP = N_("Keys")
 LISTS_GROUP = N_("Dictionary and keymap")
 CONVERT_CHARSETS = N_("Charsets")
@@ -70,6 +72,10 @@ PAGE_LINES = {
 FOLDED = {SettingsCategory.ADVANCED}
 
 
+def starts_folded(category, group):
+    return category in FOLDED and group != OTHER_GROUP
+
+
 def group_size(count):
     return _("1 setting") if count == 1 else _("{} settings").format(count)
 
@@ -99,7 +105,6 @@ SETTINGS_MAP = {
         ],
         MODE_GROUP: ["Mode", "OutputCharset"],
         LISTS_GROUP: [],
-        N_("Macros"): ["DoubleHyphenToEmDash"],
         # The tray preview follows the last of these.
         LOOK_GROUP: [
             "UiLanguage",
@@ -110,6 +115,7 @@ SETTINGS_MAP = {
             "TrayIconSize",
             "IconTheme",
         ],
+        OTHER_GROUP: ["DoubleHyphenToEmDash"],
     },
     SettingsCategory.PER_APP: {
         KEYS_GROUP: ["ModeMenuKey", "ToggleScope"],

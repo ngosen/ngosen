@@ -1297,8 +1297,8 @@ msgstr "&Khôi phục…"
 msgid "Keys"
 msgstr "Phím"
 
-#: settings-gui/ui/main_window.py
-msgid "More"
+#: settings-gui/core/catalog.py
+msgid "Other"
 msgstr "Khác"
 
 #: settings-gui/ui/main_window.py

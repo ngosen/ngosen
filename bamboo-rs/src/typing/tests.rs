@@ -174,6 +174,25 @@ fn a_lock_key_gets_the_teencode_word_of_each_listed_name() {
 }
 
 #[test]
+fn teencode_leaves_a_word_the_user_added() {
+    let shipped = Lists::new(ENGLISH, KEEP);
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    let shown = |lists: &Lists, keys: &str| typed(&mut Typing::new(&settings, lists), keys);
+    assert_eq!(shown(&shipped, "vios "), "vió ");
+    for lists in [
+        shipped.with_dictionary_edits("vios", ""),
+        shipped.with_kept_words("vios"),
+    ] {
+        assert_eq!(shown(&lists, "vios "), "vios ");
+        assert_eq!(shown(&lists, "Vios "), "Vios ");
+        assert_eq!(shown(&lists, "zos "), "zó ");
+    }
+}
+
+#[test]
 fn telex_keys_compose_and_space_commits() {
     let mut t = telex();
     assert_eq!(typed(&mut t, "Vieejt"), "");

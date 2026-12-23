@@ -461,7 +461,7 @@ namespace {
                                                                                              {"ddi choor \b ", "đi chổ "},
                                                                                              {"ddi. anh \b\b\b\bChoor ", "đi. Chỗ "},
                                                                                              {"anh ba \b\b\bNguyeern ", "anh Nguyeern "},
-                                                                                             {"banhs nawngr ", "bánh nawngr "},
+                                                                                             {"banhs nawngr ", "bánh nẳng "},
                                                                                              {"nix ", "nix "},
                                                                                              {"Owr ddaay. Owx ddaay ", "Ở đây. Ở đây "},
                                                                                              {"anh  Nguyeern ", "anh  Nguyeern "},

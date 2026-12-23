@@ -922,7 +922,6 @@ keurig
 kexp
 keyes
 keyring
-kher
 khor
 khouri
 khoury
@@ -1686,7 +1685,6 @@ tox
 toyama
 traore
 trask
-trax
 treme
 trex
 treyarch

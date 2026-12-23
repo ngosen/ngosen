@@ -12,11 +12,13 @@ from unittest import mock
 from core.app_names import AppNames
 from core.brand import APP_ID
 from core.per_app import LATEX, TEENCODE, VIM
+from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QApplication
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
+from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
 
 from core import per_app_page
@@ -571,9 +573,16 @@ class QtPageTest(PerAppTestCase):
         capture.setChecked(True)
         window._refresh_statuses()
         self.assertTrue(capture.isChecked(), "a recording must go on")
-        capture.setChecked(False)
+        QTest.keyClick(capture, Qt.Key_Escape)
+        self.assertEqual([cap.text() for cap in capture.findChildren(KeyCap)][-1:], ["F12"])
+
+    def test_an_older_ngosen_without_the_switch_scope_still_follows_the_key(self):
+        fake = OlderFcitx(missing=("ToggleScope",), values={"ModeMenuKey": {"0": "grave"}})
+        window, _page = self.window(fake)
+        window.open_setting("ModeMenuKey")
+        fake.values["ModeMenuKey"] = {"0": "F12"}
         window._refresh_statuses()
-        self.assertEqual(capture.current_key, "F12")
+        self.assertEqual(window.focusWidget().current_key, "F12")
 
     def test_clearing_the_first_mode_menu_key_shows_the_next(self):
         window, _page = self.window(FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "F12"}}))

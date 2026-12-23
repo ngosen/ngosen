@@ -86,8 +86,12 @@ class SettingsModel:
         return _(item[2]) if item else None
 
     def set(self, key, value):
-        self.modified[key] = value
         self.current[key] = value
+        if key in self.saved and self.saved[key] == value:
+            # Kept, it would undo a change made elsewhere at the next save.
+            self.modified.pop(key, None)
+        else:
+            self.modified[key] = value
 
     def is_modified(self):
         return self.current != self.saved
@@ -103,7 +107,7 @@ class SettingsModel:
             default_val = meta[3]
             # A hotkey list arrives as {"0": key}.
             if isinstance(default_val, dict) and isinstance(val, dict):
-                if str(val.get("0")) != str(default_val.get("0")):
+                if val != default_val:
                     return True
             elif str(val) != str(default_val):
                 return True

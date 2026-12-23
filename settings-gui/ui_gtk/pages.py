@@ -177,8 +177,8 @@ class SettingsPage:
             elif isinstance(row, Adw.ComboRow) and self.value(key) in row.values:
                 row.set_selected(row.values.index(self.value(key)))
         for key, button in self.hotkeys.items():
-            # A recording goes on; it replaces the key anyway.
-            if not button.get_active() and button.key != self.model.shown_hotkey(key):
+            # A recording goes on, and Escape shows this key.
+            if button.key != self.model.shown_hotkey(key):
                 button.set_key(self.model.shown_hotkey(key))
         if self.offer is not None:
             self.offer.set_visible(not self.model.toggle_is_ctrl_shift())

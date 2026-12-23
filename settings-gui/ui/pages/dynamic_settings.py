@@ -923,7 +923,7 @@ class DynamicSettingsPage(QWidget):
             self._show_learned()
         # A switch can be turned on from another window while this one is open, and the
         # settings it shows or hides have to follow.
-        follows = any(key in self._controls for key in (*DEPENDS, "ToggleScope"))
+        follows = any(key in self._controls for key in (*DEPENDS, "ModeMenuKey", "ToggleScope"))
         # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         notes = (self._custom_hint, self._retone_note, self._running_line)

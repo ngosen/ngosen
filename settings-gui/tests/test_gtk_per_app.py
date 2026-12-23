@@ -19,7 +19,7 @@ import ui_gtk
 CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
-    from gi.repository import Adw, Gtk
+    from gi.repository import Adw, Gdk, Gtk
     from test_gtk_window import settle_until
     from ui_gtk import search, window
 
@@ -351,9 +351,9 @@ class GtkPerAppPageTest(unittest.TestCase):
         button.set_active(True)
         w._refresh_statuses()
         self.assertTrue(button.get_active())
-        button.set_active(False)
-        w._refresh_statuses()
-        self.assertEqual(button.key, "F12")
+        button.keys.emit("key-pressed", Gdk.KEY_Escape, 9, Gdk.ModifierType(0))
+        self.assertFalse(button.get_active())
+        self.assertEqual([label.get_label() for label in children(button.caps)], ["F12"])
 
     def test_a_new_switch_scope_shows_in_the_list_at_once(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

@@ -106,8 +106,10 @@ class HotkeyEditorWidget(QWidget):
         self.hotkey_capture._update_display()
 
     def follow_key(self, text):
-        """set_key() for a change made elsewhere, which must not end a recording."""
-        if not self.hotkey_capture.isChecked() and text != self.hotkey_capture.current_key:
+        """set_key() for a change made elsewhere: a recording goes on, and Escape shows `text`."""
+        if self.hotkey_capture.isChecked():
+            self.hotkey_capture.current_key = text
+        elif text != self.hotkey_capture.current_key:
             self.set_key(text)
 
     def _on_clear(self):

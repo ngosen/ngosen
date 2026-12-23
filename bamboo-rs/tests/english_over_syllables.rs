@@ -104,3 +104,27 @@ fn the_word_before_asks_for_the_syllable() {
     private.set_private();
     assert_eq!(field(&mut private, "banhs test "), "bánh test ");
 }
+
+#[test]
+fn a_word_like_a_common_syllable_stays_english_after_an_english_word() {
+    assert_eq!(typed("I think this has "), "I think this has ");
+    assert_eq!(typed("thij this "), "thị thí ");
+    assert_eq!(typed("this "), "thí ");
+    // A syllable about as common as the English word is not given up: service bên ngoài.
+    assert_eq!(typed("service been "), "service bên ");
+}
+
+#[test]
+fn only_the_word_right_before_counts() {
+    assert_eq!(typed("think, this "), "think, thí ");
+    assert_eq!(typed("think cuar this "), "think của thí ");
+    let mut typing = Typing::new(&Settings::default(), &shipped_lists());
+    field(&mut typing, "think ");
+    typing.reset();
+    assert_eq!(field(&mut typing, "this "), "thí ");
+}
+
+#[test]
+fn backspace_asks_for_the_syllable_after_an_english_word_too() {
+    assert_eq!(typed("think this⌫s "), "think thí ");
+}

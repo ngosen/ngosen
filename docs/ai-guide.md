@@ -164,7 +164,7 @@ Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-n
 (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo"
 (What's new & tips), "Kiểm tra máy" (Check my machine), "Giới thiệu" (About).
 
-On "Nâng cao", groups start folded. The two links under "Từ điển và sơ đồ phím" open the
+On "Nâng cao", groups start folded, except "Khác" (Other). The two links under "Từ điển và sơ đồ phím" open the
 dictionary and keymap tabs, with a back button to "Nâng cao".
 
 "Theo từng app" sets the typing mode, input method ("Kiểu gõ"), charset ("Bảng mã"), Teencode, Vim mode and

@@ -519,6 +519,18 @@ class FoldedGroupsTest(unittest.TestCase):
         (heading,) = (label for label in page.findChildren(QLabel) if label.text() == "Other")
         self.assertIs(heading.buddy(), page.control_for("DoubleHyphenToEmDash"))
 
+    def test_opening_a_group_does_not_move_the_other_settings_sideways(self):
+        page = self.page()
+        page.resize(900, 700)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        box = page.control_for("DoubleHyphenToEmDash")
+        left = box.mapTo(page, box.rect().topLeft()).x()
+        self.header(page, "Mode and charset").click()
+        app.processEvents()
+        self.assertEqual(box.mapTo(page, box.rect().topLeft()).x(), left)
+
     def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
         page = self.page({"TrayIconKind": "V / E"})
         self.header(page, "Appearance").click()

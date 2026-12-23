@@ -443,7 +443,7 @@ class DynamicSettingsPage(QWidget):
                 elif group == OTHER_GROUP and shown:
                     name_line = self._heading(_(group))
                     self.form.addRow(name_line)
-                    group_label = ""
+                    group_label = None
                 elif group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
                     beside = QWidget()
@@ -513,11 +513,12 @@ class DynamicSettingsPage(QWidget):
         font = heading.font()
         font.setBold(True)
         heading.setFont(font)
-        # The folded groups have an arrow before the name.
-        style = self.style()
-        arrow = style.pixelMetric(QStyle.PM_SmallIconSize)
-        heading.setContentsMargins(arrow + 4, 0, 0, 0)
+        heading.setContentsMargins(self._heading_indent(), 0, 0, 0)
         return heading
+
+    def _heading_indent(self):
+        # The folded groups have an arrow before the name.
+        return self.style().pixelMetric(QStyle.PM_SmallIconSize) + 4
 
     def _render_page_link(self, page, label, hint):
         if self._open_page is None and page != "learned":
@@ -1034,7 +1035,12 @@ class DynamicSettingsPage(QWidget):
             lambda checked, k=key: self.update_config(k, "True" if checked else "False")
         )
         field = self._with_hint(cb, key)
-        self.form.addRow(group_label, field)
+        if group_label is None:
+            # Under a heading: the label column comes and goes with the groups above.
+            field.setContentsMargins(self._heading_indent(), 0, 0, 0)
+            self.form.addRow(field)
+        else:
+            self.form.addRow(group_label, field)
 
     def _render_on_off(self, item, group_label):
         key, _kind, _label, default, _annotations = item

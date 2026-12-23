@@ -101,7 +101,7 @@ Qt version on KDE Plasma:
   typing log, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
   "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
-  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
+  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed, except "Khác" (Other). Search finds settings
   on every page, including "Từ điển & sơ đồ phím" (Dictionary & keymap),
   which opens from "Nâng cao". Options have short explanations, often with examples.
   The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface

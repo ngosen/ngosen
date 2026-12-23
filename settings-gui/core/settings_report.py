@@ -53,7 +53,7 @@ def _show(value, kind, enum_labels):
 
 
 def _groups():
-    # One section per name: Advanced and the macro editor both have a Macros group.
+    # One section per name, even when two pages use the same one.
     merged = {}
     for groups in (*SETTINGS_MAP.values(), EDITOR_KEYS):
         for name, keys in groups.items():

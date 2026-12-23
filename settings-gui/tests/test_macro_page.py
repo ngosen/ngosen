@@ -214,6 +214,14 @@ class FileTest(unittest.TestCase):
             self.enter(key, "text")
             self.assertIsNone(self.page._find_row_by_key(key), key)
 
+    def test_a_refused_key_says_why_under_the_box(self):
+        self.assertTrue(self.page.key_note.isHidden())
+        self.page.input_key.setText("g:h")
+        self.assertFalse(self.page.key_note.isHidden())
+        self.assertIn("no spaces or colons", self.page.key_note.text())
+        self.page.input_key.setText("gh")
+        self.assertTrue(self.page.key_note.isHidden())
+
     def test_the_add_button_follows_a_key_the_file_added(self):
         self.page.input_key.setText("kq")
         self.page.import_from(self.file("kq:kết quả\n"))

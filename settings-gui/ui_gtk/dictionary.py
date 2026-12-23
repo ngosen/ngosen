@@ -3,14 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Dictionary page: its switch, an editor and the word list, each saved at once."""
 
+from core.dictionary import INVALID_WORD
 from gi.repository import Adw, Gtk
-from i18n import N_, _
+from i18n import _
 
 from core import page_status
 from ui_gtk.entries import without_auto_capitals
-from ui_gtk.status_row import show_status, status_row
-
-INVALID_WORD = N_("Warning: Dictionary words should not contain spaces.")
+from ui_gtk.status_row import refusal_row, show_refusal, show_status, status_row
 
 
 class DictionaryPage:
@@ -45,6 +44,7 @@ class DictionaryPage:
         self.status = status_row()
         group.add(self.status)
         self.switch = Adw.SwitchRow(title=_("Custom Dictionary"), use_markup=False)
+        self.switch.setting_key = "EnableDictionary"
         self.switch.connect("notify::active", self._on_switch)
         group.add(self.switch)
         return group
@@ -75,6 +75,8 @@ class DictionaryPage:
         self.word_row.connect("changed", lambda _r: self._check())
         self.word_row.connect("entry-activated", lambda _r: self._add())
         self.editor.add(self.word_row)
+        self.word_note = refusal_row()
+        self.editor.add(self.word_note)
         return self.editor
 
     def _list(self):
@@ -121,11 +123,7 @@ class DictionaryPage:
     def _check(self):
         word = self.word_row.get_text().strip()
         bad = any(c.isspace() for c in word)
-        if bad:
-            self.word_row.add_css_class("error")
-        else:
-            self.word_row.remove_css_class("error")
-        self.word_row.set_tooltip_text(_(INVALID_WORD) if bad else None)
+        show_refusal(self.word_row, self.word_note, _(INVALID_WORD) if bad else "")
         exists = word in self.dictionary.words
         self.add_button.set_label(_("Exists") if exists else _("Add"))
         self.add_button.set_sensitive(bool(word) and not bad and not exists)

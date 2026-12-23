@@ -25,7 +25,7 @@ from qtpy.QtWidgets import (
 from core import dictionary, page_status
 from ui.components import without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget
+from ui.pages.dynamic_settings import CardWidget, read_failed_line
 from ui.typography import mute, page_title
 
 
@@ -99,6 +99,7 @@ class DictEditorPage(BaseEditorPage):
         toggles_card = CardWidget()
         toggles_layout = QHBoxLayout()
         self.cb_enable = QCheckBox(_("Custom Dictionary"))
+        self.cb_enable.setting_key = "EnableDictionary"
         self.cb_enable.toggled.connect(self._on_enable_toggled)
         self.cb_enable.toggled.connect(self._on_item_changed)
         self.cb_enable.toggled.connect(lambda _checked: self.refresh_status())
@@ -139,6 +140,8 @@ class DictEditorPage(BaseEditorPage):
         input_layout.addWidget(self.input_word, 1)
         input_layout.addWidget(self.btn_add)
         content_layout.addLayout(input_layout)
+        self.word_note = read_failed_line(_(dictionary.INVALID_WORD), False)
+        content_layout.addWidget(self.word_note)
 
         # The view holds only the matching words; filtering in Qt would call the Python
         # data() of every word on each key press.
@@ -307,12 +310,8 @@ class DictEditorPage(BaseEditorPage):
         word = self.input_word.text().strip()
         is_invalid = self._is_invalid_word(word)
 
-        if is_invalid:
-            self.input_word.setStyleSheet("color: red;")
-            self.input_word.setToolTip(_("Warning: Dictionary words should not contain spaces."))
-        else:
-            self.input_word.setStyleSheet("")
-            self.input_word.setToolTip("")
+        self.input_word.setStyleSheet("color: red;" if is_invalid else "")
+        self.word_note.setVisible(is_invalid)
 
         self.btn_add.setEnabled(not is_invalid and bool(word))
 

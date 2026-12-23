@@ -7,7 +7,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtCore import QEvent, QPoint
+from qtpy.QtCore import QEvent, QPoint, Qt
 from qtpy.QtWidgets import QApplication, QCheckBox, QComboBox, QScrollArea, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import GroupHeader
@@ -171,6 +171,24 @@ class SearchTest(unittest.TestCase):
         for key in ("ModeMenuKey", "ToggleScope"):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", key)
+
+    def test_a_setting_is_found_by_its_choices_and_usual_names(self):
+        for query, key in (
+            ("vni", "InputMethod"),
+            ("tcvn3", "OutputCharset"),
+            ("spelling", "AutoNonVnRestore"),
+            ("preedit", "Mode"),
+        ):
+            with self.subTest(query=query):
+                self.window.search_field.setText(query)
+                box = self.window.search_results
+                found = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
+                self.assertIn(key, [f[2] for f in found if f])
+        self.window.search_field.setText("spelling")
+        self.assertIn("Fix mistyped words — Typing", self.results())
+        # Most lists hold it, so it would find nearly every setting.
+        self.window.search_field.setText("disabled")
+        self.assertFalse(any(r.startswith("Type w") for r in self.results()), self.results())
 
     def test_no_match_says_so(self):
         self.window.search_field.setText("zzzz")

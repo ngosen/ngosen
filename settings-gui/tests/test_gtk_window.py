@@ -367,6 +367,16 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page.key_row.set_text("k g")
         self.page.value_row.set_text("x")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("no spaces or colons", shown_note(self.page.key_note))
+        self.page.key_row.set_text("kg")
+        self.assertIsNone(shown_note(self.page.key_note))
+
+    def test_a_list_with_nothing_to_show_says_so(self):
+        self.page.refresh()
+        self.page.search.set_text("zzqq")
+        self.page._refilter()
+        self.assertTrue(self.page.empty.get_child_visible())
+        self.assertIsNotNone(self.page.empty.get_parent())
 
     def test_removing_saves(self):
         self.page._remove("kg")
@@ -909,8 +919,10 @@ class GtkDictionaryPageTest(unittest.TestCase):
     def test_a_word_with_a_space_or_already_there_is_refused(self):
         self.page.word_row.set_text("hai tu")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("spaces", shown_note(self.page.word_note))
         self.page.word_row.set_text("hello")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIsNone(shown_note(self.page.word_note))
 
     def test_a_word_with_other_whitespace_is_refused(self):
         for word in ("ngo\u00a0sen", "a\tb"):
@@ -965,6 +977,19 @@ class GtkKeymapPageTest(unittest.TestCase):
 
     def saved(self):
         return [(e["Key"], e["Value"]) for e in self.dbus.sub_configs["custom_keymap"]]
+
+    def test_a_key_of_two_characters_says_why_it_is_refused(self):
+        self.page.key_row.set_text("sf")
+        self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("one character", shown_note(self.page.key_note))
+        self.page.key_row.set_text("s")
+        self.assertIsNone(shown_note(self.page.key_note))
+
+    def test_an_empty_list_says_so(self):
+        self.page._remove("s")
+        self.assertEqual(self.saved(), [])
+        self.assertIsNotNone(self.page.empty.get_parent())
+        self.assertEqual(self.page.empty.get_label(), "No keys yet.")
 
     def test_adding_and_updating_a_key_saves(self):
         self.page.key_row.set_text("f")
@@ -2262,6 +2287,24 @@ class GtkSearchTest(unittest.TestCase):
         titles = [r.found[0].get_title() for r in self.search("macro")]
         self.assertIn("macro", titles[0].lower())
 
+    def test_a_setting_is_found_by_its_choices_and_usual_names(self):
+        w = self.window
+        for query, row in (
+            ("vni", w.typing.rows["InputMethod"]),
+            ("tcvn3", w.advanced.rows["OutputCharset"]),
+            ("spelling", w.advanced.rows["AutoNonVnRestore"]),
+            ("preedit", w.advanced.rows["Mode"]),
+            ("keymap", w.keymap.switch),
+        ):
+            self.assertIn(row, [r.found[0] for r in self.search(query)], query)
+        # Most lists hold it, so it would find nearly every setting.
+        self.assertNotIn(w.quick.rows["W2U"], [r.found[0] for r in self.search("disabled")])
+
+    def test_a_setting_named_by_the_words_comes_before_one_with_such_a_choice(self):
+        titles = [r.found[0].get_title() for r in self.search("unicode")]
+        self.assertTrue(titles)
+        self.assertEqual(self.search("macro")[0].found[0].setting_key, "EnableMacro")
+
     def test_nothing_found_says_so(self):
         self.assertEqual(self.search("no such setting"), [])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "results")
@@ -2477,6 +2520,10 @@ class HotkeyButtonTest(unittest.TestCase):
         self.assertEqual(self.recorded, [])
         self.assertFalse(self.button.get_active())
         self.assertEqual(self.button.key, "F12")
+
+
+def shown_note(row):
+    return row.get_title() if row.get_visible() else None
 
 
 def _children(widget):

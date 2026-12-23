@@ -7,8 +7,9 @@ from gi.repository import Adw, Gtk
 from i18n import _
 
 from core import keymap, page_status
+from ui_gtk import lists
 from ui_gtk.entries import without_auto_capitals
-from ui_gtk.status_row import show_status, status_row
+from ui_gtk.status_row import refusal_row, show_refusal, show_status, status_row
 
 ACTION_CODES = [code for code, _name in keymap.BAMBOO_ACTIONS]
 ACTION_NAMES = [name for _code, name in keymap.BAMBOO_ACTIONS]
@@ -35,6 +36,7 @@ class KeymapPage:
         self.status = status_row()
         group.add(self.status)
         self.switch = Adw.SwitchRow(title=_("Custom Keymap"), use_markup=False)
+        self.switch.setting_key = "EnableCustomKeymap"
         self.switch.connect("notify::active", self._on_switch)
         group.add(self.switch)
         self.preset = Adw.ComboRow(title=_("Original Input Method:").rstrip(":"), use_markup=False)
@@ -92,6 +94,8 @@ class KeymapPage:
         self.key_row.connect("changed", lambda _r: self._check())
         self.key_row.connect("entry-activated", lambda _r: self._add())
         group.add(self.key_row)
+        self.key_note = refusal_row()
+        group.add(self.key_note)
         self.action = Adw.ComboRow(title=_("Action"), use_markup=False)
         self.action.set_model(Gtk.StringList.new(ACTION_NAMES))
         group.add(self.action)
@@ -105,6 +109,7 @@ class KeymapPage:
         group.set_header_suffix(self.search)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
+        self.empty = lists.add_empty_line(self.list, "")
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
@@ -129,6 +134,8 @@ class KeymapPage:
         self.add_button.set_label(_("Update") if self._index(key) is not None else _("Add"))
         # The engine reads one character per rule.
         self.add_button.set_sensitive(len(key) == 1)
+        error = _("A key is one character, not a space.") if len(key) > 1 else ""
+        show_refusal(self.key_row, self.key_note, error)
 
     def _add(self):
         if not self.add_button.get_sensitive():
@@ -180,7 +187,8 @@ class KeymapPage:
         self.list_group.set_description(
             keymap.read_failed_text() if self.table.read_failed else None
         )
-        self.list.remove_all()
+        self.empty.set_label(_("No keys found.") if self.table.entries else _("No keys yet."))
+        lists.clear(self.list)
         for entry in self.table.entries:
             self.list.append(self._row(entry))
         self._check()

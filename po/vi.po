@@ -3188,6 +3188,26 @@ msgstr "Gõ tắt của bạn"
 msgid "Earlier versions"
 msgstr "Các bản trước"
 
+#: settings-gui/core/search_words.py
+msgid "Spelling"
+msgstr "Chính tả"
+
+#: settings-gui/ui_gtk/macros.py
+msgid "No macros found."
+msgstr "Không tìm thấy gõ tắt nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys found."
+msgstr "Không tìm thấy phím nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys yet."
+msgstr "Chưa có phím nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "A key is one character, not a space."
+msgstr "Phím là một ký tự, không phải dấu cách."
+
 #: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
 msgstr "Tệp gõ tắt"

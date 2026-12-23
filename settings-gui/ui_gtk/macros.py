@@ -43,9 +43,9 @@ class MacroPage:
         )
         self.page.add(self._options())
         self.page.add(self._chat())
-        self.page.add(self._editor())
         # Above the list, which grows long with the built-in abbreviations.
         self.page.add(self._files())
+        self.page.add(self._editor())
         self.page.add(self._list())
         self.refresh()
         self.refresh_status()
@@ -325,7 +325,7 @@ class MacroPage:
             self._change(lambda: self.table.options.update({key: value}), row.get_title())
 
     def _editor(self):
-        group = self.editor_group = Adw.PreferencesGroup()
+        group = self.editor_group = Adw.PreferencesGroup(title=_("Your macros"))
         self.key_row = Adw.EntryRow(title=_("Abbreviation (e.g. kg)"))
         without_auto_capitals(self.key_row)
         self.value_row = Adw.EntryRow(title=_("Full text (e.g. khô gà)"))

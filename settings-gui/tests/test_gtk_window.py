@@ -380,15 +380,17 @@ class GtkMacroPageTest(unittest.TestCase):
             f.write(text)
         return path
 
-    def test_the_file_buttons_sit_between_the_editor_and_the_list(self):
+    def test_a_new_macro_is_typed_right_above_the_list(self):
         groups = []
         child = self.page.editor_group.get_parent().get_first_child()
         while child:
             groups.append(child)
             child = child.get_next_sibling()
         files = groups.index(self.page.file_row.get_ancestor(Adw.PreferencesGroup))
-        self.assertEqual(files, groups.index(self.page.editor_group) + 1)
-        self.assertEqual(files + 1, groups.index(self.page.list_group))
+        editor = groups.index(self.page.editor_group)
+        self.assertEqual([files, editor], [editor - 1, groups.index(self.page.list_group) - 1])
+        # Without a name the entries would read as part of the files above.
+        self.assertEqual(self.page.editor_group.get_title(), "Your macros")
 
     def test_adding_a_file_keeps_the_users_text_until_asked(self):
         said = []
@@ -2305,6 +2307,20 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 shown = "quick" if name == "macros" else name
                 self.assertEqual(w.stack.get_visible_child_name(), shown)
 
+    def test_the_tips_come_before_earlier_versions(self):
+        news = self.window.whats_new
+        newest = whats_new_content.FEATURES[0]["version"]
+        groups = [g for g in _children(news.page) if isinstance(g, Adw.PreferencesGroup)]
+        self.assertEqual([g.get_title() for g in groups], [f"New in {newest}", "Tips", ""])
+        self.assertFalse(news.earlier.get_expanded())
+        rows = {r.get_title(): r for r in _children(news.page) if isinstance(r, Adw.ActionRow)}
+        for feature in whats_new_content.FEATURES:
+            version = feature["version"]
+            folded = rows[feature["title"]].is_ancestor(news.earlier)
+            self.assertEqual(folded, version != newest, feature["title"])
+            if folded:
+                self.assertTrue(rows[f"New in {version}"].is_ancestor(news.earlier))
+
     def test_an_example_shares_the_row_of_its_feature(self):
         w = window.Window(None, FakeDBusHandler())
         self.addCleanup(w.destroy)
@@ -2322,6 +2338,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         w.set_default_size(900, 680)
         w.present()
         w.show_page("whats-new")
+        w.whats_new.earlier.set_expanded(True)
         buttons = [b for b in _children(w.whats_new.page) if hasattr(b, "target")]
         context = GLib.MainContext.default()
         for _ in range(300):

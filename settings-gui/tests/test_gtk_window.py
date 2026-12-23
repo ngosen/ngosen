@@ -2304,6 +2304,32 @@ class GtkSearchTest(unittest.TestCase):
                 self.assertFalse(collapsed and self.window.split.get_show_content())
                 self.window.show_page("typing")
 
+    def test_the_arrow_keys_check_the_machine_only_where_they_stop(self):
+        sidebar = self.window.sidebar
+        index = [name for name, _title, _icon in self.window.pages].index("check")
+        row = sidebar.get_row_at_index(index)
+        with mock.patch.object(self.window.check, "run") as run:
+            sidebar.select_row(row)
+            sidebar.select_row(sidebar.get_row_at_index(index + 1))
+            settle_until(lambda: run.called, seconds=1)
+            run.assert_not_called()
+            sidebar.select_row(row)
+            run.assert_not_called()
+            settle_until(lambda: run.called)
+            run.assert_called_once()
+
+    def test_a_click_checks_the_machine_once_each_time(self):
+        sidebar = self.window.sidebar
+        names = [name for name, _title, _icon in self.window.pages]
+        row = sidebar.get_row_at_index(names.index("check"))
+        with mock.patch.object(self.window.check, "run") as run:
+            for clicks in (1, 2):
+                sidebar.select_row(row)
+                sidebar.emit("row-activated", row)
+                self.assertEqual(run.call_count, clicks)
+            settle_until(lambda: run.call_count > 2, seconds=1)
+            self.assertEqual(run.call_count, 2)
+
     def test_a_setting_in_a_tab_opens_that_tab(self):
         (result,) = self.search("custom keymap")
         self.window.open_result(result)

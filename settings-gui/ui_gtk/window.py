@@ -47,6 +47,7 @@ WRAPPED_TOAST_CHARS = 60
 MIN_TOAST_CHARS = 16
 # Room the toast's margins, Undo and close buttons take, in pixels.
 TOAST_BUTTONS_WIDTH = 240
+CHECK_DELAY_MS = 200
 
 
 def _focus_when_opened(row):
@@ -442,6 +443,7 @@ class Window(Adw.ApplicationWindow):
         mark.append(Gtk.Label(label="Ngó Sen", css_classes=["wordmark"]))
         header.pack_start(mark)
         self.sidebar = PageList()
+        self.check_timer = 0
         for name, title, icon in self.pages:
             row = Gtk.Box(spacing=12)
             row.append(Gtk.Image(icon_name=icon))
@@ -528,27 +530,36 @@ class Window(Adw.ApplicationWindow):
         # Tab back into the sidebar selects the row again, also while a page opened from it shows.
         if name not in (shown, self._parent_of(shown)):
             self._switch_to(name, title)
+            if name == "check":
+                # The check can take a while, too long for a key that only passes this page.
+                self.check_timer = GLib.timeout_add(CHECK_DELAY_MS, self._check_if_shown)
+
+    def _check_if_shown(self):
+        self.check_timer = 0
+        if self.stack.get_visible_child_name() == "check":
+            self.check.run()
+        return GLib.SOURCE_REMOVE
 
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
-        # A click selects the row first, which has already switched the page.
-        if self.stack.get_visible_child_name() != name:
-            self._switch_to(name, title)
-        self.split.set_show_content(True)
+        self._show_content(name, title)
 
     def _show_content(self, name, title, parent=None):
         self._switch_to(name, title, parent)
+        if name == "check":
+            self.check.run()
         self.split.set_show_content(True)
 
     def _switch_to(self, name, title, parent=None):
         """Changes the page; a narrow window goes on showing the sidebar."""
+        if self.check_timer:
+            GLib.source_remove(self.check_timer)
+            self.check_timer = 0
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
         self.back.set_visible(parent is not None)
         self.back.page_name = parent
         self._refresh_statuses()
-        if name == "check":
-            self.check.run()
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""

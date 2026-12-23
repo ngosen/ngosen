@@ -49,6 +49,13 @@ Comment: Words of data/english-common.txt, picked by misc/gen-english-over-sylla
  FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
  Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
 
+Files: bamboo-rs/src/engine/teencode-also-english.txt*
+Copyright: 2024 Hugging Face
+License: ODC-By-1.0
+Comment: Words data/english-common.txt lacks, picked by misc/gen-english-over-syllables.py by how
+ often FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
+ Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
+
 Files: bamboo-rs/src/engine/english-suggestions.txt*
 Copyright: 2000-2026 Kevin Atkinson
 License: SCOWL and ODC-By-1.0

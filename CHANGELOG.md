@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)
 - Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581, #1601)
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
+- Khi bật **Teencode**, tên và từ tiếng Anh như `wifi`, `fifa`, `ios` nay giữ nguyên thay vì thành `wìi`, `fìa`, `ió`. Muốn chữ teencode trùng phím (`kos` ra `kó`) thì nhấp `Ctrl` rồi gõ dấu cách. (#1600)
 - Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)
 - Trang **Nâng cao** gọn hơn, còn 5 nhóm; **Phím tắt menu chế độ gõ** và **Phím chuyển áp dụng cho** sang cuối trang **Theo từng app**. Bỏ ba công tắc hiển thị Teencode, Vim mode, Ký hiệu LaTeX; ai đang bật thì menu ` vẫn như cũ. (#1590)
 - Trang **Có gì mới & mẹo** nay đưa **Mẹo hay** lên ngay sau bản mới nhất. Các bản cũ thu gọn trong **Các bản trước**. (#1593)

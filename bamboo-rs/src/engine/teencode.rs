@@ -14,6 +14,9 @@ const TYPED_WORDS: &str = include_str!("teencode-typed-words.txt");
 /// (`was` for wá); other English words stay English.
 const OVER_ENGLISH: &str = include_str!("teencode-over-english.txt");
 
+/// Words English text uses that the list of English words lacks (`wifi`, `nasa`).
+const ALSO_ENGLISH: &str = include_str!("teencode-also-english.txt");
+
 const VOWELS: &str = "aăâeêioôơuưy";
 
 const CONSONANT_KEYS: &str = "bcdfghjklmnpqrstvxz";
@@ -163,7 +166,9 @@ impl BambooEngine {
             return None;
         }
         let keys = raw.to_lowercase();
-        if self.english_words.contains(&keys) && !OVER_ENGLISH.lines().any(|over| over == keys) {
+        let english =
+            self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
+        if english && !OVER_ENGLISH.lines().any(|over| over == keys) {
             return None;
         }
         if let Some(word) = self.stretched_word(&raw) {

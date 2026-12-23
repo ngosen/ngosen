@@ -39,9 +39,10 @@ Installing, updating, restarting after an update and uninstalling are in the REA
 
 ## Typing method and charset
 
-"Kiểu gõ" (Input Method: Telex, VNI, VIQR and a few more) is at the top of the "Gõ chữ" (Typing) page.
+"Kiểu gõ" (Input Method: Telex, VNI, Telex + VNI or Custom) is at the top of the "Gõ chữ" (Typing) page.
 "Bảng mã" (Output Charset: Unicode, TCVN3, VNI Windows and others) is under "Bảng mã" (Charset) on
-"Nâng cao" (Advanced). The window lists every choice.
+"Nâng cao" (Advanced). VIQR, Telex + VNI + VIQR, Microsoft layout and VNI Bàn phím tiếng Pháp are no longer
+offered as input methods; whoever already uses one keeps it, and it stays in their list.
 Telex is tested every day; the others work but are tested less. The tray menu switches between Telex and VNI.
 
 ## Typing modes

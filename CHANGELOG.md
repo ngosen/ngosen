@@ -21,6 +21,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong cửa sổ GTK, trang **Gõ nhanh** nay đưa **Tệp gõ tắt** lên trước **Gõ tắt của bạn**, nơi ô thêm nằm ngay trên danh sách gõ tắt. (#1593)
 - Cửa sổ cài đặt đổi tên một số mục như **Dùng gõ tắt**, **Đoán dấu** và **Phím chốt chữ** cho thống nhất với bản Windows và IBus. Cách gõ và các cài đặt đã lưu vẫn như cũ. (#1594)
 - Mục **Kiểu gõ** trong cửa sổ cài đặt nay chỉ còn Telex, VNI, Telex + VNI và Custom. Ai đang dùng VIQR, Telex + VNI + VIQR, Microsoft layout hoặc VNI Bàn phím tiếng Pháp vẫn giữ kiểu gõ và gõ như cũ. (#1583)
+- Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
 

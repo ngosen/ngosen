@@ -19,6 +19,8 @@ PER_APP = {
     "teencode_apps": [{"App": "zalo"}],
     "vim_apps": [{"App": "kitty"}],
     "latex_apps": [{"App": "obsidian"}],
+    "input_method_apps": [{"App": "kate", "Value": "VNI"}],
+    "charset_apps": [{"App": "misa", "Value": "TCVN3 (ABC)"}],
 }
 RULE = [{"App": "kate", "Mode": "Preedit"}]
 

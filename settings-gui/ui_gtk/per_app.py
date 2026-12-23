@@ -35,6 +35,51 @@ def _with_button(label, on_click):
     return row, button
 
 
+class ValueRow(Adw.ComboRow):
+    """A choice of one value, with a hint below its name when there is something to say."""
+
+    def __init__(self, name, on_pick):
+        super().__init__(title=name, use_markup=False)
+        self.set_subtitle_lines(0)
+        self._on_pick = on_pick
+        # Setting it from here must not count as the user changing it.
+        self._filling = False
+        self._picking = False
+        self._options = []
+        self._latest = ("", [], "")
+        self.connect("notify::selected", self._picked)
+
+    def show_value(self, value, options, hint):
+        self._latest = (value, options, hint)
+        self._filling = True
+        # libadwaita 1.5 crashes when the choices change while it reports the one picked. Only the
+        # last can go by picking another, so the ones before keep their places until later.
+        if options != self._options and not self._picking:
+            self._options = options
+            self.set_model(Gtk.StringList.new([text for _value, text in options]))
+        self.set_selected([held for held, _text in options].index(value))
+        self.set_subtitle(hint)
+        self._filling = False
+
+    def _picked(self, *_args):
+        at = self.get_selected()
+        if self._filling or at >= len(self._options):
+            return
+        value = self._options[at][0]
+        # A choice put back after a failed save is reported late, once _filling is over.
+        if value in (per_app_page.MIXED, self._latest[0]):
+            return
+        self._picking = True
+        self._on_pick(value)
+        self._picking = False
+        if self._latest[1] != self._options:
+            GLib.idle_add(self._catch_up)
+
+    def _catch_up(self):
+        self.show_value(*self._latest)
+        return GLib.SOURCE_REMOVE
+
+
 class AppRow(Adw.ExpanderRow):
     """One app. Its controls stay for as long as the app is listed, so focus stays on them too."""
 
@@ -42,13 +87,15 @@ class AppRow(Adw.ExpanderRow):
         super().__init__(use_markup=False)
         self.app_key = key
         self._page = page
-        # Setting a control from here must not count as the user changing it.
+        # Setting a switch from here must not count as the user changing it.
         self._filling = False
-        self._picking = False
-        self._modes = []
-        self.mode = Adw.ComboRow(title=_("Mode"), use_markup=False)
-        self.mode.connect("notify::selected", self._mode_picked)
+        self.mode = ValueRow(_("Mode"), lambda value: page.set_mode(key, value))
         self.add_row(self.mode)
+        self.choices = {}
+        for table, (_key, name) in per_app_page.CHOICES.items():
+            choice = ValueRow(_(name), lambda v, t=table: page.change("set_choice", key, t, v))
+            self.add_row(choice)
+            self.choices[table] = choice
         self.switches = {}
         for table in per_app_page.SWITCHES:
             switch = Adw.SwitchRow(use_markup=False)
@@ -70,13 +117,12 @@ class AppRow(Adw.ExpanderRow):
         self._filling = True
         self.set_title(row.name)
         self.set_subtitle(row.summary)
-        # libadwaita 1.5 crashes when the choices change while it reports the one picked. Only the
-        # last can go by picking another, so the ones before keep their places until later.
-        if row.modes != self._modes and not self._picking:
-            self._modes = row.modes
-            self.mode.set_model(Gtk.StringList.new([text for _value, text in row.modes]))
-        self.mode.set_selected([value for value, _text in row.modes].index(row.mode))
-        self.mode.set_subtitle(row.mode_hint)
+        self.mode.show_value(row.mode, row.modes, row.mode_hint)
+        for choice in row.choices:
+            box = self.choices[choice.table]
+            box.show_value(choice.value, choice.options, choice.locked or choice.hint)
+            box.set_sensitive(not choice.locked)
+            box.set_visible(choice.shown)
         for held in row.switches:
             switch = self.switches[held.table]
             switch.set_title(held.title)
@@ -95,24 +141,6 @@ class AppRow(Adw.ExpanderRow):
         ):
             button.update_property([Gtk.AccessibleProperty.LABEL], [label.format(row.name)])
         self._filling = False
-
-    def _mode_picked(self, *_args):
-        at = self.mode.get_selected()
-        if self._filling or at >= len(self._modes):
-            return
-        value = self._modes[at][0]
-        # A choice put back after a failed save is reported late, once _filling is over.
-        if value in (per_app_page.MIXED, self._row.mode):
-            return
-        self._picking = True
-        self._page.set_mode(self.app_key, value)
-        self._picking = False
-        if self._row.modes != self._modes:
-            GLib.idle_add(self._catch_up)
-
-    def _catch_up(self):
-        self.update_from(self._row)
-        return GLib.SOURCE_REMOVE
 
     def _switched(self, switch, _pspec, table):
         held = next(s.on for s in self._row.switches if s.table == table)

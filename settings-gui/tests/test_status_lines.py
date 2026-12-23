@@ -70,6 +70,27 @@ class LinesTest(unittest.TestCase):
         self.assertIn(model.label("InputMethod"), page_status.keymap_line(model))
         self.assertIn(model.label("EnableCustomKeymap"), page_status.keymap_line(model))
 
+    def test_what_one_app_uses_counts_as_in_use(self):
+        values = {
+            "InputMethod": "Telex + VNI",
+            "OutputCharset": "TCVN3 (ABC)",
+            "RetoneSelection": "True",
+            "EnableCustomKeymap": "True",
+        }
+        fake = FakeDBusHandler(values)
+        model = page_status.read(fake)
+        self.assertTrue(page_status.keymap_line(model))
+        self.assertTrue(page_status.retone_line(model))
+        self.assertIn(model.label("InputMethod"), page_status.short_typing_line(model))
+        fake.sub_configs["input_method_apps"] = [
+            {"App": "kate", "Value": "Custom"},
+            {"App": "zalo", "Value": "VNI"},
+        ]
+        fake.sub_configs["charset_apps"] = [{"App": "kate", "Value": "Unicode"}]
+        self.assertEqual(page_status.keymap_line(model), "")
+        self.assertEqual(page_status.retone_line(model), "")
+        self.assertNotIn(model.label("InputMethod"), page_status.short_typing_line(model))
+
     def test_the_macro_line_follows_its_switch(self):
         self.assertEqual(page_status.macro_line(model_of({"EnableMacro": "True"})), "")
         self.assertNotEqual(page_status.macro_line(model_of({"EnableMacro": "False"})), "")

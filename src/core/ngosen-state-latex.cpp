@@ -132,7 +132,7 @@ namespace ngosen {
         if (!canSendBackspaces() || field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
         // The legacy charsets have no math symbols.
-        if (engine_->options().outputCharset != "Unicode")
+        if (outputCharset() != "Unicode")
             return false;
         if (!field.surroundingText)
             return latexRunAfterTypedBreak_;

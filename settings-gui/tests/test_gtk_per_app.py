@@ -163,10 +163,32 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         shown = self.messages(w)
         row = w.per_app.app_rows["zalo"]
-        row.mode.set_selected([value for value, _text in row._modes].index("Off"))
+        row.mode.set_selected([value for value, _text in row.mode._options].index("Off"))
         self.assertIn({"App": "zalo", "Mode": "0"}, fake.sub_configs["app_rules"])
         self.assertFalse(row.switches["vim_apps"].get_sensitive())
         self.assertEqual(len(shown), 1)
+
+    def test_picking_an_input_method_and_a_charset_saves_them(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        shown = self.messages(w)
+        row = w.per_app.app_rows["zalo"]
+        for table, value in (("input_method_apps", "VNI"), ("charset_apps", "TCVN3 (ABC)")):
+            choice = row.choices[table]
+            choice.set_selected([held for held, _text in choice._options].index(value))
+            self.assertEqual(fake.sub_configs[table], [{"App": "zalo", "Value": value}])
+        self.assertEqual(row.get_subtitle(), "VNI · TCVN3 (ABC) · Teencode")
+        self.assertFalse(row.switches["latex_apps"].get_sensitive())
+        self.assertEqual(len(shown), 2)
+        self.assertIs(shown[1][1](), True)
+        self.assertEqual(fake.sub_configs["charset_apps"], [])
+        self.assertEqual(row.choices["charset_apps"].get_selected(), 0)
+
+    def test_an_older_ngosen_hides_the_choices(self):
+        absent = ("input_method_apps", "charset_apps")
+        w = self.window(FakeDBusHandler(sub_configs=tables(), absent_tables=absent))
+        choices = w.per_app.app_rows["zalo"].choices.values()
+        self.assertEqual([c.get_visible() for c in choices], [False, False])
 
     def test_two_spellings_with_different_modes_become_one_when_one_is_picked(self):
         fake = FakeDBusHandler(sub_configs=tables())

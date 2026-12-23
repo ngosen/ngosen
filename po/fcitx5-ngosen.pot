@@ -2997,3 +2997,11 @@ msgstr ""
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps ({})"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "{} in this app"
+msgstr ""

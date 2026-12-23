@@ -5,7 +5,7 @@
 
 from i18n import _
 
-from core import key_savings
+from core import key_savings, per_app
 from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS, SettingsCategory
 from core.settings_model import SettingsModel
 
@@ -23,6 +23,11 @@ def is_on(value):
 def _off(model, key):
     value = model.value_of(key)
     return value is not None and not is_on(value)
+
+
+def _an_app_has(model, table, *values):
+    rows = model.dbus.get_sub_config_list(table, per_app.TABLES[table])
+    return any(row.get("Value") in values for row in rows)
 
 
 def _name(model, key):
@@ -62,6 +67,7 @@ def macro_line(model):
 def keymap_line(model):
     method = model.value_of("InputMethod")
     other_method = method is not None and method != "Custom"
+    other_method = other_method and not _an_app_has(model, per_app.METHOD, "Custom")
     switch_off = _off(model, "EnableCustomKeymap")
     if other_method and switch_off:
         return _("Not in use now: turn on {} and choose Custom in {}.").format(
@@ -79,12 +85,18 @@ def custom_without_keys_line(model, dbus):
         "custom_keymap", "CustomKeymap"
     ):
         return ""
+    return custom_without_keys_text()
+
+
+def custom_without_keys_text():
     return _("Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.")
 
 
 def retone_line(model):
     charset = model.value_of("OutputCharset")
     if _off(model, "RetoneSelection") or charset is None or charset == "Unicode":
+        return ""
+    if _an_app_has(model, per_app.CHARSET, "Unicode"):
         return ""
     return _("Not in use now: Cứu dấu works only with Unicode.")
 
@@ -94,7 +106,7 @@ def _has_short_typing(model):
 
 
 def short_typing_line(model):
-    if _has_short_typing(model):
+    if _has_short_typing(model) or _an_app_has(model, per_app.METHOD, "Telex", "VNI"):
         return _("Words typed in full still come out right.")
     return _("No effect now: choose Telex or VNI in {} on the Typing page.").format(
         _name(model, "InputMethod")

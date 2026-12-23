@@ -23,6 +23,8 @@ COMPONENTS = (
     "teencode_apps",
     "vim_apps",
     "latex_apps",
+    "input_method_apps",
+    "charset_apps",
     "dictionary",
     "dictionary_added",
     "kept_shorthand",
@@ -36,11 +38,13 @@ SUB_CONFIGS = {
     "teencode_apps": ("teencode_apps", "Apps"),
     "vim_apps": ("vim_apps", "Apps"),
     "latex_apps": ("latex_apps", "Apps"),
+    "input_method_apps": ("input_method_apps", "Apps"),
+    "charset_apps": ("charset_apps", "Apps"),
 }
 
 
-# Lists of app names only, where a row without one would clear what the user has.
-APP_LISTS = ("teencode_apps", "vim_apps", "latex_apps")
+# Tables keyed by app, where a row without one would clear what the user has.
+APP_LISTS = ("teencode_apps", "vim_apps", "latex_apps", "input_method_apps", "charset_apps")
 
 # What older backups hold for features since removed: tables, and switches off unless turned on.
 RETIRED_TABLES = ("emoji_words", "emoji_apps", "suggest_apps")

@@ -10,18 +10,21 @@ from dataclasses import dataclass, field
 
 from i18n import N_, _
 
-from core import per_app, sub_tables
+from core import page_status, per_app, sub_tables
 from core.app_list import menu_key
 from core.app_names import AppNames
 from core.brand import APP_ID
+from core.catalog import offered_values
 from core.ngosen_call import CallError
-from core.per_app import LANGUAGE, LATEX, MODE, TEENCODE, VIM, bare_name
+from core.per_app import CHARSET, LANGUAGE, LATEX, METHOD, MODE, TEENCODE, VIM, bare_name
 
 # As the engine writes them; a mode of its own is left out for an app like the others.
 MODE_NUMBERS = {"Sen": "2", "Preedit": "5", "Off": "0"}
 LIKE_OTHERS = ""
-# The two spellings of an app hold different modes; shown, but never offered.
+# The two spellings of an app hold different values; shown, but never offered.
 MIXED = "mixed"
+# Settings an app can have a value of its own for, with their names there.
+CHOICES = {METHOD: ("InputMethod", N_("Input Method")), CHARSET: ("OutputCharset", N_("Charset"))}
 SWITCHES = {
     TEENCODE: (N_("Teencode"), N_("Keeps words like zậy, đag and nhữg.")),
     VIM: (N_("Vim mode"), N_("Commands after Esc go through as typed.")),
@@ -44,6 +47,18 @@ class Switch:
 
 
 @dataclass
+class Choice:
+    table: str
+    value: str
+    # Every choice as (value, text), the one held now included.
+    options: list
+    hint: str
+    shown: bool = True
+    # Why it does nothing now; empty when it can be changed.
+    locked: str = ""
+
+
+@dataclass
 class Row:
     """One app: a line of the page and what opens under it."""
 
@@ -56,6 +71,7 @@ class Row:
     # Every choice as (value, text), the one held now included.
     modes: list
     mode_hint: str
+    choices: list = field(default_factory=list)
     switches: list = field(default_factory=list)
     # The language the switch key left, as shown; empty when none is remembered.
     language: str = ""
@@ -85,6 +101,8 @@ class PerAppList:
         self.env = env
         self.found = None
         self.values = {}
+        # What fcitx5 offers for each setting, by its key.
+        self.enums = {}
         # Added or changed here: an app put back to be like the others stays in sight.
         self._kept = set()
 
@@ -101,10 +119,17 @@ class PerAppList:
     def load(self):
         """Reads again; False when fcitx5 could not be read."""
         self.found = None
-        values = (self.dbus.get_config() or {}).get("values")
+        config = self.dbus.get_config() or {}
+        values = config.get("values")
         if not values:
             return False
         self.values = values
+        self.enums = {
+            item[0]: item[4].get("Enum", {})
+            for group in config.get("metadata", [])
+            for item in group[1]
+            if item[0] in dict(CHOICES.values())
+        }
         try:
             self.found = per_app.read(self.dbus, self.config_dir)
         except sub_tables.ReadFailed:
@@ -134,23 +159,20 @@ class PerAppList:
         return next(known, None) or per_app.App(key)
 
     def _row(self, key, app, name):
-        own = app.shown(MODE)
         off = _("Start in English") if self.each_app else _("No Vietnamese")
         texts = {"Sen": _("Sen"), "Preedit": _("Preedit"), "Off": off}
-        modes = [(LIKE_OTHERS, _("Like other apps")), *texts.items()]
-        mode = own[0][1] if own else LIKE_OTHERS
-        mode_text = texts.get(mode, "")
-        if len({value for _name, value in own}) > 1:
-            mode = MIXED
-            mode_text = _values_text([(name, texts[value]) for name, value in own])
-            modes.append((MIXED, mode_text))
+        mode, modes, mode_text = _held(app.shown(MODE), texts, _("Like other apps"))
         silent = mode == "Off" and not self.each_app
+        choices = [self._choice(table, app, silent) for table in CHOICES]
         switches = [self._switch(table, app, silent) for table in SWITCHES]
         spoken = app.shown(LANGUAGE) if self.each_app else []
         language = _values_text(
             [(name, _("Vietnamese") if on else _("English")) for name, on in spoken]
         )
         parts = [mode_text]
+        parts += [
+            dict(c.options)[c.value] for c in choices if c.value != LIKE_OTHERS and not silent
+        ]
         parts += [s.title for s in switches if s.on and not silent]
         if language:
             parts.append(_("Remembered: {}").format(language))
@@ -164,10 +186,40 @@ class PerAppList:
             mode_hint=_("The switch key can still turn Vietnamese on there.")
             if mode == "Off" and self.each_app
             else "",
+            choices=choices,
             switches=switches,
             language=language,
             removable=not any(table in self.found.absent for table in app.values),
         )
+
+    def _choice(self, table, app, silent):
+        key, _name = CHOICES[table]
+        saved = self.values.get(key, "")
+        own = app.shown(table)
+        held = {value for _spelling, value in own}
+        texts = {}
+        for current in ("", *sorted(held)):
+            texts.update((v, _(v)) for v in offered_values(key, self.enums.get(key, {}), current))
+        # The engine leaves out a value it does not know.
+        own = [(spelling, value) for spelling, value in own if value in texts]
+        like = _("Like other apps ({})").format(_(saved))
+        value, options, _text = _held(own, texts, like)
+        hint = ""
+        if table == METHOD and value == "Custom" and not self._has_custom_keys():
+            hint = page_status.custom_without_keys_text()
+        locked = _("Nothing to do while the app types no Vietnamese.") if silent else ""
+        return Choice(table, value, options, hint, table not in self.found.absent, locked)
+
+    def _has_custom_keys(self):
+        on = str(self.values.get("EnableCustomKeymap")).lower() == "true"
+        return on and bool(self.dbus.get_sub_config_list("custom_keymap", "CustomKeymap"))
+
+    def _types_unicode(self, app):
+        """Whether the app types Unicode under a name it has."""
+        shared = self.values.get("OutputCharset", "Unicode")
+        known = self.enums.get("OutputCharset", {}).values()
+        charsets = [value if value in known else shared for _name, value in app.shown(CHARSET)]
+        return "Unicode" in (charsets or [shared])
 
     def _switch(self, table, app, silent):
         title, hint = SWITCHES[table]
@@ -176,7 +228,7 @@ class PerAppList:
             locked = _("Nothing to do while the app types no Vietnamese.")
         elif table == TEENCODE and str(self.values.get("AutoNonVnRestore")).lower() == "false":
             locked = _("Not needed while Auto Restore Invalid Words is off.")
-        elif table == LATEX and self.values.get("OutputCharset", "Unicode") != "Unicode":
+        elif table == LATEX and not self._types_unicode(app):
             locked = _("Works only with the Unicode charset.")
         return Switch(
             table, _(title), _(hint), table in app.values, table not in self.found.absent, locked
@@ -218,6 +270,11 @@ class PerAppList:
         if self.load() and self.each_app:
             writes.append((LANGUAGE, None))
         return self._change(key, writes)
+
+    def set_choice(self, key, table, value):
+        """Gives the app a value of its own, or LIKE_OTHERS to follow the setting."""
+        self.load()
+        return self._change(key, [(table, {"Value": value} if value != LIKE_OTHERS else None)])
 
     def set_switch(self, key, table, on):
         self.load()
@@ -303,6 +360,17 @@ class PerAppList:
             return not left
 
         return take_back
+
+
+def _held(own, texts, like_others):
+    """(value, options, text) of a choice: own is App.shown's pairs, texts each value's name."""
+    options = [(LIKE_OTHERS, like_others), *texts.items()]
+    if not own:
+        return LIKE_OTHERS, options, ""
+    text = _values_text([(name, texts[value]) for name, value in own])
+    if len({value for _name, value in own}) == 1:
+        return own[0][1], options, text
+    return MIXED, [*options, (MIXED, text)], text
 
 
 def _values_text(held):

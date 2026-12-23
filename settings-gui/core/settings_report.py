@@ -117,6 +117,8 @@ def app_lines(handler, config_dir):
             per_app.LANGUAGE,
             lambda a, v: f"{a}: {'Vietnamese' if v else 'English'}",
         ),
+        ("Input method", per_app.METHOD, lambda a, v: f"{a}: {v}"),
+        ("Charset", per_app.CHARSET, lambda a, v: f"{a}: {v}"),
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
         ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),

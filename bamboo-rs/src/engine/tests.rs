@@ -2252,6 +2252,16 @@ fn test_teencode_leaves_english_loanwords_and_tangles() {
 }
 
 #[test]
+fn test_teencode_leaves_english_names_the_word_list_lacks() {
+    for keys in ["wifi", "Fifa", "IOS", "nasa", "bayern"] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{keys} "));
+    }
+}
+
+#[test]
 fn test_teencode_off_shows_the_keys() {
     let mut e = teencode_engine(false);
     for keys in ["zuwowngf", "fair", "was", "nhuwgx"] {
@@ -6306,7 +6316,7 @@ fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) ->
 #[test]
 fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("kos", "kó"), ("kuwng", "kưng")] {
+    for (keys, word) in [("was", "wá"), ("zos", "zó"), ("kuwng", "kưng")] {
         for before in [&[][..], &[("nos", ' ')]] {
             let mut e = teencode_engine_on(&dictionary);
             let mut field = Vec::new();
@@ -6320,7 +6330,7 @@ fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
 #[test]
 fn a_teencode_word_ended_by_enter_keeps_its_marks() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("kos", "kó")] {
+    for (keys, word) in [("was", "wá"), ("zos", "zó")] {
         let mut e = teencode_engine_on(&dictionary);
         type_keys(&mut e, keys);
         e.process_key_event(KEY_RETURN, 0);
@@ -6333,10 +6343,10 @@ fn a_teencode_word_ended_by_enter_keeps_its_marks() {
 fn a_capital_word_whose_keys_are_a_macro_is_still_teencode() {
     for end in [' ' as u32, KEY_RETURN] {
         let mut e = teencode_engine_on(&real_dictionary());
-        e.macro_table = macro_table(&[("baw", "nghĩa")]);
-        type_keys(&mut e, "BAW");
+        e.macro_table = macro_table(&[("zow", "nghĩa")]);
+        type_keys(&mut e, "ZOW");
         e.process_key_event(end, 0);
-        assert_eq!(e.pull_commit().trim_end(), "BĂ", "{end}");
+        assert_eq!(e.pull_commit().trim_end(), "ZƠ", "{end}");
     }
 }
 

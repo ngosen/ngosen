@@ -98,6 +98,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertFalse(self.page.learned_view.get_visible())
 
     def test_forget_asks_first(self):
+        self.assertTrue(self.page.forget_button.has_css_class("destructive-action"))
         dialog = self.page.confirm_forget()
         dialog.emit("response", "cancel")
         self.assertTrue(os.path.exists(self.file))

@@ -2135,7 +2135,7 @@ namespace ngosen {
                 out += addedPart;
             }
             hasHistory_ = false;
-            ResetEngine(bambooEngine_.handle());
+            EngineResetAfterWord(bambooEngine_.handle());
             oldPreBuffer_.clear();
             ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
             rememberWord(committed, dropped.get());

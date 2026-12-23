@@ -1404,7 +1404,7 @@ namespace {
         check(text == "chào. ", "ibus: a space held during a timed wait still counts for double space", text);
     }
 
-    // \b in typed is Backspace.
+    // \b in typed is Backspace and ^ a tap of Ctrl.
     std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -1417,7 +1417,14 @@ namespace {
         state.activate(ngosen::Mode::Sen, false);
         state.setTeencodeOn(on);
         for (const char c : typed) {
-            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            if (c == '^') {
+                FakeKey down(ngosen::key::Control_L, false, 0);
+                state.keyEvent(down);
+                FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                state.keyEvent(up);
+            } else {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            }
             loop.pump(30);
         }
         loop.pump(300);
@@ -1444,6 +1451,13 @@ namespace {
         check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
         check(text == "zuwowngf ", "teencode off restores the keys", text);
+        // English wins the keys teencode shares with it; the lock key still gets the teencode word.
+        for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
+            text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos ");
+            check(text == "wifi kos ", std::string("teencode leaves English names (") + frontend + ")", text);
+            text = typedWithTeencode(true, makeField(frontend, surroundingText), "kos^ ");
+            check(text == "kó ", std::string("teencode: Ctrl keeps the word as shown (") + frontend + ")", text);
+        }
     }
 
     // Types in an app whose own input method and charset change between and inside words.
@@ -5860,6 +5874,42 @@ namespace {
         slow.backspaceLagMs = 70;
         FakeResources resources;
         expectTyped(resources, makeField("ibus", true), "daasu ", "dấu ", "a backspace applied 70 ms late over IBus", slow, 120);
+    }
+
+    // The Space after an English word can arrive while the word is still being put back as typed.
+    void testEnglishWordBeforeQueuedSpace() {
+        for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"wayland", false}, {"ibus", true}, {"ibus", false}}) {
+            for (const int lagMs : {0, 70}) {
+                for (const int gapMs : {10, 30}) {
+                    ngosen::test::AppQuirks slow;
+                    slow.lagMs       = lagMs;
+                    const auto where = std::string(" (") + frontend + (surroundingText ? ", " : " without text, ") + std::to_string(lagMs) + " ms late, a key each " +
+                        std::to_string(gapMs) + " ms)";
+                    FakeResources resources;
+                    expectTyped(resources, makeField(frontend, surroundingText), "manage this ", "manage this ", "this after an English word" + where, slow, gapMs);
+                    FakeResources vietnamese;
+                    expectTyped(vietnamese, makeField(frontend, surroundingText), "nhaan this ", "nhân thí ", "thí after a Vietnamese word" + where, slow, gapMs);
+                }
+            }
+        }
+        // An Enter, a comma or erasing the word parts it from the next one.
+        ngosen::test::AppQuirks lagging;
+        lagging.lagMs   = 150;
+        const auto type = [&lagging](const Field& field, const std::string& typed, int gapMs, int lastGapMs) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = false;
+            auto keys                              = editKeysOf(typed);
+            std::replace(keys.begin(), keys.end(), static_cast<uint32_t>('\n'), ngosen::key::Return);
+            std::vector<int> gaps(keys.size(), gapMs);
+            gaps[keys.size() - std::string("this ").size() - 1] = lastGapMs;
+            return ngosen::test::typeInApp(resources, field, lagging, keys, gaps);
+        };
+        const std::string enter = type(makeField("ibus", true), "manage \nthis ", 40, 40);
+        check(isEndsWith(enter, "thí "), "this on the line after an English word", enter);
+        const std::string comma = type(makeField("ibus", true), "manage ,this ", 40, 40);
+        check(comma == "manage ,thí ", "this after an English word and a comma", comma);
+        const std::string erased = type(makeField("wayland", true), "manage <<<<<<<this ", 60, 210);
+        check(erased == "thí ", "this once the English word is erased", erased);
     }
 
     // Letting go of Ctrl before Shift in a Shift+Ctrl chord is not a tap.
@@ -10752,6 +10802,7 @@ int main() {
     testAutoMarkAtWordEndInBothModes();
     testCommitBufferForEnter();
     testRestoreBeforeDigitWhileTyping();
+    testEnglishWordBeforeQueuedSpace();
     testSlowBackspaceOverIbus();
     testSlowBackspaceOnWlroots();
     testFieldDroppingSurroundingAfterDelete();

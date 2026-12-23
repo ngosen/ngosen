@@ -1199,17 +1199,7 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        // GNOME Shell's one IBus context serves every app and its address bars, and a switch between them can
-        // look like a bounce, so another app or kind of field ends what one editor showed (#1473).
-        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty()) {
-            sinceFocus_.leavingProgram = field.program;
-            sinceFocus_.leavingUrl     = field.url;
-        } else if (sinceFocus_.leavesPerDeletion && (field.program != sinceFocus_.leavingProgram || field.url != sinceFocus_.leavingUrl)) {
-            sinceFocus_.leavesPerDeletion = false;
-            sinceFocus_.leavingProgram.clear();
-        }
-        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -1220,10 +1210,6 @@ namespace ngosen {
         }
         std::string why;
         bool        toPreedit = sendsNoKeys && !canSendBackspaces();
-        if (!toPreedit && leavesFocus) {
-            toPreedit = true;
-            why       = "the field leaves focus during edits";
-        }
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();
@@ -1742,8 +1728,9 @@ namespace ngosen {
             noteHeldKeyForDoubling(keyEvent, currentSym);
             buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
-            // The wait's own timer commits once the field stays, with this key after it.
-            if (!fieldStillSettling())
+            // The wait's own timer commits once the field is back and stays, with this key after it.
+            const bool awayForNow = !host_->hasFocus() && focusMayReturn();
+            if (!awayForNow && !fieldStillSettling())
                 finishReplacement("key arrived", false);
             return true;
         }

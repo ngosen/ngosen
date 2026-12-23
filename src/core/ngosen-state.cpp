@@ -1411,7 +1411,8 @@ namespace ngosen {
         flushComposedCommit();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKeyPress(key.sym, key.state, key.code, false, time);
-        host_->forwardKeyPress(key.sym, key.state, key.code, true, time);
+        if (!ngosen::takesReleaseAsPress(host_->field()))
+            host_->forwardKeyPress(key.sym, key.state, key.code, true, time);
     }
 
     // Replayed as text these would type a letter or nothing, so they wait for the commit and go out as pressed.
@@ -1428,7 +1429,8 @@ namespace ngosen {
         flushComposedCommit();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKey(key, false, time);
-        host_->forwardKey(key, true, time);
+        if (!ngosen::takesReleaseAsPress(host_->field()))
+            host_->forwardKey(key, true, time);
     }
 
     void TypingState::settleBeforeKey() {

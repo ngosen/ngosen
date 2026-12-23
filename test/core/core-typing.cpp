@@ -9751,8 +9751,10 @@ namespace {
             {"ibus", "gtk4-im:ptyxis", true},
             {"ibus", "org.gnome.Ptyxis.desktop", true},
             {"ibus", "org.gnome.Terminal", true},
+            {"ibus", "GLFW_Application", true},
             {"xim", "xterm", true},
             {"xim", "Alacritty", true},
+            {"xim", "GLFW_Application", false},
             {"dbus", "org.gnome.Ptyxis", false},
             {"wayland", "xterm", false},
             {"ibus", "gnome-shell", false},
@@ -9764,6 +9766,17 @@ namespace {
         for (const auto& [frontend, program, expected] : cases) {
             const bool ok = ngosen::runsShellOnPty(makeField(frontend, false, program));
             check(ok == expected, frontend + " " + program + (expected ? " runs a shell on a pty" : " is not a terminal"), ok ? "true" : "false");
+        }
+    }
+
+    void testKittyOnX11() {
+        const Field kitty = makeField("ibus", false, "GLFW_Application");
+        check(ngosen::takesDoubleHyphenLiterally(kitty), "kitty on X11 keeps -- as typed", "false");
+        const ngosen::test::AppQuirks quirks{.takesReleaseAsPress = true, .erasesOnDel = true, .showsEnter = true};
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Sen ? "Sen: " : "Preedit: ";
+            const std::string text = typeGuessingInApp(kitty, mode, "tieengs vieetj\n", {.quirks = quirks, .guess = false});
+            check(text == "tiếng việt\n", name + "kitty on X11 gets each letter and Enter once", text);
         }
     }
 
@@ -10784,6 +10797,7 @@ int main() {
     testIbusClientNames();
     testGnomeBrowserIds();
     testTerminalNames();
+    testKittyOnX11();
     testHiddenInput();
     testAutofillMark();
     testReportWithNextKey();

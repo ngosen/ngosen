@@ -143,7 +143,7 @@ msgid "This app is set to English"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "To use the toggle key here, go to Settings → Advanced → Modes and the ` menu → Switch Applies To and choose Each app."
+msgid "To use the toggle key here, go to Settings → Per app → Switch Applies To and choose Each app."
 msgstr ""
 
 #: src/ngosen-config.h
@@ -326,10 +326,6 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Fixed tray and ` menus"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras you show on the Advanced page."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1615,18 +1611,6 @@ msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a smal
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Modes in Advanced"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "A space slipped by one key"
 msgstr ""
 
@@ -1703,10 +1687,6 @@ msgid "Teencode for chosen apps"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "A command for your own shortcut"
 msgstr ""
 
@@ -1776,10 +1756,6 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Names such as plông, Mnông and Đakrông now type instead of turning back into the keys you typed."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1993,18 +1969,6 @@ msgstr ""
 msgid "2. Press 2"
 msgstr ""
 
-#: settings-gui/core/teencode_apps.py
-msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
-msgstr ""
-
-#: settings-gui/core/teencode_apps.py
-msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then t to turn it on or off for that app."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Not on in any app."
-msgstr ""
-
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py settings-gui/ui/pages/emoji_page.py
 #: settings-gui/ui_gtk/emoji.py
 msgid "Turn off"
@@ -2016,10 +1980,6 @@ msgstr ""
 
 #: settings-gui/core/system_check.py
 msgid "Output charset is {charset}, not Unicode"
-msgstr ""
-
-#: settings-gui/core/system_check.py
-msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Output Charset."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2236,18 +2196,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/per_app.py
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "On in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "On in {} apps"
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "View on the Per app page"
 msgstr ""
 
 #: settings-gui/core/corrections.py
@@ -2679,6 +2627,34 @@ msgid "Use the File's Text"
 msgstr ""
 
 #: settings-gui/ui_gtk/macros.py
+msgid "Your macros"
+msgstr ""
+
+#: settings-gui/ui/pages/whats_new.py settings-gui/ui_gtk/whats_new.py
+msgid "Earlier versions"
+msgstr ""
+
+#: settings-gui/core/search_words.py
+msgid "Spelling"
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
+msgid "No macros found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys yet."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "A key is one character, not a space."
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
 msgstr ""
 
@@ -2700,10 +2676,6 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Per-app switches"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Auto Restore Invalid Words is off."
 msgstr ""
 
 #: settings-gui/core/windows_backup.py
@@ -2738,18 +2710,6 @@ msgstr ""
 msgid "the chat abbreviations in the file are damaged"
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
-msgstr ""
-
 #: settings-gui/core/page_status.py
 msgid "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
 msgstr ""
@@ -2772,10 +2732,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typing goes wrong in an app?"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Modes and the ` menu"
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2839,19 +2795,7 @@ msgid "Settings you seldom need. Search finds every one of them."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Apps set apart"
-msgstr ""
-
-#: settings-gui/core/catalog.py
 msgid "Dictionary and keymap"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Open the app list…"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "What each app keeps of its own, such as its mode or language."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -3012,4 +2956,44 @@ msgstr ""
 
 #: settings-gui/ui_gtk/per_app.py
 msgid "Already here, choose to change it"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Mode and charset"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Show Teencode, Vim mode, LaTeX symbols"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Mode and charset."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Settings for each app"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open Per app in Settings to give an app its own mode, or to set the key that opens the ` menu in the app itself."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on LaTeX symbols for an app on the Per app page. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "New installs start in Vietnamese, and the switch key now changes all apps at once, as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies To on the Per app page."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Teencode for an app on the Per app page. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""

@@ -5797,6 +5797,150 @@ namespace {
         }
     }
 
+    // Play Together under Proton erases once per frame, however many BackSpace presses the frame brought.
+    void testGameErasingOncePerFrame() {
+        setXTestSenderForTest([](int) { return true; });
+        const std::string           typed = "cas nguoiwf naaus ddoongf truwowngf ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        for (const int frameMs : {8, 12, 16, 33, 60}) {
+            ngosen::test::AppQuirks game;
+            game.takesXTest        = true;
+            game.framesMs          = frameMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, keys, std::vector<int>(keys.size(), 700));
+            check(text == "cá người nấu đồng trường ", "game: every deletion lands with frames of " + std::to_string(frameMs) + " ms", text);
+        }
+        // The user's own Backspace, pressed while the deletions go out one by one, comes after the new letters.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 33;
+        for (const int pauseMs : {35, 40, 70, 75}) {
+            const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', ngosen::key::BackSpace};
+            std::vector<int>            gaps(edit.size(), 700);
+            gaps[6]                = pauseMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, edit, gaps);
+            check(text == "đồn", "game: a Backspace " + std::to_string(pauseMs) + " ms into the deletions erases the last letter", text);
+        }
+        // A key typed while the last wait runs stays behind the new letters too.
+        for (const auto& [key, expected] : std::vector<std::pair<uint32_t, std::string>>{
+                 {ngosen::key::BackSpace, "đồn"}, {ngosen::key::space, "đồng "}, {ngosen::key::Return, "đồng\n"}, {ngosen::key::Tab, "đồng⇥"}}) {
+            ngosen::test::AppQuirks slow;
+            slow.takesXTest  = true;
+            slow.showsEnter  = true;
+            slow.showsTab    = true;
+            slow.lagMs       = key == ngosen::key::BackSpace ? 5 : 0;
+            slow.commitLagMs = key == ngosen::key::space ? 5 : 0;
+            for (int pauseMs = 20; pauseMs <= 90; pauseMs += 10) {
+                const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', key};
+                std::vector<int>            gaps(edit.size(), 700);
+                gaps[6]                = pauseMs;
+                const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), slow, edit, gaps);
+                check(text == expected, "wine: a key " + std::to_string(pauseMs) + " ms into a replacement waits for it, expecting '" + expected + "'", text);
+            }
+        }
+        setXTestSenderForTest({});
+    }
+
+    // What the user types while a word is being replaced in Wine acts on the word as replaced.
+    void testKeysDuringWineReplacement() {
+        setXTestSenderForTest([](int) { return true; });
+        const Field             field = makeField("xim", false, "wine64-preloader");
+        ngosen::test::AppQuirks slowKeys;
+        slowKeys.takesXTest     = true;
+        slowKeys.lagMs          = 20;
+        slowKeys.backspaceLagMs = 30;
+        const auto  edit        = [](uint32_t first, uint32_t second) { return std::vector<uint32_t>{'d', 'd', 'o', 'o', 'n', 'g', 'f', first, second}; };
+        std::string text        = ngosen::test::typeInApp(field, slowKeys, edit(ngosen::key::BackSpace, ngosen::key::space), {700, 700, 700, 700, 700, 700, 80, 60, 700});
+        check(text == "đồn ", "wine: a Space after a held Backspace does not reach the app first", text);
+
+        ngosen::test::AppQuirks lagging;
+        lagging.takesXTest = true;
+        lagging.lagMs      = 10;
+        FakeResources resources;
+        resources.mutableOptions().doubleSpaceToPeriod = true;
+        text = ngosen::test::typeInApp(resources, field, lagging, edit(ngosen::key::space, ngosen::key::space), {700, 700, 700, 700, 700, 700, 95, 200, 700});
+        check(text == "đồng. ", "wine: a held Space still counts for two spaces", text);
+
+        // Each first press comes back within 1 ms here, right before a frame.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 16;
+        std::vector<uint32_t> keys;
+        std::vector<int>      gaps;
+        std::string           expected;
+        for (int word = 0; word < 8; ++word) {
+            for (const char c : std::string("cas "))
+                keys.push_back(static_cast<uint32_t>(c));
+            gaps.insert(gaps.end(), {100, 107, 193, 80});
+            expected += "cá ";
+        }
+        for (const char c : std::string("nguoiwf"))
+            keys.push_back(static_cast<uint32_t>(c));
+        gaps.insert(gaps.end(), 7, 700);
+        text = ngosen::test::typeInApp(field, game, keys, gaps);
+        check(text == expected + "người", "game: quick returns by chance do not end the pacing", text);
+
+        // Frames of 12 ms are nearly the gap between two presses; 7 and 5 ms are screens of 144 and 200 Hz.
+        for (const int frame : {12, 8, 7, 5}) {
+            game.framesMs = frame;
+            keys.clear();
+            gaps.clear();
+            expected.clear();
+            for (int word = 0; word < 12; ++word) {
+                for (const char c : std::string("naus "))
+                    keys.push_back(static_cast<uint32_t>(c));
+                gaps.insert(gaps.end(), 5, 120);
+                expected += "náu ";
+            }
+            gaps.front() = 119;
+            text         = ngosen::test::typeInApp(field, game, keys, gaps);
+            check(text == expected, "game: frames of " + std::to_string(frame) + " ms keep the pacing", text);
+        }
+        setXTestSenderForTest({});
+    }
+
+    // Presses go to the window with the focus, so none may go out once the field has lost it.
+    void testPacedKeysStopAtFocusLoss() {
+        setXTestSenderForTest([](int) { return true; });
+        for (const std::string left : {"", "focus", "input method", "word", "window by a click"}) {
+            FakeResources resources;
+            FakeLoop      loop;
+            auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
+            FakeHost*     host  = owned.get();
+            host->setSystemKeysWork(true);
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (char c : std::string("naus"))
+                press(state, static_cast<uint32_t>(c));
+            const size_t before = host->systemKeys().size();
+            press(state, ngosen::key::BackSpace);
+            host->setHasFocus(left != "focus" && left != "window by a click");
+            if (left == "input method")
+                state.deactivate(false);
+            // A click elsewhere in the same field.
+            if (left == "word" || left == "window by a click")
+                g_mouse_clicked.store(true);
+            if (left == "word")
+                press(state, 'a');
+            const size_t forwarded = host->forwarded().size();
+            if (left == "window by a click")
+                press(state, ngosen::key::BackSpace);
+            loop.pump(200);
+            const size_t sent = host->systemKeys().size() - before;
+            check(before == 1 && sent == (left.empty() ? 1 : 0), "paced keys: " + (left.empty() ? "the next one follows" : "none after leaving the " + left), std::to_string(sent));
+            if (left == "word") {
+                const auto& commits = host->commits();
+                check(!is_deleting_.load() && !commits.empty() && commits.back() == "a", "paced keys: a click drops the replacement and keeps the next key",
+                      commits.empty() ? "" : commits.back());
+                press(state, 's');
+                check(host->systemKeys().size() == before + sent + 1, "paced keys: a tone key goes on with the word typed at the click", std::to_string(host->systemKeys().size()));
+            }
+            if (left == "window by a click") {
+                check(host->forwarded().size() == forwarded, "paced keys: a key kept for the old window is not sent to it", std::to_string(host->forwarded().size() - forwarded));
+            }
+            g_mouse_clicked.store(false);
+        }
+        setXTestSenderForTest({});
+    }
+
     // A swap needs the word where it was left, in the charset the app shows.
     void testLockWordToggleEdges() {
         FakeResources           resources;
@@ -6455,10 +6599,10 @@ namespace {
         return static_cast<size_t>(std::count_if(lines.begin(), lines.end(), [&](const std::string& line) { return has(line, part); }));
     }
 
-    // Froala in Chrome on GNOME leaves focus twice for each character an edit deletes, and keys typed while
-    // it is away go to the page, so its words go in the preedit. Draft.js leaves once per character and keeps
-    // typing in the field.
-    void testEditorLeavingTwicePerDeletionGetsPreedit() {
+    // Froala, which voz.vn uses, leaves focus twice in Chrome on GNOME for each character an edit deletes. It
+    // looks the same as other pages of the browser, so an underline chosen for it would stay on them
+    // (ngosen/ibus-ngosen#300); Sen types straight into it and waits for its focus instead.
+    void testEditorLeavingPerDeletionTypesInField() {
         ngosen::test::AppQuirks quirks;
         quirks.awayAfterDeletionMs        = 10;
         quirks.leavesAfterDeletionMs      = 5;
@@ -6467,144 +6611,33 @@ namespace {
         const std::string           typed = "tieengs dduwowngf nguwowif ";
         const std::vector<uint32_t> keys(typed.begin(), typed.end());
         for (const int times : {2, 1}) {
-            quirks.timesAwayAfterDeletion = times;
-            ngosen::test::captureLog(true);
-            const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
-            const auto        lines = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            const std::string label = times == 2 ? "editor leaving twice per deleted character" : "editor leaving once per deleted character";
-            check(text == "tiếng đường người ", label + ": the words type right", text);
-            const bool preedit = countHaving(lines, "Type the word in the preedit") > 0;
-            check(preedit == (times == 2), label + (times == 2 ? ": types in the preedit" : ": keeps typing in the field"), join(lines));
+            for (const int gapMs : {200, 120}) {
+                quirks.timesAwayAfterDeletion = times;
+                ngosen::test::captureLog(true);
+                const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), gapMs));
+                const auto        lines = ngosen::test::capturedLog();
+                ngosen::test::captureLog(false);
+                const std::string label = "editor leaving " + std::to_string(times) + " times per deleted character, " + std::to_string(gapMs) + " ms per key";
+                check(text == "tiếng đường người ", label + ": the words type right", text);
+                check(countHaving(lines, "Replacement interrupted by focus out") > 0, label + ": focus leaves during edits", join(lines));
+                check(countHaving(lines, "Type the word in the preedit") == 0, label + ": keeps typing in the field", join(lines));
+            }
         }
     }
 
-    // In Sen a word typed in the preedit is logged as mode=Preedit, so the typing log must say why (#1471).
-    void testTypingLogNotesWhyWordsGoInPreedit() {
+    // A key typed while a refocusing editor is away must not send the replacement's text into the gap, where
+    // it is lost: "tieengs vieetj" became "tiviệt".
+    void testKeyWhileEditorIsAwayKeepsTheWord() {
         ngosen::test::AppQuirks quirks;
-        quirks.awayAfterDeletionMs   = 10;
-        quirks.leavesAfterDeletionMs = 5;
-        quirks.backBetweenLeavesMs   = 5;
-        quirks.leavesPerDeletedChar  = true;
-        for (const int times : {2, 1}) {
-            quirks.timesAwayAfterDeletion = times;
-            realMode                      = ngosen::Mode::Sen;
-            realtextLen.store(0);
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "chromium"), quirks);
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            for (const char c : std::string("tieengs dduwowngf nguwowif ")) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-            const std::string log   = resources.recorder().dump();
-            const std::string label = times == 2 ? "typing log, editor leaving twice per deleted character" : "typing log, editor leaving once per deleted character";
-            check(app->text() == "tiếng đường người ", label + ": the words type right", app->text());
-            check(has(log, "\tedit\tinterrupted (1 for 1 deleted)\n"), label + ": notes an edit interrupted by focus out", log);
-            check(has(log, "\tfocus\tleaves twice per deleted character\n") == (times == 2), label + ": notes the field leaving per deleted character", log);
-            check(has(log, "\tword\tpreedit: the field leaves focus during edits\n") == (times == 2), label + ": notes why words go in the preedit", log);
-        }
-    }
-
-    // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
-    // character gets must not follow the user into the next app, whether that switch looks like a bounce or
-    // not, nor come back with the user (#1473).
-    void testPreeditForLeavingEditorStaysInItsApp() {
-        ngosen::test::AppQuirks froala;
-        froala.awayAfterDeletionMs    = 10;
-        froala.leavesAfterDeletionMs  = 5;
-        froala.backBetweenLeavesMs    = 5;
-        froala.leavesPerDeletedChar   = true;
-        froala.timesAwayAfterDeletion = 2;
-        ngosen::test::AppQuirks konsole;
-        konsole.reportsEmptyText = true;
-        const Field editor       = makeField("ibus", true, "google-chrome.desktop");
-        const Field terminal     = makeField("ibus", true, "org.kde.konsole.desktop");
-        const auto  typeKeys     = [](ngosen::test::FakeApp& app, FakeLoop& loop, const std::string& typed) {
-            for (const char c : typed) {
-                app.type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-        };
-        for (const int awayMs : {0, 30, 200}) {
-            realMode = ngosen::Mode::Sen;
-            realtextLen.store(0);
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, awayMs == 0 ? terminal : editor, awayMs == 0 ? konsole : froala);
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            const std::string label = awayMs == 0 ? "terminal alone" : awayMs < 100 ? "switch that looks like a bounce" : "switch with a real focus-in";
-            ngosen::test::captureLog(true);
-            if (awayMs > 0) {
-                typeKeys(*app, loop, "tieengs dduwowngf ");
-                check(app->text() == "tiếng đường ", "preedit of a leaving editor: " + label + ": the editor types right", app->text());
-                app->switchToApp(terminal, konsole, awayMs);
-                loop.pump(awayMs + 200);
-            }
-            typeKeys(*app, loop, "nam toan \bs ");
-            const auto lines = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            check(app->text() == "nam toán ", "preedit of a leaving editor: " + label + ": Backspace after a space reopens the word", app->text());
-            check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
-            if (awayMs == 0 || awayMs >= 100)
-                continue;
-            // Back in the editor through the same context, it has to leave focus during an edit again.
-            app->switchToApp(editor, froala, awayMs);
-            loop.pump(awayMs + 200);
-            ngosen::test::captureLog(true);
-            typeKeys(*app, loop, "nguwowif ");
-            const auto back = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
-            check(countHaving(back, "Type the word in the preedit") == 0, "preedit of a leaving editor: back in the editor types in the field", join(back));
-        }
-    }
-
-    // The address bar of the browser whose page left focus per deleted character is another field, though
-    // GNOME Shell reports both as one app through one context (#1473).
-    void testPreeditForLeavingEditorEndsInAddressBar() {
-        ngosen::test::AppQuirks froala;
-        froala.awayAfterDeletionMs    = 10;
-        froala.leavesAfterDeletionMs  = 5;
-        froala.backBetweenLeavesMs    = 5;
-        froala.leavesPerDeletedChar   = true;
-        froala.timesAwayAfterDeletion = 2;
-        const Field editor            = makeField("ibus", true, "brave-browser");
-        Field       addressBar        = editor;
-        addressBar.url                = true;
-        realMode                      = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop            loop;
-        FakeResources       resources;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, editor, froala);
-        auto*               app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        const auto typeKeys = [&](const std::string& typed) {
-            for (const char c : typed) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-        };
-        typeKeys("tieengs dduwowngf ");
-        check(app->text() == "tiếng đường ", "address bar after a leaving editor: the editor types right", app->text());
-        app->switchToApp(addressBar, {}, 30);
-        loop.pump(230);
-        ngosen::test::captureLog(true);
-        typeKeys("tieengs vieetj ");
-        const auto lines = ngosen::test::capturedLog();
-        ngosen::test::captureLog(false);
-        check(app->text() == "tiếng việt ", "address bar after a leaving editor: types right", app->text());
-        check(countHaving(lines, "Type the word in the preedit") == 0 && countHaving(lines, "Type the word in the field") == 1,
-              "address bar after a leaving editor: types in the field", join(lines));
+        quirks.awayAfterDeletionMs        = 15;
+        quirks.leavesAfterDeletionMs      = 10;
+        quirks.backBetweenLeavesMs        = 5;
+        quirks.leavesPerDeletedChar       = true;
+        quirks.timesAwayAfterDeletion     = 2;
+        const std::string           typed = "tieengs vieetj ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        const std::string           text = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
+        check(text == "tiếng việt ", "key while the editor is away: the word before it stays", text);
     }
 
     // A lost commit must show in the log, and a slow one must not look lost.
@@ -10550,10 +10583,8 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
-    testEditorLeavingTwicePerDeletionGetsPreedit();
-    testTypingLogNotesWhyWordsGoInPreedit();
-    testPreeditForLeavingEditorStaysInItsApp();
-    testPreeditForLeavingEditorEndsInAddressBar();
+    testEditorLeavingPerDeletionTypesInField();
+    testKeyWhileEditorIsAwayKeepsTheWord();
     testDeletedLetterAlsoAfterCursor();
     testEchoInsideReportedWord();
     testOldLetterAfterCursor();
@@ -10650,6 +10681,9 @@ int main() {
     testSdlGetsNoForwardedBackspace();
     testTerminalErasesWithCommittedDel();
     testSenWithoutSentKeys();
+    testGameErasingOncePerFrame();
+    testPacedKeysStopAtFocusLoss();
+    testKeysDuringWineReplacement();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

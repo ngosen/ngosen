@@ -49,7 +49,7 @@ Qt version on KDE Plasma:
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, keys go to the app as typed; on new
   installs macros still expand there, except in terminals, code editors such as VS Code and apps set to OFF.
-  Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep a separate
+  Choose Each app under Switch Applies To under "Keys" on the Per app page to keep a separate
   choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
@@ -93,7 +93,7 @@ Qt version on KDE Plasma:
   Macros also expand after the switch key turns Vietnamese off, except in terminals and in apps set to
   OFF in the ` menu; existing installs keep what they had. Nor in a code editor such as VS Code, whose
   own terminal cannot be told from its other fields.
-  On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  On the Quick typing page, use "Nhập từ tệp…" (Add from a file; "Nhập…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
@@ -174,7 +174,7 @@ time it learns, a desktop notification says so once.
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
   add: Đoán dấu knows them at once, they never fade, and Forget all keeps them. They are kept
   in `~/.local/share/ngosen/my-words`. "Lưu ra tệp…" (Save to a file) writes what was learned and your words
-  to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
+  to a file only you can read; "Nhập từ tệp…" (Add from a file) merges it back, each phrase at the larger of
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
   merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu, Fix mistyped words or learning on.
@@ -186,7 +186,7 @@ time it learns, a desktop notification says so once.
 ## Which mode to use
 
 Ngó Sen has two modes: Gõ Sen and Preedit. Use Gõ Sen as your main mode: open Ngó Sen settings,
-go to "Nâng cao" (Advanced), open "Chế độ và menu \`" (Modes and the \` menu) and select "Gõ Sen" in the
+go to "Nâng cao" (Advanced), open "Chế độ và bảng mã" (Mode and charset) and select "Gõ Sen" in the
 "Chế độ gõ" (Mode) row.
 
 Gõ Sen sends text straight to the app, without an underline. Suggestions in address bars and search

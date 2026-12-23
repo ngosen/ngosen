@@ -43,10 +43,10 @@ FEATURES = [
         "title": N_("Fixed tray and ` menus"),
         "how": N_(
             "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for"
-            " the typing modes, then t, v and l for the extras you show on the Advanced page."
+            " the typing modes, then t, v and l for the extras turned on for the app."
         ),
         "example": "",
-        "target": ("setting", "ShowModeTeencode"),
+        "target": ("page", "per-app"),
     },
     {
         "version": "1.20",
@@ -105,10 +105,10 @@ FEATURES = [
     },
     {
         "version": "1.18",
-        "title": N_("Modes in Advanced"),
+        "title": N_("Settings for each app"),
         "how": N_(
-            "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it"
-            " lists after the typing modes. Each extra is turned on for an app on its own."
+            "Open Per app in Settings to give an app its own mode, or to set the key that opens the `"
+            " menu in the app itself."
         ),
         "example": "",
         "target": ("setting", "ModeMenuKey"),
@@ -117,13 +117,12 @@ FEATURES = [
         "version": "1.18",
         "title": N_("LaTeX symbols"),
         "how": N_(
-            "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the `"
-            " menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
+            "Turn on LaTeX symbols for an app on the Per app page. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
             " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
             " what you type. It works in apps that let Ngó Sen read the text in the field."
         ),
         "example": "\\alpha → α",
-        "target": ("setting", "ShowModeLatex"),
+        "target": ("page", "per-app"),
     },
     {
         "version": "1.17",
@@ -227,7 +226,7 @@ FEATURES = [
             "New installs start in Vietnamese, and the switch key now changes all apps at once, "
             "as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu "
             "to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies "
-            "To on the Advanced page."
+            "To on the Per app page."
         ),
         "example": "",
         "target": ("setting", "ToggleScope"),
@@ -247,11 +246,11 @@ FEATURES = [
         "version": "1.13",
         "title": N_("Teencode for chosen apps"),
         "how": N_(
-            "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu."
+            "Turn on Teencode for an app on the Per app page."
             " Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
         ),
         "example": "nhuwgx → nhữg",
-        "target": ("setting", "ShowModeTeencode"),
+        "target": ("page", "per-app"),
     },
     {
         "version": "1.13",
@@ -319,12 +318,12 @@ FEATURES = [
         "version": "1.10",
         "title": N_("Vim mode"),
         "how": N_(
-            "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as "
+            "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as "
             "typed, and the first word after entering insert mode gets its marks. For nvim, "
             "Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
         ),
         "example": "",
-        "target": ("setting", "ShowModeVim"),
+        "target": ("page", "per-app"),
     },
     {
         "version": "1.10",

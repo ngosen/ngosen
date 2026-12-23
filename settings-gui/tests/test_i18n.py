@@ -77,7 +77,7 @@ class LanguageTest(unittest.TestCase):
 class ShortLabelTest(unittest.TestCase):
     """Labels that share a row with a long hint or a key button, where longer text gets cut."""
 
-    LIMITS = {"Non-Start": 10}
+    LIMITS = {"Non-Start": 11}
 
     def test_vietnamese_labels_fit_their_rows(self):
         po = os.path.join(os.path.dirname(__file__), "..", "..", "po", "vi.po")

@@ -66,7 +66,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Gõ thẳng không gạch chân (Gõ Sen):** Chữ đi thẳng vào app ngay khi gõ; thanh địa chỉ và ô tìm kiếm hiện gợi ý tức thì.
 - **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **94,3%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh rất hay gặp mà trùng phím với một chữ Việt hiếm cũng giữ nguyên (`is`, `of`, `now`); muốn chữ Việt đó thì xoá phím cuối rồi gõ lại (`is` ⌫ `s` → `í`). Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` cũng giữ nguyên (`I think this`). Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
-- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Nâng cao → Chế độ và menu \` → Phím chuyển áp dụng cho** và chọn **Từng app**.
+- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Theo từng app → Phím chuyển áp dụng cho** và chọn **Từng app**.
 - **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`).
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
@@ -75,7 +75,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc
-- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn, tích chọn ở **Nâng cao → Chế độ và menu \`** để hiện trong menu.
+- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn; muốn dùng thì bật cho app ở trang **Theo từng app**.
 - **Chữ viết tắt khi chat (tắt sẵn):** Ở trang **Gõ nhanh**, bấm **Viết tắt chat có sẵn…** để xem từng chữ, bỏ tích chữ không muốn rồi bật, sau đó gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ tắt cả khi đổi sang tiếng Anh:** Đổi sang tiếng Anh bằng phím đổi Anh/Việt thì gõ tắt của bạn vẫn bung (`ko` → `không`), trừ trong terminal và app đặt **Tắt** ở menu `` ` ``. Trình soạn code như VS Code cũng không bung, vì không phân biệt được ô soạn với terminal bên trong nó. Ai đã dùng Ngó Sen từ trước giữ nguyên như cũ.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
@@ -108,7 +108,7 @@ Chi tiết từng phiên bản xem tại [CHANGELOG.md](CHANGELOG.md).
 2. **Preedit (Gạch chân):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
 
 > [!TIP]
-> Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và menu \`** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
+> Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và bảng mã** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
 
 <a id="cai-dat"></a>
 <a id="cài"></a>

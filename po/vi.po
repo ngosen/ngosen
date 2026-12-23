@@ -32,15 +32,15 @@ msgstr "Gạch chân"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69 src/ngosen-config.h:81
 msgid "Disabled"
-msgstr "Tắt"
+msgstr "Không"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69
 msgid "Non-Start"
-msgstr "Trong từ"
+msgstr "Trừ đầu chữ"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69
 msgid "Everywhere"
-msgstr "Mọi nơi"
+msgstr "Cả đầu chữ"
 
 #: src/ngosen-config.h:81
 msgid "Shift"
@@ -141,7 +141,7 @@ msgstr "Phím tắt chuyển mã chữ bôi đen"
 
 #: src/ngosen-config.h
 msgid "Convert From"
-msgstr "Chuyển từ bảng mã"
+msgstr "Từ bảng mã"
 
 #: src/ngosen-config.h
 msgid "Convert To"
@@ -181,11 +181,11 @@ msgstr "Gõ w ra ư"
 
 #: src/ngosen-config.h:229
 msgid "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư"
-msgstr "Phím [ ] ra ơ ư"
+msgstr "Gõ [ ] ra ơ ư"
 
 #: src/ngosen-config.h:232
 msgid "Enable Macro"
-msgstr "Bật gõ tắt"
+msgstr "Dùng gõ tắt"
 
 #: src/ngosen-config.h:233 src/ngosen-engine.cpp:244 src/ngosen-engine.cpp:384
 msgid "Capitalize Macro"
@@ -200,8 +200,8 @@ msgid "This app is set to English"
 msgstr "App này đang ở chế độ tiếng Anh"
 
 #: src/ngosen-engine.cpp
-msgid "To use the toggle key here, go to Settings → Advanced → Modes and the ` menu → Switch Applies To and choose Each app."
-msgstr "Để dùng phím chuyển trong app này, vào Cài đặt → Nâng cao → Chế độ và menu ` → Phím chuyển áp dụng cho và chọn Từng app."
+msgid "To use the toggle key here, go to Settings → Per app → Switch Applies To and choose Each app."
+msgstr "Để dùng phím chuyển trong app này, vào Cài đặt → Theo từng app → Phím chuyển áp dụng cho và chọn Từng app."
 
 #: src/ngosen-config.h
 msgid "Switch Applies To"
@@ -225,11 +225,11 @@ msgstr "Tự viết hoa đầu câu và đầu dòng"
 
 #: src/ngosen-config.h:237
 msgid "Double Space to Period"
-msgstr "Hai dấu cách thành dấu chấm"
+msgstr "Hai dấu cách ra dấu chấm"
 
 #: src/ngosen-config.h:238
 msgid "Double Hyphen to Em-Dash (--)"
-msgstr "Hai gạch nối thành gạch dài"
+msgstr "Hai gạch nối ra gạch dài"
 
 #: src/ngosen-config.h:239
 msgid "Retype text typed before switching on"
@@ -241,7 +241,7 @@ msgstr "Cứu dấu: sửa dấu chữ đang bôi đen"
 
 #: src/ngosen-config.h
 msgid "Add marks to words typed without them"
-msgstr "Thêm dấu cho chữ gõ không dấu (Đoán dấu)"
+msgstr "Đoán dấu"
 
 #: src/ngosen-config.h
 msgid "Fix mistyped words"
@@ -831,19 +831,19 @@ msgstr "Định dạng ngày:"
 
 #: settings-gui/ui/pages/macro_editor.py:180
 msgid "Abbreviation (e.g. kg)"
-msgstr "Từ viết tắt (ví dụ: kg)"
+msgstr "Chữ tắt (ví dụ: kg)"
 
 #: settings-gui/ui/pages/macro_editor.py:184
 msgid "Full text (e.g. khô gà)"
-msgstr "Từ đầy đủ (ví dụ: khô gà)"
+msgstr "Thay bằng (ví dụ: khô gà)"
 
 #: settings-gui/ui/pages/macro_editor.py:202
 msgid "Abbreviation"
-msgstr "Từ viết tắt"
+msgstr "Chữ tắt"
 
 #: settings-gui/ui/pages/macro_editor.py:202
 msgid "Expanded Text"
-msgstr "Từ đầy đủ"
+msgstr "Thay bằng"
 
 #: settings-gui/ui/pages/macro_editor.py:218
 msgid "Move Up"
@@ -1209,10 +1209,6 @@ msgid "Fixed tray and ` menus"
 msgstr "Menu khay và menu ` cố định"
 
 #: settings-gui/core/whats_new_content.py
-msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras you show on the Advanced page."
-msgstr "Menu khay luôn có cùng 6 mục. Trong menu `, các phím 1, q và e dùng để chọn chế độ gõ, còn t, v và l dành cho các mục bật thêm mà bạn chọn hiển thị ở trang Nâng cao."
-
-#: settings-gui/core/whats_new_content.py
 msgid "Backups from Windows"
 msgstr "Sao lưu từ Windows"
 
@@ -1231,7 +1227,7 @@ msgstr "Trang Gõ nhanh"
 
 #: settings-gui/core/whats_new_content.py
 msgid "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing words, both on the Advanced page. Your settings stay as they were."
-msgstr "Các mục Gõ w ra ư, Phím [ ] ra ơ ư, Hai dấu cách thành dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối thành gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
@@ -1664,15 +1660,15 @@ msgstr "Cứ để Unicode, trừ khi văn bản hay app cũ cần bảng mã kh
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
-msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
+msgstr "Trừ đầu chữ: nhw → như, còn w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[f → mờ. Trong từ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
+msgstr "ch]a → chưa, m[f → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
 
 #: settings-gui/core/catalog.py
 msgid "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[2 → mờ. Trong từ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
+msgstr "ch]a → chưa, m[2 → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
@@ -1960,18 +1956,6 @@ msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a smal
 msgstr "Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3 hay VNI, bạn sẽ thấy chấm cam nhỏ ở góc dưới bên phải biểu tượng khay. Chế độ tiếng Anh và Unicode tổ hợp hiện biểu tượng thường. Nếu đã chọn ảnh riêng cho biểu tượng khay, khay hiện ảnh đó."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Modes in Advanced"
-msgstr "Chế độ trong Nâng cao"
-
-#: settings-gui/core/whats_new_content.py
-msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
-msgstr "Mở trang Nâng cao trong cửa sổ cài đặt để đặt phím mở menu ` và chọn các mục bật thêm hiện trong menu, nằm sau các cách gõ. Mỗi mục được bật riêng cho từng app."
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
-msgstr "Tích “Hiển thị Ký hiệu LaTeX” ở trang Nâng cao, rồi bật cho app bằng phím l trong menu `. Gõ lệnh LaTeX và bấm Space, hoặc đặt lệnh giữa hai dấu $: \\alpha ra α, $\\leq$ ra ≤, \\mathcal{H} ra ℋ và \\tilde{G} ra G̃. Tính năng tắt sẵn để các app dùng viết mã LaTeX giữ nguyên chữ bạn gõ. Tính năng chạy trong các app cho Ngó Sen đọc chữ trong ô."
-
-#: settings-gui/core/whats_new_content.py
 msgid "A space slipped by one key"
 msgstr "Bấm dấu cách lệch một phím"
 
@@ -1998,10 +1982,6 @@ msgstr "Gõ lặp chữ cái cuối của một từ có dấu để kéo dài c
 #: settings-gui/core/whats_new_content.py
 msgid "Teencode for chosen apps"
 msgstr "Teencode cho từng app"
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
-msgstr "Tích “Hiển thị Teencode” ở trang Nâng cao, rồi bật cho một app bằng phím t trong menu `. Khi đó chữ như zậy, đag, nhưg giữ dấu. Cần bật Tự khôi phục từ gõ sai."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A command for your own shortcut"
@@ -2057,7 +2037,7 @@ msgstr "Nhập và lưu gõ tắt"
 
 #: settings-gui/core/whats_new_content.py
 msgid "On the Quick typing page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
-msgstr "Ở trang Gõ nhanh, bấm “Thêm từ tệp…” (cửa sổ GTK ghi “Thêm…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
+msgstr "Ở trang Gõ nhanh, bấm “Nhập từ tệp…” (cửa sổ GTK ghi “Nhập…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"
@@ -2104,10 +2084,6 @@ msgid "One switch for every app"
 msgstr "Một phím chuyển cho mọi app"
 
 #: settings-gui/core/whats_new_content.py
-msgid "New installs start in Vietnamese, and the switch key now changes all apps at once, as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies To on the Advanced page."
-msgstr "Cài mới bật sẵn tiếng Việt, và phím chuyển nay đổi mọi app cùng lúc như UniKey. App đặt Tắt vẫn gõ tiếng Anh; bấm phím chuyển tại đó mở menu ` để chọn Gõ Sen hoặc Gạch chân. Muốn dùng như trước, chọn “Từng app” ở “Phím chuyển áp dụng cho” trên trang Nâng cao."
-
-#: settings-gui/core/whats_new_content.py
 msgid "Commands and paths"
 msgstr "Lệnh và đường dẫn"
 
@@ -2130,10 +2106,6 @@ msgstr "Thêm tên địa danh và dân tộc"
 #: settings-gui/core/whats_new_content.py
 msgid "Names such as plông, Mnông and Đakrông now type instead of turning back into the keys you typed."
 msgstr "Các tên như plông, Mnông, Đakrông nay gõ ra đúng chữ, không còn bị trả về phím đã gõ."
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
-msgstr "Tích “Hiển thị Vim mode” ở trang Nâng cao, rồi bật cho app bằng phím v trong menu `: sau Esc, lệnh Vim đi qua nguyên vẹn, và từ đầu tiên gõ sau khi vào insert mode có dấu ngay. Dùng cho nvim, Claude Code và plugin Vim của Obsidian, JetBrains IDE."
 
 #: settings-gui/core/whats_new_content.py
 msgid "GNOME without the extension"
@@ -2315,11 +2287,11 @@ msgstr "Chưa có tác dụng: Cứu dấu chỉ chạy với Unicode."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Abbreviation:"
-msgstr "Từ viết tắt:"
+msgstr "Chữ tắt:"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Expanded Text:"
-msgstr "Từ đầy đủ:"
+msgstr "Thay bằng:"
 
 #: settings-gui/ui/message_bar.py
 msgid "Close"
@@ -2543,18 +2515,6 @@ msgstr "Tất cả"
 msgid "2. Press 2"
 msgstr "2. Bấm 2"
 
-#: settings-gui/core/teencode_apps.py
-msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
-msgstr "Muốn dùng teencode thì đặt phím mở menu chế độ và bật “Hiển thị Teencode” ở trang Nâng cao."
-
-#: settings-gui/core/teencode_apps.py
-msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then t to turn it on or off for that app."
-msgstr "Teencode giữ các chữ như zậy, đag, nhữg thay vì trả về phím đã gõ. Ở app đang gõ, bấm {menu} rồi t để bật hay tắt teencode cho riêng app đó."
-
-#: settings-gui/core/per_app_page.py
-msgid "Not on in any app."
-msgstr "Chưa bật ở app nào."
-
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py settings-gui/ui/pages/emoji_page.py
 #: settings-gui/ui_gtk/emoji.py
 msgid "Turn off"
@@ -2567,10 +2527,6 @@ msgstr "Xuất…"
 #: settings-gui/core/system_check.py
 msgid "Output charset is {charset}, not Unicode"
 msgstr "Bảng mã đang là {charset}, không phải Unicode"
-
-#: settings-gui/core/system_check.py
-msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Output Charset."
-msgstr "Hầu hết app cần Unicode. Với bảng mã khác, terminal và trang web có thể hiện dấu lạc hoặc mất chữ. Chỉ giữ bảng mã này cho văn bản hay app cũ cần nó; còn lại hãy chọn Unicode ở Nâng cao › Bảng mã."
 
 #: settings-gui/core/learned.py
 msgid "(start)"
@@ -2780,18 +2736,6 @@ msgstr "Quên ngôn ngữ cuối cùng đã nhớ?"
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
 msgstr "Sẽ không còn app nào được nhớ ngôn ngữ, nên Ngó Sen cũng quên ngôn ngữ đã giữ cho các cửa sổ đang mở không có tên."
 
-#: settings-gui/core/per_app_page.py
-msgid "On in {}"
-msgstr "Đang bật ở {}"
-
-#: settings-gui/core/per_app_page.py
-msgid "On in {} apps"
-msgstr "Đang bật ở {} app"
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "View on the Per app page"
-msgstr "Xem ở trang Theo từng app"
-
 #: settings-gui/core/corrections.py
 msgid "It changes no word you typed over yet."
 msgstr "Chưa thay chữ nào bạn gõ lại."
@@ -2994,7 +2938,7 @@ msgstr "Lưu ra tệp…"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Add from a file…"
-msgstr "Thêm từ tệp…"
+msgstr "Nhập từ tệp…"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Save What Đoán dấu Learned"
@@ -3002,7 +2946,7 @@ msgstr "Lưu những gì Đoán dấu đã học"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Add Learned Words From a File"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Word"
@@ -3070,11 +3014,11 @@ msgstr "Lưu những gì Đoán dấu đã học ra tệp"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "Add…"
-msgstr "Thêm…"
+msgstr "Nhập…"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "Add learned words from a file"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "JSON Backup (*.json)"
@@ -3138,7 +3082,7 @@ msgstr "{} của bạn · {} có sẵn"
 
 #: settings-gui/core/chat_shorthand.py
 msgid "A built-in abbreviation cannot be removed: turn off Expand to keep it as typed, or change the full text and press Add to make a macro of your own."
-msgstr "Chữ có sẵn không xoá được: tắt Bung để giữ nguyên như gõ, hoặc sửa Từ đầy đủ rồi bấm Thêm để có gõ tắt của riêng bạn."
+msgstr "Chữ có sẵn không xoá được: tắt Bung để giữ nguyên như gõ, hoặc sửa ô Thay bằng rồi bấm Thêm để có gõ tắt của riêng bạn."
 
 #: settings-gui/core/chat_shorthand.py
 msgid "Could not change “{}”: {}"
@@ -3226,7 +3170,7 @@ msgstr "Không mở được “{}”: {}"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Add Macros From a File"
-msgstr "Thêm gõ tắt từ tệp"
+msgstr "Nhập gõ tắt từ tệp"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Save Macros to a File"
@@ -3235,6 +3179,34 @@ msgstr "Lưu gõ tắt ra tệp"
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Use the File's Text"
 msgstr "Dùng nghĩa trong tệp"
+
+#: settings-gui/ui_gtk/macros.py
+msgid "Your macros"
+msgstr "Gõ tắt của bạn"
+
+#: settings-gui/ui/pages/whats_new.py settings-gui/ui_gtk/whats_new.py
+msgid "Earlier versions"
+msgstr "Các bản trước"
+
+#: settings-gui/core/search_words.py
+msgid "Spelling"
+msgstr "Chính tả"
+
+#: settings-gui/ui_gtk/macros.py
+msgid "No macros found."
+msgstr "Không tìm thấy gõ tắt nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys found."
+msgstr "Không tìm thấy phím nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys yet."
+msgstr "Chưa có phím nào."
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "A key is one character, not a space."
+msgstr "Phím là một ký tự, không phải dấu cách."
 
 #: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
@@ -3260,10 +3232,6 @@ msgstr "Menu chế độ"
 msgid "Per-app switches"
 msgstr "Bật thêm theo app"
 
-#: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Auto Restore Invalid Words is off."
-msgstr "Không có trong menu chế độ khi Tự khôi phục từ gõ sai đang tắt."
-
 #: settings-gui/core/backup.py
 msgid "Ngó Sen did not give the abbreviations turned off"
 msgstr "Ngó Sen không trả về danh sách chữ viết tắt đã tắt"
@@ -3271,18 +3239,6 @@ msgstr "Ngó Sen không trả về danh sách chữ viết tắt đã tắt"
 #: settings-gui/core/backup.py
 msgid "the chat abbreviations in the file are damaged"
 msgstr "danh sách chữ viết tắt chat trong file bị hỏng"
-
-#: settings-gui/core/catalog.py
-msgid "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
-msgstr "Phím t trong menu chế độ. App nào bật thì các chữ như zậy, đag, nhữg giữ nguyên dấu."
-
-#: settings-gui/core/catalog.py
-msgid "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
-msgstr "Phím v trong menu chế độ. Dành cho Vim và plugin Vim: lệnh gõ sau Esc giữ nguyên."
-
-#: settings-gui/core/catalog.py
-msgid "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
-msgstr "Phím l trong menu chế độ. Gõ lệnh LaTeX rồi dấu cách ra ký hiệu: \\alpha ra α."
 
 #: settings-gui/core/page_status.py
 msgid "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
@@ -3294,7 +3250,7 @@ msgstr "Mở cài đặt"
 
 #: settings-gui/core/catalog.py
 msgid "Tap {key} to keep the word as typed"
-msgstr "Nhấp {key} để giữ nguyên chữ"
+msgstr "Phím chốt chữ: nhấp {key}"
 
 #: settings-gui/core/page_status.py
 msgid "Ngó Sen is running."
@@ -3307,10 +3263,6 @@ msgstr "Ngó Sen đang chạy, kiểu {method}."
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typing goes wrong in an app?"
 msgstr "Gõ bị sai ở một app?"
-
-#: settings-gui/core/catalog.py
-msgid "Modes and the ` menu"
-msgstr "Chế độ và menu `"
 
 #: settings-gui/core/catalog.py
 msgid "Advanced"
@@ -3373,20 +3325,8 @@ msgid "Settings you seldom need. Search finds every one of them."
 msgstr "Ít khi cần đụng tới. Mọi mục vẫn tìm được ở ô tìm kiếm."
 
 #: settings-gui/core/catalog.py
-msgid "Apps set apart"
-msgstr "App chọn riêng"
-
-#: settings-gui/core/catalog.py
 msgid "Dictionary and keymap"
 msgstr "Từ điển và sơ đồ phím"
-
-#: settings-gui/core/catalog.py
-msgid "Open the app list…"
-msgstr "Mở danh sách app…"
-
-#: settings-gui/core/catalog.py
-msgid "What each app keeps of its own, such as its mode or language."
-msgstr "Những gì mỗi app giữ riêng, như chế độ hay ngôn ngữ."
 
 #: settings-gui/core/catalog.py
 msgid "Custom dictionary…"
@@ -3547,3 +3487,43 @@ msgstr "Chọn app đang mở"
 #: settings-gui/ui_gtk/per_app.py
 msgid "Already here, choose to change it"
 msgstr "Đã có trong danh sách, bấm để sửa"
+
+#: settings-gui/core/catalog.py
+msgid "Mode and charset"
+msgstr "Chế độ và bảng mã"
+
+#: settings-gui/core/per_app_page.py
+msgid "Show Teencode, Vim mode, LaTeX symbols"
+msgstr "Hiển thị Teencode, Vim mode, Ký hiệu LaTeX"
+
+#: settings-gui/core/system_check.py
+msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Mode and charset."
+msgstr "Hầu hết app cần Unicode. Với bảng mã khác, terminal và trang web có thể hiện dấu lạc hoặc mất chữ. Chỉ giữ bảng mã này cho văn bản hay app cũ cần nó; còn lại hãy chọn Unicode ở Nâng cao › Chế độ và bảng mã."
+
+#: settings-gui/core/whats_new_content.py
+msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
+msgstr "Menu khay luôn có cùng 6 mục. Trong menu `, các phím 1, q và e dùng để chọn chế độ gõ, còn t, v và l dành cho các mục bật thêm của app."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Settings for each app"
+msgstr "Cài đặt cho từng app"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open Per app in Settings to give an app its own mode, or to set the key that opens the ` menu in the app itself."
+msgstr "Mở trang Theo từng app trong cửa sổ cài đặt để đặt chế độ gõ riêng cho một app, hoặc đổi phím mở menu ` ngay trong app."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on LaTeX symbols for an app on the Per app page. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgstr "Bật Ký hiệu LaTeX cho app ở trang Theo từng app. Gõ lệnh LaTeX và bấm Space, hoặc đặt lệnh giữa hai dấu $: \\alpha ra α, $\\leq$ ra ≤, \\mathcal{H} ra ℋ và \\tilde{G} ra G̃. Tính năng tắt sẵn để các app dùng viết mã LaTeX giữ nguyên chữ bạn gõ. Tính năng chạy trong các app cho Ngó Sen đọc chữ trong ô."
+
+#: settings-gui/core/whats_new_content.py
+msgid "New installs start in Vietnamese, and the switch key now changes all apps at once, as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies To on the Per app page."
+msgstr "Cài mới bật sẵn tiếng Việt, và phím chuyển nay đổi mọi app cùng lúc như UniKey. App đặt Tắt vẫn gõ tiếng Anh; bấm phím chuyển tại đó mở menu ` để chọn Gõ Sen hoặc Gạch chân. Muốn dùng như trước, chọn “Từng app” ở “Phím chuyển áp dụng cho” trên trang Theo từng app."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Teencode for an app on the Per app page. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
+msgstr "Bật Teencode cho một app ở trang Theo từng app. Khi đó chữ như zậy, đag, nhưg giữ dấu. Cần bật Tự khôi phục từ gõ sai."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
+msgstr "Bật Vim mode cho app ở trang Theo từng app: sau Esc, lệnh Vim đi qua nguyên vẹn, và từ đầu tiên gõ sau khi vào insert mode có dấu ngay. Dùng cho nvim, Claude Code và plugin Vim của Obsidian, JetBrains IDE."

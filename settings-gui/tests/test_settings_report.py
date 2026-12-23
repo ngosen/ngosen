@@ -23,7 +23,6 @@ METADATA = [
             ["ToggleKey", "List|Key", "Switch Between English and Vietnamese", {}, {}],
             ["HiddenWaitMs", "Integer", "Hidden wait", "30", {}],
             ["TimeFormat", "String", "Time Format", "%H:%M", {}],
-            ["ShowModeTeencode", "Boolean", "Show Teencode", "True", {}],
         ],
     ]
 ]
@@ -34,7 +33,7 @@ VALUES = {
     "ToggleKey": {"0": "Control+Shift_L", "1": "Control+Shift_R"},
     "HiddenWaitMs": "77",
     "TimeFormat": "%H:%M:%S",
-    "ShowModeTeencode": "False",
+    "ShowModeTeencode": "True",
 }
 
 LISTS = {
@@ -159,7 +158,7 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ShowModeTeencode): off", text)
+        self.assertIn("ShowModeTeencode: on", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
         handler = FakeHandler({"values": {**VALUES, "Mode": "OFF"}, "metadata": METADATA})

@@ -263,6 +263,9 @@ class NgoSenSettingsWindow(QMainWindow):
 
     @staticmethod
     def _control_to_open(page, key):
+        # The dictionary and keymap pages hold their switch alone.
+        if not hasattr(page, "control_for"):
+            return None
         # A locked control takes no focus, so the user lands on what unlocks it.
         return page.control_for(locked_by(key, page.value_of) or key)
 
@@ -369,9 +372,15 @@ class NgoSenSettingsWindow(QMainWindow):
             return KeymapEditorPage(self.dbus_handler)
 
         def create_per_app():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
             from ui.pages.per_app import PerAppPage
 
-            return PerAppPage(self.dbus_handler)
+            per_app = PerAppPage(self.dbus_handler)
+            keys = DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.PER_APP, embedded=True
+            )
+            per_app.add_section(keys)
+            return per_app, keys
 
         def create_convert():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
@@ -749,6 +758,9 @@ class NgoSenSettingsWindow(QMainWindow):
     def keep_bottom_bar_last(self):
         """Puts the bottom bar back at the end of the Tab order after a page added widgets."""
         last = self.previousInFocusChain()
+        # setTabOrder does nothing after a widget that takes no focus, such as a hint.
+        while last.focusPolicy() == Qt.NoFocus:
+            last = last.previousInFocusChain()
         if last in self._bottom_buttons:
             return
         for button in self._bottom_buttons:

@@ -13,6 +13,7 @@ from ui_gtk.focus import focus_when_laid_out
 PAGE_TITLES = {
     "macros": _("Quick typing"),
     "check": _("Check my machine"),
+    "per-app": _("Per app"),
 }
 
 
@@ -29,14 +30,12 @@ class WhatsNewPage:
         self.page = Adw.PreferencesPage(
             title=_("What's new & tips"), icon_name="dialog-information-symbolic"
         )
-        groups = {}
+        newest = FEATURES[0]["version"]
+        news = Adw.PreferencesGroup(title=_("New in {}").format(newest))
         for feature in FEATURES:
-            version = feature["version"]
-            if version not in groups:
-                groups[version] = Adw.PreferencesGroup(title=_("New in {}").format(version))
-                self.page.add(groups[version])
-            for row in self._feature_rows(feature):
-                groups[version].add(row)
+            if feature["version"] == newest:
+                news.add(self._feature_row(feature))
+        self.page.add(news)
         tips = Adw.PreferencesGroup(title=_("Tips"))
         self.tip_rows = []
         for tip in TIPS:
@@ -45,8 +44,25 @@ class WhatsNewPage:
             self.tip_rows.append(row)
             tips.add(row)
         self.page.add(tips)
+        self.page.add(self._earlier(newest))
 
-    def _feature_rows(self, feature):
+    def _earlier(self, newest):
+        """The versions before the newest, folded so the tips stay near the top."""
+        self.earlier = Adw.ExpanderRow(title=_("Earlier versions"))
+        version = newest
+        for feature in FEATURES:
+            if feature["version"] == newest:
+                continue
+            if feature["version"] != version:
+                version = feature["version"]
+                title = _("New in {}").format(version)
+                self.earlier.add_row(Adw.ActionRow(title=title, css_classes=["heading"]))
+            self.earlier.add_row(self._feature_row(feature))
+        group = Adw.PreferencesGroup()
+        group.add(self.earlier)
+        return group
+
+    def _feature_row(self, feature):
         row = Adw.ActionRow(title=_(feature["title"]), subtitle=_(feature["how"]), use_markup=False)
         if feature["example"]:
             row.add_suffix(
@@ -59,7 +75,7 @@ class WhatsNewPage:
                 )
             )
         self._add_button(row, feature["target"])
-        return [row]
+        return row
 
     def _add_button(self, row, target):
         if target is None:
@@ -75,7 +91,9 @@ class WhatsNewPage:
         # A row hands its buttons their narrowest width, so a wrapping label needs a floor.
         label = button.get_child()
         label.set_wrap(True)
-        label.set_width_chars(min(len(label.get_text()), 15))
+        length = len(label.get_text())
+        # Half of a long label and a little more: two lines, and no wider than they need.
+        label.set_width_chars(min(length, max(12, length // 2 + 2), 15))
         button.target = target
         row.add_suffix(button)
 

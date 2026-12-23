@@ -422,12 +422,10 @@ class OlderFcitxTest(unittest.TestCase):
 
     def test_the_line_names_a_restart_when_fcitx5_has_the_old_mode_keys(self):
         old = page_status.read(OldModeKeys())
-        self.assertIn(
-            "Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.ADVANCED)
-        )
+        self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.PER_APP))
         self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
         current = page_status.read(FakeDBusHandler())
-        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.ADVANCED), "")
+        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.PER_APP), "")
 
     def test_the_convert_page_says_fcitx5_is_older(self):
         page = DynamicSettingsPage(OlderFcitx(), category=SettingsCategory.CONVERT)

@@ -9,19 +9,17 @@ from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
     LOOK_GROUP,
-    MODE_GROUP,
     PAGE_LINKS,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     SettingsCategory,
 )
-from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from i18n import _
 
 from core import page_status, tray_image
-from ui_gtk.pages import AppsOnGroup, SettingsPage
+from ui_gtk.pages import SettingsPage
 from ui_gtk.status_row import show_status, status_row
 from ui_gtk.toolkit_switch import toolkit_row
 
@@ -33,7 +31,6 @@ class AdvancedPage(SettingsPage):
         self.preview = None
         self.image_shown = {}
         self.retone_note = status_row()
-        self.teencode = None
 
         def changed(key, value):
             on_change(key, value)
@@ -70,8 +67,6 @@ class AdvancedPage(SettingsPage):
         super().refresh_status()
         model = page_status.read(self.model.dbus)
         show_status(self.retone_note, page_status.retone_line(model) if model else "")
-        if self.teencode:
-            self.teencode.refresh()
 
     def _image_row(self, key, label):
         row = Adw.ActionRow(title=_(label), use_markup=False)
@@ -155,14 +150,6 @@ class AdvancedPage(SettingsPage):
             row.group_only = True
             self.links[page] = row
             group.add(row)
-        if title == MODE_GROUP:
-            self.teencode = AppsOnGroup(
-                TeencodeApps(self.model.dbus).read,
-                lambda: toggle_hint(
-                    self.value_of("ModeMenuKey"), self.value_of("ShowModeTeencode")
-                ),
-                group,
-            )
         if title != LOOK_GROUP:
             return
         self.preview = Gtk.Box(spacing=8, css_classes=["tray-preview"], valign=Gtk.Align.CENTER)

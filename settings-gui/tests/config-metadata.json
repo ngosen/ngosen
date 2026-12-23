@@ -429,27 +429,6 @@
     {}
    ],
    [
-    "ShowModeTeencode",
-    "Boolean",
-    "Show teencode",
-    "False",
-    {}
-   ],
-   [
-    "ShowModeVim",
-    "Boolean",
-    "Show Vim mode",
-    "False",
-    {}
-   ],
-   [
-    "ShowModeLatex",
-    "Boolean",
-    "Show LaTeX symbols",
-    "False",
-    {}
-   ],
-   [
     "useSurroundingTextIfPossible",
     "Boolean",
     "Use Surrounding Text if possible",

@@ -92,6 +92,7 @@ class HotkeyEditorWidget(QWidget):
         self.btn_clear.setToolTip(_("Clear hotkey"))
         self.btn_clear.clicked.connect(self._on_clear)
 
+        self.setFocusProxy(self.hotkey_capture)
         layout.addWidget(self.hotkey_capture)
         layout.addWidget(self.btn_clear)
 
@@ -103,6 +104,13 @@ class HotkeyEditorWidget(QWidget):
         self.hotkey_capture.current_key = text
         self.hotkey_capture.setChecked(False)
         self.hotkey_capture._update_display()
+
+    def follow_key(self, text):
+        """set_key() for a change made elsewhere: a recording goes on, and Escape shows `text`."""
+        if self.hotkey_capture.isChecked():
+            self.hotkey_capture.current_key = text
+        elif text != self.hotkey_capture.current_key:
+            self.set_key(text)
 
     def _on_clear(self):
         self.set_key("")

@@ -18,13 +18,13 @@ from core.catalog import (
     LEARNING_GROUP,
     LOOK_GROUP,
     MODE_BUTTON_ORDER,
-    MODE_GROUP,
     MODE_HINTS,
     MORE,
     ON_OFF_ENUMS,
     PAGE_LINES,
     PAGE_LINKS,
     PAGE_TITLES,
+    RETIRED_INPUT_METHODS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TRAY_IMAGE_BUTTONS,
@@ -34,6 +34,7 @@ from core.catalog import (
     TYPING_GROUP,
     SettingsCategory,
     group_size,
+    offered_values,
     on_off_label,
     shown_mode,
 )
@@ -42,7 +43,6 @@ from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
-from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
 from qtpy.QtCore import QSize, Qt, QTimer
 from qtpy.QtGui import QFontDatabase, QIcon
@@ -72,13 +72,11 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, key_savings, mode_page, page_status, per_app_page, tray_image
+from core import convert, key_savings, page_status, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
-    Lines,
     NoWheelComboBox,
-    Row,
 )
 from ui.confirm import confirm
 from ui.convert_box import ConvertBox
@@ -88,56 +86,6 @@ from ui.typography import mute, page_title
 
 # Below this width the labels go above their fields.
 NARROW_WIDTH = 620
-
-
-class AppsOnLine(QWidget):
-    """Which apps a mode menu key turned something on in, with a button to the Per app page.
-
-    read_apps() gives the apps; hint(values) gives the text above the line.
-    """
-
-    def __init__(self, read_apps, hint):
-        super().__init__()
-        self._read_apps = read_apps
-        self._hint = hint
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.hint = HintLabel(hint({}))
-        mute(self.hint)
-        layout.addWidget(self.hint)
-        lines = Lines()
-        lines.setMaximumWidth(460)
-        row = Row()
-        line = QHBoxLayout(row)
-        line.setContentsMargins(10, 4, 6, 4)
-        # App names are the user's own entries, not settings to find.
-        self.text = QLabel()
-        self.text.searchable = False
-        self.text.setWordWrap(True)
-        self.text.setTextFormat(Qt.PlainText)
-        line.addWidget(self.text, 1)
-        self.view = QPushButton(_("View"))
-        self.view.setAccessibleName(_("View on the Per app page"))
-        self.view.clicked.connect(self._open)
-        # The line keeps its height when the keyboard turns the first app on.
-        policy = self.view.sizePolicy()
-        policy.setRetainSizeWhenHidden(True)
-        self.view.setSizePolicy(policy)
-        line.addWidget(self.view)
-        lines.rows.addWidget(row)
-        layout.addWidget(lines)
-        self.show_apps(read_apps())
-
-    def refresh(self, values):
-        self.hint.setText(self._hint(values or {}))
-        self.show_apps(self._read_apps())
-
-    def show_apps(self, apps):
-        self.text.setText(per_app_page.apps_on_text(apps))
-        self.view.setVisible(bool(apps))
-
-    def _open(self):
-        getattr(self.window(), "show_page", lambda _name: None)("per-app")
 
 
 class HintLabel(QLabel):
@@ -323,13 +271,12 @@ class DynamicSettingsPage(QWidget):
         self._hidden_rows = []
         self._tray_image_shows = []
         self._custom_hint = None
+        self._toggle_offer = None
         self._retone_note = None
         self._running_line = None
         self._convert_box = None
-        self._teencode = None
         self._learned = None
         self._following = False
-        self._switch_hints = {}
         # Rows of each folded group by its header, and which groups the user opened.
         self._groups = {}
         self._wanted = {}
@@ -412,7 +359,6 @@ class DynamicSettingsPage(QWidget):
             # A reload that fails leaves no form; a resize or show must not reach the deleted one.
             self.form = None
             self.button_groups.clear()
-            self._switch_hints = {}
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
@@ -420,13 +366,13 @@ class DynamicSettingsPage(QWidget):
             self._wanted = {}
             self._tray_image_shows = []
             self._custom_hint = None
+            self._toggle_offer = None
             self._retone_note = None
             self._running_line = None
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
             self._convert_box = None
-            self._teencode = None
             self._learned = None
             self._mode_hint = None
             self._mode_buttons = {}
@@ -540,8 +486,6 @@ class DynamicSettingsPage(QWidget):
                     self.form.addRow(_("Learned") + ":", self._learned_section())
                 if group == TYPING_GROUP and self.category == SettingsCategory.TYPING:
                     self._render_try_it()
-                if group == MODE_GROUP:
-                    self.form.addRow(_("Teencode") + ":", self._teencode_section())
                 if folded:
                     self._fold(header, group, first_row)
 
@@ -555,6 +499,8 @@ class DynamicSettingsPage(QWidget):
             QTimer.singleShot(0, self._update_wrap_policy)
             self.refresh_status()
             self.container_layout.addStretch()
+            # The new controls joined the end of the Tab order, after the window's bottom buttons.
+            getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
             return True
         finally:
             self.blockSignals(False)
@@ -734,9 +680,6 @@ class DynamicSettingsPage(QWidget):
         layout = wrapper.layout()
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
-        if key in mode_page.SWITCH_TABLES:
-            hint.setTextFormat(Qt.PlainText)
-            self._switch_hints[key] = hint
         if key == "RetoneSelection":
             self._retone_note = HintLabel("")
             self._retone_note.setContentsMargins(hint.contentsMargins())
@@ -747,12 +690,6 @@ class DynamicSettingsPage(QWidget):
             layout.addWidget(self._retone_note)
         self._fields[key] = wrapper
         return wrapper
-
-    def _menu_hint(self, toggle_hint, *keys):
-        """toggle_hint for the mode menu key and keys, from values or else this page's settings."""
-        return lambda values: toggle_hint(
-            *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
-        )
 
     def _render_running_line(self):
         line = self._running_line = HintLabel(page_status.running_line(self.model))
@@ -778,12 +715,6 @@ class DynamicSettingsPage(QWidget):
         try_it.setPlaceholderText(_("Type here to test"))
         try_it.setFont(brand.sized_font(17))
         self.form.addRow(_("Try it:"), try_it)
-
-    def _teencode_section(self):
-        self._teencode = AppsOnLine(
-            TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShowModeTeencode")
-        )
-        return self._teencode
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -990,15 +921,11 @@ class DynamicSettingsPage(QWidget):
 
     def refresh_status(self):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
-        self._show_switch_hints()
         if self._learned is not None:
             self._show_learned()
-        if self._teencode is not None:
-            # Another page keeps its own copy of the settings, so ask fcitx5.
-            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # A switch can be turned on from another window while this one is open, and the
         # settings it shows or hides have to follow.
-        follows = any(key in self._controls for key in DEPENDS)
+        follows = any(key in self._controls for key in (*DEPENDS, "ModeMenuKey", "ToggleScope"))
         # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         notes = (self._custom_hint, self._retone_note, self._running_line)
@@ -1041,13 +968,21 @@ class DynamicSettingsPage(QWidget):
         self._following = True
         for key, control in self._controls.items():
             value = self.model.value_of(key)
+            if key == "InputMethod" and value in RETIRED_INPUT_METHODS:
+                if control.findData(value) < 0:
+                    control.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+                    control.addItem(_(value), value)
             if key in ON_OFF_ENUMS:
                 control.setChecked(value != ON_OFF_ENUMS[key][1])
                 control.setText(on_off_label(key, value))
+            elif isinstance(control, HotkeyEditorWidget):
+                control.follow_key(self.model.shown_hotkey(key))
             elif isinstance(control, QCheckBox):
                 control.setChecked(str(value).lower() == "true")
             elif isinstance(control, QComboBox) and control.findData(str(value)) >= 0:
                 control.setCurrentIndex(control.findData(str(value)))
+        if self._toggle_offer is not None:
+            self._toggle_offer.setVisible(not self.model.toggle_is_ctrl_shift())
         self._show_mode()
         for show in self._tray_image_shows:
             show()
@@ -1090,10 +1025,12 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(hint)
 
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
-        offer = QWidget()
+        offer = self._toggle_offer = QWidget()
         offer_layout = QHBoxLayout(offer)
         offer_layout.setContentsMargins(0, 4, 0, 0)
         offer_text = QLabel(_("Switch with Ctrl+Shift, as in UniKey?"))
+        # Hidden once Ctrl+Shift is in use; the key's own label is the one to find.
+        offer_text.searchable = False
         use_ctrl_shift = QPushButton(_("Use Ctrl+Shift"))
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
@@ -1129,6 +1066,8 @@ class DynamicSettingsPage(QWidget):
 
     def _set_first_hotkey(self, key, text):
         self.model.set_first_hotkey(key, text)
+        # Clearing the first key leaves the next one in use.
+        self._controls[key].follow_key(self.model.shown_hotkey(key))
         self.update_config(key, self.model.current[key])
 
     def _render_swap(self):
@@ -1158,10 +1097,7 @@ class DynamicSettingsPage(QWidget):
         combo = NoWheelComboBox()
         combo.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._controls[key] = combo
-        enum_dict = annotations.get("Enum", {})
-        sorted_keys = sorted(enum_dict.keys(), key=lambda x: int(x) if str(x).isdigit() else x)
-        for k in sorted_keys:
-            rb_text = str(enum_dict[k])
+        for rb_text in offered_values(key, annotations.get("Enum", {}), val):
             shown = LANGUAGE_NAMES.get(rb_text, rb_text) if key == "UiLanguage" else _(rb_text)
             combo.addItem(shown, rb_text)
 
@@ -1226,6 +1162,7 @@ class DynamicSettingsPage(QWidget):
         wrapper, self._mode_hint = with_hint_below(row, "")
         # It changes with the mode, so search would find it only some of the time.
         self._mode_hint.searchable = False
+        wrapper.setting_key = key
         self._fields[key] = wrapper
         self._show_mode()
         self.form.addRow(_(label) + ":", wrapper)
@@ -1347,15 +1284,6 @@ class DynamicSettingsPage(QWidget):
             QMessageBox.warning(self, _("Tray icon"), _("Could not use this image: {}").format(e))
             return
         self.update_config(key, copy)
-
-    def _show_switch_hints(self):
-        if not self._switch_hints:
-            return
-        # Auto restore is set on another page, which saves without telling this one.
-        values = (self.dbus.get_config() or {}).get("values") or self.current_values
-        hints = mode_page.switch_hints(self.dbus, values)
-        for key, hint in self._switch_hints.items():
-            hint.setText(hints[key])
 
     def load_data(self):
         """Standardized reload method (alias for load_config)."""

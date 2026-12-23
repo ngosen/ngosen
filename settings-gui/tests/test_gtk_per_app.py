@@ -19,7 +19,7 @@ import ui_gtk
 CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
-    from gi.repository import Adw, Gtk
+    from gi.repository import Adw, Gdk, Gtk
     from test_gtk_window import settle_until
     from ui_gtk import search, window
 
@@ -94,7 +94,9 @@ class GtkPerAppPageTest(unittest.TestCase):
         return shown
 
     def names(self, w):
-        return [r.get_title() for r in children(w.per_app.rows) if isinstance(r, Adw.ExpanderRow)]
+        return [
+            r.get_title() for r in children(w.per_app.apps_box) if isinstance(r, Adw.ExpanderRow)
+        ]
 
     def focus_in(self, w, key):
         focus = w.get_focus()
@@ -302,13 +304,6 @@ class GtkPerAppPageTest(unittest.TestCase):
         self.assertIs(w.get_focus(), held)
         self.assertTrue(row.get_expanded())
 
-    def test_the_advanced_page_line_follows_a_change_made_here(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        self.messages(w)
-        w.per_app.app_rows["zalo"].switches["teencode_apps"].set_active(False)
-        self.assertEqual(w.advanced.teencode.row.get_title(), "On in discord")
-
     def test_a_message_shows_an_app_name_as_it_is(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "a<b>&c"}]})
         w = self.window(fake)
@@ -344,7 +339,27 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         pages = [("per-app", w.per_app.page)]
         self.assertEqual(search.find(pages, "zalo"), [])
-        self.assertEqual(search.find(pages, "Teencode"), [])
+        # Only the entry that stands in for the switches, not each app's own.
+        found = search.find(pages, "Teencode")
+        self.assertEqual([row for _title, row, _page, _key in found], [w.per_app.add_button])
+
+    def test_the_mode_menu_key_follows_a_change_made_elsewhere(self):
+        fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave"}})
+        w = self.window(fake)
+        button = w.per_app.hotkeys["ModeMenuKey"]
+        fake.values["ModeMenuKey"] = {"0": "F12"}
+        button.set_active(True)
+        w._refresh_statuses()
+        self.assertTrue(button.get_active())
+        button.keys.emit("key-pressed", Gdk.KEY_Escape, 9, Gdk.ModifierType(0))
+        self.assertFalse(button.get_active())
+        self.assertEqual([label.get_label() for label in children(button.caps)], ["F12"])
+
+    def test_a_new_switch_scope_shows_in_the_list_at_once(self):
+        w = self.window(FakeDBusHandler(sub_configs=tables()))
+        self.assertNotIn("kitty", self.names(w))
+        w.per_app.rows["ToggleScope"].set_selected(1)
+        self.assertIn("kitty", self.names(w))
 
 
 if __name__ == "__main__":

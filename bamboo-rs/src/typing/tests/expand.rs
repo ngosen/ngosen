@@ -161,7 +161,7 @@ fn backspace_takes_back_the_keys_a_space_dropped() {
 fn a_word_taken_back_from_a_dropped_tail_keeps_its_keys_on_the_next_space() {
     // The front end allows dropping again before every key, as it cannot tell a taken-back word.
     for (keys, first, kept) in [
-        ("ddoofgs", "đống ", "đồgs "),
+        ("gieefgs", "giếng ", "giềgs "),
         ("dduowcjd", "được ", "đượcd "),
     ] {
         let mut t = telex();
@@ -187,16 +187,16 @@ fn a_word_taken_back_from_a_dropped_tail_keeps_its_keys_on_the_next_space() {
 #[test]
 fn a_word_typed_again_after_a_take_back_is_emptied_drops_its_tail() {
     let mut t = telex();
-    typed(&mut t, "ddoofgs");
+    typed(&mut t, "gieefgs");
     t.set_drop_kept_tail(true);
     typed(&mut t, " ");
     assert!(t.take_back_word().is_some());
     t.rebuild("");
-    typed(&mut t, "ddoofgs");
+    typed(&mut t, "gieefgs");
     t.set_drop_kept_tail(true);
     let asked = t.peek(Key::Char(' '));
-    assert_eq!(typed(&mut t, " "), "đống ");
-    assert_eq!(asked.commit, "đống ");
+    assert_eq!(typed(&mut t, " "), "giếng ");
+    assert_eq!(asked.commit, "giếng ");
 }
 
 #[test]
@@ -438,7 +438,7 @@ fn a_chat_count_waits_while_the_forgets_file_cannot_be_read() {
 fn punctuation_and_enter_fix_a_kept_word_as_space_does() {
     for (keys, fixed) in [
         ("dduowcjd", "được"),
-        ("ddoofgs", "đống"),
+        ("gieefgs", "giếng"),
         ("coongty", "công ty"),
     ] {
         for end in [",", ".", "?", "!", ";", ":", ")", "]", "}", "\"", "⏎"] {

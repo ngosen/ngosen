@@ -28,6 +28,10 @@ namespace ngosen {
     // input queue, and reports nothing once they are applied.
     bool commitCanPassSentKeys(const Field& field);
 
+    // True for Wine, Proton included, over XIM: it runs games that take one Backspace per frame, and nothing
+    // the field reports tells them from other Windows apps.
+    bool mayReadKeysPerFrame(const Field& field);
+
     // True for GTK4 clients, whose IM modules drop forwarded keys; delete through surrounding text there.
     bool ignoresForwardedKeys(const Field& field);
 

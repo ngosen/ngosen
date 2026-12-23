@@ -5797,6 +5797,150 @@ namespace {
         }
     }
 
+    // Play Together under Proton erases once per frame, however many BackSpace presses the frame brought.
+    void testGameErasingOncePerFrame() {
+        setXTestSenderForTest([](int) { return true; });
+        const std::string           typed = "cas nguoiwf naaus ddoongf truwowngf ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        for (const int frameMs : {8, 12, 16, 33, 60}) {
+            ngosen::test::AppQuirks game;
+            game.takesXTest        = true;
+            game.framesMs          = frameMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, keys, std::vector<int>(keys.size(), 700));
+            check(text == "cá người nấu đồng trường ", "game: every deletion lands with frames of " + std::to_string(frameMs) + " ms", text);
+        }
+        // The user's own Backspace, pressed while the deletions go out one by one, comes after the new letters.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 33;
+        for (const int pauseMs : {35, 40, 70, 75}) {
+            const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', ngosen::key::BackSpace};
+            std::vector<int>            gaps(edit.size(), 700);
+            gaps[6]                = pauseMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, edit, gaps);
+            check(text == "đồn", "game: a Backspace " + std::to_string(pauseMs) + " ms into the deletions erases the last letter", text);
+        }
+        // A key typed while the last wait runs stays behind the new letters too.
+        for (const auto& [key, expected] : std::vector<std::pair<uint32_t, std::string>>{
+                 {ngosen::key::BackSpace, "đồn"}, {ngosen::key::space, "đồng "}, {ngosen::key::Return, "đồng\n"}, {ngosen::key::Tab, "đồng⇥"}}) {
+            ngosen::test::AppQuirks slow;
+            slow.takesXTest  = true;
+            slow.showsEnter  = true;
+            slow.showsTab    = true;
+            slow.lagMs       = key == ngosen::key::BackSpace ? 5 : 0;
+            slow.commitLagMs = key == ngosen::key::space ? 5 : 0;
+            for (int pauseMs = 20; pauseMs <= 90; pauseMs += 10) {
+                const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', key};
+                std::vector<int>            gaps(edit.size(), 700);
+                gaps[6]                = pauseMs;
+                const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), slow, edit, gaps);
+                check(text == expected, "wine: a key " + std::to_string(pauseMs) + " ms into a replacement waits for it, expecting '" + expected + "'", text);
+            }
+        }
+        setXTestSenderForTest({});
+    }
+
+    // What the user types while a word is being replaced in Wine acts on the word as replaced.
+    void testKeysDuringWineReplacement() {
+        setXTestSenderForTest([](int) { return true; });
+        const Field             field = makeField("xim", false, "wine64-preloader");
+        ngosen::test::AppQuirks slowKeys;
+        slowKeys.takesXTest     = true;
+        slowKeys.lagMs          = 20;
+        slowKeys.backspaceLagMs = 30;
+        const auto  edit        = [](uint32_t first, uint32_t second) { return std::vector<uint32_t>{'d', 'd', 'o', 'o', 'n', 'g', 'f', first, second}; };
+        std::string text        = ngosen::test::typeInApp(field, slowKeys, edit(ngosen::key::BackSpace, ngosen::key::space), {700, 700, 700, 700, 700, 700, 80, 60, 700});
+        check(text == "đồn ", "wine: a Space after a held Backspace does not reach the app first", text);
+
+        ngosen::test::AppQuirks lagging;
+        lagging.takesXTest = true;
+        lagging.lagMs      = 10;
+        FakeResources resources;
+        resources.mutableOptions().doubleSpaceToPeriod = true;
+        text = ngosen::test::typeInApp(resources, field, lagging, edit(ngosen::key::space, ngosen::key::space), {700, 700, 700, 700, 700, 700, 95, 200, 700});
+        check(text == "đồng. ", "wine: a held Space still counts for two spaces", text);
+
+        // Each first press comes back within 1 ms here, right before a frame.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 16;
+        std::vector<uint32_t> keys;
+        std::vector<int>      gaps;
+        std::string           expected;
+        for (int word = 0; word < 8; ++word) {
+            for (const char c : std::string("cas "))
+                keys.push_back(static_cast<uint32_t>(c));
+            gaps.insert(gaps.end(), {100, 107, 193, 80});
+            expected += "cá ";
+        }
+        for (const char c : std::string("nguoiwf"))
+            keys.push_back(static_cast<uint32_t>(c));
+        gaps.insert(gaps.end(), 7, 700);
+        text = ngosen::test::typeInApp(field, game, keys, gaps);
+        check(text == expected + "người", "game: quick returns by chance do not end the pacing", text);
+
+        // Frames of 12 ms are nearly the gap between two presses; 7 and 5 ms are screens of 144 and 200 Hz.
+        for (const int frame : {12, 8, 7, 5}) {
+            game.framesMs = frame;
+            keys.clear();
+            gaps.clear();
+            expected.clear();
+            for (int word = 0; word < 12; ++word) {
+                for (const char c : std::string("naus "))
+                    keys.push_back(static_cast<uint32_t>(c));
+                gaps.insert(gaps.end(), 5, 120);
+                expected += "náu ";
+            }
+            gaps.front() = 119;
+            text         = ngosen::test::typeInApp(field, game, keys, gaps);
+            check(text == expected, "game: frames of " + std::to_string(frame) + " ms keep the pacing", text);
+        }
+        setXTestSenderForTest({});
+    }
+
+    // Presses go to the window with the focus, so none may go out once the field has lost it.
+    void testPacedKeysStopAtFocusLoss() {
+        setXTestSenderForTest([](int) { return true; });
+        for (const std::string left : {"", "focus", "input method", "word", "window by a click"}) {
+            FakeResources resources;
+            FakeLoop      loop;
+            auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
+            FakeHost*     host  = owned.get();
+            host->setSystemKeysWork(true);
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (char c : std::string("naus"))
+                press(state, static_cast<uint32_t>(c));
+            const size_t before = host->systemKeys().size();
+            press(state, ngosen::key::BackSpace);
+            host->setHasFocus(left != "focus" && left != "window by a click");
+            if (left == "input method")
+                state.deactivate(false);
+            // A click elsewhere in the same field.
+            if (left == "word" || left == "window by a click")
+                g_mouse_clicked.store(true);
+            if (left == "word")
+                press(state, 'a');
+            const size_t forwarded = host->forwarded().size();
+            if (left == "window by a click")
+                press(state, ngosen::key::BackSpace);
+            loop.pump(200);
+            const size_t sent = host->systemKeys().size() - before;
+            check(before == 1 && sent == (left.empty() ? 1 : 0), "paced keys: " + (left.empty() ? "the next one follows" : "none after leaving the " + left), std::to_string(sent));
+            if (left == "word") {
+                const auto& commits = host->commits();
+                check(!is_deleting_.load() && !commits.empty() && commits.back() == "a", "paced keys: a click drops the replacement and keeps the next key",
+                      commits.empty() ? "" : commits.back());
+                press(state, 's');
+                check(host->systemKeys().size() == before + sent + 1, "paced keys: a tone key goes on with the word typed at the click", std::to_string(host->systemKeys().size()));
+            }
+            if (left == "window by a click") {
+                check(host->forwarded().size() == forwarded, "paced keys: a key kept for the old window is not sent to it", std::to_string(host->forwarded().size() - forwarded));
+            }
+            g_mouse_clicked.store(false);
+        }
+        setXTestSenderForTest({});
+    }
+
     // A swap needs the word where it was left, in the charset the app shows.
     void testLockWordToggleEdges() {
         FakeResources           resources;
@@ -10537,6 +10681,9 @@ int main() {
     testSdlGetsNoForwardedBackspace();
     testTerminalErasesWithCommittedDel();
     testSenWithoutSentKeys();
+    testGameErasingOncePerFrame();
+    testPacedKeysStopAtFocusLoss();
+    testKeysDuringWineReplacement();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

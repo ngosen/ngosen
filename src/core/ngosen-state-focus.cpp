@@ -139,6 +139,9 @@ namespace ngosen {
         slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
+        // The next input method would not swallow the presses still to come.
+        if (pacing_.active && !isFocusOut)
+            dropTextAfterFocusLoss();
         flushPendingReplacement(); // commit pending text into the field we are leaving
         // Keys typed with another input method, which may move the cursor, never reach us.
         forgetTypedBreak(isFocusOut);

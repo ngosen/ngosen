@@ -134,7 +134,11 @@ namespace ngosen {
     }
 
     bool commitCanPassSentKeys(const Field& field) {
-        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && takesSentKeyEvents(field);
+        return mayReadKeysPerFrame(field) && takesSentKeyEvents(field);
+    }
+
+    bool mayReadKeysPerFrame(const Field& field) {
+        return field.frontend == "xim" && isStartsWith(appName(field), "wine");
     }
 
     bool ignoresForwardedKeys(const Field& field) {

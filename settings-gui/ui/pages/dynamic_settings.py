@@ -175,6 +175,7 @@ def _offer_more(hint, short, more):
     hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
     hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
     hint.search_text = short
+    hint.search_more = more
 
     def show_all(_link):
         hint.setTextFormat(Qt.PlainText)

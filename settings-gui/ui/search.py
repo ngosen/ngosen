@@ -44,7 +44,8 @@ def find(pages, query):
             # deletes them; the newer one comes later and wins.
             target = buddy or widget
             key = getattr(target, "setting_key", None) or _setting_of(target, page)
-            if all(w in fold(text) for w in words):
+            # The rest of a hint is behind its link, so it finds the setting without being shown.
+            if all(w in fold(f"{text} {getattr(widget, 'search_more', '')}") for w in words):
                 found[(text, page)] = (text, target, page, key)
             elif key and (buddy or not isinstance(widget, QLabel)):
                 if known_by(words, text, key, _choices(target)):

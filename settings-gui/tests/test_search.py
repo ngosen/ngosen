@@ -50,6 +50,13 @@ class SearchTest(unittest.TestCase):
         self.open_result("Built-in chat abbreviations")
         self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
 
+    def test_the_rest_of_a_hint_finds_its_setting(self):
+        self.window.search_field.setText("address bars")
+        self.open_result("The first word in an empty field")
+        self.assertEqual(
+            self.window.focusWidget().text(), "Capitalize the start of a sentence or line"
+        )
+
     def test_a_group_name_opens_its_folded_group(self):
         self.window.search_field.setText("fixing words")
         self.open_result("Fixing words")

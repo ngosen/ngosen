@@ -2251,6 +2251,16 @@ fn test_teencode_leaves_english_loanwords_and_tangles() {
 }
 
 #[test]
+fn test_teencode_leaves_english_names_the_word_list_lacks() {
+    for keys in ["wifi", "Fifa", "IOS", "nasa", "bayern"] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{keys} "));
+    }
+}
+
+#[test]
 fn test_teencode_off_shows_the_keys() {
     let mut e = teencode_engine(false);
     for keys in ["zuwowngf", "fair", "was", "nhuwgx"] {

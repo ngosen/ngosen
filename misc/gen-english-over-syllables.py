@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Regenerates four lists in bamboo-rs/src/engine from data/english-common.txt.
+"""Regenerates five lists in bamboo-rs/src/engine from data/english-common.txt.
 
 english-over-syllables.txt: words whose Telex keys compose a Vietnamese syllable with marks, yet
 are far more often meant as the English word (`is` and í). A word goes in when English text uses
@@ -21,6 +21,10 @@ about as often as an English one.
 english-words-doubled.txt: words with a doubled letter that Telex shows as a shorter plain word
 (`russia` as rusia), used at least MIN_DOUBLED times per million and RATIO times as often as the
 shorter word, so nobody doubles the key to get that one.
+
+teencode-also-english.txt: words data/english-common.txt lacks (`wifi`, `nasa`) that teencode mode
+would change, used at least MIN_TEENCODE times per million. A word whose teencode form stands for a
+Vietnamese word (`kos` for kó, có) needs MIN_STAND_IN times per million.
 
 English counts are read from misc/english-word-counts.tsv; the Vietnamese counts come from
 data/diacritics.timsen.
@@ -44,34 +48,51 @@ RATIO = 30
 AFTER_ENGLISH_RATIO = 3
 SURE_RATIO = 10
 MIN_DOUBLED = 1
+MIN_TEENCODE = 1
+MIN_STAND_IN = 3
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ.
 LEFT_OUT = {"dd", "dds"}
 
 
-def syllables(words):
-    """{word: (syllable, its count, the count of the word as spelled)}."""
+def printed(test, tag, words):
+    """The rows the ignored test `test` prints for `words`, each after `tag`."""
     with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
         file.write("\n".join(words) + "\n")
         file.flush()
         result = subprocess.run(
-            ["cargo", "test", "--release", "--lib", "print_syllable_counts"]
-            + ["--", "--ignored", "--nocapture"],
+            ["cargo", "test", "--release", "--lib", test, "--", "--ignored", "--nocapture"],
             cwd=ROOT / "bamboo-rs",
             env={**os.environ, "NGOSEN_WORDS": file.name},
             text=True,
             capture_output=True,
             check=True,
         )
-    rows = {}
-    for line in result.stdout.split("\n"):
-        # Single-threaded libtest prints its own status in front of the first row.
-        _, tag, row = line.partition("SYLLABLE\t")
-        if tag:
-            word, syllable, count, plain = row.split("\t")
-            rows[word] = (syllable, float(count), float(plain))
-    return rows
+    # Single-threaded libtest prints its own status in front of the first row.
+    rows = (line.partition(tag + "\t") for line in result.stdout.split("\n"))
+    return [row.split("\t") for _, found, row in rows if found]
+
+
+def syllables(words):
+    """{word: (syllable, its count, the count of the word as spelled)}."""
+    rows = printed("print_syllable_counts", "SYLLABLE", words)
+    return {word: (syllable, float(count), float(plain)) for word, syllable, count, plain in rows}
+
+
+def also_english(total, counts, common):
+    """The words of `counts` outside `common` that stay as typed until teencode mode is on."""
+    often = [
+        word
+        for word, count in counts.items()
+        if word not in common and word.isalpha() and count / total * 1e6 >= MIN_TEENCODE
+    ]
+    rows = printed("print_teencode_changes", "TEENCODE", often)
+    return sorted(
+        word
+        for word, _, stands in rows
+        if stands == "false" or counts[word] / total * 1e6 >= MIN_STAND_IN
+    )
 
 
 def read_counts(path):
@@ -87,17 +108,21 @@ def shortened(word, shown):
 
 def main():
     words = (ROOT / "data/english-common.txt").read_text().split()
-    # The engine is built with this list, and would show its words whole.
-    (ROOT / "bamboo-rs/src/engine/english-words-doubled.txt").write_text("")
+    engine = ROOT / "bamboo-rs/src/engine"
+    # The engine is built with these lists, and would show their words whole.
+    (engine / "english-words-doubled.txt").write_text("")
+    (engine / "teencode-also-english.txt").write_text("")
     shown = syllables(words)
     composed = {word for word, row in shown.items() if not row[0].isascii()}
     if "--counts" in sys.argv:
         total, counts = read_counts(sys.argv[sys.argv.index("--counts") + 1])
         doubled = {word: row[0] for word, row in shown.items() if shortened(word, row[0])}
+        also = set(also_english(total, counts, set(words)))
         used = [
             word
-            for word in sorted(set(shown) | set(doubled.values()))
+            for word in sorted(set(shown) | set(doubled.values()) | also)
             if word in composed
+            or word in also
             or word in doubled
             or word in doubled.values()
             or counts.get(word, 0) / total * 1e6 >= MIN_ENGLISH
@@ -127,14 +152,15 @@ def main():
             over.append(word)
         elif english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
-    engine = ROOT / "bamboo-rs/src/engine"
+    also = also_english(total, counts, set(words))
+    (engine / "teencode-also-english.txt").write_text("\n".join(also) + "\n")
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")
     (engine / "english-after-english.txt").write_text("\n".join(after) + "\n")
     (engine / "english-sure.txt").write_text("\n".join(sure) + "\n")
     (engine / "english-words-doubled.txt").write_text("\n".join(doubled) + "\n")
     print(
         f"{len(over)} over syllables, {len(after)} after English, {len(sure)} sure, "
-        f"{len(doubled)} doubled"
+        f"{len(doubled)} doubled, {len(also)} also English"
     )
 
 

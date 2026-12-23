@@ -19,6 +19,7 @@ est
 ex
 gas
 harm
+her
 here
 horse
 how
@@ -35,6 +36,7 @@ now
 of
 or
 ore
+pair
 par
 past
 per
@@ -45,6 +47,7 @@ refers
 room
 rooms
 runs
+says
 see
 seen
 sense

@@ -45,6 +45,7 @@ bon
 bong
 boong
 boà
+boòng
 brâu
 brôm
 bu
@@ -212,6 +213,7 @@ bầu
 bầy
 bẩm
 bẩn
+bẩu
 bẩy
 bẫm
 bẫng
@@ -409,6 +411,7 @@ chiều
 chiểu
 chiễm
 chiện
+chiệng
 chnăm
 cho
 choa
@@ -431,6 +434,7 @@ choãi
 choèn
 choét
 choòng
+choóng
 choạc
 choại
 choạng
@@ -1082,6 +1086,7 @@ duy
 duyên
 duyện
 duyệt
+duân
 duôi
 duẩn
 duẫn
@@ -1181,6 +1186,7 @@ dơ
 dơi
 dơk
 dơm
+dơng
 dư
 dưa
 dưng
@@ -1253,6 +1259,7 @@ dẻ
 dẻo
 dẽ
 dế
+dếnh
 dết
 dề
 dền
@@ -1282,6 +1289,7 @@ dối
 dốt
 dồ
 dồi
+dồm
 dồn
 dổi
 dổm
@@ -1315,7 +1323,6 @@ dục
 dụi
 dụm
 dụng
-dủ
 dủi
 dủng
 dứ
@@ -1540,6 +1547,7 @@ gom
 goòng
 gram
 gu
+guôi
 guốc
 guồng
 guộc
@@ -1642,6 +1650,7 @@ gặng
 gặp
 gặt
 gỉ
+gị
 gọc
 gọi
 gọn
@@ -1699,6 +1708,7 @@ hin
 hinh
 hiu
 hiên
+hiêng
 hiếm
 hiến
 hiếng
@@ -1788,7 +1798,6 @@ huýt
 huơ
 huấn
 huầy
-huận
 huế
 huếch
 huếnh
@@ -1968,10 +1977,10 @@ hẹm
 hẹn
 hẹp
 hẹt
+hẻ
 hẻm
 hẻn
 hẻo
-hế
 hếch
 hến
 hết
@@ -2065,6 +2074,7 @@ hức
 hứng
 hứu
 hừ
+hừa
 hừm
 hừng
 hử
@@ -2088,7 +2098,6 @@ in
 inh
 iêm
 iêu
-iếc
 jút
 ka
 kdăm
@@ -2144,11 +2153,13 @@ khom
 khoài
 khoàng
 khoác
+khoách
 khoái
 khoán
 khoáng
 khoát
 khoáy
+khoè
 khoèo
 khoét
 khoăn
@@ -2311,6 +2322,7 @@ khất
 khấu
 khần
 khầng
+khầu
 khẩm
 khẩn
 khẩu
@@ -2440,6 +2452,7 @@ krái
 krêl
 krôm
 krông
+kuăng
 ky
 kách
 kè
@@ -2469,6 +2482,8 @@ kín
 kính
 kíp
 kít
+kót
+kô
 kôi
 kôn
 kông
@@ -2683,6 +2698,7 @@ lêô
 lì
 lìa
 lìm
+lìn
 lình
 lìu
 lí
@@ -2751,6 +2767,7 @@ lơ
 lơi
 lơm
 lơn
+lơng
 lư
 lưa
 lưng
@@ -2789,6 +2806,7 @@ lạy
 lả
 lải
 lảm
+lản
 lảng
 lảnh
 lảo
@@ -2996,6 +3014,7 @@ minh
 miu
 miên
 miêu
+miầu
 miếc
 miến
 miếng
@@ -3041,6 +3060,7 @@ muống
 muốt
 muồi
 muồm
+muồn
 muồng
 muổi
 muỗi
@@ -3244,6 +3264,7 @@ mịa
 mịch
 mịm
 mịn
+mịnh
 mịt
 mọ
 mọc
@@ -3308,6 +3329,7 @@ mự
 mực
 mỳ
 mỵ
+mỷ
 mỹ
 na
 nai
@@ -3644,6 +3666,7 @@ ngứa
 ngừ
 ngừa
 ngừi
+ngừm
 ngừng
 ngửa
 ngửi
@@ -3691,6 +3714,7 @@ nhoáng
 nhoáy
 nhoèn
 nhoét
+nhoóng
 nhoăn
 nhoạc
 nhoạng
@@ -3791,6 +3815,7 @@ nhõi
 nhõm
 nhõn
 nhõng
+nhù
 nhùi
 nhùn
 nhùng
@@ -4187,6 +4212,7 @@ nếu
 nề
 nền
 nể
+nễ
 nệ
 nệm
 nện
@@ -4201,6 +4227,7 @@ nọ
 nọa
 nọc
 nọi
+nọn
 nọng
 nọt
 nỏ
@@ -4276,22 +4303,18 @@ oán
 oánh
 oáp
 oát
-oét
 oăm
 oăn
 oạch
 oại
 oạp
-oạt
 oải
 oản
-oảng
 oắc
 oắt
 oằn
 oẳn
 oẳng
-oặc
 oặt
 pa
 palăng
@@ -4338,9 +4361,11 @@ phum
 phun
 phung
 phuy
+phuông
 phuộc
 phuột
 phà
+phài
 phàm
 phàn
 phàng
@@ -4453,12 +4478,14 @@ phắt
 phằm
 phẳng
 phặc
+phặng
 phặp
 phẹc
 phẹt
 phẻm
 phế
 phếch
+phến
 phết
 phếu
 phền
@@ -4497,6 +4524,7 @@ phỗng
 phộng
 phộp
 phớ
+phớc
 phới
 phớt
 phờ
@@ -4516,6 +4544,7 @@ phứa
 phức
 phứt
 phừng
+phử
 phựa
 phực
 phựt
@@ -4524,6 +4553,7 @@ pin
 ping
 piêu
 piô
+piềng
 plây
 plô
 plông
@@ -4576,7 +4606,9 @@ pưh
 pạch
 pạn
 pả
+pải
 pảy
+pấc
 pắc
 pắk
 pắp
@@ -4767,6 +4799,7 @@ riềng
 riễu
 riệp
 riệt
+riệu
 rlấp
 ro
 roa
@@ -4790,7 +4823,6 @@ rum
 run
 rung
 ruy
-ruyện
 ruốc
 ruối
 ruồi
@@ -4998,6 +5030,7 @@ rịa
 rịch
 rịm
 rịn
+rịnh
 rịp
 rịt
 rọ
@@ -5165,6 +5198,7 @@ sáo
 sáp
 sát
 sáu
+sáy
 sâm
 sân
 sâu
@@ -5198,6 +5232,7 @@ sòi
 sòm
 sòn
 sòng
+só
 sóc
 sói
 són
@@ -5240,6 +5275,7 @@ sướng
 sướt
 sườn
 sưởi
+sưởng
 sượng
 sượt
 sạ
@@ -5292,6 +5328,7 @@ sẵn
 sẵng
 sặc
 sặm
+sặp
 sặt
 sẹ
 sẹo
@@ -5478,8 +5515,10 @@ thum
 thun
 thung
 thuyên
+thuyến
 thuyết
 thuyền
+thuân
 thuê
 thuôn
 thuông
@@ -5564,6 +5603,7 @@ thóp
 thót
 thô
 thôi
+thôm
 thôn
 thông
 thõa
@@ -5759,6 +5799,7 @@ tiếu
 tiềm
 tiền
 tiều
+tiểng
 tiểu
 tiễn
 tiễu
@@ -5816,6 +5857,7 @@ trinh
 triêm
 triêng
 triêu
+triếp
 triết
 triền
 triều
@@ -5832,6 +5874,7 @@ trui
 trun
 trung
 truy
+truyến
 truyền
 truyện
 truân
@@ -5880,6 +5923,7 @@ trì
 trình
 trìu
 trí
+tría
 trích
 trít
 trò
@@ -5909,6 +5953,7 @@ trúc
 trúm
 trúng
 trút
+trý
 trăm
 trăn
 trăng
@@ -5923,6 +5968,7 @@ trơn
 trư
 trưa
 trưng
+trươi
 trương
 trước
 trướng
@@ -6053,6 +6099,7 @@ trừ
 trừi
 trừng
 trừu
+trử
 trửng
 trửu
 trữ
@@ -6395,7 +6442,6 @@ ung
 uy
 uyên
 uyển
-uân
 uây
 uê
 uôm
@@ -6977,6 +7023,7 @@ xửng
 xự
 xực
 y
+yiêng
 yàng
 yêm
 yên
@@ -7209,6 +7256,7 @@ zữ
 đoản
 đoảng
 đoẹt
+đoọc
 đray
 đrắk
 đs
@@ -7233,6 +7281,7 @@ zữ
 đuột
 đuỳnh
 đv
+đynh
 đà
 đài
 đàm

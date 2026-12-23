@@ -7629,6 +7629,9 @@ fn test_rare_words_and_names_pass_the_spelling_check() {
         ("xo72", "xờ"),
         ("qua8m", "quăm"),
         ("mu75", "mự"),
+        ("tri1a", "tría"),
+        ("hu72a", "hừa"),
+        ("ba63u", "bẩu"),
         // The end of a word whose first letter is already in the field.
         ("u7o75c", "ược"),
     ] {

@@ -4,9 +4,9 @@ available under the Open Data Commons Attribution License v1.0 (LICENSES/ODC-By-
 Vietnamese spelling rules, then read through. The list holds no text from FineWeb-2.
 
 vietnamese.cm.sources.tsv gives the reason for each word added after that: a phrase that uses it and
-its count in FineWeb-2, a commune in misc/word-endings/places.tsv or an ethnic group in
-misc/word-endings/ethnic-groups.tsv. It also names the ends of listed syllables (`ược` of `được`), kept
-so that a word whose first letters are already there can be finished.
+its count in FineWeb-2, a name in data/diacritics.names, a commune in misc/word-endings/places.tsv or
+an ethnic group in misc/word-endings/ethnic-groups.tsv. It also names the ends of listed syllables
+(`ược` of `được`), kept so that a word whose first letters are already there can be finished.
 
 SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 SPDX-License-Identifier: LGPL-2.1-or-later AND ODC-By-1.0

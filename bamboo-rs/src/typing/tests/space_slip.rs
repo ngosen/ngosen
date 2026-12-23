@@ -775,3 +775,16 @@ fn a_word_started_by_a_key_put_back_is_learned_as_typed() {
     let saved = String::from_utf8(saved).unwrap();
     assert!(saved.lines().any(|l| l.ends_with("\tsalumi")), "{saved}");
 }
+
+#[test]
+fn the_end_of_a_word_is_not_taken_for_a_whole_one() {
+    let dir = TempDir::new("slip-ends");
+    let store = open(&dir.learned());
+    for (keys, words) in [
+        ("raatst ieecs ", "rất tiếc "),
+        ("lafl uoon ", "là luôn "),
+        ("raatsq uaan ", "rất quân "),
+    ] {
+        assert_eq!(typed_with(&store, keys), words, "{keys}");
+    }
+}

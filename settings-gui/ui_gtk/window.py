@@ -31,6 +31,7 @@ from ui_gtk.dictionary import DictionaryPage  # noqa: E402
 from ui_gtk.entries import without_auto_capitals  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
+from ui_gtk.lists import PageList  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
@@ -440,7 +441,7 @@ class Window(Adw.ApplicationWindow):
         mark.append(Gtk.Image(icon_name=brand.LOGO, pixel_size=28))
         mark.append(Gtk.Label(label="Ngó Sen", css_classes=["wordmark"]))
         header.pack_start(mark)
-        self.sidebar = Gtk.ListBox(css_classes=["navigation-sidebar"])
+        self.sidebar = PageList()
         for name, title, icon in self.pages:
             row = Gtk.Box(spacing=12)
             row.append(Gtk.Image(icon_name=icon))
@@ -448,8 +449,9 @@ class Window(Adw.ApplicationWindow):
             if name == "check":
                 row.append(self.badge)
             self.sidebar.append(row)
-        self.sidebar.connect("row-activated", self._on_row)
         self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+        self.sidebar.connect("row-selected", self._on_selected)
+        self.sidebar.connect("row-activated", self._on_row)
         self.results = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self.results.connect("row-activated", lambda _l, row: self.open_result(row))
         self.side_stack = Gtk.Stack()
@@ -518,11 +520,28 @@ class Window(Adw.ApplicationWindow):
             self.show_page(name)
             _focus_when_opened(row)
 
+    def _on_selected(self, _listbox, row):
+        if row is None:
+            return
+        name, title, _icon = self.pages[row.get_index()]
+        shown = self.stack.get_visible_child_name()
+        # Tab back into the sidebar selects the row again, also while a page opened from it shows.
+        if name not in (shown, self._parent_of(shown)):
+            self._switch_to(name, title)
+
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
-        self._show_content(name, title)
+        # A click selects the row first, which has already switched the page.
+        if self.stack.get_visible_child_name() != name:
+            self._switch_to(name, title)
+        self.split.set_show_content(True)
 
     def _show_content(self, name, title, parent=None):
+        self._switch_to(name, title, parent)
+        self.split.set_show_content(True)
+
+    def _switch_to(self, name, title, parent=None):
+        """Changes the page; a narrow window goes on showing the sidebar."""
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
         self.back.set_visible(parent is not None)
@@ -530,7 +549,6 @@ class Window(Adw.ApplicationWindow):
         self._refresh_statuses()
         if name == "check":
             self.check.run()
-        self.split.set_show_content(True)
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
@@ -546,11 +564,10 @@ class Window(Adw.ApplicationWindow):
             self.show_page(parent)
             self._show_content(name, self.subpage_titles[name], parent)
             return
-        for index, (page, _title, _icon) in enumerate(self.pages):
+        for index, (page, title, _icon) in enumerate(self.pages):
             if page == name:
-                row = self.sidebar.get_row_at_index(index)
-                self.sidebar.select_row(row)
-                self._on_row(self.sidebar, row)
+                self._show_content(name, title)
+                self.sidebar.select_row(self.sidebar.get_row_at_index(index))
 
     def open_setting(self, key):
         """Shows and focuses the row of a setting; False for a key no page shows."""

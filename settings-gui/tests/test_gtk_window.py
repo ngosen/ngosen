@@ -2281,6 +2281,29 @@ class GtkSearchTest(unittest.TestCase):
             self.window.get_focus().get_ancestor(Gtk.SearchEntry), self.window.search_entry
         )
 
+    def test_tab_passes_the_sidebar_in_one_step(self):
+        self.window.show_page("advanced")
+        row = self.window.sidebar.get_selected_row()
+        self.window.present()
+        for direction in (Gtk.DirectionType.TAB_FORWARD, Gtk.DirectionType.TAB_BACKWARD):
+            with self.subTest(direction=direction.value_nick):
+                self.assertTrue(row.grab_focus())
+                self.window.child_focus(direction)
+                self.assertIsNone(self.window.sidebar.get_focus_child())
+                self.assertIs(self.window.sidebar.get_selected_row(), row)
+
+    def test_the_page_follows_the_arrow_keys_in_the_sidebar(self):
+        self.window.show_page("typing")
+        for collapsed in (False, True):
+            with self.subTest(collapsed=collapsed):
+                self.window.split.set_collapsed(collapsed)
+                self.window.split.set_show_content(False)
+                self.window.sidebar.select_row(self.window.sidebar.get_row_at_index(1))
+                self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
+                self.assertEqual(self.window.content.get_title(), self.window.pages[1][1])
+                self.assertFalse(collapsed and self.window.split.get_show_content())
+                self.window.show_page("typing")
+
     def test_a_setting_in_a_tab_opens_that_tab(self):
         (result,) = self.search("custom keymap")
         self.window.open_result(result)

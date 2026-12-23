@@ -5820,13 +5820,27 @@ namespace {
             const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, edit, gaps);
             check(text == "đồn", "game: a Backspace " + std::to_string(pauseMs) + " ms into the deletions erases the last letter", text);
         }
+        // A key typed while the last wait runs stays behind the new letters too.
+        for (const auto& [key, expected] : std::vector<std::pair<uint32_t, std::string>>{{ngosen::key::BackSpace, "đồn"}, {ngosen::key::space, "đồng "}}) {
+            ngosen::test::AppQuirks slow;
+            slow.takesXTest  = true;
+            slow.lagMs       = key == ngosen::key::BackSpace ? 5 : 0;
+            slow.commitLagMs = key == ngosen::key::space ? 5 : 0;
+            for (int pauseMs = 20; pauseMs <= 90; pauseMs += 10) {
+                const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', key};
+                std::vector<int>            gaps(edit.size(), 700);
+                gaps[6]                = pauseMs;
+                const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), slow, edit, gaps);
+                check(text == expected, "wine: a key " + std::to_string(pauseMs) + " ms into a replacement waits for it, expecting '" + expected + "'", text);
+            }
+        }
         setXTestSenderForTest({});
     }
 
     // Presses go to the window with the focus, so none may go out once the field has lost it.
     void testPacedKeysStopAtFocusLoss() {
         setXTestSenderForTest([](int) { return true; });
-        for (const bool away : {false, true}) {
+        for (const std::string left : {"", "focus", "input method"}) {
             FakeResources resources;
             FakeLoop      loop;
             auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
@@ -5837,10 +5851,12 @@ namespace {
                 press(state, static_cast<uint32_t>(c));
             const size_t before = host->systemKeys().size();
             press(state, ngosen::key::BackSpace);
-            host->setHasFocus(!away);
+            host->setHasFocus(left != "focus");
+            if (left == "input method")
+                state.deactivate(false);
             loop.pump(200);
             const size_t sent = host->systemKeys().size() - before;
-            check(before == 1 && sent == (away ? 0 : 1), std::string("paced keys: ") + (away ? "none after focus loss" : "the next one follows"), std::to_string(sent));
+            check(before == 1 && sent == (left.empty() ? 1 : 0), "paced keys: " + (left.empty() ? "the next one follows" : "none after leaving the " + left), std::to_string(sent));
         }
         setXTestSenderForTest({});
     }

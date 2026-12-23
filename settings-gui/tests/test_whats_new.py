@@ -72,6 +72,26 @@ class PageTest(unittest.TestCase):
         self.assertIsInstance(focused, QCheckBox)
         self.assertEqual(focused.text(), "Change the tone of a selected word")
 
+    def test_the_tips_come_before_earlier_versions(self):
+        page = self.window.show_page("whats-new")
+        newest = FEATURES[0]["version"]
+        labels = {label.text(): label for label in page.findChildren(QLabel)}
+
+        def top(widget):
+            return widget.mapTo(page, widget.rect().topLeft()).y()
+
+        def shown():
+            return {f["title"] for f in FEATURES if labels[f["title"]].isVisible()}
+
+        self.assertEqual(shown(), {f["title"] for f in FEATURES if f["version"] == newest})
+        self.assertLess(top(labels[f"New in {newest}"]), top(page.tips_heading))
+        self.assertLess(top(page.tips_heading), top(page.earlier_header))
+        page.earlier_header.click()
+        app.processEvents()
+        self.assertEqual(shown(), {f["title"] for f in FEATURES})
+        for version in {f["version"] for f in FEATURES} - {newest}:
+            self.assertGreater(top(labels[f"New in {version}"]), top(page.earlier_header))
+
     def test_card_button_opens_its_setting(self):
         page = self.window.show_page("whats-new")
         button = next(

@@ -18,7 +18,7 @@ from qtpy.QtWidgets import (
 )
 
 from ui import brand
-from ui.pages.dynamic_settings import CardWidget
+from ui.pages.dynamic_settings import CardWidget, GroupHeader
 from ui.typography import emphasize, page_title
 
 # Sidebar pages the tips point at, named as they are in the window.
@@ -52,21 +52,38 @@ class WhatsNewPage(QWidget):
         layout.setSpacing(16)
         layout.addWidget(page_title(_("What's new & tips")))
 
-        shown = []
-        for feature in FEATURES:
-            if feature["version"] not in shown:
-                shown.append(feature["version"])
-                layout.addWidget(self._heading(_("New in {}").format(feature["version"])))
-            layout.addWidget(self._card(feature))
+        newest = FEATURES[0]["version"]
+        self._add_features(layout, [f for f in FEATURES if f["version"] == newest])
 
         self.tips_heading = self._heading(_("Tips"))
         layout.addWidget(self.tips_heading)
         for tip in TIPS:
             layout.addWidget(self._tip_row(tip))
+        # Folded so the tips stay near the top.
+        earlier = [f for f in FEATURES if f["version"] != newest]
+        versions = f"{earlier[0]['version']} – {earlier[-1]['version']}"
+        self.earlier_header = GroupHeader(_("Earlier versions"), versions)
+        layout.addWidget(self.earlier_header)
+        folded = QWidget()
+        folded_layout = QVBoxLayout(folded)
+        folded_layout.setContentsMargins(0, 0, 0, 0)
+        folded_layout.setSpacing(16)
+        self._add_features(folded_layout, earlier)
+        folded.hide()
+        self.earlier_header.toggled.connect(folded.setVisible)
+        layout.addWidget(folded)
         layout.addStretch()
         scroll.setWidget(content)
         root.addWidget(scroll)
         self.scroll = scroll
+
+    def _add_features(self, layout, features):
+        version = None
+        for feature in features:
+            if feature["version"] != version:
+                version = feature["version"]
+                layout.addWidget(self._heading(_("New in {}").format(version)))
+            layout.addWidget(self._card(feature))
 
     def show_tips(self):
         self.scroll.ensureWidgetVisible(self.tips_heading)

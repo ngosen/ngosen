@@ -83,7 +83,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   first shows converted in the second as it is typed, through the running Ngó Sen.
   Chép kết quả copies the converted text. It is a page of its own, set once and rarely opened again.
 - Gõ nhanh: the macro switches, date and time formats, macro table and chat abbreviations come first.
-  Macros can be brought in with Nhập từ tệp… and saved with Lưu ra tệp… (GTK: Nhập… and Lưu…). The
+  Macros can be brought in with Nhập từ tệp… and saved with Lưu ra tệp… (GTK: Nhập… and Lưu…). A new
+  macro is typed right above the list; the file buttons are below the table in Qt, before both in GTK. The
   built-in chat abbreviations have a preview and a switch for terminals.
   Below them are Phím gõ, Gõ ngắn and Dấu câu và viết hoa. What keeps a word as typed is in Sửa chữ
   on Nâng cao.
@@ -92,7 +93,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
 - Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa chữ gõ sai) and Học.
   Học holds Học từ chữ bạn gõ and the learned words list. Đoán dấu is in Sửa chữ on Nâng cao.
-- Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing
+- Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting) of the newest version, then the tips as plain lines, then the earlier versions folded under one header. Nothing
   on it is a control, so the search field skips it. Gõ chữ shows one tip, picked at random, above
   its form.
 - Page: title in the system font (semibold, about 1.3× body), then a form layout (`QFormLayout`):

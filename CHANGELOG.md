@@ -17,6 +17,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
 - Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)
 - Trang **Nâng cao** gọn hơn, còn 5 nhóm; **Phím tắt menu chế độ gõ** và **Phím chuyển áp dụng cho** sang cuối trang **Theo từng app**. Bỏ ba công tắc hiển thị Teencode, Vim mode, Ký hiệu LaTeX; ai đang bật thì menu ` vẫn như cũ. (#1590)
+- Trang **Có gì mới & mẹo** nay đưa **Mẹo hay** lên ngay sau bản mới nhất. Các bản cũ thu gọn trong **Các bản trước**. (#1593)
+- Trong cửa sổ GTK, trang **Gõ nhanh** nay đưa **Tệp gõ tắt** lên trước **Gõ tắt của bạn**, nơi ô thêm nằm ngay trên danh sách gõ tắt. (#1593)
 - Cửa sổ cài đặt đổi tên một số mục như **Dùng gõ tắt**, **Đoán dấu** và **Phím chốt chữ** cho thống nhất với bản Windows và IBus. Cách gõ và các cài đặt đã lưu vẫn như cũ. (#1594)
 - Mục **Kiểu gõ** trong cửa sổ cài đặt nay chỉ còn Telex, VNI, Telex + VNI và Custom. Ai đang dùng VIQR, Telex + VNI + VIQR, Microsoft layout hoặc VNI Bàn phím tiếng Pháp vẫn giữ kiểu gõ và gõ như cũ. (#1583)
 

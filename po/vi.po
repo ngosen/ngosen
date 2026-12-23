@@ -3181,6 +3181,14 @@ msgid "Use the File's Text"
 msgstr "Dùng nghĩa trong tệp"
 
 #: settings-gui/ui_gtk/macros.py
+msgid "Your macros"
+msgstr "Gõ tắt của bạn"
+
+#: settings-gui/ui/pages/whats_new.py settings-gui/ui_gtk/whats_new.py
+msgid "Earlier versions"
+msgstr "Các bản trước"
+
+#: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
 msgstr "Tệp gõ tắt"
 

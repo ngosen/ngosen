@@ -10,7 +10,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app, shown, opened
 from fake_fcitx import OlderFcitx
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QCoreApplication, QEvent
 from qtpy.QtWidgets import QLabel
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dict_editor import DictEditorPage
@@ -278,6 +278,7 @@ class TypingPageTest(unittest.TestCase):
         self.assertIn("%", notes()[0].text())
         self.assertLess(top(notes()[0]), top(macros.cb_enable))
         quick.load_config()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         app.processEvents()
         self.assertEqual(len(notes()), 1)
         self.assertLess(top(notes()[0]), top(macros.cb_enable))

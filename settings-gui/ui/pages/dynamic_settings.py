@@ -769,8 +769,11 @@ class DynamicSettingsPage(QWidget):
 
     def lift_savings_note(self):
         """Hands the line to a page that shows these settings below its own; a reload keeps it."""
-        self._lifted_savings_note = self._savings_note
-        return self._savings_note
+        if self._lifted_savings_note is None:
+            # Made even when the settings could not be read, for when they can.
+            self._lifted_savings_note = self._savings_note or HintLabel("")
+            self._lifted_savings_note.setVisible(self._savings_note is not None)
+        return self._lifted_savings_note
 
     def _show_savings(self):
         if self._savings_note is None:

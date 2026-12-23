@@ -787,4 +787,14 @@ fn the_end_of_a_word_is_not_taken_for_a_whole_one() {
     ] {
         assert_eq!(typed_with(&store, keys), words, "{keys}");
     }
+    let mut t = typing(Settings {
+        short_onsets: true,
+        ..Settings::default()
+    });
+    t.set_store(Some(&store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "cosq yeenf ");
+    assert_eq!(text, "có quyền ");
 }

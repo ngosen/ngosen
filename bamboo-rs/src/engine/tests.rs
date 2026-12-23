@@ -7629,6 +7629,8 @@ fn test_rare_words_and_names_pass_the_spelling_check() {
         ("xo72", "xờ"),
         ("qua8m", "quăm"),
         ("mu75", "mự"),
+        ("choach1", "choách"),
+        ("pha81p", "phắp"),
         ("tri1a", "tría"),
         ("hu72a", "hừa"),
         ("ba63u", "bẩu"),

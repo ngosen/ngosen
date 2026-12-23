@@ -16,6 +16,7 @@ chiện	FineWeb-2: 4300; "chiền chiện" 1071
 chiệng	names in data/diacritics.names: lập chiệng
 chnăm	FineWeb-2: 1114 capitalized; "chnăm thmây" 1114
 choàm	FineWeb-2: 35; "choàm ngoàm" 20
+choách	FineWeb-2: 102; "loách choách" 15
 choái	FineWeb-2: 246; "choái tiêu" 47
 choát	FineWeb-2: 88; "chích choát" 12
 choèn	FineWeb-2: 259; "nông choèn" 163
@@ -34,6 +35,7 @@ chượp	FineWeb-2: 3969; "ủ chượp" 2192
 chẫu	FineWeb-2: 251; "chẫu chàng" 132
 chẽo	FineWeb-2: 40; "chẽo chẹt" 17
 chệu	FineWeb-2: 37; "chệu chạo" 13
+chọ	FineWeb-2: 7620; "khíu chọ" 35
 chọp	FineWeb-2: 331; "chọp chẹp" 94
 chỏn	FineWeb-2: 170; "chỏn lỏn" 47
 chụ	FineWeb-2: 4698; "xống chụ" 93
@@ -56,6 +58,7 @@ doạng	FineWeb-2: 404; "tóc doạng" 81
 drăm	FineWeb-2: 118 capitalized; "cư drăm" 118
 drăng	commune names: drăng
 duân	names in data/diacritics.names: bùi sơn duân
+duôn	FineWeb-2: 225; "mlô duôn" 51
 duộc	FineWeb-2: 249; "một duộc" 103
 dèn	FineWeb-2: 996; "dèn dẹt" 44
 dém	FineWeb-2: 389; "dém chăn" 198
@@ -224,7 +227,7 @@ lộm	FineWeb-2: 695; "lộm cộm" 594
 lủa	FineWeb-2: 579; "lủa tủa" 64
 lừu	FineWeb-2: 494 capitalized; "lừu thị" 206
 miầu	names in data/diacritics.names: pác miầu
-mlô	FineWeb-2: 511 capitalized; "mlô duôn" 51
+mlô	FineWeb-2: 511; "mlô duôn" 51
 muồm	FineWeb-2: 502; "muồm muỗm" 482
 muồn	names in data/diacritics.names: lê việt muồn
 mùm	FineWeb-2: 51; "mùm mụp" 14
@@ -324,6 +327,7 @@ phóm	FineWeb-2: 45; "phóm phém" 11
 phĩnh	FineWeb-2: 99; "phĩnh phờ" 23
 phạnh	FineWeb-2: 31; "phạnh phạch" 10
 phạo	FineWeb-2: 69; "phệu phạo" 13
+phắp	FineWeb-2: 116; "phăm phắp" 23
 phằm	FineWeb-2: 71; "phằm phặp" 14
 phặng	names in data/diacritics.names: bon phặng
 phặp	FineWeb-2: 85; "phằm phặp" 14
@@ -530,6 +534,7 @@ xảnh	FineWeb-2: 161; "xảnh xẹ" 28
 xần	FineWeb-2: 322; "xần xùi" 83
 xẩn	FineWeb-2: 81; "xẩn bẩn" 52
 xậu	FineWeb-2: 217; "bậu xậu" 80
+xẹ	FineWeb-2: 343; "xảnh xẹ" 28
 xẽo	FineWeb-2: 58; "xui xẽo" 18
 xền	FineWeb-2: 97; "xền xệt" 52
 xệc	FineWeb-2: 19; "xềnh xệc" 11
@@ -571,9 +576,6 @@ yông	FineWeb-2: 338 capitalized; "ea yông" 252
 đọp	FineWeb-2: 60; "đì đọp" 9
 đử	FineWeb-2: 609; "lử đử" 192
 ưởng	names in data/diacritics.names: triệu ưởng
-yền	end of quyền
-yện	end of quyện
-yệt	end of quyệt
 ài	end of bài
 àm	end of chàm
 àn	end of bàn

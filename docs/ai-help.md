@@ -123,12 +123,12 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   `~/.config/fcitx5/conf/ngosen.conf`, then run
   `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,
   or the next English/Vietnamese switch writes over the edit.
-- `--` becomes `—`: "Hai gạch nối thành gạch dài" (Double Hyphen to Em-Dash (--)) under "Gõ tắt" (Macros)
+- `--` becomes `—`: "Hai gạch nối ra gạch dài" (Double Hyphen to Em-Dash (--)) under "Gõ tắt" (Macros)
   on "Nâng cao" (Advanced).
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
-  it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) under
+  it, turn on "Đoán dấu" (Add marks to words typed without them) under
   "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced). Turning it off only stops marks being added as you type:
   the marks Cứu chữ offers for words typed without them still need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped
   words) or "Học từ chữ bạn gõ" (Learn from what you type) on.

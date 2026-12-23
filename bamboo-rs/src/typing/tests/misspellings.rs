@@ -307,6 +307,13 @@ fn english_words_macros_and_removed_words_beat_a_kept_misspelling() {
             assert_eq!(text.trim_end(), keys);
         }
     }
+    // Gõ ngắn reads these as xỏng and đừa.
+    let short = Settings {
+        short_onsets: true,
+        short_finals: true,
+        ..Settings::default()
+    };
+    assert_eq!(typed(&mut with(short, &lists), "xorg zuwaf "), "xorg zừa ");
     let mut t = with(Settings::default(), &lists);
     t.set_macros(Some(&Macros::new([("phaafm", "phần mềm")], true)));
     assert_eq!(typed(&mut t, "phaafm "), "phần mềm ");

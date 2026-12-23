@@ -1,5 +1,4 @@
 biêu
-bàm
 bãng
 bìn
 bượt
@@ -50,7 +49,6 @@ dênh
 dùa
 dút
 dười
-dảy
 dẳn
 dệ
 dện
@@ -73,7 +71,6 @@ giư
 giướng
 giảu
 giấn
-giẩy
 giắm
 giọ
 giọc
@@ -86,7 +83,6 @@ gõi
 gùa
 gùng
 găn
-gĩ
 gường
 gưỡng
 gại
@@ -196,7 +192,6 @@ niệt
 nênh
 nình
 nòm
-nũ
 nậng
 nẳm
 nỉa
@@ -220,7 +215,6 @@ phồ
 phớn
 pâu
 pích
-pông
 púc
 pạ
 quàu

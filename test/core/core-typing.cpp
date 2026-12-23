@@ -6481,6 +6481,21 @@ namespace {
         }
     }
 
+    // A key typed while a refocusing editor is away must not send the replacement's text into the gap, where
+    // it is lost: "tieengs vieetj" became "tiviệt".
+    void testKeyWhileEditorIsAwayKeepsTheWord() {
+        ngosen::test::AppQuirks quirks;
+        quirks.awayAfterDeletionMs        = 15;
+        quirks.leavesAfterDeletionMs      = 10;
+        quirks.backBetweenLeavesMs        = 5;
+        quirks.leavesPerDeletedChar       = true;
+        quirks.timesAwayAfterDeletion     = 2;
+        const std::string           typed = "tieengs vieetj ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        const std::string           text = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
+        check(text == "tiếng việt ", "key while the editor is away: the word before it stays", text);
+    }
+
     // A lost commit must show in the log, and a slow one must not look lost.
     void testBackspaceCommitCheck() {
         realMode            = ngosen::Mode::Sen;
@@ -10425,6 +10440,7 @@ int main() {
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
     testEditorLeavingPerDeletionTypesInField();
+    testKeyWhileEditorIsAwayKeepsTheWord();
     testDeletedLetterAlsoAfterCursor();
     testEchoInsideReportedWord();
     testOldLetterAfterCursor();

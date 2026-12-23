@@ -1728,8 +1728,9 @@ namespace ngosen {
             noteHeldKeyForDoubling(keyEvent, currentSym);
             buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
-            // The wait's own timer commits once the field stays, with this key after it.
-            if (!fieldStillSettling())
+            // The wait's own timer commits once the field is back and stays, with this key after it.
+            const bool awayForNow = !host_->hasFocus() && focusMayReturn();
+            if (!awayForNow && !fieldStillSettling())
                 finishReplacement("key arrived", false);
             return true;
         }

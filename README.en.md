@@ -658,6 +658,8 @@ The core that turns `tieengs` into `tiếng` is the Rust
 [bamboo-core](https://github.com/BambooEngine/bamboo-core) by
 [@t1ld3x](https://github.com/t1ld3x). Both projects are MIT licensed.
 The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
+The common English words that stay as typed were picked by their counts in
+[FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
 The Vietnamese spelling list comes from [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo)
 (GPL-3.0), which built it from Hồ Ngọc Đức's Free Vietnamese Dictionary Project (GPL), the Vietnamese
 [Wiktionary](https://vi.wiktionary.org) (CC BY-SA) and Ngô Quốc Hưng's list of abbreviations; Ngó Sen

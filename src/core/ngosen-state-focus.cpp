@@ -210,6 +210,7 @@ namespace ngosen {
     }
 
     void TypingState::keepLastWordAtFocusOut() {
+        editSentOnReport_ = {};
         // The reset that comes with focus out may run before or after deactivate().
         if (lastWord_.empty())
             return;

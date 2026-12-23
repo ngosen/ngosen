@@ -598,14 +598,18 @@ namespace {
     }
 
     void testClickAfterSlowPageGivesNothingBack() {
-        const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 400, [](auto& app, auto& loop) {
-            loop.pump(355);
-            check(app.text() == "đi chỗ ", "Misspelling: fixed before the click", app.text());
-            app.setReportDelay(0);
-            app.pageShowsCell("đây chổ");
-            loop.pump(20);
-        });
-        check(text == "đây ch", "Misspelling: Backspace after a click behind the same misspelling", text);
+        const auto elsewhere = [](const std::string& how, const std::function<void(ngosen::test::FakeApp&)>& move, const std::string& want) {
+            const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 400, [&](auto& app, auto& loop) {
+                loop.pump(355);
+                check(app.text() == "đi chỗ ", "Misspelling: fixed before the cursor moves", app.text());
+                app.setReportDelay(0);
+                move(app);
+                loop.pump(20);
+            });
+            check(text == want, "Misspelling: Backspace behind the same misspelling, " + how, text);
+        };
+        elsewhere("after a click", [](auto& app) { app.pageShowsCell("đây chổ"); }, "đây ch");
+        elsewhere("in another field with the same text", [](auto& app) { app.focusNewFieldWith("đi chổ", 10); }, "đi ch");
     }
 
     // Focus that leaves during the wait drops the fix, so there is nothing to give back.

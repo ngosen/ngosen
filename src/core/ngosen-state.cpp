@@ -1021,7 +1021,7 @@ namespace ngosen {
         constexpr uint64_t FixShownUs = 250000;
         const uint64_t     now        = ngosen::monotonicUs();
         // An edit that waited for the page went out later; a click since then changes the report.
-        const bool waitedEdit  = now - editSentAtUs_ < FixShownUs && host_->surrounding() == editSentOnReport_;
+        const bool waitedEdit  = now - editSentAtUs_ < FixShownUs && editSentOnReport_.isValid() && host_->surrounding() == editSentOnReport_;
         const bool notShownYet = !droppedWord_.empty() && (now - lastWordAtUs_ < FixShownUs || waitedEdit) && typedBeforeCursor(droppedWord_, true);
         // One commit brought the changed letters and the space, so a report with those letters alone hides the
         // space. When only letters were dropped, it may be Calc, which has Writer's name, before that commit.

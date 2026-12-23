@@ -20,6 +20,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Có gì mới & mẹo** nay đưa **Mẹo hay** lên ngay sau bản mới nhất. Các bản cũ thu gọn trong **Các bản trước**. (#1593)
 - Trong cửa sổ GTK, trang **Gõ nhanh** nay đưa **Tệp gõ tắt** lên trước **Gõ tắt của bạn**, nơi ô thêm nằm ngay trên danh sách gõ tắt. (#1593)
 
+### Sửa
+- Ô tìm kiếm trong cửa sổ cài đặt nay tìm được theo những tên quen dùng như Telex, VNI, Unicode, TCVN3, macro, chính tả, gạch chân. (#1595)
+- Khi nhập chữ gõ tắt hoặc chữ trong từ điển không hợp lệ, lý do hiện ngay dưới ô nhập. Cửa sổ GTK cũng báo khi phím không hợp lệ. (#1595)
+- Trong cửa sổ GTK, danh sách gõ tắt và danh sách phím có dòng báo khi không có mục nào. (#1595)
+- Trong cửa sổ Qt, bấm vào mẹo ở trang **Gõ chữ** nay cuộn tới đúng phần **Mẹo hay**. (#1595)
+
 ## [1.20.2-1] — 23/12/2026
 Sửa lỗi chữ bung thành phím khi bấm dấu cách sau khi đổi dấu ở cuối từ trong app bật **Teencode** (#1568). Gõ tắt có ký hiệu nay bung được sau dấu cách trong Sublime Text và ngay sau một chữ vừa bung trong Excel Online trên Chrome (#1397). **Gõ Sen** trong app Windows chạy qua Wine hoặc Proton trên Wayland nay ít bị sai dấu hơn (ngosen/ibus-ngosen#276). Package kèm giấy phép và nguồn danh sách từ tiếng Việt, tiếng Anh, README ghi rõ nguồn danh sách từ tiếng Việt (#1571).
 Tải ở [ngosen-1.20.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.20.2-1).

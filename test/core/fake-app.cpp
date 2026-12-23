@@ -446,6 +446,7 @@ namespace ngosen::test {
     }
 
     void FakeApp::forwardKeyPress(uint32_t sym, uint32_t states, uint32_t /*code*/, bool release, uint32_t /*time*/) {
+        release = release && !quirks_.takesReleaseAsPress;
         if (!release && !quirks_.dropsForwardedKeys)
             later(quirks_.lagMs, [this, sym, states] { applyFieldKey(sym, states); });
     }
@@ -475,6 +476,7 @@ namespace ngosen::test {
     }
 
     void FakeApp::forwardKey(EditKey key, bool release, uint32_t time) {
+        release = release && !quirks_.takesReleaseAsPress;
         if (!release)
             quietUntilUs_ = 0;
         if ((key == EditKey::Tab || key == EditKey::ShiftTab) && !release && quirks_.showsTab && !quirks_.dropsForwardedKeys) {

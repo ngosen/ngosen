@@ -20,6 +20,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Gõ Sen** trong ô soạn thảo của voz.vn trên Chrome, GNOME nay ít mất đuôi chữ hơn, như `tiviệt` thay vì `tiếng việt`. (#1585)
 - Gõ Sen trong thanh địa chỉ của Helium, Naver Whale và Yandex Browser trên X11 nay ra đúng dấu, như `tiếng` thay vì `tieếng`. (#1580)
 - **Gõ Sen** trong game chạy qua Wine hoặc Proton, như Play Together, nay ra đúng từ có nhiều dấu, như `đồng` thay vì `đônồng`. (#1584)
+- kitty trên X11 nay gõ được tiếng Việt, không còn ra phím thô như `vieetj`. Cần đăng xuất rồi đăng nhập lại sau khi cập nhật. (#1608)
 - Xoá vài chữ cuối rồi gõ lại, từ không còn mất móc hay mũ khi bấm thừa phím dấu, như `tươngf` thay vì `tuơngf`. (#1607)
 
 ## [1.20.2-1] — 23/12/2026

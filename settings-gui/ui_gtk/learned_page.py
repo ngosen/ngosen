@@ -25,6 +25,8 @@ class LearnedPage:
         self.view_button = Gtk.Button(label=_("View"), valign=Gtk.Align.CENTER)
         self.view_button.connect("clicked", lambda _b: self.toggle_view())
         forget = Gtk.Button(label=_("Forget all…"), valign=Gtk.Align.CENTER)
+        forget.add_css_class("destructive-action")
+        self.forget_button = forget
         forget.connect("clicked", lambda _b: self.confirm_forget())
         self.learned_row.add_suffix(self.view_button)
         self.learned_row.add_suffix(forget)

@@ -11,7 +11,7 @@ from core.corrections import Correction, Corrections, drop_from_file, parse, rea
 from core.ngosen_call import NO_REPLY, NOT_RUNNING, TOO_OLD
 from qtpy.QtWidgets import QPushButton
 from support import FakeDBusHandler, app, shown  # noqa: F401
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from ui.pages.learned_page import LearnedPage
 
 from core import corrections, learned
 
@@ -146,7 +146,7 @@ class GuessingPageTest(unittest.TestCase):
         os.makedirs(os.path.dirname(self.file), exist_ok=True)
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, learned.path())
-        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.TYPING)
+        self.page = LearnedPage(self.dbus)
         self.page.resize(700, 900)
         self.page.show()
         app.processEvents()

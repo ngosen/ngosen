@@ -193,10 +193,15 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(page.example.get_text(), TYPING_EXAMPLES["Telex"])
         combo.set_selected(combo.values.index("VNI"))
         self.assertEqual(page.example.get_text(), TYPING_EXAMPLES["VNI"])
-        rows = _children(combo.get_ancestor(Adw.PreferencesGroup))
-        typed = [r for r in rows if isinstance(r, Adw.PreferencesRow) and r.has_css_class("typed")]
-        # The test field shares the group; the example stays on the combo.
+        groups = [w for w in _children(page.page) if isinstance(w, Adw.PreferencesGroup)]
+        typed = [
+            r
+            for r in _children(groups[-1])
+            if isinstance(r, Adw.PreferencesRow) and r.has_css_class("typed")
+        ]
+        # The test field comes last, after everything it tests.
         self.assertEqual([type(r) for r in typed], [Adw.EntryRow])
+        self.assertEqual(groups[-1].get_title(), "Try it")
 
     def test_the_fcitx5_note_is_part_of_the_switch_key_row(self):
         note = "fcitx5 has other input methods too; its own key still switches to them."
@@ -1372,7 +1377,7 @@ class GtkTypingPageTest(unittest.TestCase):
     def test_only_the_first_group_has_no_title(self):
         groups = [w for w in _children(self.page.page) if isinstance(w, Adw.PreferencesGroup)]
         titled = [group.get_title() for group in groups if group.get_title()]
-        self.assertEqual(titled, ["Fixing typos", "Learning"])
+        self.assertEqual(titled, ["Fixing typos", "Learning", "Try it"])
         mode_row = self.page.rows["InputMethod"]
         first = next(g for g in groups if mode_row in _children(g))
         self.assertEqual(first.get_title(), "")

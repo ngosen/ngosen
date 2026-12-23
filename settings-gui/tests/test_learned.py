@@ -8,10 +8,11 @@ from unittest import mock
 
 from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD
 from learned_sample import SAVED, write
-from qtpy.QtWidgets import QLabel, QPlainTextEdit, QPushButton
+from qtpy.QtWidgets import QLabel, QLineEdit, QPlainTextEdit, QPushButton
 from support import FakeDBusHandler, app, shown  # noqa: F401
-from ui.pages import dynamic_settings
+from ui.pages import learned_page
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from ui.pages.learned_page import LearnedPage
 
 from core import learned
 
@@ -212,11 +213,16 @@ class GuessingPageTest(unittest.TestCase):
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)
-        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.TYPING)
-        self.page.resize(700, 900)
-        self.page.show()
+        self.opened = []
+        self.typing = DynamicSettingsPage(
+            self.dbus, category=SettingsCategory.TYPING, open_page=self.opened.append
+        )
+        self.page = LearnedPage(self.dbus)
+        for page in (self.typing, self.page):
+            page.resize(700, 900)
+            page.show()
+            self.addCleanup(page.close)
         app.processEvents()
-        self.addCleanup(self.page.close)
         self.messages = []
         self.page._page_message = lambda text, error=False: self.messages.append((text, error))
 
@@ -224,12 +230,12 @@ class GuessingPageTest(unittest.TestCase):
         return next(b for b in self.page.findChildren(QPushButton) if b.text() == text)
 
     def test_the_learning_group_keeps_its_name_with_guessing_off(self):
-        names = [label for label in self.page.findChildren(QLabel) if label.text() == "Learning:"]
+        names = [label for label in self.typing.findChildren(QLabel) if label.text() == "Learning:"]
         self.assertEqual(len(names), 1)
         self.assertTrue(shown(names[0]))
 
     def test_buttons_work_with_guessing_off(self):
-        self.assertTrue(shown(self.page.control_for("LearnDiacritics")))
+        self.assertTrue(shown(self.typing.control_for("LearnDiacritics")))
         self.assertTrue(shown(self.button("View")))
         self.assertTrue(self.button("View").isEnabled())
         self.assertTrue(self.button("Forget all…").isEnabled())
@@ -246,11 +252,11 @@ class GuessingPageTest(unittest.TestCase):
         self.assertTrue(view.isHidden())
 
     def test_forget_asks_first(self):
-        with mock.patch.object(dynamic_settings, "confirm", return_value=False):
+        with mock.patch.object(learned_page, "confirm", return_value=False):
             self.button("Forget all…").click()
         self.assertTrue(os.path.exists(self.file))
         self.assertEqual(self.messages, [])
-        with mock.patch.object(dynamic_settings, "confirm", return_value=True):
+        with mock.patch.object(learned_page, "confirm", return_value=True):
             self.button("Forget all…").click()
         self.assertFalse(os.path.exists(self.file))
         self.assertEqual(self.messages, [("Forgot everything Đoán dấu learned.", False)])
@@ -258,7 +264,7 @@ class GuessingPageTest(unittest.TestCase):
 
     def test_a_failed_forget_is_an_error(self):
         self.dbus.ngosen_answers = {"ForgetLearned": TOO_OLD}
-        with mock.patch.object(dynamic_settings, "confirm", return_value=True):
+        with mock.patch.object(learned_page, "confirm", return_value=True):
             self.button("Forget all…").click()
         self.assertTrue(os.path.exists(self.file))
         self.assertTrue(self.messages[0][1])
@@ -271,10 +277,32 @@ class GuessingPageTest(unittest.TestCase):
         self.assertEqual(shown, learned.how_it_learns())
 
     def test_missing_table_note(self):
-        self.assertTrue(self.page._table_note.isHidden())
+        self.assertTrue(self.typing._table_note.isHidden())
         self.dbus.ngosen_answers = {"DiacriticsStatus": ("missing", "")}
-        self.page.refresh_status()
-        self.assertFalse(self.page._table_note.isHidden())
+        self.typing.refresh_status()
+        self.assertFalse(self.typing._table_note.isHidden())
+
+    def test_typing_sums_it_up_and_opens_the_page(self):
+        self.assertEqual(
+            self.typing._learned_line.text(),
+            "Phrases learned: 4. It changes no word you typed over yet.",
+        )
+        next(
+            b for b in self.typing.findChildren(QPushButton) if b.text() == "Learned words…"
+        ).click()
+        self.assertEqual(self.opened, ["learned"])
+        self.assertEqual(
+            [b for b in self.typing.findChildren(QPushButton) if b.text() == "View"], []
+        )
+
+    def test_try_it_comes_last(self):
+        fields = [w for w in self.typing.findChildren(QLineEdit) if w.placeholderText()]
+        self.assertEqual(fields[-1].placeholderText(), "Type here to test")
+        below = fields[-1].mapTo(self.typing, fields[-1].rect().topLeft()).y()
+        link = next(
+            b for b in self.typing.findChildren(QPushButton) if b.text() == "Learned words…"
+        )
+        self.assertGreater(below, link.mapTo(self.typing, link.rect().topLeft()).y())
 
 
 if __name__ == "__main__":

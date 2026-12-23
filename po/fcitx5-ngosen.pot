@@ -2998,6 +2998,18 @@ msgstr ""
 msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
 
+#: settings-gui/core/catalog.py
+msgid "Learned words…"
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "Learned words"
+msgstr ""
+
+#: settings-gui/ui_gtk/pages.py
+msgid "Try it"
+msgstr ""
+
 #: settings-gui/core/per_app_page.py
 msgid "Like other apps ({})"
 msgstr ""

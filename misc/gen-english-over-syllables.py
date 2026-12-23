@@ -48,6 +48,14 @@ MIN_DOUBLED = 1
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ.
 LEFT_OUT = {"dd", "dds"}
+# Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
+# word such as raw would flash between ră and rắn, so no other is added for Enter alone.
+BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sofa".split())
+
+# A user who edited the dictionary keeps a copy of an older list, whose syllables these words still
+# compose (`pẻ` for per).
+OLDER_LISTS = set("ore per term zoo".split())
+OLDER_LISTS_DOUBLED = {"perry"}
 
 
 def syllables(words):
@@ -69,7 +77,9 @@ def syllables(words):
         # Single-threaded libtest prints its own status in front of the first row.
         _, tag, row = line.partition("SYLLABLE\t")
         if tag:
-            word, syllable, count, plain = row.split("\t")
+            word, syllable, count, plain, at_enter, enter_count = row.split("\t")
+            if word in BEFORE_ENTER and syllable.isascii():
+                syllable, count = at_enter, enter_count
             rows[word] = (syllable, float(count), float(plain))
     return rows
 
@@ -127,6 +137,8 @@ def main():
             over.append(word)
         elif english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
+    over = sorted(OLDER_LISTS.union(over))
+    doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     engine = ROOT / "bamboo-rs/src/engine"
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")
     (engine / "english-after-english.txt").write_text("\n".join(after) + "\n")

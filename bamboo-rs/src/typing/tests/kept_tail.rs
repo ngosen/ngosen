@@ -50,9 +50,9 @@ fn an_unclear_slip_stays_as_typed_and_is_offered() {
     let store = open(&dir.learned());
     let mut t = fixing(&store, Fixing::Strong);
     t.set_slip_choosing(true);
-    assert_eq!(spaced(&mut t, "choodng "), "chôdng ");
+    assert_eq!(spaced(&mut t, "coodng "), "côdng ");
     let offered: Vec<String> = t.slip_choices().into_iter().map(|(_, new)| new).collect();
-    assert!(offered.contains(&"chồng ".to_string()), "{offered:?}");
+    assert!(offered.contains(&"cống ".to_string()), "{offered:?}");
     // With nothing fixing typos the keys stay too.
     assert_eq!(
         spaced(&mut fixing(&store, Fixing::Off), "vowj khoodng "),

@@ -661,10 +661,9 @@ The core that turns `tieengs` into `tiếng` is the Rust
 The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
 The common English words that stay as typed were picked by their counts in
 [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
-The Vietnamese spelling list comes from [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo)
-(GPL-3.0), which built it from Hồ Ngọc Đức's Free Vietnamese Dictionary Project (GPL), the Vietnamese
-[Wiktionary](https://vi.wiktionary.org) (CC BY-SA) and Ngô Quốc Hưng's list of abbreviations; Ngó Sen
-has since added and removed words.
+The Vietnamese spelling list is Ngó Sen's own, made from counts in
+[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
+rules.
 The table behind diacritic guessing holds word-sequence counts, no sentences, made by
 [Tim Sen](https://github.com/ngosen/timsen) from Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2
 (ODC-By 1.0); it is licensed CC BY-SA 4.0.

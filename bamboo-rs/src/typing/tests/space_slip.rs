@@ -140,9 +140,9 @@ fn backspace_after_a_shared_key_leaves_it_to_the_word_before() {
     let store = open(&dir.learned());
     let mut t = fixing(&store);
     let mut text = String::new();
-    type_all(&mut t, &mut text, "hieeu rooif ");
+    type_all(&mut t, &mut text, "hieeu ruwngf ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("hiểu rồi ", "hiểu ồi "));
+    assert_eq!((old.as_str(), new.as_str()), ("hiểu rừng ", "hiểu ừng "));
 }
 
 #[test]
@@ -274,12 +274,12 @@ fn a_word_started_by_a_key_put_back_stays_when_rebuilt() {
     let (old, new) = t.undo_space_slip().expect("an undo");
     text.truncate(text.len() - old.len());
     text += &new;
-    type_all(&mut t, &mut text, "n ");
-    assert_eq!(text, "nguoif ưn ");
-    text.truncate(text.len() - "ưn ".len());
-    t.reopen_committed("ưn");
+    type_all(&mut t, &mut text, "ng ");
+    assert_eq!(text, "nguoif ưng ");
+    text.truncate(text.len() - "ưng ".len());
+    t.reopen_committed("ưng");
     type_all(&mut t, &mut text, " ");
-    assert_eq!(text, "nguoif ưn ");
+    assert_eq!(text, "nguoif ưng ");
 }
 
 #[test]
@@ -774,4 +774,27 @@ fn a_word_started_by_a_key_put_back_is_learned_as_typed() {
     store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
     let saved = String::from_utf8(saved).unwrap();
     assert!(saved.lines().any(|l| l.ends_with("\tsalumi")), "{saved}");
+}
+
+#[test]
+fn the_end_of_a_word_is_not_taken_for_a_whole_one() {
+    let dir = TempDir::new("slip-ends");
+    let store = open(&dir.learned());
+    for (keys, words) in [
+        ("raatst ieecs ", "rất tiếc "),
+        ("lafl uoon ", "là luôn "),
+        ("raatsq uaan ", "rất quân "),
+    ] {
+        assert_eq!(typed_with(&store, keys), words, "{keys}");
+    }
+    let mut t = typing(Settings {
+        short_onsets: true,
+        ..Settings::default()
+    });
+    t.set_store(Some(&store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "cosq yeenf ");
+    assert_eq!(text, "có quyền ");
 }

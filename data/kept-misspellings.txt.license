@@ -1,0 +1,10 @@
+data/kept-misspellings.txt lists misspelt syllables (`phầm`) that stay as written instead of going back
+to the keys typed. They are those that earlier versions kept too, that the spelling list lacks, that
+people write often enough by our counts in FineWeb-2 vie_Latn
+(https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under the
+Open Data Commons Attribution License (ODC-By) v1.0, and whose keys spell no listed English word. No
+text of that data set is copied here. `zô` was added by hand.
+
+Copyright 2026 Ngó Sen contributors
+
+SPDX-License-Identifier: GPL-3.0-or-later

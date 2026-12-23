@@ -152,14 +152,14 @@ fn a_field_that_may_not_change_the_word_keeps_it() {
     let as_before = field(&mut telex(), keys);
     let mut private = fixing();
     private.set_private();
-    assert_eq!(field(&mut private, keys), as_before);
+    assert_eq!(field(&mut private, keys), keys);
     // The Linux addon sets this without asking whether the field is private.
     let mut private = fixing();
     private.set_private();
     let mut text = typed(&mut private, "choor");
     private.engine.drop_kept_tail = true;
     text += &typed(&mut private, " ");
-    assert_eq!(text, as_before);
+    assert_eq!(text, keys);
     let mut off = fixing();
     off.set_fixing_misspellings(false);
     assert_eq!(field(&mut off, keys), as_before);
@@ -195,6 +195,12 @@ fn a_copy_of_an_older_list_does_not_keep_its_misspellings() {
     assert_eq!(field(&mut t, "choor "), "chỗ ");
     // The older list lacked this one, so the user added it.
     assert_eq!(field(&mut t, "cuax "), "cũa ");
+    // Common misspellings stay as written, but the older list had them, so the user removed these.
+    assert_eq!(field(&mut t, "phaafm mooij "), "phaafm mooij ");
+    let mut t = with(Settings::default(), &Lists::new(ENGLISH, KEEP));
+    assert_eq!(field(&mut t, "phaafm mooij "), "phầm mội ");
+    t.set_private();
+    assert_eq!(field(&mut t, "phaafm "), "phaafm ");
 }
 
 #[test]

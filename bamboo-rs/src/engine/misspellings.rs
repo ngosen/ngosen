@@ -5,7 +5,7 @@
 //! Words commonly written with the tone hỏi for ngã or the other way round, and what they stand for.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 use crate::text::without_tone_position;
 
@@ -14,6 +14,7 @@ use super::offered::is_built_in;
 use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
+const KEPT_MISSPELLINGS: &str = include_str!("../../../data/kept-misspellings.txt");
 
 /// The words meant, by misspelling, each with whether an older spelling list had the misspelling.
 fn table() -> &'static HashMap<&'static str, (&'static str, bool)> {
@@ -36,16 +37,39 @@ fn meant_by(word: &str) -> Option<&'static str> {
 /// Whether the user added the misspelling `word` to `dictionary`. Changing the list on Linux
 /// copies it whole, and a copy of an older one has some of them that the user did not add.
 fn added_to(dictionary: &Dictionary, word: &str) -> bool {
-    let older = |word: &str| table().get(word).is_some_and(|(_, older)| *older);
-    let copy_of_older = || {
-        let words = table().keys().filter(|word| older(word));
-        let (listed, missing): (Vec<&str>, Vec<&str>) = words.partition(|w| dictionary.contains(w));
-        listed.len() > missing.len()
-    };
-    dictionary.contains(word) && !is_built_in(word) && !(older(word) && copy_of_older())
+    let older = table().get(word).is_some_and(|(_, older)| *older);
+    dictionary.contains(word) && !is_built_in(word) && !(older && is_copy_of_older(dictionary))
 }
 
+/// Whether `dictionary` is a user's copy of the spelling list of earlier versions.
+fn is_copy_of_older(dictionary: &Dictionary) -> bool {
+    let words = table().iter().filter(|(_, (_, older))| *older);
+    let (listed, missing): (Vec<&str>, Vec<&str>) =
+        (words.map(|(word, _)| *word)).partition(|word| dictionary.contains(word));
+    listed.len() > missing.len()
+}
+
+/// Common misspellings (`phầm`) that stay as written: going back to the keys would make the user
+/// type the word again.
+static KEPT: LazyLock<Dictionary> =
+    LazyLock::new(|| KEPT_MISSPELLINGS.lines().map(str::to_string).collect());
+
 impl BambooEngine {
+    /// Whether `syllable` is a misspelling to leave as written.
+    pub(super) fn is_kept_misspelling(&self, syllable: &str) -> bool {
+        KEPT.contains(syllable) && self.keeps_misspellings()
+    }
+
+    pub(super) fn starts_kept_misspelling(&self, typed: &str) -> bool {
+        KEPT.starts_word(typed) && self.keeps_misspellings()
+    }
+
+    /// Not in a password. A copy of the older list has them all, so one it lacks was removed by
+    /// the user.
+    fn keeps_misspellings(&self) -> bool {
+        !self.private_field && !is_copy_of_older(&self.dictionary)
+    }
+
     /// The misspelt word the keys compose and the word meant, when the key ending it, None for
     /// Enter, may replace it.
     pub(super) fn fixed_misspelling(&self, end: Option<char>) -> Option<(String, String)> {

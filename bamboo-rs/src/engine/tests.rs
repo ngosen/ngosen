@@ -624,6 +624,23 @@ fn test_tone_change_keeps_other_words() {
 
 // Misspelt dictionary entries made these keys commit the misspelling instead of the keys typed.
 #[test]
+fn test_common_misspellings_stay_as_written() {
+    for (im, keys, want) in [
+        ("Telex", "phaafm", "phầm"),
+        ("Telex", "PHAAFM", "PHẦM"),
+        ("Telex", "mooij", "mội"),
+        ("Telex", "phaamf", "phầm"),
+        ("VNI", "pha62m", "phầm"),
+    ] {
+        assert_eq!(
+            committed_with(im, keys, KEY_SPACE),
+            format!("{want} "),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
 fn test_misspelt_words_commit_the_keys() {
     let wrong: Vec<String> = [
         "moot",

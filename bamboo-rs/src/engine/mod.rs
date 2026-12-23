@@ -1021,14 +1021,16 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
+            && !self.starts_kept_misspelling(vn_seq)
             && !self.learned().is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
     }
 
-    /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
-    /// (`nhịnh`) is spelled with its marks from then on.
+    /// Whether the dictionary holds `syllable`, it is a common misspelling, or typing taught it:
+    /// slang picked from the box (`nhịnh`) is spelled with its marks from then on.
     fn knows_syllable(&self, syllable: &str) -> bool {
         self.dictionary.contains(syllable)
+            || self.is_kept_misspelling(syllable)
             || self.learned().is_some_and(|d| d.learned_new(syllable))
     }
 

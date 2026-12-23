@@ -45,6 +45,7 @@ namespace ngosen::test {
         int  timesAwayAfterDeletion = 1;     // with awayAfterDeletionMs, leaves this many times in a row,
         int  backBetweenLeavesMs    = 0;     // coming back this long in between
         bool leavesPerDeletedChar   = false; // leaves timesAwayAfterDeletion times for each deleted character, as Froala in Chrome on GNOME does
+        bool resetsBeforeLeaving    = false; // resets the context before each of those leaves, as fcitx5 may on focus out
         bool redrawsOnlyOnDeletion  = false; // redraws after deletions but not insertions, as a plain Draft.js box in Chrome on GNOME does
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
         bool keepsOneForwardedKey   = false; // applies only the first of the backspaces forwarded between edits, as LibreOffice's X11 interface does over XIM

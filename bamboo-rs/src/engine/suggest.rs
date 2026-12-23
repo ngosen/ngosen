@@ -4,7 +4,8 @@
 
 //! The suggestion box: words the one being typed may grow into, and picking one.
 
-use super::diacritics::{Diacritics, FirstWord};
+use super::diacritics::{Diacritics, FirstWord, in_capitals};
+use super::offered::{english_words, is_built_in};
 use super::{BambooEngine, CountedOver, PickReplaced};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
@@ -34,11 +35,32 @@ impl BambooEngine {
         self.suggested.clear();
     }
 
+    /// Lets the box offer English words where it would be empty.
+    pub fn set_offering_english(&mut self, on: bool) {
+        self.offers_english = on;
+        self.suggested.clear();
+    }
+
     /// Up to `SUGGESTIONS` words the word being typed may grow into, best first; with nothing
     /// typed yet after a word and a space, the words likely to come next. Empty in a private field, with the box off, in a legacy charset, whose text a
-    /// take-back cannot rebuild, or while the field shows other than the word composed. A run's
+    /// take-back cannot rebuild, or while the field shows other than the word composed, unless it
+    /// shows the keys and English words are on. A run's
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
+    /// With English words on, a box left empty gets listed ones.
     pub fn suggestions(&mut self) -> Vec<String> {
+        let words = self.known_suggestions();
+        if !words.is_empty() {
+            return words;
+        }
+        self.suggested = self.listed_english_words();
+        if !self.suggested.is_empty() {
+            let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
+            self.suggested_for = (self.word_in_full().0, forgets);
+        }
+        self.suggested.clone()
+    }
+
+    fn known_suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let (typed, keys) = self.word_in_full();
         if self.private_field || self.output_charset != "Unicode" {
@@ -58,7 +80,11 @@ impl BambooEngine {
             return self.suggested.clone();
         }
         if self.preedit_text != typed {
-            return Vec::new();
+            if self.offers_english && self.preedit_text == self.raw_text() {
+                self.suggested_for = (typed, self.diacritics.as_ref().map_or(0, |d| d.forgets()));
+                self.suggested = self.words_from_keys();
+            }
+            return self.suggested.clone();
         }
         let keys = keys.to_lowercase();
         if let Some(d) = &self.diacritics {
@@ -70,7 +96,7 @@ impl BambooEngine {
             }
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
             // Tab would pick a mark instead of expanding the user's own macro.
-            if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
+            if !self.types_macro() {
                 add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
                 // One letter begins too many words for a phrase to be worth its row.
                 if self.phrase_words >= 2 && typed.chars().count() >= 2 {
@@ -85,6 +111,49 @@ impl BambooEngine {
             self.suggested.truncate(SUGGESTIONS);
         }
         self.suggested.clone()
+    }
+
+    /// The words that begin with the keys the field shows, which compose no word.
+    fn words_from_keys(&self) -> Vec<String> {
+        let shown = &self.preedit_text;
+        let keys = shown.to_lowercase();
+        let Some(d) = self.diacritics.as_ref().filter(|_| !self.types_macro()) else {
+            return Vec::new();
+        };
+        let mut words = d.suggestions(shown, &keys, SUGGESTIONS, self.guess_style());
+        words.retain(|w| w.to_lowercase().starts_with(&keys));
+        words
+    }
+
+    /// Common English words that begin with the keys typed, unless the field shows a whole
+    /// Vietnamese word.
+    fn listed_english_words(&self) -> Vec<String> {
+        let (typed, raw) = (self.word_in_full().0, self.raw_text());
+        let shown = &self.preedit_text;
+        if !self.offers_english
+            || !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || (*shown != typed && *shown != raw)
+            || is_built_in(&shown.to_lowercase())
+            || self.types_macro()
+        {
+            return Vec::new();
+        }
+        let keys = raw.to_lowercase();
+        let words = english_words(&keys);
+        let cased = |word: &str| match raw.chars().next() {
+            _ if in_capitals(&raw) => word.to_uppercase(),
+            Some(c) if c.is_uppercase() => super::capitalize_first(word),
+            _ => word.to_string(),
+        };
+        words.take(SUGGESTIONS).map(cased).collect()
+    }
+
+    /// Whether the word typed so far is a macro of the user's, which Space expands.
+    fn types_macro(&self) -> bool {
+        self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()
     }
 
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
@@ -168,6 +237,8 @@ impl BambooEngine {
         let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&typed);
         if let Some(keys) = keys_shown {
+            // Rebuilding `gôg` keeps the word gô, which the keys never showed.
+            self.kept = None;
             self.retype_keys(&keys, false);
             self.preedit_text = keys;
         }

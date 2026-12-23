@@ -558,6 +558,13 @@ impl Typing {
         self.engine.set_phrase_words(words);
     }
 
+    /// Lets the box offer English words where it would be empty; off by default. They come for keys
+    /// that compose no Vietnamese word, which the field shows as typed (`goog`).
+    pub fn set_offering_english(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.set_offering_english(on);
+    }
+
     /// Up to six words or phrases the word being typed may grow into, best first; with nothing
     /// typed after a word and a Space, the words likely to come next. Empty with the box off, with
     /// no store, or in a private field.

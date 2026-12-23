@@ -46,13 +46,13 @@ fn test_w2u_modes() {
 #[test]
 fn test_option_matrix_auto_restore_spell_check() {
     let matrix = [
-        (true, true, "chào ", "boawjm "),
-        (true, false, "chào ", "boặm "),
-        (false, true, "chào ", "boặm "),
-        (false, false, "chào ", "boặm "),
+        (true, true, "chào ", "bose "),
+        (true, false, "chào ", "bóe "),
+        (false, true, "chào ", "bóe "),
+        (false, false, "chào ", "bóe "),
     ];
-    for (auto_restore, with_dicts, want_chaof, want_boawjm) in matrix {
-        for (keys, want) in [("chaof", want_chaof), ("boawjm", want_boawjm)] {
+    for (auto_restore, with_dicts, want_chaof, want_boe) in matrix {
+        for (keys, want) in [("chaof", want_chaof), ("bose", want_boe)] {
             let mut e = new_test_engine(&["chào"], with_dicts);
             e.auto_non_vn_restore = auto_restore;
             type_keys(&mut e, keys);

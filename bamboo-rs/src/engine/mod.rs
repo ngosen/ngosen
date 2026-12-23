@@ -1023,6 +1023,7 @@ impl BambooEngine {
             && !self.dictionary.starts_word(vn_seq)
             && !self.learned().is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
+            && !self.starts_misspelt_word()
     }
 
     /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
@@ -1142,7 +1143,7 @@ impl BambooEngine {
                 .is_empty()
             && !self.is_own_macro(&self.last_spaced_word())
             && has_any_vietnamese_rune(&self.shown_as_composed())
-            && self.must_fallback_to_english()
+            && self.gives_keys_back()
     }
 
     fn shown_as_composed(&self) -> String {
@@ -1222,6 +1223,13 @@ impl BambooEngine {
         }
     }
 
+    /// Whether the finished word goes back to its keys: no word the lists know, and not one the
+    /// user likely misspelt.
+    fn gives_keys_back(&self) -> bool {
+        self.must_fallback_to_english() && !self.is_misspelt_word()
+    }
+
+    /// Whether no list knows the word.
     pub(crate) fn must_fallback_to_english(&self) -> bool {
         if !self.auto_non_vn_restore {
             return false;
@@ -1730,7 +1738,7 @@ impl BambooEngine {
         };
         let chat_word = || crate::chat_words::holds(old_text);
         if (has_any_vietnamese_rune(old_text)
-            && self.must_fallback_to_english()
+            && self.gives_keys_back()
             && !kept()
             && !self.keeps_misspelling(old_text)
             && !chat_word())
@@ -1874,6 +1882,7 @@ impl BambooEngine {
         self.swipe_shown = None;
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
+        let taken_back = kept.is_some();
         let slip_keys = self.raw_text();
         let put_back = self.starts_with_key_put_back();
         let keys_typed = typed
@@ -1973,7 +1982,17 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
-            let own = self.is_own_word(&word.to_lowercase());
+            let lower = word.to_lowercase();
+            d.set_misspelt(
+                typed
+                    && one_word
+                    && !swiped
+                    && !taken_back
+                    && has_any_vietnamese_rune(word)
+                    && has_any_vietnamese_vowel(word)
+                    && !self.knows_syllable(&lower),
+            );
+            let own = self.is_own_word(&lower);
             let by_keys = typed && !written && !picked && !swiped;
             d.set_leaving_next_typed(by_keys && (put_back || own));
             // One commit may hold several words, as when keys typed without a Space are split.
@@ -2081,10 +2100,7 @@ impl BambooEngine {
         if let Some(word) = self.kept.is_none().then(|| self.teencode_word()).flatten() {
             return word;
         }
-        if self.kept.is_none()
-            && has_any_vietnamese_rune(&old_text)
-            && self.must_fallback_to_english()
-        {
+        if self.kept.is_none() && has_any_vietnamese_rune(&old_text) && self.gives_keys_back() {
             return self.raw_text();
         }
         old_text

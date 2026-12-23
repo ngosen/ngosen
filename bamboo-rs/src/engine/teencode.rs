@@ -128,6 +128,11 @@ fn is_teencode_shaped(word: &str) -> bool {
     })
 }
 
+/// Whether lower-case `keys` type an English word or a name the English list lacks.
+pub(super) fn is_also_english(keys: &str) -> bool {
+    ALSO_ENGLISH.lines().any(|also| also == keys)
+}
+
 /// Whether the word spends every key: each letter comes from a key, in order, and no key is left
 /// over beyond those the marks and the tone take. A tangle such as `caras` for cấ loses the `r`.
 pub(super) fn spends_every_key(keys: &str, word: &str) -> bool {
@@ -166,8 +171,7 @@ impl BambooEngine {
             return None;
         }
         let keys = raw.to_lowercase();
-        let english =
-            self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
+        let english = self.english_words.contains(&keys) || is_also_english(&keys);
         if english && !OVER_ENGLISH.lines().any(|over| over == keys) {
             return None;
         }

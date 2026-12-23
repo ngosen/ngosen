@@ -119,6 +119,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
   (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
+- A misspelt Vietnamese word stays as written (`phaafm` gives `phầm`): the spelling list lacks it, but its keys
+  were meant as Vietnamese. For the keys themselves, tap `Ctrl` twice before Space in Gõ Sen mode.
 - `òa`, `úy` instead of `oà`, `uý`: no longer in the settings window; set `ModernStyle=False` in
   `~/.config/fcitx5/conf/ngosen.conf`, then run
   `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,

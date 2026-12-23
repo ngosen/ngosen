@@ -622,39 +622,42 @@ fn test_tone_change_keeps_other_words() {
     assert_eq!(committed_with("Telex", "dduowcj", KEY_SPACE), "được ");
 }
 
-// Misspelt dictionary entries made these keys commit the misspelling instead of the keys typed.
 #[test]
-fn test_misspelt_words_commit_the_keys() {
-    let wrong: Vec<String> = [
-        "moot",
-        "nhieet",
-        "bieet",
-        "vieec",
-        "luwc",
-        "coot",
-        "teet",
-        "laap",
-        "tienr",
-        "khyeenr",
-        "quuyeets",
-        "tryeenf",
-        "nghoeof",
-        "ngeof",
-        "ngeechj",
-        "ngetj",
-        "geenhf",
-        "nghieenh",
-        "ngiuj",
-        "gems",
-        "nghueechs",
-    ]
-    .iter()
-    .filter_map(|keys| {
-        let shown = committed_with("Telex", keys, KEY_SPACE);
-        (shown != format!("{keys} ")).then(|| format!("{keys} gave {shown:?}"))
-    })
-    .collect();
-    assert!(wrong.is_empty(), "{} wrong: {wrong:?}", wrong.len());
+fn test_misspelt_words_stay_as_written() {
+    for (keys, want) in [
+        ("phaafm", "phầm"),
+        ("PHAAFM", "PHẦM"),
+        ("mooij", "mội"),
+        ("doongs", "dống"),
+        ("heoj", "hẹo"),
+        ("nhieet", "nhiêt"),
+        ("luwc", "lưc"),
+        ("khyeenr", "khyển"),
+        ("nghieenh", "nghiênh"),
+    ] {
+        assert_eq!(
+            committed_with("Telex", keys, KEY_SPACE),
+            format!("{want} "),
+            "{keys}"
+        );
+    }
+    for (keys, want) in [("pha62m", "phầm"), ("du1p", "dúp"), ("sao1", "sáo")] {
+        assert_eq!(
+            committed_with("VNI", keys, KEY_SPACE),
+            format!("{want} "),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
+fn test_a_misspelt_word_taken_back_keeps_its_marks() {
+    for word in ["phầm", "nhịnh", "sịn", "môt"] {
+        let mut e = engine_with_default_settings("Telex");
+        e.rebuild_from_text(word);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.commit_text, format!("{word} "));
+    }
 }
 
 #[test]
@@ -1337,7 +1340,7 @@ fn test_backspace_keeps_non_dictionary_prefix_as_typed() {
     for (method, keys, backspaces, shown, spaced, typed_on, then) in [
         ("Telex", "Sose", 1, "Sos", "Sos ", "t", "Sót"),
         ("Telex", "Sose", 2, "So", "So ", "s", "Só"),
-        ("VNI", "so1e", 1, "so1", "so1 ", "t", "sót"),
+        ("VNI", "so1e", 1, "so", "so ", "t", "sot"),
     ] {
         let label = format!("{method} {keys} + {backspaces} Backspace");
         let mut e = engine_with_default_settings(method);
@@ -2264,7 +2267,7 @@ fn test_teencode_leaves_english_names_the_word_list_lacks() {
 #[test]
 fn test_teencode_off_shows_the_keys() {
     let mut e = teencode_engine(false);
-    for keys in ["zuwowngf", "fair", "was", "nhuwgx"] {
+    for keys in ["fair", "was", "zungs", "nhuwgx"] {
         assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
     }
 }

@@ -207,7 +207,7 @@ fn undoing_a_moved_key_brings_ok_back_with_it() {
     let (text, _) = tapping(&mut t, "om chawj t", &[('k', 1.0)]);
     assert_eq!(text, "om chặt ");
     let (old, new) = t.undo_space_slip().expect("a move to undo");
-    assert_eq!((old.as_str(), new.as_str()), ("om chặt ", "ok chawj "));
+    assert_eq!((old.as_str(), new.as_str()), ("om chặt ", "ok chặ "));
 }
 
 #[test]

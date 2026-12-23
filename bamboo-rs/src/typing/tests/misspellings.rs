@@ -149,22 +149,21 @@ fn english_words_and_shell_commands_stay() {
 #[test]
 fn a_field_that_may_not_change_the_word_keeps_it() {
     let keys = "choor ";
-    let as_before = field(&mut telex(), keys);
     let mut private = fixing();
     private.set_private();
-    assert_eq!(field(&mut private, keys), as_before);
+    assert_eq!(field(&mut private, keys), keys);
     // The Linux addon sets this without asking whether the field is private.
     let mut private = fixing();
     private.set_private();
     let mut text = typed(&mut private, "choor");
     private.engine.drop_kept_tail = true;
     text += &typed(&mut private, " ");
-    assert_eq!(text, as_before);
+    assert_eq!(text, keys);
     let mut off = fixing();
     off.set_fixing_misspellings(false);
-    assert_eq!(field(&mut off, keys), as_before);
+    assert_eq!(field(&mut off, keys), "chổ ");
     let mut fixed = fixing();
-    assert_eq!(typed(&mut fixed, keys), as_before, "no key may replace it");
+    assert_eq!(typed(&mut fixed, keys), "chổ ", "no key may replace it");
 }
 
 #[test]
@@ -241,7 +240,7 @@ fn a_capital_after_text_already_in_the_field_keeps_its_spelling() {
     ] {
         let mut t = fixing();
         t.note_text_before(before);
-        let want = if fixed { "Nguyễn " } else { "Nguyeern " };
+        let want = if fixed { "Nguyễn " } else { "Nguyển " };
         assert_eq!(field(&mut t, "Nguyeern "), want, "{before:?}");
     }
 }

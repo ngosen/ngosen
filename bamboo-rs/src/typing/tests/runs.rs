@@ -165,7 +165,7 @@ fn a_legacy_charset_puts_no_guess_back() {
     t.set_store(Some(&store));
     t.set_moving_slipped_keys(true);
     t.set_moving_keys_at_once(true);
-    assert_eq!(typed(&mut t, "truowc s"), "truowc ");
+    assert_eq!(typed(&mut t, "truowc s"), "tr\u{ad}¬c ");
     assert!(t.take_change().is_some());
     assert_eq!(t.undo_space_slip(), None);
 }

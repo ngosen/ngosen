@@ -7,11 +7,15 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::text::without_tone_position;
+use bamboo_core::OutputOptions;
+
+use crate::spelling::VietnameseSpelling;
+use crate::text::{without_diacritics, without_marks, without_tone_position, without_tones};
 
 use super::Dictionary;
 use super::offered::is_built_in;
-use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
+use super::teencode::{is_also_english, spends_every_key};
+use super::{BambooEngine, MacroCase, WORD_ENDS, WordList, capitalize_first, determine_macro_case};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
 
@@ -87,6 +91,72 @@ impl BambooEngine {
         (!left_alone).then_some((word, meant))
     }
 
+    /// Whether the keys were meant as Vietnamese though the spelling list lacks the word (`phầm`):
+    /// it stays as written, so a misspelling need not be typed again.
+    pub(super) fn is_misspelt_word(&self) -> bool {
+        let raw = self.raw_text();
+        let keys = raw.to_lowercase();
+        let shown = (self.preeditor).get_processed_str(OutputOptions::LOWER_CASE);
+        // A listed word the dictionary lacks is one the user removed.
+        !is_built_in(&shown)
+            && self.preeditor.is_vietnamese_word()
+            && self.keys_mean_vietnamese(&raw, &shown, |words| words.contains(&keys))
+    }
+
+    /// The same while the word is typed: keys an English word starts with may still become it.
+    pub(super) fn starts_misspelt_word(&self) -> bool {
+        let raw = self.raw_text();
+        let keys = raw.to_lowercase();
+        let shown = (self.preeditor).get_processed_str(OutputOptions::LOWER_CASE);
+        self.keys_mean_vietnamese(&raw, &shown, |words| words.starts_word(&keys))
+    }
+
+    /// Whether the keys mark the word as someone writing Vietnamese does, `kept_apart` telling
+    /// whether a list of words to leave as typed claims them. English and foreign names rarely
+    /// double a vowel in place and never end in the keys of huyền and nặng, but often have the
+    /// same vowel twice (`Sapa`) or end in s, r or x.
+    fn keys_mean_vietnamese(
+        &self,
+        raw: &str,
+        shown: &str,
+        kept_apart: impl Fn(&WordList) -> bool,
+    ) -> bool {
+        if self.private_field || !self.spell_check_with_dicts {
+            return false;
+        }
+        let keys = raw.to_lowercase();
+        // A word taken back from the field has marks no key typed: going back to its keys would
+        // lose them.
+        if has_marks_without_keys(&keys, shown) {
+            return true;
+        }
+        if kept_apart(&self.english_words)
+            || kept_apart(&self.keep_guard)
+            || is_also_english(&keys)
+            || self.is_own_macro(raw)
+            || !spends_every_key(&keys, shown)
+        {
+            return false;
+        }
+        let mark_keys = self.preeditor.input_method().keys();
+        if keys
+            .chars()
+            .any(|key| key.is_ascii_digit() && mark_keys.contains(&key))
+        {
+            return true;
+        }
+        if without_marks(shown) == shown {
+            return without_tones(shown).1 == 1 && keys.ends_with(['f', 'j']);
+        }
+        let keys: Vec<char> = keys.chars().collect();
+        keys.windows(2).any(|pair| {
+            matches!(
+                pair,
+                ['a', 'a'] | ['e', 'e'] | ['o', 'o'] | ['d', 'd'] | ['a' | 'o' | 'u', 'w']
+            )
+        })
+    }
+
     /// Whether the word was fixed and Backspace gave it back, so it stays as shown.
     pub(super) fn keeps_misspelling(&self, shown: &str) -> bool {
         self.taken_back.as_deref() == Some(shown) && meant_by(&shown.to_lowercase()).is_some()
@@ -124,4 +194,9 @@ fn leaves_sentence_open(text: &str) -> Option<bool> {
 /// Whether the words differ at most in which vowel carries the tone.
 fn same_word(a: &str, b: &str) -> bool {
     a == b || without_tone_position(a) == without_tone_position(b)
+}
+
+/// Whether `shown` has marks or tones though `keys` hold only its letters.
+fn has_marks_without_keys(keys: &str, shown: &str) -> bool {
+    !shown.is_empty() && !shown.is_ascii() && without_diacritics(keys) == without_diacritics(shown)
 }

@@ -159,7 +159,7 @@ fn without_moving_at_once_a_key_that_starts_a_word_is_shared() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc sau ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("trước sau ", "truowc sau "));
+    assert_eq!((old.as_str(), new.as_str()), ("trước sau ", "trươc sau "));
 }
 
 #[test]
@@ -170,13 +170,13 @@ fn backspace_right_after_the_key_goes_back_puts_both_back() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc s");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("trước ", "truowc "));
+    assert_eq!((old.as_str(), new.as_str()), ("trước ", "trươc "));
     assert_eq!(t.preedit(), "s");
     text.truncate(text.len() - old.len());
     text += &new;
     // Taken back once, the word stays as typed.
     type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 /// Types `truowc s`, which moves the `s` back at once, and puts it back with Backspace.
@@ -196,19 +196,19 @@ fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
     t.set_wide_fixing(true);
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
     // Backspace has no fix to take back.
     assert_eq!(t.undo_fix(), None);
     // The next word is fixed again.
     type_all(&mut t, &mut text, "phmi ");
-    assert_eq!(text, "truowc sddi phim ");
+    assert_eq!(text, "trươc sddi phim ");
     type_all(&mut t, &mut text, "sddi ");
-    assert_eq!(text, "truowc sddi phim đi ");
+    assert_eq!(text, "trươc sddi phim đi ");
     // Its key holds nothing after the word it began: a space slipped there moves back.
     let mut t = fixing(&store);
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "ddi sawc s");
-    assert_eq!((text.as_str(), t.preedit()), ("truowc sddi sắc ", ""));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc sddi sắc ", ""));
     // A front end that replays the keys left to Backspace one rebuilds the word they start.
     let mut t = fixing(&store);
     t.set_wide_fixing(true);
@@ -216,21 +216,21 @@ fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
     type_all(&mut t, &mut text, "ddix");
     t.rebuild("");
     type_all(&mut t, &mut text, "sddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
     // A word that marks itself keeps them, and the words after it read it as typed.
     let mut t = fixing(&store);
     t.set_guessing(super::store::marking());
     t.set_wide_fixing(true);
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "oos may ");
-    assert_eq!(text, "truowc số may ");
+    assert_eq!(text, "trươc số may ");
     // Nor does a fix kept from the field lead the next word's guess.
     let mut t = fixing(&store);
     t.set_guessing(super::store::marking());
     t.set_wide_fixing(true);
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "ddi cho ");
-    assert_eq!(text, "truowc sddi cho ");
+    assert_eq!(text, "trươc sddi cho ");
 }
 
 #[test]
@@ -245,7 +245,7 @@ fn a_word_started_by_a_key_put_back_stays_when_reopened() {
     text.truncate(text.len() - "sddi ".len());
     t.reopen_committed("sddi");
     type_all(&mut t, &mut text, " ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn a_word_started_by_a_key_put_back_stays_when_rebuilt() {
     type_all(&mut t, &mut text, "ddix");
     t.rebuild("sddi");
     type_all(&mut t, &mut text, " ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
     // A key shown as another letter, as `w` for ư.
     let mut t = typing(Settings {
         w2u: W2uMode::Everywhere,
@@ -289,7 +289,7 @@ fn a_word_started_by_a_key_put_back_takes_no_key_after_its_space() {
     let mut t = fixing(&store);
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "awc s");
-    assert_eq!((text.as_str(), t.preedit()), ("truowc sawc ", "s"));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc săc ", "s"));
 }
 
 #[test]
@@ -306,14 +306,14 @@ fn a_key_put_back_holds_only_for_the_word_it_starts() {
     let (mut t, mut text) = fresh();
     t.rebuild("sd");
     type_all(&mut t, &mut text, "di ");
-    assert_eq!(text, "truowc đi ");
+    assert_eq!(text, "trươc đi ");
     // Or the word is emptied and Enter ends it before the next.
     let (mut t, mut text) = fresh();
     t.rebuild("");
     t.key(Key::Enter);
     text += &t.take_commit();
     type_all(&mut t, &mut text, "sddi ");
-    assert_eq!(text, "truowc đi ");
+    assert_eq!(text, "trươc đi ");
     // Or a key the front end keeps, a shortcut or Enter it handles itself, comes first.
     for kept_key in [true, false] {
         let (mut t, mut text) = fresh();
@@ -325,7 +325,7 @@ fn a_key_put_back_holds_only_for_the_word_it_starts() {
                 .process_key_event('s' as u32, crate::engine::CONTROL_MASK);
         }
         type_all(&mut t, &mut text, "sddi ");
-        assert_eq!(text, "truowc đi ", "typed on: {kept_key}");
+        assert_eq!(text, "trươc đi ", "typed on: {kept_key}");
     }
 }
 
@@ -344,7 +344,7 @@ fn a_correction_learned_leaves_a_word_started_by_a_key_put_back() {
     assert_eq!(text, "đi ");
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 /// A field whose front end applies a change only with a commit, as the Linux addon until it
@@ -362,7 +362,7 @@ fn without_moving_at_once_the_key_moves_as_the_next_word_ends() {
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc s");
-    assert_eq!(text, "truowc ");
+    assert_eq!(text, "trươc ");
     type_all(&mut t, &mut text, "ddi ");
     assert_eq!(text, "trước đi ");
     let mut text = String::new();
@@ -385,7 +385,7 @@ fn backspace_right_after_the_next_word_puts_both_back() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "lamfv ieecj ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("làm việc ", "làm ieecj "));
+    assert_eq!((old.as_str(), new.as_str()), ("làm việc ", "làm iệc "));
     type_all(&mut t, &mut text, "x");
     assert_eq!(t.undo_space_slip(), None, "after another key");
 }
@@ -430,7 +430,7 @@ fn nothing_moves_with_fixing_off() {
     });
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc sddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 #[test]
@@ -444,7 +444,7 @@ fn a_move_at_once_the_field_could_not_take_waits_for_the_next_word() {
     text += &t.take_commit();
     assert!(t.take_change().is_some());
     t.edit_dropped();
-    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc ", "s"));
     assert_eq!(t.undo_space_slip(), None);
     type_all(&mut t, &mut text, "ddi ");
     assert_eq!(text, "trước đi ");
@@ -472,7 +472,7 @@ fn nothing_moves_where_guesses_change_nothing() {
     });
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc sddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 #[test]
@@ -514,7 +514,7 @@ fn a_macro_the_key_may_start_waits_for_the_word() {
     t.set_macros(Some(&Macros::new([("sddi", "CUSTOM")], false)));
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc sddi ");
-    assert_eq!(text, "truowc CUSTOM ");
+    assert_eq!(text, "trươc CUSTOM ");
 }
 
 #[test]
@@ -550,7 +550,7 @@ fn a_chat_abbreviation_the_key_may_start_waits_for_the_word() {
     t.set_shorthand(Some(&ChatShorthand::open(None)));
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc sx ");
-    assert_eq!(text, "truowc sản xuất ");
+    assert_eq!(text, "trươc sản xuất ");
 }
 
 #[test]
@@ -572,9 +572,9 @@ fn moving_is_off_by_default() {
     t.set_store(Some(&store));
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc s");
-    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc ", "s"));
     type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trươc sddi ");
 }
 
 #[test]
@@ -589,7 +589,7 @@ fn a_settings_change_still_lets_a_dropped_move_put_the_key_back() {
     assert!(t.take_change().is_some());
     t.set_suggesting(true);
     t.edit_dropped();
-    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc ", "s"));
 }
 
 #[test]
@@ -629,20 +629,20 @@ fn a_dropped_move_keeps_moves_turned_off_since() {
     t.set_moving_slipped_keys(false);
     t.edit_dropped();
     type_all(&mut t, &mut text, "ddi truowc s");
-    assert_eq!((text.as_str(), t.preedit()), ("truowc sddi truowc ", "s"));
+    assert_eq!((text.as_str(), t.preedit()), ("trươc sddi trươc ", "s"));
 }
 
 #[test]
 fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
     let dir = TempDir::new("slip-unmarked");
     let store = open(&dir.learned());
-    // Both words stay as typed, as with no move.
-    assert_eq!(typed_with(&store, "hieeu rooi "), "hieeu rooi ");
-    assert_eq!(typed_with(&store, "hieeu rooik⌫ "), "hieeu rooi ");
+    // Both words stay as written, as with no move.
+    assert_eq!(typed_with(&store, "hieeu rooi "), "hiêu rôi ");
+    assert_eq!(typed_with(&store, "hieeu rooik⌫ "), "hiêu rôi ");
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "hieeu rooi ");
-    assert_eq!(text, "hieeu rooi ");
+    assert_eq!(text, "hiêu rôi ");
 }
 
 #[test]
@@ -657,11 +657,11 @@ fn wide_fixing_leaves_a_word_that_only_lacks_its_tone() {
         type_all(&mut t, &mut text, keys);
         text
     };
-    assert_eq!(wide("hieeu rooi "), "hieeu rooi ");
+    assert_eq!(wide("hieeu rooi "), "hiêu rôi ");
     assert_eq!(wide("hieeu rooif "), "hiểu rồi ");
     // A word in a later sentence is its own: a tone typed in it is still fixed.
     assert_eq!(wide("hieeuk "), "hiệu ");
-    assert_eq!(wide("hieeu. hieeuk "), "hieeu. hiệu ");
+    assert_eq!(wide("hieeu. hieeuk "), "hiêu. hiệu ");
     // Backspace has no fix to take back.
     let mut t = fixing(&store);
     t.set_wide_fixing(true);
@@ -768,7 +768,7 @@ fn a_word_started_by_a_key_put_back_is_learned_as_typed() {
         t.set_wide_fixing(true);
         let mut text = put_s_back(&mut t);
         type_all(&mut t, &mut text, "alumi toio yeue banj. ");
-        assert_eq!(text, "truowc salumi tôi yêu bạn. ");
+        assert_eq!(text, "trươc salumi tôi yêu bạn. ");
     }
     let mut saved = Vec::new();
     store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();

@@ -994,11 +994,11 @@ fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
     store.set_learning(true);
     let mut t = suggesting(&store);
     let mut text = String::new();
-    // nhịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
+    // nhịnh breaks no spelling rule, but the dictionary lacks it: the box still offers to learn it.
     for c in "nhinhj".chars() {
         t.key(key_of(c));
     }
-    assert_eq!(t.preedit(), "nhinhj");
+    assert_eq!(t.preedit(), "nhịnh");
     assert_eq!(t.suggestions().first().map(String::as_str), Some("nhịnh"));
     pick_into(&mut t, &mut text, "nhịnh");
     assert_eq!(text, "nhịnh ");
@@ -1071,15 +1071,15 @@ fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
 }
 
 #[test]
-fn backspace_after_picking_a_syllable_brings_back_its_keys() {
+fn backspace_after_picking_a_syllable_leaves_it_open() {
     let dir = TempDir::new("rule-take-back");
     let store = open(&dir.learned());
     let mut t = suggesting(&store);
     let mut text = field(&mut t, "nhinhj");
     pick_into(&mut t, &mut text, "nhịnh");
     assert_eq!(t.take_back_pick().as_deref(), Some("nhịnh "));
-    assert_eq!(t.preedit(), "nhinhj");
-    assert_eq!(field(&mut t, " "), "nhinhj ");
+    assert_eq!(t.preedit(), "nhịnh");
+    assert_eq!(field(&mut t, " "), "nhịnh ");
     // The keys still compose: a tone key typed after the take-back changes the tone.
     let mut text = field(&mut t, "nhinhj");
     pick_into(&mut t, &mut text, "nhịnh");
@@ -2427,4 +2427,21 @@ fn a_word_taken_back_keeps_its_marks_as_typing_goes_on() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
+fn a_misspelt_word_left_as_written_is_still_fixed() {
+    let dir = TempDir::new("misspelt-fixed");
+    let store = open(&dir.learned());
+    let mut t = telex();
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..Guessing::default()
+    });
+    t.set_store(Some(&store));
+    t.engine.set_whole_run(true);
+    assert_eq!(
+        field(&mut t, "nhuwng caauj bieet khoong "),
+        "nhưng cậu biết không "
+    );
 }

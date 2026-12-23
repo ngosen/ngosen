@@ -769,6 +769,10 @@ pub struct Diacritics {
     toneless: Vec<(usize, String)>,
     /// What the keys of the next word pushed compose, when it has no tone.
     next_toneless: Option<String>,
+    /// Where in `typed` the misspelt words left as written are: a slip may have made their marks.
+    misspelt: Vec<usize>,
+    /// Whether the next word pushed is one.
+    next_misspelt: bool,
     /// Where in `typed` the words to leave as typed are: begun by a key Backspace put back.
     left_typed: Vec<usize>,
     /// The next word pushed is left as typed.
@@ -1080,20 +1084,21 @@ fn adds_only_a_tone(toneless: &[(usize, String)], k: usize, new: &str) -> bool {
 }
 
 /// `change` without the marks typing did not give: a word whose letters stay keeps what the field
-/// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`), as
-/// does one whose tone is none of those its tone keys make.
+/// shows unless it is misspelt, and a fix of a word typed with no mark key comes without marks
+/// (`phmi` to `phim`), as does one whose tone is none of those its tone keys make.
 fn with_typed_marks(
     change: Change,
     marked: impl Fn(usize, &str) -> bool,
     lacks_tone: impl Fn(usize, &str) -> bool,
+    misspelt: impl Fn(usize) -> bool,
 ) -> Option<Change> {
     let Change { first, old, new } = change;
     let new: Vec<String> = (old.iter().zip(new).enumerate())
         .map(|(k, (old, new))| {
             let plain = without_diacritics(&new);
-            if without_diacritics(old).to_lowercase() == plain.to_lowercase()
-                || lacks_tone(first + k, &new)
-            {
+            let same_letters = without_diacritics(old).to_lowercase() == plain.to_lowercase();
+            let mended = misspelt(first + k) && marked(first + k, &new);
+            if same_letters && !mended || lacks_tone(first + k, &new) {
                 old.clone()
             } else if marked(first + k, &new) {
                 new
@@ -1170,6 +1175,8 @@ impl Diacritics {
             unmade_tones: Vec::new(),
             toneless: Vec::new(),
             next_toneless: None,
+            misspelt: Vec::new(),
+            next_misspelt: false,
             left_typed: Vec::new(),
             leave_next_typed: false,
             leave_words: Vec::new(),
@@ -1344,6 +1351,11 @@ impl Diacritics {
     /// Whether the next word's keys start no Vietnamese word and are no word of another list.
     pub(crate) fn set_unspelled(&mut self, unspelled: bool) {
         self.unspelled = unspelled;
+    }
+
+    /// Whether the word about to be committed is misspelt and left as written.
+    pub(crate) fn set_misspelt(&mut self, misspelt: bool) {
+        self.next_misspelt = misspelt;
     }
 
     /// What the keys of the word about to be committed compose, if it has no tone: a fix keeps
@@ -1653,6 +1665,7 @@ impl Diacritics {
         self.typed_marks.retain(|&k| k < self.typed.len());
         self.unmade_tones.retain(|(k, _)| *k < self.typed.len());
         self.toneless.retain(|&(k, _)| k < self.typed.len());
+        self.misspelt.retain(|&k| k < self.typed.len());
         self.left_typed.retain(|&k| k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
         self.words -= 1;
@@ -2694,11 +2707,12 @@ impl Diacritics {
         let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
             let lacks_tone = |k, new: &str| adds_only_a_tone(&self.toneless, k, new);
+            let misspelt = |k| self.misspelt.contains(&k);
             let its_marks = |k, new: &str| {
                 let unmade = self.unmade_tones.iter().find(|(at, _)| *at == k);
                 marked(k) && unmade.is_none_or(|(_, tones)| tones.contains(&tone_of(new)))
             };
-            change = change.and_then(|c| with_typed_marks(c, its_marks, lacks_tone));
+            change = change.and_then(|c| with_typed_marks(c, its_marks, lacks_tone, misspelt));
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.
         // A listed name or saying is no guess, so its first words still take their marks once
@@ -2774,6 +2788,7 @@ impl Diacritics {
             self.typed_marks.clear();
             self.unmade_tones.clear();
             self.toneless.clear();
+            self.misspelt.clear();
             self.left_typed.clear();
             self.own_ends = 0;
             self.undone.clear();
@@ -3077,6 +3092,9 @@ impl Diacritics {
         {
             self.toneless.push((self.typed.len(), composed));
         }
+        if std::mem::take(&mut self.next_misspelt) {
+            self.misspelt.push(self.typed.len());
+        }
         if leave {
             self.left_typed.push(self.typed.len());
         }
@@ -3301,6 +3319,7 @@ impl Diacritics {
         self.typed_marks.clear();
         self.unmade_tones.clear();
         self.toneless.clear();
+        self.misspelt.clear();
         self.left_typed.clear();
         self.own_ends = 0;
         self.undone.clear();

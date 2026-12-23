@@ -460,11 +460,11 @@ namespace {
                                                                                              {"ddi choor \b.", "đi chổ."},
                                                                                              {"ddi choor \b ", "đi chổ "},
                                                                                              {"ddi. anh \b\b\b\bChoor ", "đi. Chỗ "},
-                                                                                             {"anh ba \b\b\bNguyeern ", "anh Nguyeern "},
+                                                                                             {"anh ba \b\b\bNguyeern ", "anh Nguyển "},
                                                                                              {"banhs nawngr ", "bánh nẳng "},
                                                                                              {"nix ", "nix "},
                                                                                              {"Owr ddaay. Owx ddaay ", "Ở đây. Ở đây "},
-                                                                                             {"anh  Nguyeern ", "anh  Nguyeern "},
+                                                                                             {"anh  Nguyeern ", "anh  Nguyển "},
                                                                                              {"ddi \nChoor ", "đi \nChỗ "}}) {
                 GuessRun run          = plain;
                 run.quirks.showsEnter = true;
@@ -473,7 +473,7 @@ namespace {
             }
         }
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
-            for (const auto& [shown, want] : std::vector<std::pair<std::string, std::string>>{{"anh ", "anh Nguyeern "}, {"đi. ", "đi. Nguyễn "}}) {
+            for (const auto& [shown, want] : std::vector<std::pair<std::string, std::string>>{{"anh ", "anh Nguyển "}, {"đi. ", "đi. Nguyễn "}}) {
                 GuessRun run    = plain;
                 run.pageShows   = shown;
                 const auto text = typeGuessingInApp(reports, mode, "Nguyeern ", run);
@@ -483,18 +483,18 @@ namespace {
         std::string text = typeGuessingInApp(silent, ngosen::Mode::Sen, "choor ", plain);
         check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
         text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh  Nguyeern ", {.guess = false, .learn = false, .macrosOn = false});
-        check(text == "anh  Nguyeern ", "Misspelling: a second space keeps the sentence going", text);
-        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"anh^ Nguyeern ", "anh Nguyeern "},
-                                                                                         {"hello^ Nguyeern ", "hello Nguyeern "},
-                                                                                         {"anh /foo Nguyeern ", "anh /foo Nguyeern "},
-                                                                                         {"anh xy\b\bNguyeern ", "anh Nguyeern "}}) {
+        check(text == "anh  Nguyển ", "Misspelling: a second space keeps the sentence going", text);
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"anh^ Nguyeern ", "anh Nguyển "},
+                                                                                         {"hello^ Nguyeern ", "hello Nguyển "},
+                                                                                         {"anh /foo Nguyeern ", "anh /foo Nguyển "},
+                                                                                         {"anh xy\b\bNguyeern ", "anh Nguyển "}}) {
             text = typeGuessingInApp(silent, ngosen::Mode::Sen, keys, plain);
             check(text == want, "Misspelling: a name where the field reports nothing: " + keys, text);
         }
         GuessRun konsole                = plain;
         konsole.quirks.reportsEmptyText = true;
         text                            = typeGuessingInApp(reports, ngosen::Mode::Preedit, "anh xy\b\bNguyeern ", konsole);
-        check(text == "anh Nguyeern ", "Misspelling: an empty report begins no sentence", text);
+        check(text == "anh Nguyển ", "Misspelling: an empty report begins no sentence", text);
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             text = typeGuessingInApp(reports, mode, "anh  Choor ", {.doubleSpace = true, .guess = false, .learn = false});
             check(text == "anh. Chỗ ", "Misspelling: the period two spaces make begins a sentence", text);
@@ -742,7 +742,7 @@ namespace {
         loop.pump(1000);
         std::filesystem::remove_all(dir);
         // The spelling list lacks the word, so its keys come back, as they would without the fix.
-        check(!error && app->text() == "nguyeern chỗ ", "Misspelling: the user's own words stay with guessing off", app->text());
+        check(!error && app->text() == "nguyển chỗ ", "Misspelling: the user's own words stay with guessing off", app->text());
     }
 
     // The shipped table reads frong after đã as trông, whose marks only Đoán dấu may add.
@@ -761,14 +761,14 @@ namespace {
         std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "hieeu rooif ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
         check(text == "hiểu rồi ", "Wide fixing: a tone typed after the Space still marks the word", text);
         text = typeGuessingInApp(editor, ngosen::Mode::Sen, "hieeu rooi ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
-        check(text == "hieeu rooi ", "Wide fixing: a word that only lacks its tone stays", text);
+        check(text == "hiêu rôi ", "Wide fixing: a word that only lacks its tone stays as written", text);
     }
 
     // Backspace right after a key moved at once puts it back, and the word it starts stays as typed.
     void testPutBackWordStaysUnderWideFixing() {
         const Field editor = makeField("wayland", true);
         std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "truowc s\bddi ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
-        check(text == "truowc sddi ", "Wide fixing: a word begun by a key put back stays as typed", text);
+        check(text == "trươc sddi ", "Wide fixing: a word begun by a key put back stays as typed", text);
     }
 
     // Words of chat that no word list knows stay as typed, even with wide fixing at its strongest.
@@ -927,7 +927,7 @@ namespace {
             text = typeGuessingInApp(makeField("ibus", true), mode, "hoom truowc sddi ", {.fixStrength = 2, .wide = true, .shippedTable = true});
             check(text == "hôm trước đi ", "Space slip: a field that reports its text late keeps the single-word fix" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
-            check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
+            check(text == "trươc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nguoif w\bddi.", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
             check(text == "hôm nguoif wddi.", "Space slip: Backspace puts back the words as the field shows them" + name, text);
             bool learnedAround = false;
@@ -942,7 +942,7 @@ namespace {
             text = typeGuessingInApp(reports, mode, "dduowc j", {.shorthand = true, .shippedTable = true});
             check(text == "được ", "Space slip: a tone key no chat abbreviation starts with goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s", {.shorthand = true, .shippedTable = true});
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a key a chat abbreviation starts with waits" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trươc " : "trươc s"), "Space slip: a key a chat abbreviation starts with waits" + name, text);
             for (const auto& [field, typed, want] : {std::tuple{reports, "truowc sao ", "trước sao "}, std::tuple{reports, "hieeu rooif ", "hiểu rồi "},
                                                      std::tuple{makeField("dbus", true), "hieeu rooif ", "hiểu rồi "}}) {
                 text = typeGuessingInApp(field, mode, typed, {.shorthand = true, .shippedTable = true});
@@ -951,28 +951,28 @@ namespace {
             text = typeGuessingInApp(reports, mode, "truowc s");
             check(text == "trước ", "Space slip: a tone key after the Space goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s\bddi ");
-            check(text == "truowc sddi ", "Space slip: Backspace after moving at once puts the key back" + name, text);
+            check(text == "trươc sddi ", "Space slip: Backspace after moving at once puts the key back" + name, text);
             text = typeGuessingInApp(reports, mode, "vieej c");
             check(text == "việc ", "Space slip: a final consonant after the Space goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sddi ");
             check(text == "trước đi ", "Space slip: moving at once ends as the next word does" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sao ", {.pageShows = "prefix"});
-            check(text == "prefixtruowc sao ", "Space slip: a key stays after the end of a longer word" + name, text);
+            check(text == "prefixtrươc sao ", "Space slip: a key stays after the end of a longer word" + name, text);
             text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15}});
-            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "trươc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
             text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s",
                                      {.quirks = {.keepsOwnText = true, .backspacesShowInReport = true, .textAfterCursor = "\u200b"}});
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a cell that keeps its own text keeps the key" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trươc " : "trươc s"), "Space slip: a cell that keeps its own text keeps the key" + name, text);
             text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s", {.quirks = {.keepsOwnText = true}});
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a page that may keep its own text keeps the key" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trươc " : "trươc s"), "Space slip: a page that may keep its own text keeps the key" + name, text);
             text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15, .convertsDeleteOnReportedCopy = true}});
-            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a field that counts on its copy shows the move" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "trươc s"), "Space slip: Backspace before a field that counts on its copy shows the move" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s\b", {.pageAt = 8, .pageShows = "prefixtruowc "});
             check(text == "prefixtruowc", "Space slip: Backspace after the page changed the text deletes" + name, text);
             text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s\b", {.quirks = {.resetsAfterCommit = true}, .keyMs = 300});
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: Backspace puts the key back after the app resets" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trươc " : "trươc s"), "Space slip: Backspace puts the key back after the app resets" + name, text);
             text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "truowc s~\n", {.quirks = {.lagMs = 15, .showsEnter = true}});
-            check(text == "truowc s\n", "Space slip: no move at once where Enter can reach the app first" + name, text);
+            check(text == "trươc s\n", "Space slip: no move at once where Enter can reach the app first" + name, text);
             text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "xin truowc ~sddi ", {.quirks = {.lagMs = 15}});
             check(text == "xin trước đi ", "Space slip: a field slow to show the Space still gets the move once the next word ends" + name, text);
             if (mode == ngosen::Mode::Preedit) {
@@ -981,14 +981,14 @@ namespace {
             }
             if (mode == ngosen::Mode::Sen) {
                 text = typeGuessingInApp(reports, mode, "ta ban phim. xin truowc s ", {.quirks = {.ignoresSurroundingDel = true}});
-                check(text == "ta bàn phím. xin truowc s ", "Space slip: no move at once in a field that dropped deletions" + name, text);
+                check(text == "ta bàn phím. xin trươc s ", "Space slip: no move at once in a field that dropped deletions" + name, text);
             }
             Field address = reports;
             address.url   = true;
             text          = typeGuessingInApp(address, mode, "truowc s");
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: no move at once in an address bar" + name, text);
+            check(text == (mode == ngosen::Mode::Preedit ? "trươc " : "trươc s"), "Space slip: no move at once in an address bar" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
-            check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
+            check(text == "trươc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");
             check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
@@ -1658,7 +1658,7 @@ namespace {
     }
 
     // \b in typed is Backspace and ^ a tap of Ctrl.
-    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
+    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zungs ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop            loop;
@@ -1701,9 +1701,9 @@ namespace {
 
     void testTeencodePerApp() {
         std::string text = typedWithTeencode(true);
-        check(text == "zường ", "teencode on for the app keeps zường", text);
+        check(text == "zúng ", "teencode on for the app keeps zúng", text);
         text = typedWithTeencode(false);
-        check(text == "zuwowngf ", "teencode off restores the keys", text);
+        check(text == "zungs ", "teencode off restores the keys", text);
         // English wins the keys teencode shares with it; the lock key still gets the teencode word.
         for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
             text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos ");
@@ -1788,9 +1788,9 @@ namespace {
         auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));
         FakeHost*           host  = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
-        for (char c : std::string("boawjm "))
+        for (char c : std::string("bose "))
             press(state, static_cast<uint32_t>(c == ' ' ? ngosen::key::space : c));
-        check(join(host->commits()) == "['boawjm ']", "auto restore checks the dictionary: boawjm", join(host->commits()));
+        check(join(host->commits()) == "['bose ']", "auto restore checks the dictionary: bose", join(host->commits()));
     }
 
     std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {},
@@ -3644,7 +3644,7 @@ namespace {
         composer.textAfterCursor         = "\n\n";
         expect("two line breaks after the cursor", runIn(field, composer, "nguow", 'i', 2, "f ", true, 85, 150, 4), "người \n\n");
         // The next key reached us before any report showed the letter, so their order is unknown.
-        expect("letter shown after the next key", runIn(field, atChange, "nguow", 'i', 2, "f ", true, 60, 150, 0), "ngiuowf ");
+        expect("letter shown after the next key", runIn(field, atChange, "nguow", 'i', 2, "f ", true, 60, 150, 0), "ngiườ ");
         // A late report from the middle of our deletion holds one letter more than what stays.
         ngosen::test::AppQuirks slow = bouncing;
         slow.reportsTextAtChange     = true;
@@ -3988,11 +3988,11 @@ namespace {
         check(inWord == "xin cas ", "letter typed while away inside a word: nothing taken", inWord);
         away("xin chào ", 4, "nn");
         const std::string two = typeText("guwx ");
-        check(two == "xin nnguwx chào ", "two letters typed while away: nothing taken", two);
+        check(two == "xin nngữ chào ", "two letters typed while away: nothing taken", two);
         // On GNOME with IBus every window shares one context: a field another app left says nothing here.
         away("xin chào ", 4, "n", "org.gnome.TextEditor");
         const std::string other = typeText("guwx ");
-        check(other == "xin nguwx chào ", "focus back in another app: nothing taken", other);
+        check(other == "xin ngữ chào ", "focus back in another app: nothing taken", other);
         away("xin chào ", 4, "n");
         const std::string nbsp = typeText("guwx ");
         check(nbsp == "xin ngữ chào ", "letter typed while away after U+00A0: word starts from it", nbsp);
@@ -4726,7 +4726,7 @@ namespace {
         const std::string                                                what  = "backspace into last word (" + frontend + (surroundingText ? ", surrounding): " : "): ");
         const uint32_t                                                   bs    = ngosen::key::BackSpace;
         const std::vector<std::pair<std::vector<uint32_t>, std::string>> cases{
-            {{'d', 'u', 'y', 'e', 'e', 't', ' ', bs, bs, bs, bs, bs, 'y', 'e', 'e', 'j', 't', ' '}, "duyệt "},
+            {{'d', 'u', 'y', 'e', 'e', 't', ' ', bs, bs, bs, bs, 'y', 'e', 'e', 'j', 't', ' '}, "duyệt "},
             {{'t', 'o', 'a', 'n', ' ', bs, bs, 'n', 'f', ' '}, "toàn "},
             {{'b', 'a', 'n', ' ', bs, 'f', ' '}, "bàn "},
         };
@@ -9959,7 +9959,7 @@ namespace {
             {"tone then backspace", "tiees", {'f', bs}},
             // After an edit that ended the word, a Backspace goes as without the wait, which a slow app overtakes.
             {"enter expands a macro, then backspace", "ko", {ngosen::key::Return, bs}, false, 30, 15},
-            {"space and backspace, then a toned word", "tiees", {' ', bs, ' ', 'v', 'i', 'e', 'e', 't', 'j'}},
+            {"space and backspace, then a toned word", "tieesk", {' ', bs, ' ', 'v', 'i', 'e', 'e', 't', 'j'}},
             // The wait starts on a typed key here, not on one the replay sends.
             {"backspace after the word's only edit", "tiengs", {bs}},
             {"two backspaces after the word's only edit", "tiengs", {bs, bs}},
@@ -10304,7 +10304,7 @@ namespace {
             loop.pump(300);
             const auto lines = ngosen::test::capturedLog();
             ngosen::test::captureLog(false);
-            check(app->text() == "xinieetj việt v" && countHaving(lines, "Cursor came back to the word") == 0, "bounce: a move that ends elsewhere still forgets the word",
+            check(app->text() == "xiniệt việt v" && countHaving(lines, "Cursor came back to the word") == 0, "bounce: a move that ends elsewhere still forgets the word",
                   std::string(field.preeditFallback ? "IBus edition " : "fcitx5 ") + app->text() + " " + join(lines));
         }
     }
@@ -10336,7 +10336,7 @@ namespace {
                 if (comesBack)
                     check(app->text() == "tiếng việt t", "first letter: the cursor coming back keeps the word", std::to_string(lateMs) + " ms: " + app->text());
                 else if (lateMs > 30)
-                    check(app->text() == "ieetjtt", "first letter: a cursor staying at the line start forgets the word", std::to_string(lateMs) + " ms: " + app->text());
+                    check(app->text() == "iệttt", "first letter: a cursor staying at the line start forgets the word", std::to_string(lateMs) + " ms: " + app->text());
             }
         }
     }

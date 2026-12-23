@@ -156,6 +156,17 @@ fn teencode_also_english_lists_words_teencode_would_change() {
 }
 
 #[test]
+fn keys_not_meant_as_vietnamese_come_back() {
+    let names = ["Sapa", "oto", "momo", "gara", "HAX", "hwa", "AAC"];
+    let english = ["gems", "doesn", "mins", "rose", "moot", "das", "dups"];
+    // A second tone key would drop the first; in Telex a digit marks nothing.
+    let others = ["tienr", "tireeuj", "CES4433", "suoos2026"];
+    for keys in names.into_iter().chain(english).chain(others) {
+        assert_eq!(typed(&mut telex(), &format!("{keys} ")), format!("{keys} "));
+    }
+}
+
+#[test]
 fn telex_keys_compose_and_space_commits() {
     let mut t = telex();
     assert_eq!(typed(&mut t, "Vieejt"), "");
@@ -262,8 +273,8 @@ fn teencode_follows_the_setting() {
         teencode: true,
         ..Settings::default()
     };
-    assert_eq!(typed(&mut typing(on), "zuwowngf "), "zường ");
-    assert_eq!(typed(&mut telex(), "zuwowngf "), "zuwowngf ");
+    assert_eq!(typed(&mut typing(on), "zungs "), "zúng ");
+    assert_eq!(typed(&mut telex(), "zungs "), "zungs ");
 }
 
 #[test]

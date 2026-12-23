@@ -77,7 +77,7 @@ namespace {
 
     // Types "tie" + "e" and hands the forwarded backspace back about 8 ms later.
     Outcome handBackOnce(Harness& h, bool firstWord) {
-        if (!firstWord && !h.type(FcitxKey_space, true))
+        if (!firstWord && !h.type(FcitxKey_space, false))
             return Outcome::Fail;
         for (const char key : std::string("tie")) {
             if (!h.type(static_cast<fcitx::KeySym>(key), false))
@@ -133,7 +133,7 @@ namespace {
 
     // Without a hand-back the commit still waits the full time, long enough for one on its way.
     bool waitWithoutHandBack(Harness& h) {
-        if (!h.type(FcitxKey_space, true) || !h.type(FcitxKey_a, false))
+        if (!h.type(FcitxKey_space, false) || !h.type(FcitxKey_a, false))
             return false;
         const size_t commitsBefore = h.context.commits().size();
         // libuv dates a new timer from the loop's last run, and a real key arrives inside one.

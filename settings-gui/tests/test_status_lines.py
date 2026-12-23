@@ -255,6 +255,33 @@ class TypingPageTest(unittest.TestCase):
         self.assertTrue(page.control_for(key).isChecked())
         self.assertFalse(page.is_modified())
 
+    def test_the_quick_typing_page_starts_with_the_savings(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(window.close)
+        window.resize(900, 700)
+        window.show()
+        macros = window.show_page("macros")
+        app.processEvents()
+        quick = next(
+            p
+            for p in window._pages
+            if p.findChild(QLabel, "SavingsNote") is None and getattr(p, "_savings_note", None)
+        )
+
+        def notes():
+            return [w for w in macros.findChildren(QLabel, "SavingsNote") if not w.isHidden()]
+
+        def top(widget):
+            return widget.mapTo(macros, widget.rect().topLeft()).y()
+
+        self.assertEqual(len(notes()), 1)
+        self.assertIn("%", notes()[0].text())
+        self.assertLess(top(notes()[0]), top(macros.cb_enable))
+        quick.load_config()
+        app.processEvents()
+        self.assertEqual(len(notes()), 1)
+        self.assertLess(top(notes()[0]), top(macros.cb_enable))
+
     def test_savings_follow_the_switches_and_the_input_method(self):
         fake = FakeDBusHandler()
         page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)

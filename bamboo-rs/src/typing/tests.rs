@@ -956,6 +956,11 @@ fn dictionary_edits_add_and_remove_words() {
     let removed = lists.with_dictionary_edits("", "tôi");
     assert_eq!(typed_with(&lists, "tooi "), "tôi ");
     assert_eq!(typed_with(&removed, "tooi "), "tooi ");
+    // Either way of placing the tone removes the word.
+    for remove in ["loá", "lóa"] {
+        let removed = lists.with_dictionary_edits("", remove);
+        assert_eq!(typed_with(&removed, "loas "), "loas ", "{remove}");
+    }
     // Edits start again from the built-in list and share the other lists.
     assert_eq!(
         typed_with(&added.with_dictionary_edits("", ""), "rose "),

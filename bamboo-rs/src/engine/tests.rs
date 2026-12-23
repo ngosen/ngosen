@@ -7616,6 +7616,10 @@ fn test_rare_words_and_names_pass_the_spelling_check() {
         ("bi3u", "bỉu"),
         ("tu4m", "tũm"),
         ("the2n", "thèn"),
+        ("da63n", "dẩn"),
+        ("xu3ng", "xủng"),
+        ("qua82m", "quằm"),
+        ("huye6nh", "huyênh"),
         // The end of a word whose first letter is already in the field.
         ("u7o75c", "ược"),
     ] {

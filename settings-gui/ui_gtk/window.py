@@ -343,7 +343,7 @@ class Window(Adw.ApplicationWindow):
         extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload()
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus, before)
         # Undo is the only way back from replacing whole lists, so it stays until closed.
         line = " ".join(filter(None, [done if ok else failed, extra]))
         toast = Adw.Toast(title=line, timeout=0)
@@ -628,7 +628,7 @@ class Window(Adw.ApplicationWindow):
 
     def _report(self, ok, label, before):
         if ok:
-            self._undo_to = before
+            self._undo_to = settings_snapshot.without_untouched_apps(self.dbus, before)
             self._show(self._with_undo(Adw.Toast(title=_("Saved “{}”.").format(label))))
         else:
             self._show(

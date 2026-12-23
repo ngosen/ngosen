@@ -39,6 +39,9 @@ SUB_CONFIGS = {
 }
 
 
+# Lists of app names only, where a row without one would clear what the user has.
+APP_LISTS = ("teencode_apps", "vim_apps", "latex_apps")
+
 # What older backups hold for features since removed: tables, and switches off unless turned on.
 RETIRED_TABLES = ("emoji_words", "emoji_apps", "suggest_apps")
 RETIRED_SWITCHES = ("BackspaceRemovesTone", "EmojiBuiltinWords", "GuessSayings", "ToneEndsWord")
@@ -109,6 +112,10 @@ def load(path):
     for name in SUB_CONFIGS:
         items = backup.get(name, [])
         if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            raise ValueError(f"the {name} in the file are damaged")
+    for name in APP_LISTS:
+        apps = [item.get("App") for item in backup.get(name, [])]
+        if not all(isinstance(app, str) and app.strip() and "\n" not in app for app in apps):
             raise ValueError(f"the {name} in the file are damaged")
     if not isinstance(backup.get("dictionary", ""), str):
         raise ValueError("the dictionary in the file is damaged")

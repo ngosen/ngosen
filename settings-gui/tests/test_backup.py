@@ -206,6 +206,15 @@ class RoundTripTest(unittest.TestCase):
             self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual({name: target.sub_configs[name] for name in lists}, lists)
 
+    def test_a_list_with_a_row_naming_no_app_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            for row in ({}, {"App": ""}, {"App": "kitty\nfoot"}, {"App": None}):
+                with self.subTest(row), self.assertRaises(ValueError):
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump({"vim_apps": [{"App": "kitty"}, row]}, f)
+                    backup.load(path)
+
     def test_a_backup_holding_dropped_settings_restores_the_rest(self):
         target = fake_fcitx.FakeDBusHandler()
         data = {

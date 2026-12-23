@@ -140,9 +140,9 @@ fn backspace_after_a_shared_key_leaves_it_to_the_word_before() {
     let store = open(&dir.learned());
     let mut t = fixing(&store);
     let mut text = String::new();
-    type_all(&mut t, &mut text, "hieeu rooif ");
+    type_all(&mut t, &mut text, "hieeu ruwngf ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("hiểu rồi ", "hiểu ồi "));
+    assert_eq!((old.as_str(), new.as_str()), ("hiểu rừng ", "hiểu ừng "));
 }
 
 #[test]
@@ -274,12 +274,12 @@ fn a_word_started_by_a_key_put_back_stays_when_rebuilt() {
     let (old, new) = t.undo_space_slip().expect("an undo");
     text.truncate(text.len() - old.len());
     text += &new;
-    type_all(&mut t, &mut text, "n ");
-    assert_eq!(text, "nguoif ưn ");
-    text.truncate(text.len() - "ưn ".len());
-    t.reopen_committed("ưn");
+    type_all(&mut t, &mut text, "ng ");
+    assert_eq!(text, "nguoif ưng ");
+    text.truncate(text.len() - "ưng ".len());
+    t.reopen_committed("ưng");
     type_all(&mut t, &mut text, " ");
-    assert_eq!(text, "nguoif ưn ");
+    assert_eq!(text, "nguoif ưng ");
 }
 
 #[test]

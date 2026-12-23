@@ -36,9 +36,16 @@ fn telex() -> Typing {
 
 /// What `word` and a Space commit when its keys are not read as a listed English word.
 fn composed(lists: &Lists, word: &str) -> String {
+    composed_before(lists, word, ' ')
+}
+
+/// Enter keeps the start of a listed syllable, such as the `dổ` of `door`, which Space gives back
+/// as typed.
+fn composed_before(lists: &Lists, word: &str, end: char) -> String {
     let mut t = Typing::new(&Settings::default(), lists);
     t.engine.syllable_meant = true;
-    typed(&mut t, &format!("{word} ")).trim_end().to_string()
+    let committed = typed(&mut t, &format!("{word}{end}"));
+    (committed + t.preedit()).trim_end().to_string()
 }
 
 #[test]
@@ -51,7 +58,7 @@ fn english_over_syllables_lists_words_that_would_get_marks() {
         let mut t = Typing::new(&Settings::default(), &lists);
         assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
         assert!(
-            !composed(&lists, word).is_ascii(),
+            !composed_before(&lists, word, '⏎').is_ascii(),
             "{word} gets no marks anyway"
         );
     }
@@ -67,7 +74,7 @@ fn english_after_english_lists_other_words_that_would_get_marks() {
     for word in words {
         assert!(!over.lines().any(|listed| listed == word), "{word}");
         assert!(
-            !composed(&lists, word).is_ascii(),
+            !composed_before(&lists, word, '⏎').is_ascii(),
             "{word} gets no marks anyway"
         );
     }
@@ -83,7 +90,7 @@ fn english_after_english_lists_other_words_that_would_get_marks() {
 }
 
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
-// it and the word as spelled, for misc/gen-english-over-syllables.py.
+// it and the word as spelled, then the same for the syllable Enter keeps, for misc/gen-english-over-syllables.py.
 #[test]
 #[ignore = "generator input, not a check"]
 fn print_syllable_counts() {
@@ -93,8 +100,14 @@ fn print_syllable_counts() {
     let path = std::env::var("NGOSEN_WORDS").unwrap();
     for word in std::fs::read_to_string(path).unwrap().lines() {
         let syllable = composed(&lists, word);
-        let counts = (table.count(&syllable), table.count(word));
-        println!("SYLLABLE\t{word}\t{syllable}\t{}\t{}", counts.0, counts.1);
+        let at_enter = composed_before(&lists, word, '⏎');
+        let count = |w: &str| table.count(w);
+        println!(
+            "SYLLABLE\t{word}\t{syllable}\t{}\t{}\t{at_enter}\t{}",
+            count(&syllable),
+            count(word),
+            count(&at_enter)
+        );
     }
 }
 

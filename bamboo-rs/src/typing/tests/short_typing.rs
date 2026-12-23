@@ -115,7 +115,7 @@ fn a_tone_taken_off_or_a_digit_keeps_the_final() {
 #[test]
 fn a_mark_left_out_is_added_as_to_the_word_in_full() {
     let mut t = short(&lists());
-    for (keys, full) in [("tiegs ", "tiengs "), ("eegf, ", "eengf, ")] {
+    for (keys, full) in [("tiegs ", "tiengs "), ("ddoogf, ", "ddoongf, ")] {
         assert_eq!(typed(&mut t, keys), typed(&mut telex(), full), "{keys}");
     }
     assert_eq!(typed(&mut t, "tiegs "), "tiếng ");
@@ -233,8 +233,7 @@ fn every_word_typed_in_full_is_typed_as_before() {
             wrong.push(word);
         }
     }
-    // Only these slang words end in a single letter the option reads as two.
-    assert_eq!(wrong, ["ìh", "ẻh", "ảh", "đêh"]);
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 #[test]
@@ -612,7 +611,7 @@ fn every_word_typed_in_full_in_vni_is_typed_as_before() {
             wrong.push(word);
         }
     }
-    assert_eq!(wrong, ["ìh", "ảh", "đêh"]);
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 fn all_short(input_method: &str) -> Typing {
@@ -731,7 +730,7 @@ fn own_keys_well_past_a_short_final_stay_whole() {
         ("Telex", "saksab", "saksab⌫b ", "ký "),
         ("VNI", "bah1ab", "bah1ab⌫⌫ ", "bánh "),
         ("Telex", "fairab", "fairab⌫⌫ab ", "ký "),
-        ("VNI", "tie6g11a", "tie6g11a⌫⌫1a ", "ký "),
+        ("VNI", "so6g11a", "so6g11a⌫⌫1a ", "ký "),
         ("Telex", "lawskg", "lawskg ", "ký "),
     ] {
         let mut t = all_short(input_method);

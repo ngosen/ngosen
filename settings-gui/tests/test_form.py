@@ -124,6 +124,13 @@ class TypingPageTest(unittest.TestCase):
         )
         self.assertEqual(page._examples["ShortFinals"].text(), "kho6g → không    ah → anh")
         self.assertEqual(page._examples["W2U"].text(), "nhw → như")
+        engine = FakeDBusHandler()
+        page = DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED)
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + s → nhánh")
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + 1 → nhánh")
+        self.assertEqual(page._examples["LockWordModifier"].text(), "tun4, Ctrl → tũn")
 
     def test_the_restore_hint_follows_the_input_method(self):
         engine = FakeDBusHandler()

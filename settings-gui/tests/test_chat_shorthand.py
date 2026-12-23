@@ -317,6 +317,15 @@ class QtPageTest(unittest.TestCase):
         self.assertTrue(page.cb_chat.isEnabled())
         self.assertTrue(shown(page.cb_chat))
 
+    def test_the_terminal_keys_to_try_follow_the_input_method(self):
+        engine = FakeDBusHandler()
+        page = MacroEditorPage(engine)
+        page.refresh_status()
+        self.assertIn("xin hcaof → xin chào", page._terminal_keys.text())
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(page._terminal_keys.text(), "cd ko → cd không    hoc5 snih → học sinh")
+
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())
         hints = [label.text() for label in page.findChildren(QLabel)]

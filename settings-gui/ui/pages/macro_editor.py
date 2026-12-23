@@ -403,11 +403,13 @@ class MacroEditorPage(BaseEditorPage):
         card.content_layout.addWidget(self._chat_preview())
         self.cb_chat_terminals = QCheckBox(_("Also in terminals, with slip fixes"))
         self.cb_chat_terminals.toggled.connect(self._on_item_changed)
-        self._hinted["ChatShorthandInTerminals"] = with_hint_and_example(
-            self.cb_chat_terminals,
-            "ChatShorthandInTerminals",
-            EXAMPLES["ChatShorthandInTerminals"],
-        )[0]
+        self._hinted["ChatShorthandInTerminals"], _hint, self._terminal_keys = (
+            with_hint_and_example(
+                self.cb_chat_terminals,
+                "ChatShorthandInTerminals",
+                EXAMPLES["ChatShorthandInTerminals"],
+            )
+        )
         card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
         return card
 
@@ -698,6 +700,7 @@ class MacroEditorPage(BaseEditorPage):
 
     def refresh_status(self):
         super().refresh_status()
+        self._terminal_keys.setText(page_status.example(self.settings, "ChatShorthandInTerminals"))
         self._show_builtin()
 
     def control_for(self, key):

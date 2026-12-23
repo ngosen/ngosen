@@ -89,7 +89,9 @@ class PerAppPage(QWidget):
         if not self._loaded:
             return None
         apps = [
-            (i.key, i.table, i.app.name, i.value) for _app, items in self.list.apps() for i in items
+            (i.key, i.table, i.app.name, i.value, i.removable)
+            for _app, items in self.list.apps()
+            for i in items
         ]
         return per_app_page.description(self.list.each_app), self._empty_text(), apps
 

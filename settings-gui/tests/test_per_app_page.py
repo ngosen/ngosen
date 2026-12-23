@@ -190,6 +190,17 @@ class QtPageTest(PerAppTestCase):
         window._refresh_statuses()
         self.assertIn("Teencode: On", self.texts(page))
 
+    def test_the_buttons_follow_a_newer_ngosen_started_meanwhile(self):
+        os.makedirs(os.path.join(self.config, "fcitx5", "conf"))
+        with open(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
+            f.write("kate\n")
+        fake = FakeDBusHandler(sub_configs={VIM: [{"App": "kate"}]}, absent_tables=(VIM,))
+        window, page = self.window(fake)
+        self.assertEqual(page._buttons, [[]])
+        fake.absent_tables.clear()
+        window._refresh_statuses()
+        self.assertEqual([table for _k, table, _b in page._buttons[0]], [VIM])
+
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         settle()

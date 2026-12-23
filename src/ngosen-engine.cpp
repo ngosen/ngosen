@@ -1012,8 +1012,8 @@ namespace fcitx {
         announceShorthand();
         refreshEngine();
         refreshOption();
-        updateInputMethodAction(nullptr);
-        updateCharsetAction(nullptr);
+        updateInputMethodAction(activeContext_);
+        updateCharsetAction(activeContext_);
         updateAction(nullptr, macroAction_, config_.enableMacro, _("Macro"));
         settingsAction_->setShortText(_("Settings"));
         saveLogAction_->setShortText(_("Save typing log"));

@@ -86,6 +86,8 @@ int main() {
     expect("an unknown input method follows the settings", engine.subMode(entry(), kate), "Telex");
     engine.setSubConfig("charset_apps", table({{"gedit", "TCVN3 (ABC)"}}));
     expect("the menu names the app's charset", charset->shortText(&gedit), "Charset (Unicode, TCVN3 (ABC) in this app)");
+    engine.setConfig(fcitx::RawConfig());
+    expect("a changed setting leaves the app's own in the menu", method->shortText(&gedit), "Input Method (Telex, VNI in this app)");
     expect("a legacy charset marks the tray icon", std::to_string(engine.subModeIcon(entry(), gedit).find("legacy") != std::string::npos), "1");
     expect("only for that app", std::to_string(engine.subModeIcon(entry(), plainKate).find("legacy") != std::string::npos), "0");
 

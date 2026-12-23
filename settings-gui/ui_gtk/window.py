@@ -196,7 +196,7 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
-            ("learned", _("Learned words"), None, _widget(self.learned), False),
+            ("learned", _("Learned words"), None, _widget(self.learned), True),
         ]
 
     def reload(self):

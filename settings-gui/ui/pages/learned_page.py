@@ -38,6 +38,11 @@ class LearnedPage(BaseEditorPage):
         self._setup_ui()
         self.refresh_status()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Text typed in this window since, such as in the test field, is learned too.
+        self.refresh_status()
+
     def refresh_status(self):
         self._learned_line.setText(self._learned.status().line)
         self._show_corrections()

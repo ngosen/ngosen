@@ -287,13 +287,23 @@ class GuessingPageTest(unittest.TestCase):
             self.typing._learned_line.text(),
             "Phrases learned: 4. It changes no word you typed over yet.",
         )
-        next(
+        link = next(
             b for b in self.typing.findChildren(QPushButton) if b.text() == "Learned words…"
-        ).click()
+        )
+        self.assertTrue(shown(link))
+        link.click()
         self.assertEqual(self.opened, ["learned"])
         self.assertEqual(
             [b for b in self.typing.findChildren(QPushButton) if b.text() == "View"], []
         )
+
+    def test_an_open_list_follows_what_was_learned_while_the_page_was_away(self):
+        self.button("View").click()
+        before = self.page._learned_view.toPlainText()
+        self.page.hide()
+        write(self.file, SAVED.replace("2\t5\tngó\tsen\n", ""))
+        self.page.show()
+        self.assertNotEqual(self.page._learned_view.toPlainText(), before)
 
     def test_try_it_comes_last(self):
         fields = [w for w in self.typing.findChildren(QLineEdit) if w.placeholderText()]

@@ -130,6 +130,8 @@ class GtkLearnedTest(unittest.TestCase):
 
     def test_typing_sums_it_up_and_opens_the_page(self):
         row = self.typing.learned_row
+        self.assertTrue(row.get_visible())
+        self.assertTrue(row.get_activatable())
         self.assertEqual(
             row.get_subtitle(), "Phrases learned: 4. It changes no word you typed over yet."
         )

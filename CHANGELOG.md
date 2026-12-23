@@ -30,6 +30,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
+- Khi bật **Teencode**, nhấp `Ctrl` nay lấy được cả chữ teencode mà luật chính tả không nhận: `jos` ra `jó`, `ahs` ra `áh`. Từ tiếng Anh như `wifi` vì thế thành `wìi` khi nhấp `Ctrl`. (#PRNUM)
 
 - **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#1585, ngosen/ibus-ngosen#300)
 - **Gõ Sen** trong ô soạn thảo của voz.vn trên Chrome, GNOME nay ít mất đuôi chữ hơn, như `tiviệt` thay vì `tiếng việt`. (#1585)

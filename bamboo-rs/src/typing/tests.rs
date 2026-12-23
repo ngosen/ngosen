@@ -156,6 +156,24 @@ fn teencode_also_english_lists_words_teencode_would_change() {
 }
 
 #[test]
+fn a_lock_key_gets_the_teencode_word_of_each_listed_name() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    for word in include_str!("../engine/teencode-also-english.txt").lines() {
+        let mut t = Typing::new(&settings, &lists);
+        typed(&mut t, word);
+        let composed = t.composed_text();
+        assert!(
+            !composed.is_empty() && composed != word,
+            "{word}: {composed}"
+        );
+    }
+}
+
+#[test]
 fn telex_keys_compose_and_space_commits() {
     let mut t = telex();
     assert_eq!(typed(&mut t, "Vieejt"), "");

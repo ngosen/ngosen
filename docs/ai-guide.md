@@ -167,10 +167,11 @@ Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-n
 On "Nâng cao", groups start folded. The two links under "Từ điển và sơ đồ phím" open the
 dictionary and keymap tabs, with a back button to "Nâng cao".
 
-"Theo từng app" sets the typing mode, Teencode, Vim mode and LaTeX symbols of one app: press "Thêm app…"
-(Add app…), choose an open app, then change it. To turn Vietnamese off in one app, set its "Chế độ gõ"
-(Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt riêng" (Remove own settings) puts the app back to
-the common settings. An app missing from the list has to be opened and clicked in first.
+"Theo từng app" sets the typing mode, input method ("Kiểu gõ"), charset ("Bảng mã"), Teencode, Vim mode and
+LaTeX symbols of one app: press "Thêm app…" (Add app…), choose an open app, then change it. To turn
+Vietnamese off in one app, set its "Chế độ gõ" (Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt
+riêng" (Remove own settings) puts the app back to the common settings. An app missing from the list has to
+be opened and clicked in first.
 
 If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
 được cửa sổ cài đặt" (Settings window cannot open). The notice gives the settings file path and, when

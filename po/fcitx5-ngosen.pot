@@ -3009,3 +3009,11 @@ msgstr ""
 #: settings-gui/ui_gtk/pages.py
 msgid "Try it"
 msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps ({})"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "{} in this app"
+msgstr ""

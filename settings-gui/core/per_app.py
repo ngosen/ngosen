@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What each app has of its own: a mode, the language the switch key left, Teencode, Vim mode
-and LaTeX symbols, read the way the engine reads them."""
+"""What each app has of its own: a mode, an input method, a charset, the language the switch key
+left, Teencode, Vim mode and LaTeX symbols, read the way the engine reads them."""
 
 import os
 from dataclasses import dataclass, field
@@ -14,7 +14,17 @@ LANGUAGE = "app_switches"
 TEENCODE = "teencode_apps"
 VIM = "vim_apps"
 LATEX = "latex_apps"
-TABLES = {MODE: "Rules", LANGUAGE: "Switches", TEENCODE: "Apps", VIM: "Apps", LATEX: "Apps"}
+METHOD = "input_method_apps"
+CHARSET = "charset_apps"
+TABLES = {
+    MODE: "Rules",
+    METHOD: "Apps",
+    CHARSET: "Apps",
+    LANGUAGE: "Switches",
+    TEENCODE: "Apps",
+    VIM: "Apps",
+    LATEX: "Apps",
+}
 # Where a Ngó Sen without these tables keeps the same lists.
 APP_FILES = {VIM: "ngosen-vim-apps.conf", LATEX: "ngosen-latex-apps.conf"}
 
@@ -49,6 +59,8 @@ def _value(table, row):
         return mode_of(row.get("Mode"))
     if table == LANGUAGE:
         return str(row.get("Vietnamese")).lower() == "true"
+    if table in (METHOD, CHARSET):
+        return str(row.get("Value", ""))
     return True
 
 
@@ -127,8 +139,8 @@ def build(rows, config_dir):
     groups = {}
     for table, found in rows.items():
         found = found or []
-        # The engine keeps the last rule for an app, but the first language.
-        for row in found if table == LANGUAGE else reversed(found):
+        # The engine keeps the last rule for an app, but the first row of the other tables.
+        for row in reversed(found) if table == MODE else found:
             app = row.get("App", "")
             if _named(app):
                 values = groups.setdefault(bare_name(app), {}).setdefault(table, {})

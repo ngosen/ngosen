@@ -278,6 +278,12 @@ namespace fcitx {
                         OptionWithAnnotation<std::vector<ngosenAppName>, ListDisplayOptionAnnotation> apps{
                             this, "Apps", _("Apps"), {}, {}, {}, ListDisplayOptionAnnotation("App")};);
 
+    // Apps with an input method or a charset of their own, one table for each.
+    FCITX_CONFIGURATION(ngosenAppChoice, Option<std::string> app{this, "App", _("App"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};);
+    FCITX_CONFIGURATION(ngosenAppChoices,
+                        OptionWithAnnotation<std::vector<ngosenAppChoice>, ListDisplayOptionAnnotation> apps{
+                            this, "Apps", _("Apps"), {}, {}, {}, ListDisplayOptionAnnotation("App")};);
+
     /**
      * @brief Main configuration structure for the Ngó Sen input method.
      */

@@ -34,7 +34,42 @@ namespace ngosen {
         setEngine();
     }
 
+    void TypingState::setOwnTyping(const OwnTyping& own) {
+        if (own == ownWanted_)
+            return;
+        ownWanted_ = own;
+        // GNOME gives every app one context, so the word left there may be another app's.
+        lastDeactivateTime_ = 0;
+        syncOwnTyping();
+    }
+
+    // Only between words: a word must end in the input method and charset it started with.
+    void TypingState::syncOwnTyping() {
+        if (own_ == ownWanted_ || is_deleting_.load(std::memory_order_acquire) || wordOpen())
+            return;
+        lastWord_.clear();
+        droppedWord_.clear();
+        engineSpellsPrecomposed_ = false;
+        setEngine();
+    }
+
+    const std::string& TypingState::inputMethod() const {
+        return own_.inputMethod.empty() ? engine_->options().inputMethod : own_.inputMethod;
+    }
+
+    const std::string& TypingState::outputCharset() const {
+        return own_.outputCharset.empty() ? engine_->options().outputCharset : own_.outputCharset;
+    }
+
+    bool TypingState::wordOpen() const {
+        if (!oldPreBuffer_.empty())
+            return true;
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit && *preedit.get() != 0;
+    }
+
     void TypingState::setEngine() {
+        own_ = ownWanted_;
         bambooEngine_.reset();
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
@@ -47,7 +82,7 @@ namespace ngosen {
     }
 
     uintptr_t TypingState::newBambooEngine() const {
-        if (engine_->options().inputMethod == "Custom") {
+        if (inputMethod() == "Custom") {
             const auto         keymaps = engine_->customKeymap();
             std::vector<char*> charArray;
             charArray.reserve((keymaps.size() * 2) + 1);
@@ -62,7 +97,7 @@ namespace ngosen {
             EngineSetMovesSlippedKeys(engine, 0);
             return engine;
         }
-        const uintptr_t engine = NewEngine(engine_->options().inputMethod.data(), engine_->dictionary(), engine_->macroTable());
+        const uintptr_t engine = NewEngine(inputMethod().data(), engine_->dictionary(), engine_->macroTable());
         EngineSetEnglishWords(engine, engine_->englishWords());
         EngineSetKeepGuard(engine, engine_->keepWords());
         // Keys move across a Space only where a key just typed is handled, which applies the change.
@@ -77,11 +112,9 @@ namespace ngosen {
     }
 
     void TypingState::syncDiacritics() {
-        const bool                     hidden = host_->field().hidesText() || hiddenInput_;
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        const bool                     wordOpen = !oldPreBuffer_.empty() || (preedit && *preedit.get() != 0);
+        const bool hidden = host_->field().hidesText() || hiddenInput_;
         // The private engine finishes the word it holds; the new one must never get that word back.
-        if (privateField_ && !hidden && !wordOpen) {
+        if (privateField_ && !hidden && !wordOpen()) {
             lastWord_.clear();
             droppedWord_.clear();
             setEngine();
@@ -158,7 +191,7 @@ namespace ngosen {
         EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
         // The table opens even with Đoán dấu off, and learns nothing from a command line.
         // Backspace gives a fix back by rebuilding the word, which Unicode tổ hợp does not allow.
-        const bool      rebuilds = o.outputCharset == "Unicode";
+        const bool      rebuilds = outputCharset() == "Unicode";
         const uintptr_t fixing   = here && !forPeople && rebuilds ? engine_->shellDiacritics() : 0;
         if (fixing != shellFixing_) {
             EngineSetShellFixing(bambooEngine_.handle(), fixing);
@@ -173,7 +206,7 @@ namespace ngosen {
     // An editor deletes exactly through its text, but in a terminal the shell decides what a Backspace
     // erases: bash takes a combining mark with its letter, zsh takes the mark alone.
     bool TypingState::decomposesAtWordEnd() const {
-        if (mode() != ngosen::Mode::Sen || engine_->options().outputCharset != DecomposedCharset)
+        if (mode() != ngosen::Mode::Sen || outputCharset() != DecomposedCharset)
             return false;
         const Field field = host_->field();
         return field.terminal || ngosen::runsShellOnPty(field) || mayShowWebTerminal();
@@ -188,10 +221,7 @@ namespace ngosen {
 
     // Only between words: a word must end in the spelling it started with.
     void TypingState::syncEngineCharset() {
-        if (decomposesAtWordEnd() == engineSpellsPrecomposed_ || !oldPreBuffer_.empty())
-            return;
-        ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        if (preedit && *preedit.get() != 0)
+        if (decomposesAtWordEnd() == engineSpellsPrecomposed_ || wordOpen())
             return;
         engineSpellsPrecomposed_ = !engineSpellsPrecomposed_;
         setOption();
@@ -219,7 +249,7 @@ namespace ngosen {
             .macroEnabled        = engine_->options().enableMacro,
             .autoCapitalizeMacro = engine_->options().capitalizeMacro,
             .spellCheckWithDicts = true,
-            .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : engine_->options().outputCharset.data(),
+            .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : outputCharset().data(),
             .modernStyle         = engine_->options().modernStyle,
             .freeMarking         = engine_->options().freeMarking,
             .w2u                 = static_cast<int>(engine_->options().w2u),
@@ -624,7 +654,7 @@ namespace ngosen {
 
     bool TypingState::rebuildable(const std::string& committed) const {
         // The engine rebuilds a word from Unicode, not from a legacy charset's encoding of it.
-        return engine_->options().outputCharset == "Unicode" || isPlainLetters(committed);
+        return outputCharset() == "Unicode" || isPlainLetters(committed);
     }
 
     static std::string trailingWord(const std::string& text) {
@@ -937,7 +967,7 @@ namespace ngosen {
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
-        if (engine_->options().outputCharset != "Unicode" || host_->field().password)
+        if (outputCharset() != "Unicode" || host_->field().password)
             return false;
         const bool space = sym == ngosen::key::space;
         // On a command line or in an address bar a dot or a colon goes on a file name or an address.
@@ -1269,6 +1299,7 @@ namespace ngosen {
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
+            syncOwnTyping();
             syncDiacritics();
             syncShorthand();
         }

@@ -3539,3 +3539,11 @@ msgstr "Chữ đã học"
 #: settings-gui/ui_gtk/pages.py
 msgid "Try it"
 msgstr "Gõ thử"
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps ({})"
+msgstr "Như chung ({})"
+
+#: src/ngosen-engine.cpp
+msgid "{} in this app"
+msgstr "{} trong app này"

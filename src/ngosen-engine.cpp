@@ -73,6 +73,8 @@ namespace fcitx {
     const std::string     CustomKeymapFile    = "conf/ngosen-custom-keymap.conf";
     const std::string     MacroTableFile      = "conf/ngosen-macro-table.conf";
     const std::string     AppSwitchFile       = "conf/ngosen-app-switch.conf";
+    const std::string     InputMethodAppsFile = "conf/ngosen-input-method-apps.conf";
+    const std::string     CharsetAppsFile     = "conf/ngosen-charset-apps.conf";
 
     constexpr KeySym      SenMenuKey      = FcitxKey_1;
     constexpr KeySym      PreeditMenuKey  = FcitxKey_q;
@@ -395,9 +397,9 @@ namespace fcitx {
             uiManager);
 
         // Only Breeze has three of these icons; other themes get the copies Ngó Sen installs in hicolor.
-        auto charsets = convertToStringList(GetCharsetNames());
+        charsets_ = convertToStringList(GetCharsetNames());
         initChoiceMenu(
-            charsetAction_, charsetSubAction_, charsetMenu_, CharsetActionId, _("Charset"), menuIconName("character-set", "ngosen-charset"), charsets,
+            charsetAction_, charsetSubAction_, charsetMenu_, CharsetActionId, _("Charset"), menuIconName("character-set", "ngosen-charset"), charsets_,
             [this](InputContext* ic, const std::string& charset) {
                 if (config_.outputCharset.value() == charset)
                     return;
@@ -410,9 +412,9 @@ namespace fcitx {
                     ic->updateUserInterface(UserInterfaceComponent::StatusArea);
             },
             uiManager);
-        config_.outputCharset.annotation().setList(charsets);
-        config_.convertFrom.annotation().setList(charsets);
-        config_.convertTo.annotation().setList(charsets);
+        config_.outputCharset.annotation().setList(charsets_);
+        config_.convertFrom.annotation().setList(charsets_);
+        config_.convertTo.annotation().setList(charsets_);
 
         initToggleAction(macroAction_, config_.enableMacro, "ngosen-macro", "document-edit", _("Macro"), N_("Macro"), uiManager);
 
@@ -681,6 +683,8 @@ namespace fcitx {
         readAsIni(macroTables_, MacroTableFile);
         macroTableObject_.reset(newMacroTable(macroTables_));
         readAsIni(appSwitchesTables_, AppSwitchFile);
+        readAsIni(inputMethodApps_, InputMethodAppsFile);
+        readAsIni(charsetApps_, CharsetAppsFile);
         if (config_.enableDictionary.value()) {
 #if NGOSEN_USE_MODERN_FCITX_API
             auto fd = StandardPaths::global().open(StandardPathsType::PkgData, "ngosen/vietnamese.cm.dict");
@@ -895,6 +899,10 @@ namespace fcitx {
         }
         if (path == "app_switches")
             return &appSwitchesTables_;
+        if (path == "input_method_apps")
+            return &inputMethodApps_;
+        if (path == "charset_apps")
+            return &charsetApps_;
         if (const auto* listed = const_cast<NgoSenEngine*>(this)->appListAt(path)) {
             std::vector<ngosenAppName> apps;
             {
@@ -1054,6 +1062,12 @@ namespace fcitx {
                 ctxSwitches_.clear();
             safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
             refreshEngine();
+        } else if (path == "input_method_apps" || path == "charset_apps") {
+            const bool method = path == "input_method_apps";
+            auto&      table  = method ? inputMethodApps_ : charsetApps_;
+            table.load(config, true);
+            safeSaveAsIni(table, method ? InputMethodAppsFile : CharsetAppsFile);
+            applyAppSwitchesEverywhere();
         } else if (auto* listed = appListAt(path)) {
             ngosenAppNames table;
             table.load(config, true);
@@ -1073,14 +1087,18 @@ namespace fcitx {
                 saveLatexApps();
             else
                 saveTeencodeApps();
-            // Not refreshEngine(), which drops the word being typed.
-            if (factory_.registered()) {
-                instance_->inputContextManager().foreach ([this](InputContext* ic) {
-                    applyAppSwitches(ic, getProgramName(ic));
-                    return true;
-                });
-            }
+            applyAppSwitchesEverywhere();
         }
+    }
+
+    // Unlike refreshEngine(), this keeps the word being typed.
+    void NgoSenEngine::applyAppSwitchesEverywhere() {
+        if (!factory_.registered())
+            return;
+        instance_->inputContextManager().foreach ([this](InputContext* ic) {
+            applyAppSwitches(ic, getProgramName(ic));
+            return true;
+        });
     }
 
     void NgoSenEngine::applyAppSwitches(InputContext* ic, const std::string& appName) {
@@ -1089,13 +1107,19 @@ namespace fcitx {
         state->setLatexOn(latexOnFor(appName));
         state->setTeencodeOn(teencodeOnFor(appName));
         state->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+        state->setOwnTyping({ownInputMethod(appName), ownCharset(appName)});
+        if (ic != activeContext_)
+            return;
+        updateInputMethodAction(ic);
+        updateCharsetAction(ic);
+        ic->updateUserInterface(UserInterfaceComponent::StatusArea);
     }
 
-    std::string NgoSenEngine::subMode(const InputMethodEntry& /*entry*/, InputContext& /*inputContext*/) {
-        switch (realMode) {
-            case NgoSenMode::Off: return _("OFF");
-            default: return *config_.inputMethod;
-        }
+    std::string NgoSenEngine::subMode(const InputMethodEntry& /*entry*/, InputContext& inputContext) {
+        if (realMode == NgoSenMode::Off)
+            return _("OFF");
+        const std::string own = ownInputMethod(getProgramName(&inputContext));
+        return own.empty() ? *config_.inputMethod : own;
     }
 
     void NgoSenEngine::activate(const InputMethodEntry& /*entry*/, InputContextEvent& event) {
@@ -1132,9 +1156,6 @@ namespace fcitx {
 
         const NgoSenMode targetMode = modeFor(appName);
         NGOSEN_INFO("Target mode: " + ngosen::ModeI18NAnnotation::toString(targetMode));
-
-        updateInputMethodAction(event.inputContext());
-        updateCharsetAction(event.inputContext());
 
         activeContext_ = ic;
         applyAppSwitches(ic, appName);
@@ -1462,8 +1483,8 @@ namespace fcitx {
     // Kimpanel shows neither check marks nor submenu arrows, so the current choice is spelled out,
     // without a colon: kimpanel splits an entry's fields on it.
     void NgoSenEngine::checkChoice(SimpleAction& parent, const std::string& title, const std::vector<std::unique_ptr<SimpleAction>>& choices, const std::string& actionId,
-                                   const std::string& current, InputContext* ic) {
-        parent.setShortText(stringutils::concat(title, " (", current, ")"));
+                                   const std::string& current, const std::string& own, InputContext* ic) {
+        parent.setShortText(stringutils::concat(title, " (", current, own.empty() ? "" : ", " + stringutils::replaceAll(_("{} in this app"), "{}", own), ")"));
         if (ic != nullptr)
             parent.update(ic);
         const auto prefix = stringutils::concat(actionId, "-");
@@ -1479,11 +1500,12 @@ namespace fcitx {
     }
 
     void NgoSenEngine::updateCharsetAction(InputContext* ic) {
-        checkChoice(*charsetAction_, _("Charset"), charsetSubAction_, CharsetActionId, *config_.outputCharset, ic);
+        checkChoice(*charsetAction_, _("Charset"), charsetSubAction_, CharsetActionId, *config_.outputCharset, ic != nullptr ? ownCharset(getProgramName(ic)) : "", ic);
     }
 
     void NgoSenEngine::updateInputMethodAction(InputContext* ic) {
-        checkChoice(*inputMethodAction_, _("Input Method"), inputMethodSubAction_, InputMethodActionId, *config_.inputMethod, ic);
+        checkChoice(*inputMethodAction_, _("Input Method"), inputMethodSubAction_, InputMethodActionId, *config_.inputMethod,
+                    ic != nullptr ? ownInputMethod(getProgramName(ic)) : "", ic);
     }
 
     void NgoSenEngine::updateVietnameseAction(InputContext* ic) {
@@ -1977,6 +1999,26 @@ namespace fcitx {
         return std::nullopt;
     }
 
+    // Empty also for a value this version does not know, as a hand-edited file or a newer backup may hold.
+    std::string NgoSenEngine::ownChoice(const ngosenAppChoices& table, const std::string& appName, const std::vector<std::string>& known) {
+        const auto name = savedSpelling(*table.apps, appName, [](const auto& entry) -> const std::string& { return *entry.app; });
+        if (!name)
+            return {};
+        for (const auto& entry : *table.apps) {
+            if (*entry.app == *name)
+                return std::find(known.begin(), known.end(), *entry.value) != known.end() ? *entry.value : std::string();
+        }
+        return {};
+    }
+
+    std::string NgoSenEngine::ownInputMethod(const std::string& appName) const {
+        return ownChoice(inputMethodApps_, appName, imNames_);
+    }
+
+    std::string NgoSenEngine::ownCharset(const std::string& appName) const {
+        return ownChoice(charsetApps_, appName, charsets_);
+    }
+
     void NgoSenEngine::setAppSwitch(const std::string& appName, bool vietnamese) {
         if (isStartsWith(appName, "ctx_")) {
             ctxSwitches_[appName] = vietnamese;
@@ -2249,7 +2291,7 @@ namespace fcitx {
         }
     }
 
-    std::string NgoSenEngine::subModeIconImpl(const InputMethodEntry& /*entry*/, InputContext& /*inputContext*/) {
+    std::string NgoSenEngine::subModeIconImpl(const InputMethodEntry& /*entry*/, InputContext& inputContext) {
         static const bool kTrayWantsIconName = trayWantsIconName(getEnv("XDG_CURRENT_DESKTOP"), getEnv("DESKTOP_SESSION"), getEnv("SWAYSOCK"));
         const auto        kind               = *config_.trayIconKind;
         const bool        vietnamese         = realMode != NgoSenMode::Off;
@@ -2259,8 +2301,9 @@ namespace fcitx {
             if (!custom.empty())
                 return custom;
         }
-        std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
-        if (vietnamese && charsetMarksTray(*config_.outputCharset))
+        std::string       baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        const std::string ownCharset   = this->ownCharset(getProgramName(&inputContext));
+        if (vietnamese && charsetMarksTray(ownCharset.empty() ? *config_.outputCharset : ownCharset))
             baseIconName = trayMarkedIconName(baseIconName);
 
         // Only the colour icon has a tile; V / E is the plain form of the same icon.

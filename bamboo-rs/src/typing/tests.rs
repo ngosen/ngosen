@@ -73,6 +73,13 @@ fn english_after_english_lists_other_words_that_would_get_marks() {
     }
     let sure: Vec<&str> = include_str!("../engine/english-sure.txt").lines().collect();
     assert!(sure.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let doubled = include_str!("../engine/english-words-doubled.txt");
+    let doubled: Vec<&str> = doubled.lines().collect();
+    assert!(doubled.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    for word in doubled {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+    }
 }
 
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts

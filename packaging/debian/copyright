@@ -41,6 +41,7 @@ Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
 Files: bamboo-rs/src/engine/english-after-english.txt*
        bamboo-rs/src/engine/english-over-syllables.txt*
        bamboo-rs/src/engine/english-sure.txt*
+       bamboo-rs/src/engine/english-words-doubled.txt*
        misc/english-word-counts.tsv*
 Copyright: 2000-2026 Kevin Atkinson
 License: SCOWL and ODC-By-1.0

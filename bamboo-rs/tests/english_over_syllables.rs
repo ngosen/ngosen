@@ -128,3 +128,13 @@ fn only_the_word_right_before_counts() {
 fn backspace_asks_for_the_syllable_after_an_english_word_too() {
     assert_eq!(typed("think this⌫s "), "think thí ");
 }
+
+#[test]
+fn a_name_keeps_its_doubled_letter() {
+    assert_eq!(
+        typed("Russia larry Mississippi "),
+        "Russia larry Mississippi "
+    );
+    // The shorter word is the common one, so the doubled key still undoes the tone.
+    assert_eq!(typed("off thiss "), "of this ");
+}

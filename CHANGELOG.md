@@ -35,6 +35,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
+- Khi bật **Teencode**, từ không dấu anh đã thêm vào **Từ điển tuỳ chỉnh** nay giữ nguyên: thêm `vios` thì gõ `vios` không còn thành `vió`. (#PRNUM)
 - Khi bật **Teencode**, nhấp `Ctrl` nay lấy được cả chữ teencode mà luật chính tả không nhận: `jos` ra `jó`, `ahs` ra `áh`. Từ tiếng Anh như `wifi` vì thế thành `wìi` khi nhấp `Ctrl`. (#1614)
 
 - Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `chổ` rồi dấu cách ra `chỗ`, Backspace trả lại `chổ`. (#1612)

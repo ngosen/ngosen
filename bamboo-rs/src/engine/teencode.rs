@@ -154,7 +154,7 @@ impl BambooEngine {
         self.teencode_reading(false)
     }
 
-    fn teencode_reading(&self, english_wins: bool) -> Option<String> {
+    fn teencode_reading(&self, typed_word_wins: bool) -> Option<String> {
         if !self.teencode || !self.auto_non_vn_restore {
             return None;
         }
@@ -177,7 +177,10 @@ impl BambooEngine {
         let keys = raw.to_lowercase();
         let english =
             self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
-        if english_wins && english && !OVER_ENGLISH.lines().any(|over| over == keys) {
+        if typed_word_wins && english && !OVER_ENGLISH.lines().any(|over| over == keys) {
+            return None;
+        }
+        if typed_word_wins && self.is_own_word(&keys) {
             return None;
         }
         if let Some(word) = self.stretched_word(&raw) {

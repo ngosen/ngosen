@@ -260,6 +260,9 @@ HINTS = {
 VNI_HINTS = {
     # google comes out right in VNI with or without the setting.
     "AutoNonVnRestore": N_("Typing iphone17 still gives iphone17, not iphoné7."),
+    "RetoneSelection": N_(
+        "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+    ),
     "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes"
         " change too: log gives long, log2 gives lòng."

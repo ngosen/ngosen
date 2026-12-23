@@ -16,7 +16,7 @@ def find(pages, query):
     words = fold(query).split()
     if not words:
         return []
-    found, known = {}, {}
+    found, known, named, behind = {}, {}, {}, set()
     for page in pages:
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
@@ -37,23 +37,30 @@ def find(pages, query):
                 continue
             text = getattr(widget, "search_text", None) or widget.text()
             text = text.replace("&", "").strip().rstrip(":")
-            if not text or len(text) > 80:
+            more = getattr(widget, "search_more", "")
+            if not text or (len(text) > 80 and not more):
                 continue
             buddy = widget.buddy() if isinstance(widget, QLabel) else None
             # A page rebuilt in place still holds its old widgets until the event loop
             # deletes them; the newer one comes later and wins.
             target = buddy or widget
             key = getattr(target, "setting_key", None) or _setting_of(target, page)
-            # The rest of a hint is behind its link, so it finds the setting without being shown.
-            if all(w in fold(f"{text} {getattr(widget, 'search_more', '')}") for w in words):
+            names_setting = key and (buddy or not isinstance(widget, QLabel))
+            # Several can lead to one setting: a checkbox names it better than a label
+            # naming its group, and a label better than the longer hint.
+            rank = (isinstance(widget, QLabel), len(text))
+            if names_setting and ((key, page) not in named or rank <= named[(key, page)][0]):
+                named[(key, page)] = (rank, (text, target, page, key))
+            if len(text) <= 80 and all(w in fold(text) for w in words):
                 found[(text, page)] = (text, target, page, key)
-            elif key and (buddy or not isinstance(widget, QLabel)):
-                if known_by(words, text, key, _choices(target)):
-                    # Several can lead to one setting: a checkbox names it better than a label
-                    # naming its group, and a label better than the longer hint.
-                    rank = (isinstance(widget, QLabel), len(text))
-                    if (key, page) not in known or rank <= known[(key, page)][0]:
-                        known[(key, page)] = (rank, (text, target, page, key))
+            elif names_setting and known_by(words, text, key, _choices(target)):
+                if (key, page) not in known or rank <= known[(key, page)][0]:
+                    known[(key, page)] = (rank, (text, target, page, key))
+            # The rest of a hint is behind its link, so the result is the setting's name.
+            elif more and key and all(w in fold(f"{text} {more}") for w in words):
+                behind.add((key, page))
+    for place in behind & named.keys():
+        known.setdefault(place, named[place])
     shown = {(key, page) for _text, _target, page, key in found.values()}
     return [*found.values(), *(k for place, (_rank, k) in known.items() if place not in shown)]
 

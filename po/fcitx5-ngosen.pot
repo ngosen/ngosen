@@ -3031,6 +3031,10 @@ msgid "Select one word to change its tone. Press s again to get s back, or use T
 msgstr ""
 
 #: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
 msgid "Tap the key alone to keep the word as shown, with no restore or macro."
 msgstr ""
 

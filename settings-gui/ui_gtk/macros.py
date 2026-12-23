@@ -308,7 +308,8 @@ class MacroPage:
             self._syncing = False
             self._apply_locks()
         show_status(self.status, page_status.macro_line(model) if model else "")
-        for key, row in self.switches.items():
+        # Settings that could not be read say nothing about the input method.
+        for key, row in self.switches.items() if model else ():
             show_hint(row, key, page_status.hint(model, key), page_status.example(model, key))
         self._show_builtin()
 

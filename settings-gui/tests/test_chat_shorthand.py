@@ -325,6 +325,9 @@ class QtPageTest(unittest.TestCase):
         engine.values["InputMethod"] = "VNI"
         page.refresh_status()
         self.assertEqual(page._terminal_keys.text(), "cd ko → cd không    hoc5 snih → học sinh")
+        with mock.patch("core.page_status.read", return_value=None):
+            page.refresh_status()
+        self.assertIn("hoc5 snih", page._terminal_keys.text())
 
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())

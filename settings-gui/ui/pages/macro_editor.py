@@ -700,7 +700,10 @@ class MacroEditorPage(BaseEditorPage):
 
     def refresh_status(self):
         super().refresh_status()
-        self._terminal_keys.setText(page_status.example(self.settings, "ChatShorthandInTerminals"))
+        # Settings that could not be read say nothing about the input method.
+        if self.settings is not None:
+            keys = page_status.example(self.settings, "ChatShorthandInTerminals")
+            self._terminal_keys.setText(keys)
         self._show_builtin()
 
     def control_for(self, key):

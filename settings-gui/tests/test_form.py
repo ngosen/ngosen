@@ -132,6 +132,7 @@ class TypingPageTest(unittest.TestCase):
         engine.values["InputMethod"] = "VNI"
         page.refresh_status()
         self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + 1 → nhánh")
+        self.assertIn("Press 1 again to get 1 back", page._method_hints["RetoneSelection"].text())
         self.assertEqual(page._examples["LockWordModifier"].text(), "tun4, Ctrl → tũn")
 
     def test_tab_reaches_the_link_of_a_hint_at_once(self):

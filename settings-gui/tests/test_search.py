@@ -51,8 +51,11 @@ class SearchTest(unittest.TestCase):
         self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
 
     def test_the_rest_of_a_hint_finds_its_setting(self):
+        self.window.search_field.setText("phone keyboards")
+        self.assertEqual(len(self.results()), 1)
+        self.assertTrue(self.results()[0].startswith("Fix"), self.results())
         self.window.search_field.setText("address bars")
-        self.open_result("The first word in an empty field")
+        self.open_result("Capitalize the start of a sentence or line")
         self.assertEqual(
             self.window.focusWidget().text(), "Capitalize the start of a sentence or line"
         )

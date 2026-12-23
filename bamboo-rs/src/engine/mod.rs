@@ -469,6 +469,8 @@ pub struct BambooEngine {
     pub(crate) my_words: Option<Arc<Learning>>,
     /// Whether the field shows text of the same sentence before the word being typed.
     inside_sentence: bool,
+    /// Backspace went back past the word being typed since the last word ended.
+    erased_words: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
@@ -678,6 +680,7 @@ impl BambooEngine {
             fix_misspellings: false,
             my_words: None,
             inside_sentence: false,
+            erased_words: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
@@ -2348,6 +2351,7 @@ impl BambooEngine {
             self.word_before = None;
         }
         if key_val == KEY_BACKSPACE {
+            self.erased_words |= self.preedit_text.is_empty();
             self.word_shown_again(opens);
         } else {
             self.word_may_start(opens);
@@ -3042,9 +3046,9 @@ impl BambooEngine {
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
     pub fn reset_between_words(&mut self) {
-        let inside = self.inside_sentence;
+        let sentence = (self.inside_sentence, self.erased_words);
         self.reset();
-        self.inside_sentence = inside;
+        (self.inside_sentence, self.erased_words) = sentence;
     }
 
     pub fn pull_commit(&mut self) -> String {
@@ -3070,6 +3074,7 @@ impl BambooEngine {
 
     pub fn reset(&mut self) {
         self.inside_sentence = false;
+        self.erased_words = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

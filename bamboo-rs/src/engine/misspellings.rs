@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::text::without_tone_position;
+
 use super::Dictionary;
 use super::offered::is_built_in;
 use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
@@ -70,6 +72,7 @@ impl BambooEngine {
         let keys = self.raw_text().to_lowercase();
         let left_alone = self.taken_back.as_deref() == Some(word.as_str())
             || self.keep_guard.contains(&lower)
+            || self.own_words.iter().any(|own| same_word(own, &lower))
             || self.keep_guard.contains(&keys)
             || self.english_words.contains(&keys)
             || self
@@ -89,13 +92,16 @@ impl BambooEngine {
     pub(super) fn note_sentence(&mut self, text: &str) {
         if let Some(inside) = leaves_sentence_open(text) {
             self.inside_sentence = inside;
+            self.erased_words = false;
         }
     }
 
     /// Notes what the field shows before the word about to be typed, which the engine may not
-    /// have typed. The report may lag behind, so it only ever keeps a word from being fixed.
+    /// have typed. The report may lag behind, so it only keeps a word from being fixed, except
+    /// after Backspace, when what lags is the longer text.
     pub(crate) fn note_text_before(&mut self, text: &str) {
-        self.inside_sentence |= leaves_sentence_open(text) == Some(true);
+        let open = leaves_sentence_open(text) == Some(true);
+        self.inside_sentence = open || self.inside_sentence && !self.erased_words;
     }
 }
 
@@ -107,4 +113,9 @@ fn leaves_sentence_open(text: &str) -> Option<bool> {
         .rev()
         .find(|&c| c.is_alphanumeric() || ends(c))?;
     Some(!ends(last))
+}
+
+/// Whether the words differ at most in which vowel carries the tone.
+fn same_word(a: &str, b: &str) -> bool {
+    a == b || without_tone_position(a) == without_tone_position(b)
 }

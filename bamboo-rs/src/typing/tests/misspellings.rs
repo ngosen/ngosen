@@ -253,3 +253,11 @@ fn moving_the_cursor_forgets_the_sentence() {
     t.reset();
     assert_eq!(field(&mut t, "Choor "), "Chỗ ");
 }
+
+#[test]
+fn a_kept_word_is_not_fixed_whichever_vowel_carries_its_tone() {
+    let lists = Lists::new(ENGLISH, KEEP).with_kept_words("hũy");
+    let mut t = with(Settings::default(), &lists);
+    // The spelling list still lacks it, so its keys come back.
+    assert_eq!(field(&mut t, "huyx "), "huyx ");
+}

@@ -459,6 +459,9 @@ namespace {
                                                                                              {"choor\n", "chỗ\n"},
                                                                                              {"ddi choor \b.", "đi chổ."},
                                                                                              {"ddi choor \b ", "đi chổ "},
+                                                                                             {"anh \b\b\b\bChoor ", "Chỗ "},
+                                                                                             {"anh ba \b\b\bNguyeern ", "anh Nguyeern "},
+                                                                                             {"banhs nawngr ", "bánh nawngr "},
                                                                                              {"nix ", "nix "},
                                                                                              {"anh  Nguyeern ", "anh  Nguyeern "},
                                                                                              {"ddi \nChoor ", "đi \nChỗ "}}) {

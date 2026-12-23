@@ -7630,6 +7630,7 @@ fn test_rare_words_and_names_pass_the_spelling_check() {
         ("qua8m", "quăm"),
         ("mu75", "mự"),
         ("choach1", "choách"),
+        ("do7n", "dơn"),
         ("pha81p", "phắp"),
         ("tri1a", "tría"),
         ("hu72a", "hừa"),

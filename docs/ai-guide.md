@@ -103,7 +103,7 @@ invalid words) on.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Sửa lỗi hỏi, ngã** (Fix mixed-up hỏi and ngã), on by default, turns `chổ` into `chỗ` and `cũa` into
-  `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 145
+  `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 140
   common misspellings, and leaves alone a capitalized word inside a sentence, password fields and words the
   user added to the dictionary.
 - **Sửa chữ gõ sai** (Fix mistyped words) under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing) leaves

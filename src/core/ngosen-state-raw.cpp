@@ -79,7 +79,7 @@ namespace ngosen {
         } else if (currentSym == '/' && atRawWordStart()) {
             slashWord_    = true;
             slashWordLen_ = 0;
-            ResetEngine(bambooEngine_.handle());
+            EngineResetBetweenWords(bambooEngine_.handle());
             oldPreBuffer_.clear();
             hasHistory_ = false;
         } else if (key::isBackspace(currentSym) && !typedSinceFocus_) {

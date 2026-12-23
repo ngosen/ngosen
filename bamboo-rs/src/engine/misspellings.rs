@@ -102,10 +102,12 @@ impl BambooEngine {
 
     /// Notes what the field shows before the word about to be typed, which the engine may not
     /// have typed. The report may lag behind, so it only keeps a word from being fixed, except
-    /// after Backspace, when what lags is the longer text.
+    /// after Backspace, when what lags is the longer text. An empty report tells nothing: some
+    /// terminals never give another.
     pub(crate) fn note_text_before(&mut self, text: &str) {
         let open = leaves_sentence_open(text) == Some(true);
-        self.inside_sentence = open || self.inside_sentence && !self.erased_words;
+        self.inside_sentence =
+            open || self.inside_sentence && (!self.erased_words || text.is_empty());
     }
 }
 

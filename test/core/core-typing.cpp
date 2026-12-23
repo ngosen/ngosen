@@ -459,7 +459,7 @@ namespace {
                                                                                              {"choor\n", "chỗ\n"},
                                                                                              {"ddi choor \b.", "đi chổ."},
                                                                                              {"ddi choor \b ", "đi chổ "},
-                                                                                             {"anh \b\b\b\bChoor ", "Chỗ "},
+                                                                                             {"ddi. anh \b\b\b\bChoor ", "đi. Chỗ "},
                                                                                              {"anh ba \b\b\bNguyeern ", "anh Nguyeern "},
                                                                                              {"banhs nawngr ", "bánh nawngr "},
                                                                                              {"nix ", "nix "},
@@ -484,8 +484,17 @@ namespace {
         check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
         text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh  Nguyeern ", {.guess = false, .learn = false, .macrosOn = false});
         check(text == "anh  Nguyeern ", "Misspelling: a second space keeps the sentence going", text);
-        text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh^ Nguyeern ", plain);
-        check(text == "anh Nguyeern ", "Misspelling: locking a word keeps the sentence going", text);
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"anh^ Nguyeern ", "anh Nguyeern "},
+                                                                                         {"hello^ Nguyeern ", "hello Nguyeern "},
+                                                                                         {"anh /foo Nguyeern ", "anh /foo Nguyeern "},
+                                                                                         {"anh xy\b\bNguyeern ", "anh Nguyeern "}}) {
+            text = typeGuessingInApp(silent, ngosen::Mode::Sen, keys, plain);
+            check(text == want, "Misspelling: a name where the field reports nothing: " + keys, text);
+        }
+        GuessRun konsole                = plain;
+        konsole.quirks.reportsEmptyText = true;
+        text                            = typeGuessingInApp(reports, ngosen::Mode::Preedit, "anh xy\b\bNguyeern ", konsole);
+        check(text == "anh Nguyeern ", "Misspelling: an empty report begins no sentence", text);
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             text = typeGuessingInApp(reports, mode, "anh  Choor ", {.doubleSpace = true, .guess = false, .learn = false});
             check(text == "anh. Chỗ ", "Misspelling: the period two spaces make begins a sentence", text);

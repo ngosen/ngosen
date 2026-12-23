@@ -129,9 +129,13 @@ def savings_line(model):
     )
 
 
+def _types_vni(model):
+    # A page that could not read the settings shows what the default input method types.
+    return model is not None and model.value_of("InputMethod") == "VNI"
+
+
 def hint(model, key):
-    vni = model.value_of("InputMethod") == "VNI"
-    text = VNI_HINTS[key] if vni and key in VNI_HINTS else HINTS.get(key)
+    text = VNI_HINTS[key] if _types_vni(model) and key in VNI_HINTS else HINTS.get(key)
     return _(text) if text else ""
 
 
@@ -143,8 +147,7 @@ def hint_with_saving(model, key):
 
 
 def example(model, key):
-    vni = model.value_of("InputMethod") == "VNI"
-    return VNI_EXAMPLES[key] if vni and key in VNI_EXAMPLES else EXAMPLES.get(key, "")
+    return VNI_EXAMPLES[key] if _types_vni(model) and key in VNI_EXAMPLES else EXAMPLES.get(key, "")
 
 
 def with_example(hint, shown):

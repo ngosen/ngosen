@@ -8,7 +8,9 @@ from unittest import mock
 
 from core.catalog import EXAMPLES, MODE_BUTTON_ORDER, MODE_HINTS, MORE
 from qtpy.QtCore import QEvent, Qt
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
+    QApplication,
     QCheckBox,
     QFormLayout,
     QLabel,
@@ -124,6 +126,29 @@ class TypingPageTest(unittest.TestCase):
         )
         self.assertEqual(page._examples["ShortFinals"].text(), "kho6g → không    ah → anh")
         self.assertEqual(page._examples["W2U"].text(), "nhw → như")
+        engine = FakeDBusHandler()
+        page = DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED)
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + s → nhánh")
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + 1 → nhánh")
+        self.assertIn("Press 1 again to get 1 back", page._method_hints["RetoneSelection"].text())
+        self.assertEqual(page._examples["LockWordModifier"].text(), "tun4, Ctrl → tũn")
+
+    def test_tab_reaches_the_link_of_a_hint_at_once(self):
+        page = opened(self.advanced())
+        self.addCleanup(page.close)
+        page.show()
+        QApplication.setActiveWindow(page)
+        short = HINTS["GuessDiacritics"]
+        hint = next(
+            x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+        )
+        page.control_for("GuessDiacritics").setFocus()
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        self.assertIs(QApplication.focusWidget(), hint)
+        QTest.keyClick(hint, Qt.Key_Return)
+        self.assertEqual(hint.text(), f"{short} {MORE['GuessDiacritics']}")
 
     def test_the_restore_hint_follows_the_input_method(self):
         engine = FakeDBusHandler()

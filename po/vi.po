@@ -3541,6 +3541,10 @@ msgid "Select one word to change its tone. Press s again to get s back, or use T
 msgstr "Bôi đen một từ để sửa dấu thanh. Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen."
 
 #: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+msgstr "Bôi đen một từ để sửa dấu thanh. Gõ 1 lần nữa để trả lại 1, hoặc bấm Tab hay Esc ở Gõ Sen."
+
+#: settings-gui/core/catalog.py
 msgid "Tap the key alone to keep the word as shown, with no restore or macro."
 msgstr "Bấm rồi thả riêng phím để giữ nguyên từ, không khôi phục hay bung gõ tắt."
 

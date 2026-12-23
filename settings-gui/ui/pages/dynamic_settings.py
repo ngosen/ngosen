@@ -105,6 +105,13 @@ class HintLabel(QLabel):
         # The pinned height was for the old text, and a label that keeps its width gets no resize.
         self._fit_height()
 
+    # A label takes the focus before its link does, which made the link two Tab presses away.
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        if event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
+            if self.textInteractionFlags() & Qt.LinksAccessibleByKeyboard:
+                self.focusNextPrevChild(event.reason() == Qt.TabFocusReason)
+
     def _fit_height(self):
         # A pinned label measures no shorter than its pin.
         self.setMinimumHeight(0)
@@ -168,6 +175,7 @@ def _offer_more(hint, short, more):
     hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
     hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
     hint.search_text = short
+    hint.search_more = more
 
     def show_all(_link):
         hint.setTextFormat(Qt.PlainText)

@@ -568,6 +568,9 @@ class GtkMacroPageTest(unittest.TestCase):
             row.get_subtitle(),
             HINTS["ChatShorthandInTerminals"] + "\n" + EXAMPLES["ChatShorthandInTerminals"],
         )
+        self.dbus.values["InputMethod"] = "VNI"
+        self.page.refresh_status()
+        self.assertTrue(row.get_subtitle().endswith("\ncd ko → cd không    hoc5 snih → học sinh"))
         self.assertTrue(row.get_visible())
         row.set_active(True)
         self.assertEqual(self.dbus.values["ChatShorthandInTerminals"], "True")
@@ -1454,6 +1457,18 @@ class GtkQuickPageTest(unittest.TestCase):
         row.more_button.emit("clicked")
         self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
         self.assertTrue(row.get_subtitle().endswith("\nban. tooi → ban. Tôi    xin → Xin"))
+        self.dbus.values["InputMethod"] = "VNI"
+        quick.refresh_status()
+        # The rest of the hint, once asked for, stays while the keys follow the input method.
+        self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
+        self.assertTrue(row.get_subtitle().endswith("\nban. to6i → ban. Tôi    xin → Xin"))
+        advanced.refresh_status()
+        self.assertTrue(
+            advanced.rows["RetoneSelection"].get_subtitle().endswith("\nnhanh + 1 → nhánh")
+        )
+        self.assertTrue(
+            advanced.rows["LockWordModifier"].get_subtitle().endswith("\ntun4, Ctrl → tũn")
+        )
 
     def test_savings_follow_the_switches_and_the_input_method(self):
         quick = self.window.quick

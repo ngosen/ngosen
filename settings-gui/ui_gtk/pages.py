@@ -6,7 +6,6 @@
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     DEPENDS,
-    EXAMPLES,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -20,6 +19,7 @@ from core.catalog import (
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
+    VNI_EXAMPLES,
     VNI_HINTS,
     SettingsCategory,
     group_size,
@@ -42,16 +42,23 @@ from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
 
 
-def hinted(row, key):
+def hinted(row, key, model=None):
     row.set_use_markup(False)
-    hint, shown = _(HINTS[key]) if key in HINTS else "", EXAMPLES.get(key, "")
-    row.set_subtitle(page_status.with_example(hint, shown))
+    show_hint(row, key, page_status.hint(model, key), page_status.example(model, key))
     if key in MORE:
-        _offer_more(row, hint, _(MORE[key]), shown)
+        _offer_more(row, key)
     return row
 
 
-def _offer_more(row, short, more, shown=""):
+def show_hint(row, key, hint, shown=""):
+    """Sets a row's hint and keys to try, keeping the rest of the hint once it was asked for."""
+    row.hint_parts = (hint, shown)
+    if getattr(row, "rest_shown", False):
+        hint = f"{hint} {_(MORE[key])}"
+    row.set_subtitle(page_status.with_example(hint, shown))
+
+
+def _offer_more(row, key):
     """A button that shows the rest of a hint in place."""
     button = Gtk.Button(
         icon_name="help-about-symbolic",
@@ -62,7 +69,8 @@ def _offer_more(row, short, more, shown=""):
     button.update_property([Gtk.AccessibleProperty.LABEL], [_("Learn more")])
 
     def show_all(_button):
-        row.set_subtitle(page_status.with_example(f"{short} {more}", shown))
+        row.rest_shown = True
+        show_hint(row, key, *row.hint_parts)
         button.set_visible(False)
 
     button.connect("clicked", show_all)
@@ -155,13 +163,13 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
-        for key in VNI_HINTS.keys() & self.rows.keys():
+        self._show_method_hints()
+
+    def _show_method_hints(self):
+        for key in (VNI_HINTS.keys() | VNI_EXAMPLES.keys()) & self.rows.keys():
             if key not in key_savings.KEYS:
-                self.rows[key].set_subtitle(
-                    page_status.with_example(
-                        page_status.hint(self.model, key), page_status.example(self.model, key)
-                    )
-                )
+                hint = page_status.hint(self.model, key)
+                show_hint(self.rows[key], key, hint, page_status.example(self.model, key))
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
@@ -174,6 +182,8 @@ class SettingsPage:
             return
         self.on_change(key, value)
         self._apply_locks()
+        if key == "InputMethod":
+            self._show_method_hints()
 
     def _show_values(self):
         """Moves the rows to the model's values, as nothing the user changed."""
@@ -234,9 +244,9 @@ class SettingsPage:
             lines.append(
                 _("fcitx5 has other input methods too; its own key still switches to them.")
             )
-        row.set_subtitle(" ".join(lines))
+        show_hint(row, key, " ".join(lines))
         if key in MORE:
-            _offer_more(row, " ".join(lines), _(MORE[key]))
+            _offer_more(row, key)
         button = HotkeyButton(shown)
         button.connect("recorded", lambda _b, text: self._record(key, text))
         clear = Gtk.Button(
@@ -281,7 +291,7 @@ class SettingsPage:
         self._record(key, "")
 
     def _mode_row(self, key, label, annotations):
-        row = hinted(Adw.ActionRow(title=_(label)), key)
+        row = hinted(Adw.ActionRow(title=_(label)), key, self.model)
         box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
         modes = set(annotations.get("Enum", {}).values())
         first = None
@@ -311,7 +321,7 @@ class SettingsPage:
 
     def _combo_row(self, key, label, enum):
         values = offered_values(key, enum, self.value(key))
-        row = hinted(Adw.ComboRow(title=_(label)), key)
+        row = hinted(Adw.ComboRow(title=_(label)), key, self.model)
         _show_value_whole(row)
         row.set_model(Gtk.StringList.new([self._shown(key, v) for v in values]))
         if self.value(key) in values:
@@ -335,7 +345,7 @@ class SettingsPage:
         combo.add_suffix(self.example)
 
     def _switch_row(self, key, label):
-        row = hinted(Adw.SwitchRow(title=_(label)), key)
+        row = hinted(Adw.SwitchRow(title=_(label)), key, self.model)
         row.set_active(self.value(key).lower() == "true")
         row.connect("notify::active", self._on_switch, key)
         self.rows[key] = row
@@ -345,7 +355,7 @@ class SettingsPage:
         self._changed(key, "True" if row.get_active() else "False")
 
     def _on_off_row(self, key):
-        row = hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key)
+        row = hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key, self.model)
         row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
         row.connect("notify::active", self._on_off, key)
         self.rows[key] = row
@@ -403,11 +413,11 @@ class QuickPage(SettingsPage):
         self.short_typing_group.set_description(page_status.short_typing_line(self.model))
         for key in key_savings.KEYS:
             if key in self.rows:
-                self.rows[key].set_subtitle(
-                    page_status.with_example(
-                        page_status.hint_with_saving(self.model, key),
-                        page_status.example(self.model, key),
-                    )
+                show_hint(
+                    self.rows[key],
+                    key,
+                    page_status.hint_with_saving(self.model, key),
+                    page_status.example(self.model, key),
                 )
 
 

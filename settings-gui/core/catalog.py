@@ -260,6 +260,9 @@ HINTS = {
 VNI_HINTS = {
     # google comes out right in VNI with or without the setting.
     "AutoNonVnRestore": N_("Typing iphone17 still gives iphone17, not iphoné7."),
+    "RetoneSelection": N_(
+        "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+    ),
     "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes"
         " change too: log gives long, log2 gives lòng."
@@ -293,6 +296,11 @@ VNI_EXAMPLES = {
     "BracketTransform": "ch]a → chưa    m[2 → mờ",
     "ShortFinals": "kho6g → không    ah → anh",
     "ShortOnsets": "zi → đi    fai3 → phải",
+    # A slip with a tone digit in it is left alone, so the word fixed here has none.
+    "ChatShorthandInTerminals": "cd ko → cd không    hoc5 snih → học sinh",
+    "AutoCapitalizeAfterPunctuation": "ban. to6i → ban. Tôi    xin → Xin",
+    "RetoneSelection": "nhanh + 1 → nhánh",
+    "LockWordModifier": "tun4, Ctrl → tũn",
 }
 
 MODE_BUTTON_ORDER = ["Sen", "Preedit"]

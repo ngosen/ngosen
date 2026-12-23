@@ -100,10 +100,10 @@ Qt version on KDE Plasma:
 - Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
   typing log, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
-  "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
   and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
-  on every page, including "Từ điển & sơ đồ phím" (Dictionary & keymap),
-  which opens from "Nâng cao". Options have short explanations, often with examples.
+  on every page, including "Theo từng app" (Per app) and "Từ điển & sơ đồ phím" (Dictionary & keymap),
+  which open from "Nâng cao". Options have short explanations, often with examples.
   The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface
   language selector. "Có gì mới & mẹo" explains new features and typing tips. After an update to a version
   with new features, a notification appears once to open this page. The "Giao diện" group has a button to
@@ -661,10 +661,9 @@ The core that turns `tieengs` into `tiếng` is the Rust
 The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
 The common English words that stay as typed were picked by their counts in
 [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
-The Vietnamese spelling list comes from [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo)
-(GPL-3.0), which built it from Hồ Ngọc Đức's Free Vietnamese Dictionary Project (GPL), the Vietnamese
-[Wiktionary](https://vi.wiktionary.org) (CC BY-SA) and Ngô Quốc Hưng's list of abbreviations; Ngó Sen
-has since added and removed words.
+The Vietnamese spelling list is Ngó Sen's own, made from counts in
+[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
+rules.
 The table behind diacritic guessing holds word-sequence counts, no sentences, made by
 [Tim Sen](https://github.com/ngosen/timsen) from Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2
 (ODC-By 1.0); it is licensed CC BY-SA 4.0.

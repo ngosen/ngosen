@@ -542,9 +542,6 @@ fn test_tone_typed_after_a_final_the_rules_reject() {
         ("PEKS", "PÉK"),
         ("ngokj", "ngọk"),
         ("puchs", "púch"),
-        ("tehr", "tẻh"),
-        ("tringj", "trịng"),
-        ("eengf", "ềng"),
     ] {
         assert_eq!(
             committed_with("Telex", keys, KEY_SPACE),
@@ -562,9 +559,9 @@ fn test_tone_typed_after_a_final_the_rules_reject() {
         let text = committed_with("Telex", keys, KEY_SPACE);
         assert_eq!(without_tones(&text.to_lowercase()).1, 0, "{keys}: {text}");
     }
-    assert_eq!(committed_with("Telex", "tehr", '.' as u32), "tẻh.");
+    assert_eq!(committed_with("Telex", "puchs", '.' as u32), "púch.");
     assert_eq!(committed_with("Telex", "peks", KEY_RETURN), "pék");
-    // EHR is an English abbreviation as well as the keys of ẻh.
+    // EHR is an English abbreviation.
     for keys in ["ehr", "EHR"] {
         assert_eq!(committed_with("Telex", keys, KEY_SPACE), format!("{keys} "));
     }
@@ -1336,7 +1333,7 @@ fn test_backspace_keeps_non_dictionary_prefix_as_typed() {
     for (method, keys, backspaces, shown, spaced, typed_on, then) in [
         ("Telex", "Sose", 1, "Sos", "Sos ", "t", "Sót"),
         ("Telex", "Sose", 2, "So", "So ", "s", "Só"),
-        ("VNI", "ro1e", 1, "ro1", "ro1 ", "t", "rót"),
+        ("VNI", "so1e", 1, "so1", "so1 ", "t", "sót"),
     ] {
         let label = format!("{method} {keys} + {backspaces} Backspace");
         let mut e = engine_with_default_settings(method);
@@ -1491,8 +1488,6 @@ fn test_shipped_lists_keep_doubled_keys_and_names() {
         ("draw", "draw"),
         ("drawng", "drăng"),
         ("ploong", "plông"),
-        ("grats", "grát"),
-        ("slinf", "slìn"),
         ("sreepoocs", "srêpốc"),
     ] {
         let mut e = engine_with_default_settings("Telex");
@@ -1537,6 +1532,7 @@ fn test_english_keys_keep_a_doubled_tone_key_after_a_name() {
 fn test_backspace_into_a_name_keeps_what_the_app_shows() {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.dictionary = Arc::new(["grát".to_string()].into_iter().collect());
     type_keys(&mut e, "grats");
     e.process_key_event(KEY_BACKSPACE, 0);
     assert_eq!(e.preedit_text, "grá");
@@ -1579,6 +1575,7 @@ fn test_enter_keeps_english_keys_that_spell_no_name() {
 fn test_z_still_removes_the_tone_of_a_name() {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.dictionary = Arc::new(["grát".to_string()].into_iter().collect());
     type_keys(&mut e, "grasz");
     assert_eq!(e.preedit_text, "gra");
 }
@@ -1712,7 +1709,7 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
         "iss",
         "orff",
         "bas",
-        "soms",
+        "toms",
     ];
     let mut e = engine_keeping_words("Telex", &kept);
     for keys in [
@@ -1727,7 +1724,7 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
     }
     // A tone the keys type is Vietnamese typing, kept word or not.
     assert_eq!(commit_of(&mut e, "bas"), "bá ");
-    assert_eq!(commit_of(&mut e, "soms"), "sóm ");
+    assert_eq!(commit_of(&mut e, "toms"), "tóm ");
 }
 
 #[test]
@@ -1778,7 +1775,7 @@ fn test_kept_word_left_alone_where_today_it_is_not() {
         assert_eq!(commit_of(&mut e, keys), typed, "{guard:?} {keys}");
     }
     let mut e = engine_keeping_words("Telex", &["bank"]);
-    assert_eq!(commit_of(&mut e, "axit"), "ãit ");
+    assert_eq!(commit_of(&mut e, "laxit"), "lãit ");
 }
 
 #[test]
@@ -2087,7 +2084,7 @@ fn test_space_drops_keys_after_a_kept_word() {
         ("axit", "axit ", ""),
         // Several keys are the rest of a mistyped word, not stray ones.
         ("khoodng", "khôdng ", ""),
-        ("choodngf", "chôdngf ", ""),
+        ("coodngf", "côdngf ", ""),
     ] {
         assert_eq!(
             commit_dropping(&mut e, keys),
@@ -2118,7 +2115,7 @@ fn test_space_reads_g_as_ng() {
         ("ddoog", "đông ", "đôg"),
         ("ddugs", "đúng ", "đugs"),
         ("nhuwgx", "những ", "nhưgx"),
-        ("gieefgs", "giếng ", "giềgs"),
+        ("ddoofgs", "đống ", "đồgs"),
         ("ddugws", "đứng ", "đugws"),
         ("dduowjcg", "được ", "đượcg"),
         ("dduowjcgi", "được gi ", "đượcgi"),
@@ -2131,7 +2128,7 @@ fn test_space_reads_g_as_ng() {
     }
     let mut e = engine_keeping_words("VNI", &["bank"]);
     assert_eq!(commit_dropping(&mut e, "nhu7g").0, "nhưng ");
-    assert_eq!(commit_dropping(&mut e, "gie62g1").0, "giếng ");
+    assert_eq!(commit_dropping(&mut e, "d9o62g1").0, "đống ");
     assert_eq!(commit_dropping(&mut e, "d9ug71").0, "đứng ");
     // Backspace brings the word back from its text, whose keys no longer carry the marks.
     for (method, toned) in [("Telex", "đugs"), ("VNI", "đug1")] {
@@ -2402,7 +2399,6 @@ fn test_held_last_letter_repeats_without_marks() {
         ("quasaaa", "quáaaa"),
         ("chafooo", "chàooo"),
         ("AFAAA", "ÀAAA"),
-        ("Owsoo", "Ớoo"),
         ("quasaa", "quáaa"),
         ("aaaaaaaf", "àaaaaaa"),
         ("chaooof", "chàooo"),
@@ -5085,8 +5081,8 @@ fn the_marks_of_a_first_word_need_the_box_on() {
 #[test]
 fn the_marks_of_a_first_word_are_only_words_the_box_offers() {
     let mut e = suggesting_on(&real_dictionary());
-    type_keys(&mut e, "roet");
-    assert!(!e.suggestions().contains(&"roẹt".to_string()));
+    type_keys(&mut e, "hoet");
+    assert!(!e.suggestions().contains(&"hoẹt".to_string()));
 }
 
 #[test]

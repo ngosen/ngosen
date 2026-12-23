@@ -162,12 +162,7 @@ class Window(Adw.ApplicationWindow):
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
-            self.per_app = PerAppPage(
-                self.dbus,
-                self.show_check_message,
-                self._refresh_statuses,
-                open_check=lambda: self.show_page("check"),
-            )
+            self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
             (
@@ -184,7 +179,6 @@ class Window(Adw.ApplicationWindow):
                 _widget(self.advanced),
                 True,
             ),
-            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
             ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "lists",
@@ -193,6 +187,7 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
         ]
 
     def reload(self):
@@ -594,8 +589,6 @@ class Window(Adw.ApplicationWindow):
     def show_check_message(self, text, undo):
         """A toast from a page, with Undo when what it did can be taken back."""
         toast = Adw.Toast(title=text, timeout=0 if undo is not None else 5)
-        # App names may hold & or <.
-        toast.set_use_markup(False)
         if undo is not None:
             _undo_button(toast, lambda: self._undo_fix(undo))
         self._show(toast)
@@ -604,9 +597,11 @@ class Window(Adw.ApplicationWindow):
         result = undo()
         # A text says what the undo could not put back.
         if isinstance(result, str):
-            self._show(Adw.Toast(title=result, use_markup=False))
+            self._show(Adw.Toast(title=result))
         elif not result:
-            self.show_check_message(_("Could not undo. Check that fcitx5 is running."), undo)
+            self._show(
+                Adw.Toast(title=_("Could not undo. Check that fcitx5 is running."), timeout=0)
+            )
 
     def show_tips(self):
         self.show_page("whats-new")

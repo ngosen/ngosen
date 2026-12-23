@@ -75,12 +75,6 @@ class App:
         The bare name also covers windows reporting the ".desktop" one, but not the other way.
         """
         found = self.values.get(table, {})
-        # The engine reads a name with IBus's prefix only when the plain one has no row, and the
-        # first of several.
-        read = {}
-        for spelling in sorted(found, key=lambda s: (program_name(s) != s, s)):
-            read.setdefault(program_name(spelling), spelling)
-        found = {spelling: found[spelling] for spelling in read.values()}
         if not found:
             return []
         bare = bare_name(self.name)
@@ -143,22 +137,12 @@ def _title(bare, values):
 
 
 def remove(dbus, table, app):
-    return replace(dbus, table, app, None)
+    """Takes the app off one table under every spelling shown for it, in one save.
 
-
-def replace(dbus, table, app, value):
-    """Gives the app one value on a table in place of every spelling shown for it, or none.
-
-    value holds the row's keys beside "App". Returns as sub_tables.replace_rows. Undo leaves the app
-    alone if the keyboard changed it under either spelling, since the engine prefers the exact name
-    over the bare one.
+    Returns as sub_tables.remove_rows. Undo leaves the app alone if the keyboard set it again
+    under either spelling, since the engine prefers the exact name over the bare one.
     """
-    apps, row = set(app.spellings), None
-    if value is not None:
-        # The bare name also covers windows reporting the ".desktop" one.
-        row = {"App": bare_name(app.name), **value}
-        apps.add(row["App"])
-    return sub_tables.replace_rows(dbus, table, TABLES[table], apps, bare_name, row)
+    return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), bare_name)
 
 
 def _file_rows(config_dir, name):

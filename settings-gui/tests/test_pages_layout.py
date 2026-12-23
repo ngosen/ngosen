@@ -16,6 +16,7 @@ from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
 from ui.pages.dynamic_settings import TipLine
 from ui.pages.keymap_editor import KeymapEditorPage
+from ui.pages.per_app import PerAppPage
 
 
 class LayoutTest(unittest.TestCase):
@@ -37,7 +38,6 @@ class LayoutTest(unittest.TestCase):
                 "Typing",
                 "Quick typing",
                 "Advanced",
-                "Per app",
                 "Convert",
                 "What's new & tips",
                 "Check my machine",
@@ -162,7 +162,8 @@ class SubpageTest(unittest.TestCase):
         )
 
     def test_a_row_of_advanced_opens_its_page_and_back_returns(self):
-        self.link("keymap").click()
+        self.link("per-app").click()
+        self.assertIsInstance(self.window.content_stack.currentWidget(), PerAppPage)
         self.assertFalse(self.window.back_button.isHidden())
         self.assertEqual(self.window.back_button.text(), "Advanced")
         self.window.back_button.click()

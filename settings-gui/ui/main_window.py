@@ -416,12 +416,6 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["advanced"],
         )
         self._add_page(
-            _("Per app"),
-            ("view-list-details", "view-list-symbolic"),
-            (None, create_per_app),
-            names=["per-app"],
-        )
-        self._add_page(
             _("Convert"),
             ("view-refresh", "view-refresh-symbolic"),
             (None, create_convert),
@@ -449,6 +443,7 @@ class NgoSenSettingsWindow(QMainWindow):
             (_("Keymap"), create_keymap),
             names=["dictionary", "keymap"],
         )
+        self._add_page(_("Per app"), None, (None, create_per_app), names=["per-app"])
         self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),
@@ -578,8 +573,7 @@ class NgoSenSettingsWindow(QMainWindow):
             elif result:
                 self._show_message(_("Change undone."))
             else:
-                text = _("Could not undo. Check that fcitx5 is running.")
-                self.show_page_message(text, undo=self._undo_fix, error=True)
+                self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)
             return
         self._save_timer.stop()
         if self._undo_to is None:

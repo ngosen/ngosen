@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The per-app page: what it lists, adding an app, and changing one with Undo."""
+"""The per-app page: what it lists, and taking one thing off an app with Undo."""
 
 import os
 import shutil
@@ -9,12 +9,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from core.app_names import AppNames
-from core.brand import APP_ID
-from core.per_app import LATEX, TEENCODE, VIM
-from qtpy.QtCore import QEvent, Qt
-from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QApplication
+from core.per_app import MODE, VIM
+from qtpy.QtCore import QEvent, QPoint
+from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
 from ui.main_window import NgoSenSettingsWindow
@@ -49,277 +46,43 @@ class PerAppTestCase(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.config})
         patcher.start()
         self.addCleanup(patcher.stop)
-        no_apps = mock.patch("core.app_names.data_dirs", return_value=[])
-        no_apps.start()
-        self.addCleanup(no_apps.stop)
 
 
 class CoreTest(PerAppTestCase):
-    def listing(self, values=None, fake=None, env=None, **configs):
-        self.fake = fake or FakeDBusHandler(values=values, sub_configs=configs or tables())
-        listing = per_app_page.PerAppList(self.fake, names=AppNames([self.config]), env=env or {})
-        self.assertTrue(listing.load())
-        return listing
+    def apps(self, values=None, **configs):
+        listing = per_app_page.PerAppList(FakeDBusHandler(sub_configs=configs or tables()))
+        self.assertTrue(listing.load(values or {"ToggleScope": "Each app"}))
+        return {a.name: items for a, items in listing.apps()}
 
-    def row(self, listing, key):
-        return next(r for r in listing.rows() if r.key == key)
+    def test_two_spellings_with_different_modes_say_which_is_which(self):
+        kate = self.apps()["kate"]
+        self.assertEqual(kate[0].value, "OFF (kate), Preedit (kate.desktop)")
 
-    def opens(self, *apps):
-        self.fake.ngosen_answers = {"OpenApps": list(apps)}
-
-    def test_a_line_says_what_differs_from_other_apps(self):
-        rows = {r.key: r.summary for r in self.listing({"ToggleScope": "Each app"}).rows()}
-        self.assertEqual(
-            rows,
-            {
-                "discord": "Teencode",
-                "kate": "Start in English (kate), Preedit (kate.desktop) · Vim mode",
-                "kitty": "Remembered: English",
-                "writer": "Preedit",
-                "zalo": "Teencode",
-            },
-        )
-
-    def test_two_spellings_with_different_modes_become_one_when_one_is_picked(self):
-        listing = self.listing()
-        self.assertEqual(self.row(listing, "kate").mode, per_app_page.MIXED)
-        listing.set_mode("kate", "Sen")
-        self.assertEqual(
-            self.fake.sub_configs["app_rules"],
-            [{"App": "writer", "Mode": "5"}, {"App": "kate", "Mode": "2"}],
-        )
-        self.assertEqual(self.row(listing, "kate").mode, "Sen")
-        self.assertNotIn(per_app_page.MIXED, dict(self.row(listing, "kate").modes))
-
-    def test_a_mode_is_undone_to_both_spellings(self):
-        listing = self.listing()
-        _message, _error, undo = listing.set_mode("kate", "Sen")
-        self.assertIs(undo(), True)
-        self.assertEqual(self.fake.sub_configs["app_rules"], TABLES["app_rules"])
-
-    def test_off_locks_the_switches_only_when_the_switch_key_cannot_turn_it_on(self):
-        for scope, locked in (("All apps", True), ("Each app", False)):
-            listing = self.listing({"ToggleScope": scope}, app_rules=[{"App": "vlc", "Mode": "0"}])
-            row = self.row(listing, "vlc")
-            self.assertEqual([bool(s.locked) for s in row.switches], [locked] * 3)
-            self.assertEqual(bool(row.mode_hint), not locked)
-
-    def test_a_switch_that_does_nothing_says_why(self):
-        listing = self.listing({"AutoNonVnRestore": "False", "OutputCharset": "TCVN3 (ABC)"})
-        row = self.row(listing, "zalo")
-        locked = {s.table: bool(s.locked) for s in row.switches}
-        self.assertEqual(locked, {TEENCODE: True, VIM: False, LATEX: True})
-
-    def test_a_mode_picked_here_forgets_the_language_the_switch_key_left(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        _message, _error, undo = listing.set_mode("kitty", "Preedit")
-        self.assertEqual(self.fake.sub_configs["app_switches"], [])
-        self.assertIs(undo(), True)
-        self.assertEqual(self.fake.sub_configs["app_switches"], TABLES["app_switches"])
-        self.assertEqual(self.fake.sub_configs["app_rules"], TABLES["app_rules"])
-
-    def test_a_language_no_longer_used_is_kept_when_a_mode_is_picked(self):
-        listing = self.listing({"ToggleScope": "All apps"})
-        listing.set_mode("kitty", "Preedit")
-        self.assertEqual(self.fake.sub_configs["app_switches"], TABLES["app_switches"])
-
-    def test_the_scope_is_read_again_before_a_language_is_forgotten(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        self.fake.values["ToggleScope"] = "All apps"
-        listing.set_mode("kitty", "Preedit")
-        self.assertEqual(self.fake.sub_configs["app_switches"], TABLES["app_switches"])
-
-    def test_removing_an_app_takes_everything_and_undo_puts_it_all_back(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        message, error, undo = listing.remove("kate")
-        self.assertEqual((message, error), ("kate is like other apps now.", False))
-        self.assertEqual(self.fake.sub_configs["app_rules"], [{"App": "writer", "Mode": "5"}])
-        self.assertEqual(self.fake.sub_configs[VIM], [])
-        self.assertNotIn("kate", [r.key for r in listing.rows()])
-        self.assertIs(undo(), True)
-        self.assertEqual({t: self.fake.sub_configs[t] for t in TABLES}, TABLES)
-
-    def test_undo_of_a_removal_says_what_the_keyboard_set_again(self):
-        listing = self.listing()
-        _message, _error, undo = listing.remove("kate")
-        self.fake.sub_configs["app_rules"].append({"App": "kate", "Mode": "2"})
-        self.assertEqual(undo(), "Not all put back in kate: it was set again from the keyboard.")
-        self.assertEqual(self.fake.sub_configs["app_rules"][-1], {"App": "kate", "Mode": "2"})
-        self.assertEqual(self.fake.sub_configs[VIM], TABLES[VIM])
-
-    def test_a_removal_that_fails_halfway_changes_nothing(self):
-        listing = self.listing()
-        write = self.fake.set_sub_config_list
-        self.fake.set_sub_config_list = lambda path, root, rows: (
-            path != VIM and write(path, root, rows)
-        )
-        _message, error, undo = listing.remove("kate")
-        self.assertTrue(error)
-        self.assertIsNone(undo)
-        self.assertEqual(self.fake.sub_configs, TABLES)
-
-    def test_undo_leaves_the_language_when_the_keyboard_picked_a_mode_since(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        _message, _error, undo = listing.set_mode("kitty", "Sen")
-        self.fake.sub_configs["app_rules"][-1]["Mode"] = "5"
-        self.assertEqual(undo(), "Not all put back in kitty: it was set again from the keyboard.")
-        self.assertEqual(self.fake.sub_configs["app_rules"][-1], {"App": "kitty", "Mode": "5"})
-        self.assertEqual(self.fake.sub_configs["app_switches"], [])
-
-    def test_a_retried_undo_still_leaves_a_mode_picked_since(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        _message, _error, undo = listing.set_mode("kitty", "Sen")
-        write = self.fake.set_sub_config_list
-        self.fake.set_sub_config_list = lambda path, root, rows: (
-            path != "app_switches" and write(path, root, rows)
-        )
-        self.assertIs(undo(), False)
-        self.fake.set_sub_config_list = write
-        self.fake.sub_configs["app_rules"].append({"App": "kitty", "Mode": "2"})
-        undo()
-        self.assertEqual(self.fake.sub_configs["app_switches"], [])
-
-    def test_undo_brings_the_language_back_after_a_failed_refresh(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        write = self.fake.set_sub_config_list
-
-        def then_reads_fail(*args):
-            if args[0] == "app_switches":
-                self.fake.failing_tables = {TEENCODE}
-            return write(*args)
-
-        self.fake.set_sub_config_list = then_reads_fail
-        _message, _error, undo = listing.set_mode("kitty", "Sen")
-        self.fake.set_sub_config_list = write
-        self.fake.failing_tables = set()
-        self.assertIs(undo(), True)
-        self.assertEqual(self.fake.sub_configs["app_switches"], TABLES["app_switches"])
-
-    def test_only_what_takes_the_last_language_off_needs_asking(self):
-        listing = self.listing({"ToggleScope": "Each app"})
-        self.assertTrue(listing.empties_languages("kitty"))
-        self.fake.values["ToggleScope"] = "All apps"
-        self.assertFalse(listing.empties_languages("kitty"))
-        self.assertTrue(listing.empties_languages("kitty", removing=True))
-        self.fake.values["ToggleScope"] = "Each app"
-        self.fake.sub_configs["app_switches"] = []
-        self.assertFalse(listing.empties_languages("kitty", removing=True))
-
-    def test_the_language_is_the_last_thing_a_removal_writes(self):
-        listing = self.listing(
-            app_switches=[{"App": "kate", "Vietnamese": "True"}],
-            **{t: rows for t, rows in tables().items() if t != "app_switches"},
-        )
-        writes = []
-        write = self.fake.set_sub_config_list
-        self.fake.set_sub_config_list = lambda *args: writes.append(args[0]) or write(*args)
-        listing.remove("kate")
-        self.assertEqual(writes, ["app_rules", VIM, "app_switches"])
-
-    def test_a_rollback_that_fails_too_can_be_tried_again(self):
-        listing = self.listing()
-        write = self.fake.set_sub_config_list
-        writes = []
-
-        def only_the_first(*args):
-            writes.append(args)
-            return len(writes) == 1 and write(*args)
-
-        self.fake.set_sub_config_list = only_the_first
-        _message, error, undo = listing.remove("kate")
-        self.assertTrue(error)
-        self.assertNotEqual(self.fake.sub_configs, TABLES)
-        self.assertIs(undo(), False)
-        self.fake.set_sub_config_list = write
-        self.assertIs(undo(), True)
-        self.assertEqual(self.fake.sub_configs, TABLES)
-
-    def test_what_an_older_ngosen_cannot_save_cannot_be_removed(self):
-        conf = os.path.join(self.config, "fcitx5", "conf")
-        os.makedirs(conf)
-        with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
+    def test_vim_mode_has_no_button_while_an_older_ngosen_runs(self):
+        kate = self.apps()["kate"]
+        self.assertEqual([i.table for i in kate], [MODE, VIM])
+        self.assertEqual([i.removable for i in kate], [True, True])
+        os.makedirs(os.path.join(self.config, "fcitx5", "conf"))
+        with open(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
             f.write("kate\n")
-        fake = FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM, LATEX))
-        listing = self.listing(fake=fake)
-        self.assertFalse(self.row(listing, "kate").removable)
-        self.assertTrue(self.row(listing, "zalo").removable)
-
-    def test_two_languages_of_one_app_say_which_is_which(self):
-        listing = self.listing(
-            {"ToggleScope": "Each app"},
-            app_switches=[
-                {"App": "foo", "Vietnamese": "True"},
-                {"App": "foo.desktop", "Vietnamese": "False"},
-            ],
-        )
-        self.assertEqual(
-            self.row(listing, "foo").language, "Vietnamese (foo), English (foo.desktop)"
-        )
-
-    def test_apps_of_the_same_name_are_told_apart(self):
-        listing = self.listing()
-        names = {"kate": "Kate", "org.kde.kate": "Kate"}
-        listing.names = mock.Mock(**{"name.side_effect": lambda app: names.get(app, app)})
-        self.opens("org.kde.kate", "kate", "vlc")
-        self.assertEqual(
-            [name for _key, name, _listed in listing.offer().apps],
-            ["Kate (org.kde.kate)", "Kate (kate)", "vlc"],
-        )
-        self.assertEqual(self.row(listing, "kate").name, "Kate")
-
-    def test_nothing_is_written_when_the_lists_cannot_be_read(self):
-        listing = self.listing()
-        self.fake.failing_tables = {TEENCODE}
-        message, error, undo = listing.set_switch("zalo", VIM, True)
-        self.assertEqual((message, error, undo), (per_app_page.read_failed_text(), True, None))
-        self.assertEqual(self.fake.sub_configs, TABLES)
-
-    def test_an_app_put_back_to_be_like_the_others_stays_in_sight(self):
-        listing = self.listing()
-        message, _error, _undo = listing.set_switch("zalo", TEENCODE, False)
-        self.assertEqual(message, "Saved for zalo: Like other apps.")
-        self.assertEqual(self.row(listing, "zalo").summary, "Like other apps")
-
-    def test_adding_an_app_writes_nothing(self):
-        listing = self.listing()
-        listing.add("vesktop")
-        self.assertEqual(self.row(listing, "vesktop").summary, "Like other apps")
-        self.assertEqual(self.fake.sub_configs, TABLES)
-        listing.set_switch("vesktop", VIM, True)
-        self.assertEqual(self.fake.sub_configs[VIM], [{"App": "kate"}, {"App": "vesktop"}])
-
-    def test_the_offer_lists_open_apps_once_and_never_this_window(self):
-        listing = self.listing()
-        self.opens(APP_ID, "python3.12", "main.py", "vesktop.desktop", "vesktop", "kate")
-        offer = listing.offer()
-        self.assertEqual(offer.apps, [("vesktop", "vesktop", False), ("kate", "kate", True)])
-        self.assertFalse(offer.open_check)
-
-    def test_an_empty_offer_on_gnome_leads_to_the_check_page(self):
-        gnome = {"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}
-        self.assertTrue(self.listing(env=gnome).offer().open_check)
-        self.assertFalse(self.listing(env={"XDG_CURRENT_DESKTOP": "KDE"}).offer().open_check)
-        listing = self.listing(env=gnome)
-        self.opens("kate")
-        self.assertFalse(listing.offer().open_check)
-
-    def test_an_older_ngosen_shows_no_switch_it_cannot_save(self):
-        listing = self.listing(
-            fake=FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM, LATEX))
-        )
-        self.assertTrue(listing.older)
-        shown = {s.table: s.shown for s in self.row(listing, "zalo").switches}
-        self.assertEqual(shown, {TEENCODE: True, VIM: False, LATEX: False})
+        older = FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM,))
+        listing = per_app_page.PerAppList(older)
+        self.assertTrue(listing.load({"ToggleScope": "Each app"}))
+        kate = {a.name: items for a, items in listing.apps()}["kate"]
+        self.assertEqual([i.removable for i in kate], [True, False])
 
     def test_remembered_languages_show_only_when_the_switch_is_per_app(self):
-        for scope, shown in (("Each app", True), ("All apps", False)):
-            keys = [r.key for r in self.listing({"ToggleScope": scope}).rows()]
-            self.assertEqual("kitty" in keys, shown)
+        self.assertIn("kitty", self.apps())
+        self.assertNotIn("kitty", self.apps({"ToggleScope": "All apps"}))
 
     def test_an_older_ngosen_without_the_switch_setting_remembers_per_app(self):
-        listing = self.listing()
-        listing.values = {"ModeMenuKey": {}}
-        self.assertIn("kitty", [r.key for r in listing.rows()])
+        listing = per_app_page.PerAppList(FakeDBusHandler(sub_configs=tables()))
+        self.assertTrue(listing.load({"ModeMenuKey": {}}))
+        self.assertIn("kitty", [a.name for a, _items in listing.apps()])
+
+    def test_the_button_names_the_app_for_screen_readers(self):
+        zalo = self.apps()["zalo"]
+        self.assertEqual([i.accessible_name for i in zalo], ["Turn off teencode in zalo"])
 
     def test_a_line_names_up_to_three_apps_and_counts_more(self):
         self.assertEqual(per_app_page.apps_on_text([]), "Not on in any app.")
@@ -337,244 +100,329 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
 
     def test_the_empty_text_names_the_mode_menu_key(self):
-        self.assertNotIn("press", per_app_page.empty_text({}))
+        self.assertIn("Advanced page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
 
 
 class QtPageTest(PerAppTestCase):
-    def window(self, fake, show=False):
+    def window(self, fake):
         window = NgoSenSettingsWindow(dbus_handler=fake)
         page = window.show_page("per-app")
         self.addCleanup(window.close)
-        if show:
-            window.show()
-            QApplication.setActiveWindow(window)
         return window, page
 
-    def box(self, page, key, table):
-        return page.app_rows[key].switches[table][0]
-
-    def pick_mode(self, page, key, mode):
-        box = page.app_rows[key].mode
-        box.setCurrentIndex(box.findData(mode))
-        box.activated.emit(box.currentIndex())
-
-    def offers(self, page):
+    def button(self, page, name):
         settle()
-        return {b.text(): b for b in page.offered.values()}
+        return next(b for b in page.findChildren(QPushButton) if b.accessibleName() == name)
 
-    def test_the_page_is_in_the_sidebar_after_advanced(self):
-        window, _page = self.window(FakeDBusHandler(sub_configs=tables()))
-        names = [
-            window.sidebar.item(i).text()
-            for i in range(window.sidebar.count())
-            if not window.sidebar.item(i).isHidden()
-        ]
-        self.assertEqual(names[names.index("Advanced") + 1], "Per app")
-        self.assertTrue(window.back_button.isHidden())
+    def texts(self, page):
+        settle()
+        return [label.text() for label in page.lines.findChildren(QLabel)]
 
-    def test_a_row_opens_to_its_settings_and_closes(self):
-        _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
-        row = page.app_rows["zalo"]
-        self.assertTrue(row.body.isHidden())
-        row.header.arrow.click()
-        self.assertFalse(row.body.isHidden())
-        self.assertEqual(row.header.arrow.accessibleName(), "Close settings of zalo")
-        row.header.arrow.click()
-        self.assertTrue(row.body.isHidden())
+    def test_lists_each_app_once(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        _window, page = self.window(fake)
+        names = [t for t in self.texts(page) if ":" not in t]
+        self.assertEqual(names, ["discord", "kate", "kitty", "writer", "zalo"])
 
-    def test_a_switch_saves_at_once_and_undoes(self):
+    def test_turning_teencode_off_leaves_the_rest_and_undoes(self):
         fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake, show=True)
-        self.box(page, "zalo", VIM).click()
-        self.assertEqual(fake.sub_configs[VIM], [{"App": "kate"}, {"App": "zalo"}])
-        self.assertEqual(window.message_bar.label.text(), "Saved for zalo: Teencode · Vim mode.")
-        window.undo()
-        self.assertEqual(fake.sub_configs[VIM], TABLES[VIM])
-        self.assertFalse(self.box(page, "zalo", VIM).isChecked())
-
-    def test_an_undo_that_failed_can_be_tried_again(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake, show=True)
-        self.box(page, "zalo", VIM).click()
-        with mock.patch.object(fake, "set_sub_config_list", return_value=False):
-            window.undo()
+        window, page = self.window(fake)
+        window.show()
+        self.button(page, "Turn off teencode in zalo").click()
+        self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
+        self.assertEqual(window.message_bar.label.text(), "Teencode is off in zalo.")
         self.assertTrue(window.message_bar.undo_button.isVisibleTo(window))
         window.undo()
-        self.assertEqual(fake.sub_configs[VIM], TABLES[VIM])
+        self.assertEqual(fake.sub_configs["teencode_apps"], TABLES["teencode_apps"])
+        self.assertIn("Teencode: On", self.texts(page))
 
-    def test_picking_a_mode_saves_it(self):
+    def test_removing_the_mode_takes_both_spellings_and_keeps_vim(self):
         fake = FakeDBusHandler(sub_configs=tables())
         _window, page = self.window(fake)
-        self.pick_mode(page, "zalo", "Off")
-        self.assertIn({"App": "zalo", "Mode": "0"}, fake.sub_configs["app_rules"])
-        self.assertFalse(self.box(page, "zalo", VIM).isEnabled())
-        self.pick_mode(page, "zalo", per_app_page.LIKE_OTHERS)
-        self.assertEqual(fake.sub_configs["app_rules"], TABLES["app_rules"])
+        self.button(page, "Remove own mode of kate").click()
+        self.assertEqual(fake.sub_configs["app_rules"], [{"App": "writer", "Mode": "5"}])
+        self.assertIn("Vim mode: On", self.texts(page))
+        self.assertIn("kate", self.texts(page))
 
-    def test_removing_an_app_moves_focus_to_the_next_and_undoes(self):
+    def test_undo_says_what_the_keyboard_set_again(self):
         fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake, show=True)
-        row = page.app_rows["discord"]
-        row.set_open(True)
-        row.remove.setFocus()
-        row.remove.click()
-        self.assertNotIn("discord", page.app_rows)
-        self.assertIs(QApplication.focusWidget(), page.app_rows["kate"].header.arrow)
+        window, page = self.window(fake)
+        self.button(page, "Remove own mode of writer").click()
+        fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "1"})
         window.undo()
-        self.assertIn("discord", page.app_rows)
-
-    def test_removing_the_last_app_moves_focus_to_add(self):
-        fake = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "zalo"}]})
-        _window, page = self.window(fake, show=True)
-        row = page.app_rows["zalo"]
-        row.set_open(True)
-        row.remove.setFocus()
-        row.remove.click()
-        self.assertIs(QApplication.focusWidget(), page.add)
-        self.assertTrue(page.empty.isVisibleTo(page))
-
-    def test_choosing_an_open_app_adds_it_open(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        fake.ngosen_answers = {"OpenApps": ["vesktop", "zalo"]}
-        _window, page = self.window(fake, show=True)
-        page.add.click()
-        offers = self.offers(page)
-        self.assertEqual(list(offers), ["vesktop", "zalo (already here)"])
-        fake.ngosen_answers = {"OpenApps": ["gedit", "vesktop", "zalo"]}
-        _window._refresh_statuses()
-        offers = self.offers(page)
-        self.assertEqual(list(offers), ["gedit", "vesktop", "zalo (already here)"])
-        self.assertIs(QApplication.focusWidget(), offers["vesktop"])
-        offers["vesktop"].click()
-        self.assertTrue(page.offer.isHidden())
-        row = page.app_rows["vesktop"]
-        self.assertFalse(row.body.isHidden())
-        self.assertIs(QApplication.focusWidget(), row.mode)
-        self.assertEqual(fake.sub_configs, TABLES)
-
-    def test_an_empty_offer_on_gnome_opens_the_check_page(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake)
-        page.list.env = {"XDG_CURRENT_DESKTOP": "GNOME"}
-        page.add.click()
-        with mock.patch.object(window, "show_page") as show:
-            self.offers(page)["Check my machine"].click()
-        show.assert_called_once_with("check")
-
-    def test_adding_waits_for_a_newer_ngosen(self):
-        fake = FakeDBusHandler(sub_configs=tables(), absent_tables=(VIM, LATEX))
-        window, page = self.window(fake)
-        self.assertFalse(page.add.isEnabled())
-        self.assertTrue(page.older.isVisibleTo(page))
-        fake.absent_tables.clear()
-        window._refresh_statuses()
-        self.assertTrue(page.add.isEnabled())
-        self.assertFalse(page.older.isVisibleTo(page))
+        self.assertEqual(
+            window.message_bar.label.text(),
+            "Not put back in writer: it was set again from the keyboard.",
+        )
+        self.assertEqual(fake.sub_configs["app_rules"][-1], {"App": "writer", "Mode": "1"})
 
     def test_forgetting_the_last_language_asks_first(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         _window, page = self.window(fake)
         with mock.patch("ui.pages.per_app.confirm", return_value=False) as asked:
-            page.app_rows["kitty"].forget.click()
+            self.button(page, "Forget the language of kitty").click()
         asked.assert_called_once()
         self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
         with mock.patch("ui.pages.per_app.confirm", return_value=True):
-            page.app_rows["kitty"].forget.click()
+            self.button(page, "Forget the language of kitty").click()
         self.assertEqual(fake.sub_configs["app_switches"], [])
 
-    def test_whatever_forgets_the_last_language_asks_first(self):
-        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
-        _window, page = self.window(fake)
-        row = page.app_rows["kitty"]
-        with mock.patch("ui.pages.per_app.confirm", return_value=False) as asked:
-            self.pick_mode(page, "kitty", "Sen")
-            row.remove.click()
-        self.assertEqual(asked.call_count, 2)
-        self.assertEqual(fake.sub_configs, TABLES)
-        self.assertEqual(row.mode.currentData(), per_app_page.LIKE_OTHERS)
-
-    def test_a_failed_read_is_not_an_empty_list(self):
-        fake = FakeDBusHandler(sub_configs=tables(), failing_tables={TEENCODE})
-        _window, page = self.window(fake)
-        self.assertEqual(page.empty.text(), per_app_page.read_failed_text())
-        self.assertFalse(page.add.isEnabled())
-
-    def test_the_page_follows_the_keyboard_and_keeps_focus(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake, show=True)
-        row = page.app_rows["zalo"]
-        row.set_open(True)
-        self.box(page, "zalo", VIM).setFocus()
-        fake.sub_configs[TEENCODE].insert(0, {"App": "anki"})
-        fake.sub_configs[VIM].append({"App": "zalo"})
-        window._refresh_statuses()
-        self.assertIn("anki", page.app_rows)
-        self.assertTrue(self.box(page, "zalo", VIM).isChecked())
-        self.assertIs(QApplication.focusWidget(), self.box(page, "zalo", VIM))
-        self.assertFalse(row.body.isHidden())
-
-    def test_rows_stay_in_order_when_apps_come_and_go(self):
+    def test_focus_goes_to_the_next_button_when_a_row_goes(self):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake)
-        fake.sub_configs[TEENCODE] = [{"App": "zalo"}, {"App": "anki"}, {"App": "xed"}]
-        window._refresh_statuses()
-        rows = page.lines.rows
-        keys = [rows.itemAt(i).widget().key for i in range(1, rows.count())]
-        self.assertEqual(keys, ["anki", "kate", "writer", "xed", "zalo"])
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Turn off teencode in discord").click()
+        focused = QApplication.focusWidget()
+        self.assertEqual(focused.accessibleName(), "Remove own mode of kate")
 
-    def test_tab_reaches_every_row_in_order_before_the_bottom_bar(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake, show=True)
-        for row in page.app_rows.values():
-            row.set_open(True)
-        fake.ngosen_answers = {"OpenApps": ["vesktop"]}
-        page.add.click()
-        fake.sub_configs[TEENCODE].append({"App": "anki"})
+    def test_a_failed_read_is_not_an_empty_list(self):
+        fake = FakeDBusHandler(sub_configs=tables(), failing_tables={"teencode_apps"})
+        _window, page = self.window(fake)
+        self.assertEqual(self.texts(page), [per_app_page.read_failed_text()])
+
+    def test_the_page_follows_the_keyboard(self):
+        fake = FakeDBusHandler(sub_configs={})
+        window, page = self.window(fake)
+        self.assertIn("No app has anything of its own yet", self.texts(page)[0])
+        fake.sub_configs["teencode_apps"] = [{"App": "zalo"}]
         window._refresh_statuses()
-        order = ["anki", "discord", "kate", "writer", "zalo"]
-        rows = [c for key in order for c in page.app_rows[key].controls()]
-        expected = [page.offered["vesktop"], *rows]
-        # Tab skips what is hidden or greyed, so what it reaches is what the keyboard can use.
-        expected = [c for c in expected if c.isVisible() and c.isEnabled()]
-        self.assertIn(page.app_rows["kate"].mode, expected)
-        page.add.setFocus()
-        reached = []
-        for _step in range(200):
-            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
-            if QApplication.focusWidget() is window.btn_reset:
-                break
-            reached.append(QApplication.focusWidget())
-        self.assertEqual(reached, expected)
+        self.assertIn("Teencode: On", self.texts(page))
+
+    def test_the_buttons_follow_a_newer_ngosen_started_meanwhile(self):
+        os.makedirs(os.path.join(self.config, "fcitx5", "conf"))
+        with open(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
+            f.write("kate\n")
+        fake = FakeDBusHandler(sub_configs={VIM: [{"App": "kate"}]}, absent_tables=(VIM,))
+        window, page = self.window(fake)
+        self.assertEqual(page._buttons, [[]])
+        fake.absent_tables.clear()
+        window._refresh_statuses()
+        self.assertEqual([table for _k, table, _b in page._buttons[0]], [VIM])
 
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
+        settle()
         self.assertEqual(search.find([page], "zalo"), [])
-        self.assertEqual(search.find([page], "Teencode"), [])
         self.assertTrue(search.find([page], "Per app"))
 
-    def test_defaults_and_the_advanced_page_follow_a_change_made_here(self):
-        fake = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "zalo"}]})
+    def test_a_button_acts_on_the_app_as_fcitx5_holds_it_when_clicked(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        _window, page = self.window(fake)
+        fake.sub_configs["app_rules"].append({"App": "writer.desktop", "Mode": "5"})
+        self.button(page, "Remove own mode of writer").click()
+        self.assertEqual(fake.sub_configs["app_rules"], TABLES["app_rules"][:2])
+
+    def test_the_last_language_is_asked_about_as_fcitx5_holds_it_when_clicked(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        _window, page = self.window(fake)
+        fake.sub_configs["app_switches"].pop()
+        with mock.patch("ui.pages.per_app.confirm", return_value=False) as asked:
+            self.button(page, "Forget the language of kitty").click()
+        asked.assert_called_once()
+        self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
+
+    def test_defaults_follow_a_change_made_here(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
         window, page = self.window(fake)
-        advanced = window.show_page("advanced")
-        window.show_page("per-app")
         window._check_all_pages()
         self.assertTrue(window.btn_reset.isEnabled())
-        self.box(page, "zalo", TEENCODE).click()
+        self.button(page, "Turn off teencode in zalo").click()
         self.assertFalse(window.btn_reset.isEnabled())
-        self.assertEqual(advanced._teencode.text.text(), "Not on in any app.")
 
     def test_undo_here_leaves_another_change_waiting_to_save(self):
-        window, page = self.window(FakeDBusHandler(sub_configs=tables()))
-        self.box(page, "zalo", TEENCODE).click()
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        self.button(page, "Turn off teencode in zalo").click()
         window._save_timer.start()
         window.undo()
         self.assertTrue(window._save_timer.isActive())
 
-    def test_an_app_name_is_not_read_as_markup(self):
-        fake = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "<b>x</b>"}]})
+    def test_focus_stays_on_its_button_when_another_app_changes(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
+        window._refresh_statuses()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
+    def test_focus_follows_the_app_after_the_dialog(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+
+        def redraw_meanwhile(*_args):
+            fake.sub_configs["teencode_apps"].append({"App": "anki"})
+            window._refresh_statuses()
+            return True
+
+        with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
+            self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
+
+    def test_a_language_hidden_by_all_apps_is_not_forgotten(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
         _window, page = self.window(fake)
-        name = page.app_rows["<b>x</b>"].header.name
+        fake.values["ToggleScope"] = "All apps"
+        self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(len(fake.sub_configs["app_switches"]), 2)
+
+    def test_forget_waits_for_a_fresh_read_of_the_switch(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        _window, page = self.window(fake)
+        button = self.button(page, "Forget the language of kitty")
+        with mock.patch.object(fake, "get_config", return_value=None):
+            button.click()
+        self.assertEqual(len(fake.sub_configs["app_switches"]), 2)
+
+    def test_cancel_keeps_focus_on_the_app(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+
+        def redraw_meanwhile(*_args):
+            fake.values["ToggleScope"] = "All apps"
+            fake.sub_configs["teencode_apps"].append({"App": "anki"})
+            window._refresh_statuses()
+            return False
+
+        with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
+            self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
+
+    def test_removing_the_last_entry_keeps_focus_on_the_page(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        settle()
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        self.button(page, "Turn off teencode in zalo").click()
+        settle()
+        # On a page of its own the title heads it; in a tab, the tab names it.
+        self.assertIs(QApplication.focusWidget(), page.title)
+
+    def test_tab_reaches_the_list_before_the_bottom_bar_after_a_remove(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        self.button(page, "Turn off teencode in zalo").click()
+        settle()
+        listed = set(page.lines.findChildren(QPushButton))
+        widget = page.title
+        for _step in range(500):
+            widget = widget.nextInFocusChain()
+            if widget in listed:
+                break
+            self.assertIsNot(widget, window.btn_reset)
+        else:
+            self.fail("no list button in the Tab order")
+
+    def test_focus_stays_with_the_app_when_its_button_goes(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].insert(0, {"App": "anki", "Vietnamese": "True"})
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Forget the language of kitty").setFocus()
+        fake.values["ToggleScope"] = "All apps"
+        window._refresh_statuses()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
+
+    def test_focus_survives_a_redraw_while_another_window_is_active(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        QApplication.setActiveWindow(None)
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
+        # Coming back to the window is what redraws the page.
+        QApplication.setActiveWindow(window)
+        settle()
+        self.assertIn("anki", self.texts(page))
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
+    def test_a_focused_button_pushed_down_by_a_new_app_stays_in_view(self):
+        def run_loop():
+            # settle() alone neither lays out the rows nor runs timers.
+            for _ in range(5):
+                QApplication.processEvents()
+            settle()
+
+        apps = [{"App": f"app{n:02d}"} for n in range(1, 25)]
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": apps})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        run_loop()
+        self.button(page, "Turn off teencode in app24").setFocus()
+        run_loop()
+        # Scrolled away with the wheel after tabbing to it.
+        page.scroll.verticalScrollBar().setValue(0)
+        run_loop()
+        fake.sub_configs["teencode_apps"].insert(0, {"App": "aaa"})
+        # Qt scrolls to the focus when it is set, before the new row is laid out above it.
+        window.per_app_changed()
+        run_loop()
+        focused = QApplication.focusWidget()
+        self.assertEqual(focused.accessibleName(), "Turn off teencode in app24")
+        viewport = page.scroll.viewport()
+        top = focused.mapTo(viewport, QPoint(0, 0)).y()
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + focused.height(), viewport.height())
+
+    def test_a_failed_read_says_so(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        window, page = self.window(fake)
+        button = self.button(page, "Forget the language of kitty")
+        with mock.patch.object(fake, "get_config", return_value=None):
+            button.click()
+        self.assertEqual(window.message_bar.label.text(), per_app_page.read_failed_text())
+
+    def test_the_name_follows_the_other_spelling(self):
+        fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "writer.desktop", "Mode": "5"}]})
+        window, page = self.window(fake)
+        self.assertIsNotNone(self.button(page, "Remove own mode of writer.desktop"))
+        fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "5"})
+        window._refresh_statuses()
+        self.assertIsNotNone(self.button(page, "Remove own mode of writer"))
+
+    def test_the_advanced_page_line_follows_a_change_made_here(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        window, page = self.window(fake)
+        advanced = window.show_page("advanced")
+        self.assertEqual(advanced._teencode.text.text(), "On in zalo")
+        window.show_page("per-app")
+        self.button(page, "Turn off teencode in zalo").click()
+        self.assertEqual(advanced._teencode.text.text(), "Not on in any app.")
+
+    def test_a_gone_item_still_updates_defaults(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        window, page = self.window(fake)
+        window._check_all_pages()
+        fake.sub_configs["teencode_apps"] = []
+        self.button(page, "Turn off teencode in zalo").click()
+        self.assertFalse(window.btn_reset.isEnabled())
+
+    def test_an_app_name_is_not_read_as_markup(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "<b>x</b>"}]})
+        _window, page = self.window(fake)
+        settle()
+        name = next(
+            label for label in page.lines.findChildren(QLabel) if label.text() == "<b>x</b>"
+        )
         # As markup it would draw one bold "x", far narrower than the stored name.
         self.assertGreaterEqual(
             name.sizeHint().width(), name.fontMetrics().horizontalAdvance("<b>x</b>")
@@ -585,7 +433,7 @@ class QtPageTest(PerAppTestCase):
         window, page = self.window(fake)
         fake.values["ModeMenuKey"] = {"0": "Control+grave"}
         window._refresh_statuses()
-        self.assertIn("Ctrl+`", page.empty.text())
+        self.assertIn("Ctrl+`", self.texts(page)[0])
 
 
 if __name__ == "__main__":

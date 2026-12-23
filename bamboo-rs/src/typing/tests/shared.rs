@@ -14,11 +14,11 @@ fn learned_chat(store: &Store) -> String {
     personal.restore(&["toi", "chat", "banh", "mi"], timsen::ToneStyle::New)[1].clone()
 }
 
-/// Types `chạt` after `tôi` often enough to outweigh the table.
+/// Types `chắt` after `tôi` often enough to outweigh the table.
 fn teach_chat(store: &Store) {
     for _ in 0..3 {
-        let text = field(&mut guessing(store), "toi chatj banhs mif. ");
-        assert_eq!(text, "toi chạt bánh mì. ");
+        let text = field(&mut guessing(store), "toi chawts banhs mif. ");
+        assert_eq!(text, "toi chắt bánh mì. ");
     }
 }
 
@@ -50,7 +50,7 @@ fn two_apps_keep_the_words_each_learned() {
     b.save_and_wait().unwrap();
     let c = open(&dir.learned());
     assert_eq!(learned_ban(&c), "bàn", "what the app saving first learned");
-    assert_eq!(learned_chat(&c), "chạt");
+    assert_eq!(learned_chat(&c), "chắt");
     assert_eq!(learned_ban(&b), "bàn", "the app saving last takes it in");
 }
 
@@ -146,10 +146,10 @@ fn a_forget_in_one_app_is_not_undone_by_another() {
     b.save_and_wait().unwrap();
     let c = learning(&dir);
     assert_ne!(learned_ban(&c), "bàn");
-    assert_ne!(learned_chat(&c), "chạt");
+    assert_ne!(learned_chat(&c), "chắt");
     assert_eq!(field(&mut guessing(&c), "toi chat "), "toi chất ");
     assert_ne!(learned_ban(&b), "bàn", "the other app forgets too");
-    assert_ne!(learned_chat(&b), "chạt");
+    assert_ne!(learned_chat(&b), "chắt");
     assert_eq!(field(&mut guessing(&b), "toi chat "), "toi chất ");
 }
 
@@ -178,7 +178,7 @@ fn what_is_learned_after_a_forget_elsewhere_is_kept() {
     let c = open(&dir.learned());
     assert_eq!(
         (learned_ban(&c), learned_chat(&c)),
-        ("bàn".into(), "chạt".into())
+        ("bàn".into(), "chắt".into())
     );
 }
 
@@ -202,9 +202,9 @@ fn a_reload_after_a_forget_elsewhere_drops_what_was_learned() {
     a.forget().unwrap();
     b.reload().unwrap();
     assert_ne!(learned_ban(&b), "bàn");
-    assert_ne!(learned_chat(&b), "chạt");
+    assert_ne!(learned_chat(&b), "chắt");
     b.save_and_wait().unwrap();
-    assert_ne!(learned_chat(&open(&dir.learned())), "chạt");
+    assert_ne!(learned_chat(&open(&dir.learned())), "chắt");
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn forgetting_the_files_reaches_an_open_store() {
     assert!(!dir.learned().with_file_name("learned.put-back").exists());
     a.save_and_wait().unwrap();
     assert_ne!(learned_ban(&a), "bàn");
-    assert_ne!(learned_chat(&a), "chạt", "learned since the save: gone too");
+    assert_ne!(learned_chat(&a), "chắt", "learned since the save: gone too");
     put_back(&a, "toi chat ");
     assert_eq!(field(&mut guessing(&a), "toi chat "), "toi chất ");
 }

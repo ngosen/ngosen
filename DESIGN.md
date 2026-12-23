@@ -60,8 +60,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Window: sidebar list on the left, page on the right. Below about 620px wide the form labels go
   above their fields.
-- Sidebar: the wordmark, a search field, then eight pages with a small line icon each:
-  Gõ chữ, Gõ nhanh, Nâng cao, Theo từng app, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
+- Sidebar: the wordmark, a search field, then seven pages with a small line icon each:
+  Gõ chữ, Gõ nhanh, Nâng cao, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
   Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
@@ -70,18 +70,15 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   which add that item to the mode menu. Each hint says the item's key, what it does and which apps
   have it on, or why the engine leaves it out of the menu. Bảng mã holds the output charset.
   Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
-  Từ điển and Keymap, on a page with a back button to Nâng cao. Gõ tắt holds Hai gạch nối thành gạch dài.
+  Từ điển and Keymap. Gõ tắt holds Hai gạch nối thành gạch dài.
   Giao diện holds the interface language, settings window and tray icon settings.
-- Theo từng app: one line per app with something of its own, naming what differs from the common
-  settings. The line opens in place to Chế độ gõ, Teencode, Vim mode, Ký hiệu LaTeX, the language the
-  switch key remembered (only when the switch is per app), the name the app gives itself and Xoá cài
-  đặt riêng, which takes everything off with Undo. A setting that does nothing now is greyed and says
-  why. Thêm app… lists the apps open now (Qt: under the button; GTK: a dialog); choosing one opens its
-  line, and nothing is saved until something is changed. App names come from the installed `.desktop`
-  files. In GTK each app is an `AdwExpanderRow`.
+- Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
+  language the switch key remembered (only when the switch is per app), Teencode, Vim mode and
+  LaTeX symbols, each with a button that takes it off with Undo.
+  Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
   The Chế độ và menu \` group on Nâng cao shows one line for Teencode per app: the apps by name (three
   or fewer) or how many, with a Xem button (GTK: a row) to this page. Mở danh sách app… in App chọn
-  riêng opens it too.
+  riêng opens it too. Both it and the Từ điển & sơ đồ phím page have a back button to Nâng cao.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.

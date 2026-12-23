@@ -11,11 +11,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ### Thay đổi
+- Danh sách chính tả tiếng Việt được làm lại: nhiều chữ sai như `dẩn`, `phầm` không còn được coi là đúng, nên gõ xong sẽ hiện lại phím đã gõ. Từ điển bạn tự sửa được giữ nguyên. (#0)
 - Gõ tiếng Anh không cần đổi chế độ: từ rất hay gặp như `is`, `of`, `now` nay giữ nguyên thay vì thành `í`, `ò`, `nơ`. Muốn chữ Việt đó thì xoá phím cuối rồi gõ lại. (#1573)
 - Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)
 - Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581)
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
-- Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)
 
 ## [1.20.2-1] — 23/12/2026
 Sửa lỗi chữ bung thành phím khi bấm dấu cách sau khi đổi dấu ở cuối từ trong app bật **Teencode** (#1568). Gõ tắt có ký hiệu nay bung được sau dấu cách trong Sublime Text và ngay sau một chữ vừa bung trong Excel Online trên Chrome (#1397). **Gõ Sen** trong app Windows chạy qua Wine hoặc Proton trên Wayland nay ít bị sai dấu hơn (ngosen/ibus-ngosen#276). Package kèm giấy phép và nguồn danh sách từ tiếng Việt, tiếng Anh, README ghi rõ nguồn danh sách từ tiếng Việt (#1571).

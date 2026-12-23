@@ -172,7 +172,7 @@ PAGE_LINKS = {
 }
 
 # Pages reached from a row of another page rather than from the sidebar.
-SUBPAGES = {"dictionary": "advanced", "keymap": "advanced"}
+SUBPAGES = {"per-app": "advanced", "dictionary": "advanced", "keymap": "advanced"}
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.

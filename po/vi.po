@@ -32,15 +32,15 @@ msgstr "Gạch chân"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69 src/ngosen-config.h:81
 msgid "Disabled"
-msgstr "Tắt"
+msgstr "Không"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69
 msgid "Non-Start"
-msgstr "Trong từ"
+msgstr "Trừ đầu chữ"
 
 #: src/ngosen-config.h:58 src/ngosen-config.h:69
 msgid "Everywhere"
-msgstr "Mọi nơi"
+msgstr "Cả đầu chữ"
 
 #: src/ngosen-config.h:81
 msgid "Shift"
@@ -141,7 +141,7 @@ msgstr "Phím tắt chuyển mã chữ bôi đen"
 
 #: src/ngosen-config.h
 msgid "Convert From"
-msgstr "Chuyển từ bảng mã"
+msgstr "Từ bảng mã"
 
 #: src/ngosen-config.h
 msgid "Convert To"
@@ -181,11 +181,11 @@ msgstr "Gõ w ra ư"
 
 #: src/ngosen-config.h:229
 msgid "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư"
-msgstr "Phím [ ] ra ơ ư"
+msgstr "Gõ [ ] ra ơ ư"
 
 #: src/ngosen-config.h:232
 msgid "Enable Macro"
-msgstr "Bật gõ tắt"
+msgstr "Dùng gõ tắt"
 
 #: src/ngosen-config.h:233 src/ngosen-engine.cpp:244 src/ngosen-engine.cpp:384
 msgid "Capitalize Macro"
@@ -225,11 +225,11 @@ msgstr "Tự viết hoa đầu câu và đầu dòng"
 
 #: src/ngosen-config.h:237
 msgid "Double Space to Period"
-msgstr "Hai dấu cách thành dấu chấm"
+msgstr "Hai dấu cách ra dấu chấm"
 
 #: src/ngosen-config.h:238
 msgid "Double Hyphen to Em-Dash (--)"
-msgstr "Hai gạch nối thành gạch dài"
+msgstr "Hai gạch nối ra gạch dài"
 
 #: src/ngosen-config.h:239
 msgid "Retype text typed before switching on"
@@ -241,7 +241,7 @@ msgstr "Cứu dấu: sửa dấu chữ đang bôi đen"
 
 #: src/ngosen-config.h
 msgid "Add marks to words typed without them"
-msgstr "Thêm dấu cho chữ gõ không dấu (Đoán dấu)"
+msgstr "Đoán dấu"
 
 #: src/ngosen-config.h
 msgid "Fix mistyped words"
@@ -831,19 +831,19 @@ msgstr "Định dạng ngày:"
 
 #: settings-gui/ui/pages/macro_editor.py:180
 msgid "Abbreviation (e.g. kg)"
-msgstr "Từ viết tắt (ví dụ: kg)"
+msgstr "Chữ tắt (ví dụ: kg)"
 
 #: settings-gui/ui/pages/macro_editor.py:184
 msgid "Full text (e.g. khô gà)"
-msgstr "Từ đầy đủ (ví dụ: khô gà)"
+msgstr "Thay bằng (ví dụ: khô gà)"
 
 #: settings-gui/ui/pages/macro_editor.py:202
 msgid "Abbreviation"
-msgstr "Từ viết tắt"
+msgstr "Chữ tắt"
 
 #: settings-gui/ui/pages/macro_editor.py:202
 msgid "Expanded Text"
-msgstr "Từ đầy đủ"
+msgstr "Thay bằng"
 
 #: settings-gui/ui/pages/macro_editor.py:218
 msgid "Move Up"
@@ -1227,7 +1227,7 @@ msgstr "Trang Gõ nhanh"
 
 #: settings-gui/core/whats_new_content.py
 msgid "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing words, both on the Advanced page. Your settings stay as they were."
-msgstr "Các mục Gõ w ra ư, Phím [ ] ra ơ ư, Hai dấu cách thành dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối thành gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
@@ -1660,15 +1660,15 @@ msgstr "Cứ để Unicode, trừ khi văn bản hay app cũ cần bảng mã kh
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
-msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
+msgstr "Trừ đầu chữ: nhw → như, còn w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[f → mờ. Trong từ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
+msgstr "ch]a → chưa, m[f → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
 
 #: settings-gui/core/catalog.py
 msgid "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[2 → mờ. Trong từ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
+msgstr "ch]a → chưa, m[2 → mờ. Trừ đầu chữ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
@@ -2037,7 +2037,7 @@ msgstr "Nhập và lưu gõ tắt"
 
 #: settings-gui/core/whats_new_content.py
 msgid "On the Quick typing page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
-msgstr "Ở trang Gõ nhanh, bấm “Thêm từ tệp…” (cửa sổ GTK ghi “Thêm…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
+msgstr "Ở trang Gõ nhanh, bấm “Nhập từ tệp…” (cửa sổ GTK ghi “Nhập…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"
@@ -2287,11 +2287,11 @@ msgstr "Chưa có tác dụng: Cứu dấu chỉ chạy với Unicode."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Abbreviation:"
-msgstr "Từ viết tắt:"
+msgstr "Chữ tắt:"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Expanded Text:"
-msgstr "Từ đầy đủ:"
+msgstr "Thay bằng:"
 
 #: settings-gui/ui/message_bar.py
 msgid "Close"
@@ -2938,7 +2938,7 @@ msgstr "Lưu ra tệp…"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Add from a file…"
-msgstr "Thêm từ tệp…"
+msgstr "Nhập từ tệp…"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Save What Đoán dấu Learned"
@@ -2946,7 +2946,7 @@ msgstr "Lưu những gì Đoán dấu đã học"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Add Learned Words From a File"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui/pages/learned_words.py
 msgid "Word"
@@ -3014,11 +3014,11 @@ msgstr "Lưu những gì Đoán dấu đã học ra tệp"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "Add…"
-msgstr "Thêm…"
+msgstr "Nhập…"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "Add learned words from a file"
-msgstr "Thêm chữ đã học từ tệp"
+msgstr "Nhập chữ đã học từ tệp"
 
 #: settings-gui/ui_gtk/learned_words.py
 msgid "JSON Backup (*.json)"
@@ -3082,7 +3082,7 @@ msgstr "{} của bạn · {} có sẵn"
 
 #: settings-gui/core/chat_shorthand.py
 msgid "A built-in abbreviation cannot be removed: turn off Expand to keep it as typed, or change the full text and press Add to make a macro of your own."
-msgstr "Chữ có sẵn không xoá được: tắt Bung để giữ nguyên như gõ, hoặc sửa Từ đầy đủ rồi bấm Thêm để có gõ tắt của riêng bạn."
+msgstr "Chữ có sẵn không xoá được: tắt Bung để giữ nguyên như gõ, hoặc sửa ô Thay bằng rồi bấm Thêm để có gõ tắt của riêng bạn."
 
 #: settings-gui/core/chat_shorthand.py
 msgid "Could not change “{}”: {}"
@@ -3170,7 +3170,7 @@ msgstr "Không mở được “{}”: {}"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Add Macros From a File"
-msgstr "Thêm gõ tắt từ tệp"
+msgstr "Nhập gõ tắt từ tệp"
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Save Macros to a File"
@@ -3250,7 +3250,7 @@ msgstr "Mở cài đặt"
 
 #: settings-gui/core/catalog.py
 msgid "Tap {key} to keep the word as typed"
-msgstr "Nhấp {key} để giữ nguyên chữ"
+msgstr "Phím chốt chữ: nhấp {key}"
 
 #: settings-gui/core/page_status.py
 msgid "Ngó Sen is running."

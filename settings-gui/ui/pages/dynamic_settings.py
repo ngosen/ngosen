@@ -24,6 +24,7 @@ from core.catalog import (
     PAGE_LINES,
     PAGE_LINKS,
     PAGE_TITLES,
+    RETIRED_INPUT_METHODS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TRAY_IMAGE_BUTTONS,
@@ -33,6 +34,7 @@ from core.catalog import (
     TYPING_GROUP,
     SettingsCategory,
     group_size,
+    offered_values,
     on_off_label,
     shown_mode,
 )
@@ -966,6 +968,10 @@ class DynamicSettingsPage(QWidget):
         self._following = True
         for key, control in self._controls.items():
             value = self.model.value_of(key)
+            if key == "InputMethod" and value in RETIRED_INPUT_METHODS:
+                if control.findData(value) < 0:
+                    control.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+                    control.addItem(_(value), value)
             if key in ON_OFF_ENUMS:
                 control.setChecked(value != ON_OFF_ENUMS[key][1])
                 control.setText(on_off_label(key, value))
@@ -1091,10 +1097,7 @@ class DynamicSettingsPage(QWidget):
         combo = NoWheelComboBox()
         combo.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._controls[key] = combo
-        enum_dict = annotations.get("Enum", {})
-        sorted_keys = sorted(enum_dict.keys(), key=lambda x: int(x) if str(x).isdigit() else x)
-        for k in sorted_keys:
-            rb_text = str(enum_dict[k])
+        for rb_text in offered_values(key, annotations.get("Enum", {}), val):
             shown = LANGUAGE_NAMES.get(rb_text, rb_text) if key == "UiLanguage" else _(rb_text)
             combo.addItem(shown, rb_text)
 

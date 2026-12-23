@@ -1320,6 +1320,22 @@ class GtkTypingPageTest(unittest.TestCase):
             row.set_selected(names.index("VNI"))
         self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing Telex.")
 
+    def test_a_retired_input_method_shows_only_to_who_uses_it(self):
+        offered = ["Telex", "VNI", "Telex + VNI", "Custom"]
+        self.assertEqual(self.page.rows["InputMethod"].values, offered)
+        fake = FakeDBusHandler({"InputMethod": "VIQR"})
+        row = window.Window(None, fake).typing.rows["InputMethod"]
+        self.assertEqual(row.values[row.get_selected()], "VIQR")
+        self.assertEqual(len(row.values), len(offered) + 1)
+        self.assertEqual(fake.values["InputMethod"], "VIQR")
+
+    def test_a_retired_input_method_set_elsewhere_is_shown(self):
+        self.page.model.dbus.values["InputMethod"] = "VIQR"
+        self.page.refresh_status()
+        row = self.page.rows["InputMethod"]
+        self.assertEqual(row.get_selected_item().get_string(), "VIQR")
+        self.assertEqual(self.page.model.dbus.values["InputMethod"], "VIQR")
+
     def test_the_running_line_follows_the_input_method(self):
         row = self.page.rows["InputMethod"]
         model = row.get_model()

@@ -617,11 +617,19 @@ namespace ngosen {
 
     void TypingState::runSystemBackspaces(const ReplaceRequest& request) {
         startBackspaces(request);
+        // Two presses are one deletion and the sentinel, and a swallowed sentinel leaves nothing to drop.
+        pacing_.active   = expected_backspaces_ > 2 && ngosen::mayReadKeysPerFrame(host_->field()) && sinceFocus_.quickReplacements < QuickReplacementsToTrust;
+        pacing_.quick    = pacing_.active;
+        pacing_.checking = false;
+        pacing_.out      = 0;
+        replaceTimer(pacing_.timer);
         // No sentinel will come back, and waiting for it would swallow everything typed next.
-        if (!sendBackspaceKeys(expected_backspaces_)) {
+        if (!sendBackspaceKeys(pacing_.active ? 1 : expected_backspaces_)) {
             finishReplacement("backspaces not sent", false);
             return;
         }
+        pacing_.out    = pacing_.active ? 1 : 0;
+        pacing_.sentAt = ngosen::monotonicUs();
         NGOSEN_INFO("Send " + std::to_string(expected_backspaces_) + " backspaces");
     }
 
@@ -1903,7 +1911,8 @@ namespace ngosen {
     }
 
     std::optional<ngosen::EditKey> TypingState::replayedEditKey(uint32_t sym, uint32_t state) const {
-        if ((state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U || !forwardsEnterAfterCommit())
+        const bool forwards = forwardsEnterAfterCommit() || ngosen::mayReadKeysPerFrame(host_->field());
+        if ((state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U || !forwards)
             return std::nullopt;
         const bool shift = (state & ngosen::modifier::Shift) != 0U;
         if (ngosen::key::isEnter(sym))
@@ -2053,7 +2062,7 @@ namespace ngosen {
             if (realtextLen.load(std::memory_order_acquire) > 0)
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
             // A forwarded Backspace could arrive after the next letter and erase that instead.
-            if (!out.empty() && needsBackspaceReport()) {
+            if (!out.empty() && (needsBackspaceReport() || ngosen::mayReadKeysPerFrame(host_->field()))) {
                 ngosen::utf8::eraseLastCodepoint(out);
                 return false;
             }

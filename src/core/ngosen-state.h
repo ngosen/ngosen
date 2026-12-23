@@ -449,6 +449,13 @@ namespace ngosen {
         static constexpr uint64_t UpdateForwardWaitUs = 40000;
         // Wine takes a commit before the keys still in its input queue, so give it time to apply the ones we sent.
         static constexpr uint64_t WineSentKeysWaitUs = 25000;
+        // A game reads its keys once per frame and drops all but one Backspace in it. A press that comes back shows
+        // that a frame has started reading; this long after it, the frame is done.
+        static constexpr uint64_t FrameKeyReadUs = 10000;
+        static constexpr uint64_t FrameGapStepUs = 1500;
+        // A press back sooner than this was not waiting for a frame.
+        static constexpr uint64_t QuickReturnUs            = 3000;
+        static constexpr int      QuickReplacementsToTrust = 4;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has
@@ -550,7 +557,24 @@ namespace ngosen {
             ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
             ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
-        SurroundingWait                surr_wait_;
+        SurroundingWait surr_wait_;
+        // Deletions sent one at a time, each followed by a press we swallow: once it is back, the app has read the deletion.
+        struct KeyPacing {
+            bool                           active   = false;
+            bool                           checking = false; ///< the next press to come back is the swallowed one
+            int                            out      = 0;     ///< presses sent and not back yet
+            bool                           quick    = false; ///< every press of this replacement came straight back so far
+            uint32_t                       gaps     = 0;     ///< gaps waited so far, to vary them
+            uint64_t                       sentAt   = 0;     ///< when they were sent, 0 once one is back
+            std::unique_ptr<ngosen::Timer> timer;
+        };
+        KeyPacing                      pacing_;
+        void                           sendPacedKeys(int count);
+        void                           noteKeyReturn();
+        void                           stopPacingAfterClick();
+        void                           dropTextAfterFocusLoss();
+        void                           dropReplacementText(const char* reason);
+        bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;
@@ -1089,20 +1113,21 @@ namespace ngosen {
         // What the field showed since it got focus. A focus-in that is not a bounce starts it over, and
         // nothing else does.
         struct FieldHistory {
-            bool        reported       = false;  ///< any valid report, the copy at focus-in included
-            bool        seenText       = false;  ///< a report with text while it had focus
-            bool        seenEmpty      = false;  ///< reported itself empty before any key
-            int         emptiedItself  = 0;      ///< went from one character to empty with no key between
-            uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
-            bool        autofillMarked = false;  ///< filled in text after the cursor without a key
-            bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
-            bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change
-            std::string lastPath;                ///< how its last replacement deleted
-            bool        checkAnswered   = false; ///< a check came out correct
-            bool        copyFitted      = false; ///< a copy wait ended on a copy that fits
-            bool        longWaitRanOut  = false; ///< a longer copy wait ran out with no copy that fits
-            int         answeredUnasked = 0;     ///< checks answered with no key since the edit
-            int         checksMissed    = 0;     ///< checks left unanswered
+            bool        reported       = false;    ///< any valid report, the copy at focus-in included
+            bool        seenText       = false;    ///< a report with text while it had focus
+            bool        seenEmpty      = false;    ///< reported itself empty before any key
+            int         emptiedItself  = 0;        ///< went from one character to empty with no key between
+            uint64_t    keysAtFocus    = 0;        ///< keyCount_ when it got focus
+            bool        autofillMarked = false;    ///< filled in text after the cursor without a key
+            bool        untrusted      = false;    ///< the untrusted mark of an app GNOME Shell does not name
+            bool        stepsCaretBack = false;    ///< reported the caret one step back right after a change
+            std::string lastPath;                  ///< how its last replacement deleted
+            bool        checkAnswered     = false; ///< a check came out correct
+            bool        copyFitted        = false; ///< a copy wait ended on a copy that fits
+            bool        longWaitRanOut    = false; ///< a longer copy wait ran out with no copy that fits
+            int         answeredUnasked   = 0;     ///< checks answered with no key since the edit
+            int         checksMissed      = 0;     ///< checks left unanswered
+            int         quickReplacements = 0;     ///< paced replacements in a row whose presses all came straight back
 
             // For the copy wait: the last checks, newest in bit 0, set if answered at all.
             std::bitset<RecentChecks> recentAnswers;
@@ -1125,15 +1150,12 @@ namespace ngosen {
             bool                      letterShown       = false; ///< a report showed letters typed into the field
 
             // A field whose first letters no report showed is taken for xterm.js until one does.
-            bool        firstLettersHidden  = false;
-            bool        firstLettersChecked = false;
-            bool        textBeforeLetters   = false; ///< a report showed text before the first letter was let through
-            char        firstLetter         = 0;     ///< the first letter other than a space let through since focus
-            bool        firstLetterShown    = false; ///< a report showed text with that letter
-            bool        leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
-            uint64_t    firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
-            std::string leavingProgram;              ///< the app typed in once leavesPerDeletion was seen
-            bool        leavingUrl = false;          ///< whether that field was an address bar
+            bool     firstLettersHidden  = false;
+            bool     firstLettersChecked = false;
+            bool     textBeforeLetters   = false; ///< a report showed text before the first letter was let through
+            char     firstLetter         = 0;     ///< the first letter other than a space let through since focus
+            bool     firstLetterShown    = false; ///< a report showed text with that letter
+            uint64_t firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
         };
         FieldHistory sinceFocus_;
 

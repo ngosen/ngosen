@@ -44,7 +44,7 @@ body:
     id: input_type
     attributes:
       label: Kiểu gõ
-      placeholder: Telex, VNI, VIQR, ...
+      placeholder: Telex, VNI, Telex + VNI, ...
     validations:
       required: true
 

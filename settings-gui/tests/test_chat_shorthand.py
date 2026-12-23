@@ -320,11 +320,9 @@ class QtPageTest(unittest.TestCase):
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())
         hints = [label.text() for label in page.findChildren(QLabel)]
-        self.assertIn(
-            "ko gives không, dc gives được. Backspace right after the space gives back what you"
-            " typed. To keep one as typed, turn off Expand for it in the macro list.",
-            hints,
-        )
+        self.assertIn("ko → không    dc → được", hints)
+        short = next(h for h in hints if "Learn more" in h)
+        self.assertIn("Backspace right after the space gives back what you typed.", short)
 
     def test_one_table_holds_the_users_macros_then_the_built_in_ones(self):
         page = self.page(engine_with_macros(kept=["ko"], macros=[("kg", "khô gà")]))
@@ -724,8 +722,8 @@ class QtPageTest(unittest.TestCase):
         with open(po, encoding="utf-8") as f:
             text = f.read()
         for msgid in (
-            "ko gives không, dc gives được. Backspace right after the space gives back what you"
-            " typed. To keep one as typed, turn off Expand for it in the macro list.",
+            "Backspace right after the space gives back what you typed.",
+            "To keep one as typed, turn off Expand for it in the macro list.",
             "Expand",
             "Expand {}",
             "Source",

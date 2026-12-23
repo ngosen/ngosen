@@ -6,7 +6,14 @@
 from i18n import _
 
 from core import key_savings, per_app
-from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS, SettingsCategory
+from core.catalog import (
+    EXAMPLES,
+    HINTS,
+    SETTINGS_MAP,
+    VNI_EXAMPLES,
+    VNI_HINTS,
+    SettingsCategory,
+)
 from core.settings_model import SettingsModel
 
 
@@ -128,6 +135,16 @@ def hint_with_saving(model, key):
     if not _has_short_typing(model):
         return hint
     return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
+
+
+def example(model, key):
+    vni = model.value_of("InputMethod") == "VNI"
+    return VNI_EXAMPLES[key] if vni and key in VNI_EXAMPLES else EXAMPLES.get(key, "")
+
+
+def with_example(hint, shown):
+    """A hint and its example as the one text a GTK row has room for."""
+    return "\n".join(text for text in (hint, shown) if text)
 
 
 # Settings a newer engine dropped: a running fcitx5 that still describes one keeps its old behaviour.

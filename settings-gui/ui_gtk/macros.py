@@ -5,13 +5,14 @@
 
 import os
 
-from core.catalog import HINTS, locked_by
+from core.catalog import locked_by
 from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
 from core import chat_shorthand, macro_file, macros, page_status
 from ui_gtk import lists
 from ui_gtk.entries import without_auto_capitals
+from ui_gtk.pages import hinted
 from ui_gtk.status_row import refusal_row, show_refusal, show_status, status_row
 
 SWITCHES = {
@@ -70,9 +71,7 @@ class MacroPage:
         return group
 
     def _switch(self, key, title):
-        row = Adw.SwitchRow(title=title, use_markup=False)
-        if key in HINTS:
-            row.set_subtitle(_(HINTS[key]))
+        row = hinted(Adw.SwitchRow(title=title), key)
         row.set_active(self.table.options[key])
         row.connect("notify::active", self._on_switch, key)
         row.setting_key = key

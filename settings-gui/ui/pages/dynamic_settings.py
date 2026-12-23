@@ -82,6 +82,10 @@ from ui.typography import mute, page_title
 NARROW_WIDTH = 620
 
 
+# A little over the hint, and no larger than the setting it is under.
+EXAMPLE_SIZE = 14
+
+
 class HintLabel(QLabel):
     """A hint that wraps when the page is too narrow for it, and is as tall as its lines."""
 
@@ -140,6 +144,23 @@ def with_hint_below(widget, text):
         hint.setContentsMargins(indent, 0, 0, 0)
     layout.addWidget(hint)
     return wrapper, hint
+
+
+def with_hint_and_example(widget, key, shown):
+    """The control with its hint, the keys to try and the link to the rest, each when it has one."""
+    hint_text = _(HINTS[key]) if key in HINTS else ""
+    wrapper, hint = with_hint_below(widget, hint_text)
+    hint.setVisible(bool(hint_text))
+    if key in MORE:
+        _offer_more(hint, hint_text, _(MORE[key]))
+    if not shown:
+        return wrapper, hint, None
+    example = QLabel(shown)
+    example.setObjectName("SettingExample")
+    example.setFont(brand.sized_font(EXAMPLE_SIZE))
+    example.setContentsMargins(hint.contentsMargins())
+    wrapper.layout().addWidget(example)
+    return wrapper, hint, example
 
 
 def _offer_more(hint, short, more):
@@ -368,6 +389,7 @@ class DynamicSettingsPage(QWidget):
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
+            self._examples = {}
             self._convert_box = None
             self._learned = None
             self._mode_hint = None
@@ -697,12 +719,13 @@ class DynamicSettingsPage(QWidget):
     def _with_hint(self, widget, key):
         hint_text = HINTS.get(key)
         self._fields[key] = widget
-        if not hint_text:
+        shown = page_status.example(self.model, key)
+        if not hint_text and not shown:
             return widget
-        wrapper, hint = with_hint_below(widget, _(hint_text))
-        if key in MORE:
-            _offer_more(hint, _(hint_text), _(MORE[key]))
+        wrapper, hint, example = with_hint_and_example(widget, key, shown)
         layout = wrapper.layout()
+        if example is not None:
+            self._examples[key] = example
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
         if key == "RetoneSelection":
@@ -803,6 +826,8 @@ class DynamicSettingsPage(QWidget):
             self._short_typing_note.setText(page_status.short_typing_line(self.model))
         for key, hint in self._saving_hints.items():
             hint.setText(page_status.hint_with_saving(self.model, key))
+        for key, example in self._examples.items():
+            example.setText(page_status.example(self.model, key))
 
     def _show_values(self):
         """Moves the controls to the model's values, as nothing the user changed."""

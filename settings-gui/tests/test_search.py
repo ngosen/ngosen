@@ -67,11 +67,11 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(header.isChecked())
 
     def test_a_group_without_a_control_to_focus_still_opens(self):
-        self.window.search_field.setText("modes and the")
-        self.open_result("Modes and the")
+        self.window.search_field.setText("mode and")
+        self.open_result("Mode and charset")
         page = self.window.show_page("advanced")
         header = next(
-            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Modes")
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Mode")
         )
         self.assertTrue(header.isChecked())
 
@@ -127,7 +127,7 @@ class SearchTest(unittest.TestCase):
         for key, widget_type in (
             ("EnableMacro", QCheckBox),
             ("TimeFormat", QComboBox),
-            ("ShowModeVim", QCheckBox),
+            ("ToggleScope", QComboBox),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
@@ -161,10 +161,16 @@ class SearchTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_a_mode_switch_found_by_name_gets_the_focus(self):
-        self.window.search_field.setText("show vim")
-        self.open_result("Show Vim mode")
-        self.assertIsInstance(self.window.focusWidget(), QCheckBox)
+    def test_the_names_of_the_removed_switches_lead_to_the_per_app_page(self):
+        for query in ("show teencode", "show vim mode", "show latex symbols"):
+            self.window.search_field.setText(query)
+            self.open_result("Show Teencode, Vim mode")
+            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", query)
+
+    def test_the_keys_of_the_per_app_page_open_there(self):
+        for key in ("ModeMenuKey", "ToggleScope"):
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", key)
 
     def test_no_match_says_so(self):
         self.window.search_field.setText("zzzz")

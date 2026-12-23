@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What each app has of its own: one row per app that opens to its settings."""
 
+from core.catalog import SettingsCategory
 from core.per_app_page import PerAppList
 from gi.repository import Adw, GLib, Gtk
 from i18n import _
 
 from core import per_app_page
+from ui_gtk.pages import SettingsPage
 
 ICON = "view-list-symbolic"
 
@@ -118,40 +120,47 @@ class AppRow(Adw.ExpanderRow):
             self._page.change("set_switch", self.app_key, table, switch.get_active())
 
 
-class PerAppPage:
-    """show_message(text, undo) shows a toast; undo() returns True, False or what it left.
+class PerAppPage(SettingsPage):
+    """The apps with something of their own, then the keys that change an app from the keyboard.
 
-    on_change() runs after a change here, for the pages that list the same apps. open_check()
+    show_message(text, undo) shows a toast; undo() returns True, False or what it left.
+    on_apps_change() runs after a change to an app, for the pages that depend on it. open_check()
     shows the Check my machine page.
     """
 
-    def __init__(self, dbus, show_message, on_change=None, open_check=None):
+    def __init__(self, model, on_change, show_message, on_apps_change=None, open_check=None):
         self.show_message = show_message
-        self.on_change = on_change or (lambda: None)
+        self.on_apps_change = on_apps_change or (lambda: None)
         self.open_check = open_check or (lambda: None)
-        self.list = PerAppList(dbus)
-        self.page = Adw.PreferencesPage(title=_("Per app"), icon_name=ICON)
-        self.group = Adw.PreferencesGroup(title=_("Apps with own settings"))
-        self.add_button = Gtk.Button(label=_("Add app…"), valign=Gtk.Align.CENTER)
-        self.add_button.connect("clicked", lambda _b: self.show_offer())
-        self.group.set_header_suffix(self.add_button)
-        self.rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        # App names and values are the user's own entries, not settings to find.
-        self.rows.searchable = False
-        self.empty = Adw.ActionRow(use_markup=False, css_classes=["dim-label"], activatable=False)
-        self.empty.set_title_lines(0)
-        self.rows.append(self.empty)
-        self.group.add(self.rows)
-        self.page.add(self.group)
+        self.list = PerAppList(model.dbus)
         self.dialog = None
         # What "Add app…" lists while open, and its rows by app key.
         self._offer = None
         self.offered = {}
         self.app_rows = {}
+        super().__init__(model, on_change, SettingsCategory.PER_APP, _("Per app"), ICON)
         self.refresh_status()
+
+    def _add_header(self):
+        self.group = Adw.PreferencesGroup(title=_("Apps with own settings"))
+        self.add_button = Gtk.Button(label=_("Add app…"), valign=Gtk.Align.CENTER)
+        self.add_button.search_title = per_app_page.search_text()
+        self.add_button.connect("clicked", lambda _b: self.show_offer())
+        self.group.set_header_suffix(self.add_button)
+        self.apps_box = Gtk.ListBox(
+            selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"]
+        )
+        # App names and values are the user's own entries, not settings to find.
+        self.apps_box.searchable = False
+        self.empty = Adw.ActionRow(use_markup=False, css_classes=["dim-label"], activatable=False)
+        self.empty.set_title_lines(0)
+        self.apps_box.append(self.empty)
+        self.group.add(self.apps_box)
+        self.page.add(self.group)
 
     def refresh_status(self):
         """Reads again from fcitx5; rows still listed keep their controls and focus."""
+        super().refresh_status()
         self.list.load()
         self._show()
         if self._offer is not None:
@@ -175,7 +184,7 @@ class PerAppPage:
             if widget is None:
                 widget = self.app_rows[row.key] = AppRow(self, row.key)
                 # The empty text is the first row, shown or not.
-                self.rows.insert(widget, place + 1)
+                self.apps_box.insert(widget, place + 1)
             widget.update_from(row)
 
     def _drop(self, listed):
@@ -186,7 +195,7 @@ class PerAppPage:
             at = widget.get_index()
             held = focus is not None and (focus is widget or focus.is_ancestor(widget))
             del self.app_rows[widget.app_key]
-            self.rows.remove(widget)
+            self.apps_box.remove(widget)
             if held:
                 self._focus_near(at, listed)
 
@@ -274,7 +283,7 @@ class PerAppPage:
         """Runs a change of self.list, then shows and tells what came of it."""
         message, _error, undo = getattr(self.list, action)(*args)
         self._show()
-        self.on_change()
+        self.on_apps_change()
         self.show_message(message, self._undo(undo) if undo else None)
 
     def set_mode(self, key, mode):
@@ -325,7 +334,7 @@ class PerAppPage:
         def take_back():
             result = undo()
             self._show()
-            self.on_change()
+            self.on_apps_change()
             return result
 
         return take_back

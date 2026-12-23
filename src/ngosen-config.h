@@ -352,11 +352,11 @@ namespace fcitx {
 
         // Settings and Save typing log have no option: without them the menu could not lead back.
 
-        Option<bool> enableDictionary{this, "EnableDictionary", _("Custom Dictionary"), false};
-        Option<bool> enableCustomKeymap{this, "EnableCustomKeymap", _("Custom Keymap"), false};
+        Option<bool>       enableDictionary{this, "EnableDictionary", _("Custom Dictionary"), false};
+        Option<bool>       enableCustomKeymap{this, "EnableCustomKeymap", _("Custom Keymap"), false};
 
-        Option<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
-        Option<bool>                                                                                     showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
+        HiddenOption<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; HiddenOption<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
+        HiddenOption<bool> showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
         HiddenOption<bool> enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{

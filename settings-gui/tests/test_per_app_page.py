@@ -321,21 +321,6 @@ class CoreTest(PerAppTestCase):
         listing.values = {"ModeMenuKey": {}}
         self.assertIn("kitty", [r.key for r in listing.rows()])
 
-    def test_a_line_names_up_to_three_apps_and_counts_more(self):
-        self.assertEqual(per_app_page.apps_on_text([]), "Not on in any app.")
-        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c"]), "On in a, b, c")
-        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c", "d"]), "On in 4 apps")
-
-    def test_a_line_counts_an_app_once_under_both_spellings(self):
-        apps = ["discord", "firefox", "firefox.desktop", "kate"]
-        self.assertEqual(per_app_page.apps_on_text(apps), "On in discord, firefox, kate")
-        self.assertEqual(per_app_page.apps_on_text(["zalo.desktop"]), "On in zalo.desktop")
-
-    def test_a_line_counts_an_app_once_with_and_without_the_ibus_prefix(self):
-        apps = ["gtk3-im:org.mozilla.firefox", "org.mozilla.firefox"]
-        self.assertEqual(per_app_page.apps_on_text(apps), "On in org.mozilla.firefox")
-        self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
-
     def test_the_empty_text_names_the_mode_menu_key(self):
         self.assertNotIn("press", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
@@ -545,24 +530,39 @@ class QtPageTest(PerAppTestCase):
             if QApplication.focusWidget() is window.btn_reset:
                 break
             reached.append(QApplication.focusWidget())
-        self.assertEqual(reached, expected)
+        self.assertEqual(reached[: len(expected)], expected)
+        # The keys below the list come next, and nothing else.
+        after = reached[len(expected) :]
+        self.assertTrue(window.open_setting("ModeMenuKey"))
+        self.assertTrue(QApplication.focusWidget().isAncestorOf(after[0]))
+        self.assertTrue(window.open_setting("ToggleScope"))
+        self.assertIs(after[-1], QApplication.focusWidget())
+        self.assertEqual(len(after), 3)
+
+    def test_a_new_switch_scope_shows_in_the_list_at_once(self):
+        window, page = self.window(FakeDBusHandler(sub_configs=tables()))
+        self.assertNotIn("kitty", page.app_rows)
+        self.assertTrue(window.open_setting("ToggleScope"))
+        combo = window.focusWidget()
+        combo.setCurrentIndex(combo.findData("Each app"))
+        window.save_pending()
+        self.assertIn("kitty", page.app_rows)
 
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         self.assertEqual(search.find([page], "zalo"), [])
-        self.assertEqual(search.find([page], "Teencode"), [])
+        # Only the entry that stands in for the switches, not each app's own.
+        found = search.find([page], "Teencode")
+        self.assertEqual([target for _label, target, _page, _key in found], [page.add])
         self.assertTrue(search.find([page], "Per app"))
 
-    def test_defaults_and_the_advanced_page_follow_a_change_made_here(self):
+    def test_defaults_follow_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "zalo"}]})
         window, page = self.window(fake)
-        advanced = window.show_page("advanced")
-        window.show_page("per-app")
         window._check_all_pages()
         self.assertTrue(window.btn_reset.isEnabled())
         self.box(page, "zalo", TEENCODE).click()
         self.assertFalse(window.btn_reset.isEnabled())
-        self.assertEqual(advanced._teencode.text.text(), "Not on in any app.")
 
     def test_undo_here_leaves_another_change_waiting_to_save(self):
         window, page = self.window(FakeDBusHandler(sub_configs=tables()))

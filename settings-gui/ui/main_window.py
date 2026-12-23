@@ -369,9 +369,15 @@ class NgoSenSettingsWindow(QMainWindow):
             return KeymapEditorPage(self.dbus_handler)
 
         def create_per_app():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
             from ui.pages.per_app import PerAppPage
 
-            return PerAppPage(self.dbus_handler)
+            per_app = PerAppPage(self.dbus_handler)
+            keys = DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.PER_APP, embedded=True
+            )
+            per_app.add_section(keys)
+            return per_app, keys
 
         def create_convert():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory

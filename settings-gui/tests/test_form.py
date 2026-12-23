@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
-import tempfile
 import time
 import unittest
 from unittest import mock
@@ -118,7 +117,8 @@ class TypingPageTest(unittest.TestCase):
             self.assertLess(hint.height(), 2 * hint.fontMetrics().lineSpacing(), hint.text())
 
     def test_long_hint_wraps_instead_of_scrolling(self):
-        page = self.advanced()
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.PER_APP))
+        self.addCleanup(page.close)
         # Narrow enough to wrap whether the labels sit beside or above the fields.
         page.resize(600, 900)
         page.show()
@@ -213,56 +213,6 @@ class TypingPageTest(unittest.TestCase):
         width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
         self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
         self.assertEqual(form_of(shown(2.0, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
-
-
-class ModesPageTest(unittest.TestCase):
-    def modes_page(self, values=None, sub_configs=None):
-        with tempfile.TemporaryDirectory() as config:
-            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
-                fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
-                return fake, opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-
-    def test_each_switch_says_which_apps_have_it(self):
-        tables = {"teencode_apps": [{"App": "zalo"}], "vim_apps": [{"App": "code"}]}
-        _fake, page = self.modes_page(sub_configs=tables)
-        last = {key: hint.text().split("\n")[-1] for key, hint in page._switch_hints.items()}
-        self.assertEqual(
-            last,
-            {
-                "ShowModeTeencode": "On in zalo",
-                "ShowModeVim": "On in code",
-                "ShowModeLatex": "Not on in any app.",
-            },
-        )
-
-    def test_long_app_names_fit_a_narrow_window(self):
-        apps = [{"App": f"org.example.LongApplicationName{n}"} for n in range(3)]
-        _fake, page = self.modes_page(sub_configs={"teencode_apps": apps})
-        page.resize(750, 900)
-        page.show()
-        for _ in range(5):
-            app.processEvents()
-        status = page._switch_hints["ShowModeTeencode"]
-        self.assertIn("LongApplicationName2", status.text())
-        needed = status.fontMetrics().boundingRect(
-            0, 0, status.width(), 10000, Qt.TextWordWrap, status.text()
-        )
-        self.assertLessEqual(needed.height(), status.height())
-
-    def test_a_switch_the_menu_leaves_out_says_why(self):
-        fake, page = self.modes_page(values={"AutoNonVnRestore": "False"})
-        hint = page._switch_hints["ShowModeTeencode"]
-        why = "Not in the mode menu while Auto Restore Invalid Words is off."
-        self.assertTrue(hint.text().endswith(why))
-        fake.values["AutoNonVnRestore"] = "True"
-        page.refresh_status()
-        self.assertNotIn(why, hint.text())
-
-    def test_a_switch_saves(self):
-        fake, page = self.modes_page()
-        page.control_for("ShowModeVim").setChecked(True)
-        self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["ShowModeVim"], "True")
 
 
 def wait_until(condition, seconds=5):
@@ -555,8 +505,10 @@ class FoldedGroupsTest(unittest.TestCase):
         page = self.page()
         self.assertFalse(any(h.isChecked() for h in page.findChildren(GroupHeader)))
         self.assertFalse(shown(page.control_for("OutputCharset")))
-        self.assertEqual(self.header(page, "Charset").text(), "Charset · 1 setting")
-        self.header(page, "Charset").click()
+        self.assertEqual(
+            self.header(page, "Mode and charset").text(), "Mode and charset · 2 settings"
+        )
+        self.header(page, "Mode and charset").click()
         self.assertTrue(shown(page.control_for("OutputCharset")))
 
     def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
@@ -573,9 +525,9 @@ class FoldedGroupsTest(unittest.TestCase):
 
     def test_an_opened_group_stays_open_after_the_defaults(self):
         page = self.page()
-        self.header(page, "Charset").click()
+        self.header(page, "Mode and charset").click()
         page.restore_defaults()
-        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(self.header(page, "Mode and charset").isChecked())
         self.assertTrue(shown(page.control_for("OutputCharset")))
 
     def test_opening_a_setting_opens_its_group(self):
@@ -583,7 +535,7 @@ class FoldedGroupsTest(unittest.TestCase):
         self.addCleanup(window.close)
         self.assertTrue(window.open_setting("OutputCharset"))
         page = window.show_page("advanced")
-        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(self.header(page, "Mode and charset").isChecked())
         self.assertIs(window.focusWidget(), page.control_for("OutputCharset"))
 
 

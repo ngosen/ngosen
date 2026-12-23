@@ -65,10 +65,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   the platform's selection look.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
   Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
-  App chọn riêng opens Theo từng app. Chế độ và menu \` holds the default mode, the mode menu key,
-  the switch scope, then one checkbox (GTK: switch row) each for Teencode, Vim mode and LaTeX,
-  which add that item to the mode menu. Each hint says the item's key, what it does and which apps
-  have it on, or why the engine leaves it out of the menu. Bảng mã holds the output charset.
+  Chế độ và bảng mã holds the default mode and the output charset.
   Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
   Từ điển and Keymap, on a page with a back button to Nâng cao. Gõ tắt holds Hai gạch nối thành gạch dài.
   Giao diện holds the interface language, settings window and tray icon settings.
@@ -79,9 +76,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   why. Thêm app… lists the apps open now (Qt: under the button; GTK: a dialog); choosing one opens its
   line, and nothing is saved until something is changed. App names come from the installed `.desktop`
   files. In GTK each app is an `AdwExpanderRow`.
-  The Chế độ và menu \` group on Nâng cao shows one line for Teencode per app: the apps by name (three
-  or fewer) or how many, with a Xem button (GTK: a row) to this page. Mở danh sách app… in App chọn
-  riêng opens it too.
+  Phím, below the apps, holds the mode menu key and the switch scope. What the mode menu shows is not
+  a setting here: searching for the old switches (Hiển thị Teencode…) leads to Thêm app….
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.

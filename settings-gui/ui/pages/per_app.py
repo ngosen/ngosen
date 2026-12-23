@@ -209,6 +209,7 @@ class PerAppPage(QWidget):
         layout.addWidget(self.older)
         self.add = QPushButton(_("Add app…"))
         self.add.setCheckable(True)
+        self.add.search_text = per_app_page.search_text()
         self.add.toggled.connect(self._show_offer)
         layout.addWidget(self.add, 0, Qt.AlignLeft)
         self.offer = Lines()
@@ -221,7 +222,12 @@ class PerAppPage(QWidget):
         self.empty.setContentsMargins(10, 8, 10, 8)
         self.lines.rows.addWidget(self.empty)
         layout.addWidget(self.lines)
+        self._sections = layout
         self.load_data()
+
+    def add_section(self, widget):
+        """Puts another page's settings below the apps, in the same scroll area."""
+        self._sections.addWidget(widget)
 
     def load_data(self):
         """Reads again from fcitx5; rows still listed keep their controls and focus."""

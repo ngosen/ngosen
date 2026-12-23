@@ -4,7 +4,7 @@
 """Finds settings by the row titles shown on screen."""
 
 from core.text import fold
-from gi.repository import Adw
+from gi.repository import Adw, Gtk
 
 
 def find(pages, query):
@@ -38,7 +38,8 @@ def _fold_of(row):
 
 
 def _match(found, words, titled, row, name):
-    for title in (titled.get_title(), getattr(titled, "search_title", None)):
+    own = None if isinstance(titled, Gtk.Button) else titled.get_title()
+    for title in (own, getattr(titled, "search_title", None)):
         title = (title or "").strip().rstrip(":")
         if title and len(title) <= 80 and all(w in fold(title) for w in words):
             found.append((title, row, name, getattr(row, "setting_key", None)))
@@ -60,5 +61,8 @@ def _rows(widget, group=None):
                 )
                 if not inner:
                     yield child
+            elif isinstance(child, Gtk.Button) and getattr(child, "search_title", None):
+                # A button that stands in for settings; its own words are not one.
+                yield child
             yield from _rows(child, child if isinstance(child, Adw.ExpanderRow) else group)
         child = child.get_next_sibling()

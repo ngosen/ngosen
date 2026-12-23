@@ -127,13 +127,10 @@ EnableDictionary=False
 # Custom Keymap
 EnableCustomKeymap=False
 
-# Show teencode
 ShowModeTeencode=False
 
-# Show Vim mode
 ShowModeVim=False
 
-# Show LaTeX symbols
 ShowModeLatex=False
 
 EnableMacroInOffMode=True

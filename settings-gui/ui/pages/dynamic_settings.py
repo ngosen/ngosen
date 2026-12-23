@@ -18,7 +18,6 @@ from core.catalog import (
     LEARNING_GROUP,
     LOOK_GROUP,
     MODE_BUTTON_ORDER,
-    MODE_GROUP,
     MODE_HINTS,
     MORE,
     ON_OFF_ENUMS,
@@ -42,7 +41,6 @@ from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
-from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
 from qtpy.QtCore import QSize, Qt, QTimer
 from qtpy.QtGui import QFontDatabase, QIcon
@@ -72,13 +70,11 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, key_savings, mode_page, page_status, per_app_page, tray_image
+from core import convert, key_savings, page_status, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
-    Lines,
     NoWheelComboBox,
-    Row,
 )
 from ui.confirm import confirm
 from ui.convert_box import ConvertBox
@@ -88,56 +84,6 @@ from ui.typography import mute, page_title
 
 # Below this width the labels go above their fields.
 NARROW_WIDTH = 620
-
-
-class AppsOnLine(QWidget):
-    """Which apps a mode menu key turned something on in, with a button to the Per app page.
-
-    read_apps() gives the apps; hint(values) gives the text above the line.
-    """
-
-    def __init__(self, read_apps, hint):
-        super().__init__()
-        self._read_apps = read_apps
-        self._hint = hint
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.hint = HintLabel(hint({}))
-        mute(self.hint)
-        layout.addWidget(self.hint)
-        lines = Lines()
-        lines.setMaximumWidth(460)
-        row = Row()
-        line = QHBoxLayout(row)
-        line.setContentsMargins(10, 4, 6, 4)
-        # App names are the user's own entries, not settings to find.
-        self.text = QLabel()
-        self.text.searchable = False
-        self.text.setWordWrap(True)
-        self.text.setTextFormat(Qt.PlainText)
-        line.addWidget(self.text, 1)
-        self.view = QPushButton(_("View"))
-        self.view.setAccessibleName(_("View on the Per app page"))
-        self.view.clicked.connect(self._open)
-        # The line keeps its height when the keyboard turns the first app on.
-        policy = self.view.sizePolicy()
-        policy.setRetainSizeWhenHidden(True)
-        self.view.setSizePolicy(policy)
-        line.addWidget(self.view)
-        lines.rows.addWidget(row)
-        layout.addWidget(lines)
-        self.show_apps(read_apps())
-
-    def refresh(self, values):
-        self.hint.setText(self._hint(values or {}))
-        self.show_apps(self._read_apps())
-
-    def show_apps(self, apps):
-        self.text.setText(per_app_page.apps_on_text(apps))
-        self.view.setVisible(bool(apps))
-
-    def _open(self):
-        getattr(self.window(), "show_page", lambda _name: None)("per-app")
 
 
 class HintLabel(QLabel):
@@ -326,10 +272,8 @@ class DynamicSettingsPage(QWidget):
         self._retone_note = None
         self._running_line = None
         self._convert_box = None
-        self._teencode = None
         self._learned = None
         self._following = False
-        self._switch_hints = {}
         # Rows of each folded group by its header, and which groups the user opened.
         self._groups = {}
         self._wanted = {}
@@ -412,7 +356,6 @@ class DynamicSettingsPage(QWidget):
             # A reload that fails leaves no form; a resize or show must not reach the deleted one.
             self.form = None
             self.button_groups.clear()
-            self._switch_hints = {}
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
@@ -426,7 +369,6 @@ class DynamicSettingsPage(QWidget):
             self._short_typing_note = None
             self._saving_hints = {}
             self._convert_box = None
-            self._teencode = None
             self._learned = None
             self._mode_hint = None
             self._mode_buttons = {}
@@ -540,8 +482,6 @@ class DynamicSettingsPage(QWidget):
                     self.form.addRow(_("Learned") + ":", self._learned_section())
                 if group == TYPING_GROUP and self.category == SettingsCategory.TYPING:
                     self._render_try_it()
-                if group == MODE_GROUP:
-                    self.form.addRow(_("Teencode") + ":", self._teencode_section())
                 if folded:
                     self._fold(header, group, first_row)
 
@@ -734,9 +674,6 @@ class DynamicSettingsPage(QWidget):
         layout = wrapper.layout()
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
-        if key in mode_page.SWITCH_TABLES:
-            hint.setTextFormat(Qt.PlainText)
-            self._switch_hints[key] = hint
         if key == "RetoneSelection":
             self._retone_note = HintLabel("")
             self._retone_note.setContentsMargins(hint.contentsMargins())
@@ -747,12 +684,6 @@ class DynamicSettingsPage(QWidget):
             layout.addWidget(self._retone_note)
         self._fields[key] = wrapper
         return wrapper
-
-    def _menu_hint(self, toggle_hint, *keys):
-        """toggle_hint for the mode menu key and keys, from values or else this page's settings."""
-        return lambda values: toggle_hint(
-            *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
-        )
 
     def _render_running_line(self):
         line = self._running_line = HintLabel(page_status.running_line(self.model))
@@ -778,12 +709,6 @@ class DynamicSettingsPage(QWidget):
         try_it.setPlaceholderText(_("Type here to test"))
         try_it.setFont(brand.sized_font(17))
         self.form.addRow(_("Try it:"), try_it)
-
-    def _teencode_section(self):
-        self._teencode = AppsOnLine(
-            TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShowModeTeencode")
-        )
-        return self._teencode
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -990,15 +915,11 @@ class DynamicSettingsPage(QWidget):
 
     def refresh_status(self):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
-        self._show_switch_hints()
         if self._learned is not None:
             self._show_learned()
-        if self._teencode is not None:
-            # Another page keeps its own copy of the settings, so ask fcitx5.
-            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # A switch can be turned on from another window while this one is open, and the
         # settings it shows or hides have to follow.
-        follows = any(key in self._controls for key in DEPENDS)
+        follows = any(key in self._controls for key in (*DEPENDS, "ToggleScope"))
         # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         notes = (self._custom_hint, self._retone_note, self._running_line)
@@ -1347,15 +1268,6 @@ class DynamicSettingsPage(QWidget):
             QMessageBox.warning(self, _("Tray icon"), _("Could not use this image: {}").format(e))
             return
         self.update_config(key, copy)
-
-    def _show_switch_hints(self):
-        if not self._switch_hints:
-            return
-        # Auto restore is set on another page, which saves without telling this one.
-        values = (self.dbus.get_config() or {}).get("values") or self.current_values
-        hints = mode_page.switch_hints(self.dbus, values)
-        for key, hint in self._switch_hints.items():
-            hint.setText(hints[key])
 
     def load_data(self):
         """Standardized reload method (alias for load_config)."""

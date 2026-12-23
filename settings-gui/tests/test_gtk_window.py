@@ -1055,7 +1055,6 @@ class GtkHotkeyRowsTest(unittest.TestCase):
         self.dbus = FakeDBusHandler({"ToggleKey": {"0": "Control+space"}})
         self.window = window.Window(None, self.dbus)
         self.page = self.window.typing
-        self.modes = self.window.advanced
 
     def test_a_recorded_toggle_key_saves_and_ctrl_shift_is_offered_back(self):
         self.page.hotkeys["ToggleKey"].emit("recorded", "F12")
@@ -1068,7 +1067,7 @@ class GtkHotkeyRowsTest(unittest.TestCase):
         self.assertEqual(self.page.hotkeys["ToggleKey"].key, "Control+Shift")
 
     def test_the_switch_scope_is_picked_from_a_list(self):
-        row = self.modes.rows["ToggleScope"]
+        row = self.window.per_app.rows["ToggleScope"]
         self.assertIsInstance(row, Adw.ComboRow)
         self.assertEqual(row.get_selected(), 0)
         row.set_selected(1)
@@ -1076,31 +1075,12 @@ class GtkHotkeyRowsTest(unittest.TestCase):
 
     def test_a_new_menu_key_keeps_the_keys_after_it(self):
         dbus = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = window.Window(None, dbus).advanced
+        page = window.Window(None, dbus).per_app
         page.hotkeys["ModeMenuKey"].emit("recorded", "F12")
         self.assertEqual(dbus.values["ModeMenuKey"], {"0": "F12", "1": "Control+space"})
 
-    def test_a_mode_switch_saves(self):
-        self.modes.rows["ShowModeVim"].set_active(True)
-        self.assertEqual(self.dbus.values["ShowModeVim"], "True")
-
-    def test_a_switch_row_says_which_apps_have_it(self):
-        dbus = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        rows = window.Window(None, dbus).advanced.rows
-        self.assertTrue(rows["ShowModeTeencode"].get_subtitle().endswith("\nOn in zalo"))
-        self.assertTrue(rows["ShowModeLatex"].get_subtitle().endswith("\nNot on in any app."))
-
-    def test_a_switch_the_menu_leaves_out_says_why(self):
-        w = window.Window(None, FakeDBusHandler({"AutoNonVnRestore": "False"}))
-        why = "Not in the mode menu while Auto Restore Invalid Words is off."
-        row = w.advanced.rows["ShowModeTeencode"]
-        self.assertTrue(row.get_subtitle().endswith(why))
-        w.advanced.rows["AutoNonVnRestore"].set_active(True)
-        w.show_page("advanced")
-        self.assertNotIn(why, row.get_subtitle())
-
     def test_a_held_arrow_after_recording_is_swallowed(self):
-        button = self.modes.hotkeys["ModeMenuKey"]
+        button = self.window.per_app.hotkeys["ModeMenuKey"]
         button.set_active(True)
         alt = Gdk.ModifierType.ALT_MASK
         button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
@@ -1110,7 +1090,7 @@ class GtkHotkeyRowsTest(unittest.TestCase):
         self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
 
     def test_leaving_the_key_button_forgets_the_held_key(self):
-        button = self.modes.hotkeys["ModeMenuKey"]
+        button = self.window.per_app.hotkeys["ModeMenuKey"]
         button.set_active(True)
         alt = Gdk.ModifierType.ALT_MASK
         button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
@@ -1153,11 +1133,11 @@ class GtkAdvancedPageTest(unittest.TestCase):
         folds = w.advanced.folds
         self.assertTrue(folds)
         self.assertFalse(any(fold.get_expanded() for fold in folds.values()))
-        self.assertEqual(folds["Charset"].get_subtitle(), "1 setting")
+        self.assertEqual(folds["Mode and charset"].get_subtitle(), "2 settings")
         self.assertTrue(w.open_setting("OutputCharset"))
         row = w.advanced.control_for("OutputCharset")
         self.assertTrue(settle_until(lambda: w.get_focus() is row))
-        self.assertTrue(folds["Charset"].get_expanded())
+        self.assertTrue(folds["Mode and charset"].get_expanded())
 
     def test_switching_reopens_in_qt_when_it_is_installed(self):
         row = self.page.rows["SettingsToolkit"]
@@ -1619,7 +1599,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(self.window(OlderFcitx()).convert.older_note.get_visible())
         self.assertFalse(self.window(FakeDBusHandler()).convert.older_note.get_visible())
         w = self.window(OlderFcitx(missing=("ModeMenuKey",)))
-        self.assertTrue(w.advanced.older_note.get_visible())
+        self.assertTrue(w.per_app.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
 
     def test_no_empty_frame_tops_a_page_when_fcitx5_is_current(self):
@@ -2181,10 +2161,12 @@ class GtkSearchTest(unittest.TestCase):
         results = self.search("charset")
         charset = self.window.advanced.rows["OutputCharset"]
         self.assertIs(results[0].found[0], charset)
-        self.assertNotIn(self.window.advanced.folds["Charset"], [r.found[0] for r in results])
+        self.assertNotIn(
+            self.window.advanced.folds["Mode and charset"], [r.found[0] for r in results]
+        )
         self.window.open_result(results[0])
         self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
-        self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
+        self.assertTrue(self.window.advanced.folds["Mode and charset"].get_expanded())
 
     def test_a_group_that_opens_pages_is_found_and_opens(self):
         results = self.search("dictionary and keymap")
@@ -2204,7 +2186,7 @@ class GtkSearchTest(unittest.TestCase):
     def test_a_setting_named_like_its_group_is_still_found(self):
         charset = self.window.advanced.rows["OutputCharset"]
         # As in Vietnamese, where both are called Bảng mã.
-        self.window.advanced.folds["Charset"].set_title(charset.get_title())
+        self.window.advanced.folds["Mode and charset"].set_title(charset.get_title())
         self.assertIn(charset, [r.found[0] for r in self.search(charset.get_title())])
 
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
@@ -2298,7 +2280,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
     def setting_pages(self):
         w = self.window
-        return (w.typing, w.quick, w.advanced, w.convert)
+        return (w.typing, w.quick, w.advanced, w.per_app, w.convert)
 
     def test_every_button_leads_somewhere_in_this_window(self):
         w = self.window
@@ -2406,15 +2388,15 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
     def test_open_setting_shows_the_page_and_focuses_the_button(self):
         self.assertTrue(self.window.open_setting("ModeMenuKey"))
-        self.assertEqual(self.window.stack.get_visible_child_name(), "advanced")
-        self.assertIs(self.window.get_focus(), self.window.advanced.hotkeys["ModeMenuKey"])
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.assertIs(self.window.get_focus(), self.window.per_app.hotkeys["ModeMenuKey"])
 
     def test_open_setting_reaches_the_macro_and_mode_settings(self):
         w = self.window
         for key, control, page in (
             ("EnableMacro", w.macros.switches["EnableMacro"], "quick"),
             ("TimeFormat", w.macros.formats["TimeFormat"], "quick"),
-            ("ShowModeVim", w.advanced.rows["ShowModeVim"], "advanced"),
+            ("ToggleScope", w.per_app.rows["ToggleScope"], "per-app"),
         ):
             self.assertTrue(w.open_setting(key), key)
             self.assertEqual(w.stack.get_visible_child_name(), page, key)

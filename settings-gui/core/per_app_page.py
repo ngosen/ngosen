@@ -312,23 +312,6 @@ def _values_text(held):
     return held[0][1] if held else ""
 
 
-def apps_on_text(apps):
-    """The line that stands in for a per-app list: the apps by name, or how many when many."""
-    # foo and foo.desktop are one app, as on the Per app page.
-    spellings = {}
-    for app in apps:
-        spellings.setdefault(per_app.bare_name(app), set()).add(app)
-    names = [
-        bare if bare in found or len(found) != 1 else per_app.program_name(next(iter(found)))
-        for bare, found in spellings.items()
-    ]
-    if not names:
-        return _("Not on in any app.")
-    if len(names) <= 3:
-        return _("On in {}").format(", ".join(names))
-    return _("On in {} apps").format(len(names))
-
-
 def empty_text(values):
     """What the page says when no app has anything of its own (values: the saved settings)."""
     menu = menu_key((values or {}).get("ModeMenuKey"))
@@ -338,6 +321,11 @@ def empty_text(values):
         "No app has anything of its own yet. Choose “Add app…”, or press {} in an app while typing"
         " Vietnamese."
     ).format(menu)
+
+
+def search_text():
+    """What the page is also found by: the switches the Advanced page had for these."""
+    return _("Show Teencode, Vim mode, LaTeX symbols")
 
 
 def description():

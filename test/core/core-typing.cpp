@@ -5797,6 +5797,21 @@ namespace {
         }
     }
 
+    // Play Together under Proton erases once per frame, however many BackSpace presses the frame brought.
+    void testGameErasingOncePerFrame() {
+        setXTestSenderForTest([](int) { return true; });
+        const std::string           typed = "cas nguoiwf naaus ddoongf truwowngf ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        for (const int frameMs : {8, 16, 33, 60}) {
+            ngosen::test::AppQuirks game;
+            game.takesXTest        = true;
+            game.framesMs          = frameMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, keys, std::vector<int>(keys.size(), 700));
+            check(text == "cá người nấu đồng trường ", "game: every deletion lands with frames of " + std::to_string(frameMs) + " ms", text);
+        }
+        setXTestSenderForTest({});
+    }
+
     // A swap needs the word where it was left, in the charset the app shows.
     void testLockWordToggleEdges() {
         FakeResources           resources;
@@ -10650,6 +10665,7 @@ int main() {
     testSdlGetsNoForwardedBackspace();
     testTerminalErasesWithCommittedDel();
     testSenWithoutSentKeys();
+    testGameErasingOncePerFrame();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

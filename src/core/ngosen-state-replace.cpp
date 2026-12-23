@@ -617,11 +617,16 @@ namespace ngosen {
 
     void TypingState::runSystemBackspaces(const ReplaceRequest& request) {
         startBackspaces(request);
+        // Two presses are one deletion and the sentinel, and a swallowed sentinel leaves nothing to drop.
+        pacing_.active   = expected_backspaces_ > 2 && ngosen::mayReadKeysPerFrame(host_->field()) && sinceFocus_.quickReturns < QuickReturnsToTrust;
+        pacing_.checking = false;
+        pacing_.timer.reset();
         // No sentinel will come back, and waiting for it would swallow everything typed next.
-        if (!sendBackspaceKeys(expected_backspaces_)) {
+        if (!sendBackspaceKeys(pacing_.active ? 1 : expected_backspaces_)) {
             finishReplacement("backspaces not sent", false);
             return;
         }
+        pacing_.sentAt = ngosen::monotonicUs();
         NGOSEN_INFO("Send " + std::to_string(expected_backspaces_) + " backspaces");
     }
 

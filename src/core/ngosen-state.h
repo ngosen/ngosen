@@ -449,6 +449,12 @@ namespace ngosen {
         static constexpr uint64_t UpdateForwardWaitUs = 40000;
         // Wine takes a commit before the keys still in its input queue, so give it time to apply the ones we sent.
         static constexpr uint64_t WineSentKeysWaitUs = 25000;
+        // A game reads its keys once per frame and drops all but one Backspace in it. A press that comes back shows
+        // that a frame has started reading; this long after it, the frame is done.
+        static constexpr uint64_t FrameKeyReadUs = 10000;
+        // An app that hands this many presses in a row back this fast reads them as they come.
+        static constexpr uint64_t QuickReturnUs       = 3000;
+        static constexpr int      QuickReturnsToTrust = 8;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has
@@ -550,7 +556,17 @@ namespace ngosen {
             ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
             ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
-        SurroundingWait                surr_wait_;
+        SurroundingWait surr_wait_;
+        // Deletions sent one at a time, each followed by a press we swallow: once it is back, the app has read the deletion.
+        struct KeyPacing {
+            bool                           active   = false;
+            bool                           checking = false; ///< the next press to come back is the swallowed one
+            uint64_t                       sentAt   = 0;     ///< when the presses still out were sent, 0 once one is back
+            std::unique_ptr<ngosen::Timer> timer;
+        };
+        KeyPacing                      pacing_;
+        void                           sendPacedKeys(int count);
+        void                           noteKeyReturn();
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;
@@ -1103,6 +1119,7 @@ namespace ngosen {
             bool        longWaitRanOut  = false; ///< a longer copy wait ran out with no copy that fits
             int         answeredUnasked = 0;     ///< checks answered with no key since the edit
             int         checksMissed    = 0;     ///< checks left unanswered
+            int         quickReturns    = 0;     ///< our presses in a row that came straight back
 
             // For the copy wait: the last checks, newest in bit 0, set if answered at all.
             std::bitset<RecentChecks> recentAnswers;

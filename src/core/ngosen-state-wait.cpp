@@ -112,13 +112,46 @@ namespace ngosen {
             return false;
         }
         if (ngosen::key::isBackspace(currentSym)) {
+            noteKeyReturn();
+            if (pacing_.checking) {
+                pacing_.checking = false;
+                event.accept();
+                // The sentinel goes with the last deletion.
+                const int left = expected_backspaces_ - current_backspace_count_;
+                sendPacedKeys(left == 2 ? 2 : 1);
+                return true;
+            }
             current_backspace_count_ += 1;
             if (current_backspace_count_ < expected_backspaces_) {
+                if (pacing_.active && expected_backspaces_ - current_backspace_count_ > 1) {
+                    pacing_.checking = true;
+                    sendPacedKeys(1);
+                }
                 return false; // Allow intermediate backspaces to reach the app to clear autofill/old text.
             }
             return waitForDeletion(&event, sleepTime);
         }
         return false;
+    }
+
+    void TypingState::noteKeyReturn() {
+        if (pacing_.sentAt == 0)
+            return;
+        const bool quick         = ngosen::monotonicUs() - pacing_.sentAt < QuickReturnUs;
+        sinceFocus_.quickReturns = quick ? sinceFocus_.quickReturns + 1 : 0;
+        pacing_.sentAt           = 0;
+    }
+
+    void TypingState::sendPacedKeys(int count) {
+        pacing_.timer = host_->startTimer(ngosen::monotonicUs() + FrameKeyReadUs, 0, [this, count](ngosen::Timer&) {
+            if (!is_deleting_.load())
+                return false;
+            if (sendBackspaceKeys(count))
+                pacing_.sentAt = ngosen::monotonicUs();
+            else
+                finishReplacement("backspaces not sent", false);
+            return false;
+        });
     }
 
     // Waits until the app has applied the backspaces, then commits. `event` is the returning sentinel

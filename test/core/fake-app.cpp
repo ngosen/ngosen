@@ -401,6 +401,10 @@ namespace ngosen::test {
         // deletion sent just before it has emptied the field.
         if ((quirks_.dropsCommitsInReport && inReport_) || !focused_ || redraws_ > 0)
             return;
+        if (quirks_.framesMs > 0) {
+            atNextFrame([this, text] { insert(utf8::decode(text)); });
+            return;
+        }
         if (quirks_.keepsLastEditPerTurn) {
             turnCommit_ = text;
             startTurn();
@@ -546,10 +550,38 @@ namespace ngosen::test {
             });
     }
 
+    void FakeApp::atNextFrame(std::function<void()> action) {
+        const uint64_t frame = static_cast<uint64_t>(quirks_.framesMs) * 1000;
+        timers_.push_back(loop_.add((monotonicUs() / frame + 1) * frame, [action = std::move(action)](Timer&) {
+            action();
+            return false;
+        }));
+    }
+
+    // The input method sees the press in one frame, and the app gets it back in the next.
+    void FakeApp::pressKeyInFrame() {
+        const auto time = static_cast<uint32_t>(monotonicUs() / 1000);
+        FakeKey    down(key::BackSpace, false, 0, time);
+        handleKey(down);
+        if (!down.accepted())
+            atNextFrame([this] {
+                const uint64_t frame = monotonicUs() / (static_cast<uint64_t>(quirks_.framesMs) * 1000);
+                if (std::exchange(lastEraseFrame_, frame) != frame)
+                    eraseBefore(backspaceSpan());
+            });
+        FakeKey up(key::BackSpace, true, 0, time);
+        handleKey(up);
+    }
+
     bool FakeApp::pressSystemKeys(int count) {
         if (!quirks_.takesXTest || count <= 0)
             return false;
         sent_.systemKeyPresses += count;
+        if (quirks_.framesMs > 0) {
+            for (int i = 0; i < count; ++i)
+                atNextFrame([this] { pressKeyInFrame(); });
+            return true;
+        }
         later(quirks_.lagMs, [this, count] {
             // The X server stamps the burst with one time, and fcitx5's XIM frontend then marks every press after the first as a repeat.
             const auto time = static_cast<uint32_t>(monotonicUs() / 1000);

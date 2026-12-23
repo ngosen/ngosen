@@ -38,6 +38,7 @@ namespace ngosen::test {
         int  refocusWhenEmptiedMs   = 0;     // leaves focus this long when its text becomes empty, as Zed does
         bool resendsKeysWithoutText = false; // sends a key that types no text back once more, marked as repeated, as gnome-text-editor does
         bool takesXTest             = false; // gets backspaces as XTEST presses, which come back to the input method first
+        int  framesMs               = 0;     // with takesXTest, reads those presses once per frame this long and erases once in it, as Unity games do
         int  redrawAfterEditMs      = 0;     // bounces focus this long after each edit and drops commits until then, as TikTok in Chrome does
         int  bounceOnEditMs         = 0;     // bounces focus this long after a forwarded Backspace or a commit arrives, keeping both, as Brave on GNOME 51 does
         int  awayAfterDeletionMs    = 0;     // leaves focus this long, leavesAfterDeletionMs after each Backspace or deletion,
@@ -378,6 +379,9 @@ namespace ngosen::test {
         void                                completeWord();
         void                                eraseBefore(size_t count);
         size_t                              backspaceSpan() const;
+        void                                atNextFrame(std::function<void()> action);
+        void                                pressKeyInFrame();
+        uint64_t                            lastEraseFrame_ = 0;
         void                                eraseAround(int offset, unsigned int size);
         bool                                leaveIfEmptied();
         size_t                              reportedBytesBefore(unsigned int size) const;

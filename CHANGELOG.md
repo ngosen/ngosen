@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 - Gõ tiếng Anh không cần đổi chế độ: từ rất hay gặp như `is`, `of`, `now` nay giữ nguyên thay vì thành `í`, `ò`, `nơ`. Muốn chữ Việt đó thì xoá phím cuối rồi gõ lại. (#1573)
+- Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)
 - Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581)
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
 

@@ -10,7 +10,7 @@ from core.ngosen_call import CallError
 NO_SUCH_TABLE = ("org.freedesktop.DBus.Error.Failed", "Failed to get addon config.")
 
 # Tables a Ngó Sen older than the window may lack; the others came with the addon itself.
-MAY_BE_ABSENT = frozenset(("app_switches", "teencode_apps"))
+MAY_BE_ABSENT = frozenset(("app_switches", "teencode_apps", "vim_apps", "latex_apps"))
 
 
 class ReadFailed(Exception):

@@ -136,6 +136,7 @@ add_ngosen_headless_test(diacritics_names diacritics-names.cpp "integration;conf
 target_compile_definitions(diacritics_names PRIVATE NGOSEN_TEST_DIACRITICS="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/tiny.timsen")
 if (Fcitx5ModuleDBus_FOUND)
     add_ngosen_headless_test(dbus_convert_text dbus-convert-text.cpp "unit;dbus")
+    add_ngosen_headless_test(open_apps open-apps.cpp "integration;apprule;dbus")
     add_ngosen_headless_test(dbus_toggle_vietnamese dbus-toggle-vietnamese.cpp "integration;dbus;apprule")
     find_program(DBUS_RUN_SESSION dbus-run-session)
     if(DBUS_RUN_SESSION)

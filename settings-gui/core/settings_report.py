@@ -99,14 +99,12 @@ def app_lines(handler, config_dir):
         except sub_tables.ReadFailed:
             rows[table] = []
             failed.add(table)
-    found = per_app.build(
-        rows, per_app.read_vim_apps(config_dir), per_app.read_latex_apps(config_dir)
-    )
+    found = per_app.build(rows, config_dir)
 
     def names(table, show):
         if table in failed:
             return "(cannot be read)"
-        if table in found.absent:
+        if table in found.absent and table not in per_app.APP_FILES:
             return "(not in this version)"
         # Each name as fcitx5 keeps it: the engine does not treat foo and foo.desktop alike.
         values = {s: v for app in found.apps for s, v in app.values.get(table, {}).items()}

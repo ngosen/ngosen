@@ -489,7 +489,7 @@ class NgoSenSettingsWindow(QMainWindow):
         extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload_pages()
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus_handler, before)
         # Undo is the only way back from replacing whole lists, so it stays until closed.
         line = " ".join(filter(None, [done if ok else failed, extra]))
         self._show_message(line, undo=True, error=not ok, keep=True)
@@ -524,7 +524,7 @@ class NgoSenSettingsWindow(QMainWindow):
                     self.reload_pages()
                 self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
                 return False
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus_handler, before)
         text = _("Saved “{}”.").format(label) if label else _("Saved.")
         self._show_message(text, undo=before is not None)
         self._refresh_statuses()

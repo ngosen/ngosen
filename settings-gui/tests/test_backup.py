@@ -192,15 +192,28 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(settings_snapshot.restore(target, before))
         self.assertEqual(target.kept, {"ae", "ko"})
 
-    def test_teencode_apps_come_back(self):
-        apps = [{"App": "discord"}]
-        source = fake_fcitx.FakeDBusHandler(sub_configs={"teencode_apps": apps})
+    def test_apps_with_teencode_vim_mode_and_latex_come_back(self):
+        lists = {
+            "teencode_apps": [{"App": "discord"}],
+            "vim_apps": [{"App": "kitty"}],
+            "latex_apps": [{"App": "obsidian"}],
+        }
+        source = fake_fcitx.FakeDBusHandler(sub_configs=lists)
         target = fake_fcitx.FakeDBusHandler()
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "b.json")
             backup.export(source, path)
             self.assertTrue(backup.apply(target, backup.load(path)))
-        self.assertEqual(target.sub_configs["teencode_apps"], apps)
+        self.assertEqual({name: target.sub_configs[name] for name in lists}, lists)
+
+    def test_a_list_with_a_row_naming_no_app_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            for row in ({}, {"App": ""}, {"App": "kitty\nfoot"}, {"App": None}):
+                with self.subTest(row), self.assertRaises(ValueError):
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump({"vim_apps": [{"App": "kitty"}, row]}, f)
+                    backup.load(path)
 
     def test_a_backup_holding_dropped_settings_restores_the_rest(self):
         target = fake_fcitx.FakeDBusHandler()

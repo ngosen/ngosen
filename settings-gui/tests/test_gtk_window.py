@@ -1735,8 +1735,10 @@ class GtkUndoTest(unittest.TestCase):
         kate = [{"App": "kate", "Mode": "3"}]
         self.dbus.sub_configs["app_rules"] = kate
         self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
+        self.dbus.sub_configs["vim_apps"] = [{"App": "konsole"}]
         self.undo()
         self.assertEqual(self.dbus.sub_configs["app_rules"], kate)
+        self.assertEqual(self.dbus.sub_configs["vim_apps"], [{"App": "konsole"}])
         self.window.macros._remove("kg")
         self.undo()
         self.assertEqual(self.dbus.sub_configs["app_rules"], kate)

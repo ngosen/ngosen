@@ -88,9 +88,11 @@ class AutosaveTest(unittest.TestCase):
         fake.sub_configs["app_rules"] = [{"App": "kate", "Mode": "3"}]
         self.checkbox(window, AUTO_RESTORE).click()
         window.save_pending()
+        fake.sub_configs["vim_apps"] = [{"App": "konsole"}]
         window.btn_undo.click()
         self.assertEqual(fake.values["AutoNonVnRestore"], "True")
         self.assertEqual(fake.sub_configs["app_rules"], [{"App": "kate", "Mode": "3"}])
+        self.assertEqual(fake.sub_configs["vim_apps"], [{"App": "konsole"}])
 
     def test_undo_does_not_bring_back_a_notice_already_shown(self):
         marks = ("LearningAnnounced", "ChatShorthandAnnounced")

@@ -12,9 +12,11 @@ from core import sub_tables
 MODE = "app_rules"
 LANGUAGE = "app_switches"
 TEENCODE = "teencode_apps"
-TABLES = {MODE: "Rules", LANGUAGE: "Switches", TEENCODE: "Apps"}
-VIM = "vim"
-LATEX = "latex"
+VIM = "vim_apps"
+LATEX = "latex_apps"
+TABLES = {MODE: "Rules", LANGUAGE: "Switches", TEENCODE: "Apps", VIM: "Apps", LATEX: "Apps"}
+# Where a Ngó Sen without these tables keeps the same lists.
+APP_FILES = {VIM: "ngosen-vim-apps.conf", LATEX: "ngosen-latex-apps.conf"}
 
 SUFFIX = ".desktop"
 
@@ -84,7 +86,7 @@ class App:
 @dataclass
 class PerApp:
     apps: list
-    # Tables the running Ngó Sen does not have, so the window has no column for them.
+    # Tables the running Ngó Sen does not have, so nothing can be written to them.
     absent: set
     # Every row as fcitx5 keeps it, for the settings report.
     rows: dict
@@ -104,11 +106,18 @@ class PerApp:
 def read(dbus, config_dir):
     """Everything each app has of its own. Raises sub_tables.ReadFailed when a table cannot be read."""
     rows = {table: sub_tables.read(dbus, table, root) for table, root in TABLES.items()}
-    return build(rows, read_vim_apps(config_dir), read_latex_apps(config_dir))
+    return build(rows, config_dir)
 
 
-def build(rows, vim_apps, latex_apps=()):
+def build(rows, config_dir):
     """PerApp from each table's rows, None for a table the running Ngó Sen lacks."""
+    absent = {table for table, found in rows.items() if found is None}
+    rows = {
+        table: _file_rows(config_dir, APP_FILES[table])
+        if table in absent and table in APP_FILES
+        else found
+        for table, found in rows.items()
+    }
     groups = {}
     for table, found in rows.items():
         found = found or []
@@ -118,12 +127,7 @@ def build(rows, vim_apps, latex_apps=()):
             if _named(app):
                 values = groups.setdefault(bare_name(app), {}).setdefault(table, {})
                 values.setdefault(app, _value(table, row))
-    for table, listed in ((VIM, vim_apps), (LATEX, latex_apps)):
-        for app in listed:
-            if _named(app):
-                groups.setdefault(bare_name(app), {}).setdefault(table, {})[app] = True
     apps = [App(_title(bare, values), values) for bare, values in groups.items()]
-    absent = {table for table, found in rows.items() if found is None}
     return PerApp(sorted(apps, key=lambda a: a.name.casefold()), absent, rows)
 
 
@@ -141,21 +145,12 @@ def remove(dbus, table, app):
     return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), bare_name)
 
 
-def read_vim_apps(config_dir):
-    """The apps in Vim mode. The window only shows them: the engine owns the file."""
-    return _read_app_file(config_dir, "ngosen-vim-apps.conf")
-
-
-def read_latex_apps(config_dir):
-    """The apps with LaTeX symbols on. The window only shows them: the engine owns the file."""
-    return _read_app_file(config_dir, "ngosen-latex-apps.conf")
-
-
-def _read_app_file(config_dir, name):
+def _file_rows(config_dir, name):
     path = os.path.join(config_dir, "fcitx5", "conf", name)
     try:
         # The engine reads the file as bytes, so one bad line does not hide the others.
         with open(path, encoding="utf-8", errors="replace") as f:
-            return [line.rstrip("\n") for line in f if line.strip() and not line.startswith("#")]
+            lines = [line.rstrip("\n") for line in f]
     except OSError:
         return []
+    return [{"App": line} for line in lines if line.strip() and not line.startswith("#")]

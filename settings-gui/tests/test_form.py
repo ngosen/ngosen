@@ -218,15 +218,13 @@ class TypingPageTest(unittest.TestCase):
 class ModesPageTest(unittest.TestCase):
     def modes_page(self, values=None, sub_configs=None):
         with tempfile.TemporaryDirectory() as config:
-            os.makedirs(os.path.join(config, "fcitx5", "conf"))
-            with open(os.path.join(config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
-                f.write("code\n")
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
                 fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
                 return fake, opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
 
     def test_each_switch_says_which_apps_have_it(self):
-        _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        tables = {"teencode_apps": [{"App": "zalo"}], "vim_apps": [{"App": "code"}]}
+        _fake, page = self.modes_page(sub_configs=tables)
         last = {key: hint.text().split("\n")[-1] for key, hint in page._switch_hints.items()}
         self.assertEqual(
             last,

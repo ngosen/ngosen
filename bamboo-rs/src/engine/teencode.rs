@@ -146,6 +146,15 @@ pub(super) fn spends_every_key(keys: &str, word: &str) -> bool {
 impl BambooEngine {
     /// The teencode word the keys type, when the mode is on and nothing else claims them.
     pub(super) fn teencode_word(&self) -> Option<String> {
+        self.teencode_reading(true)
+    }
+
+    /// The teencode word of keys an English word may share, for a key that asks for it.
+    pub(super) fn teencode_word_over_english(&self) -> Option<String> {
+        self.teencode_reading(false)
+    }
+
+    fn teencode_reading(&self, english_wins: bool) -> Option<String> {
         if !self.teencode || !self.auto_non_vn_restore {
             return None;
         }
@@ -168,7 +177,7 @@ impl BambooEngine {
         let keys = raw.to_lowercase();
         let english =
             self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
-        if english && !OVER_ENGLISH.lines().any(|over| over == keys) {
+        if english_wins && english && !OVER_ENGLISH.lines().any(|over| over == keys) {
             return None;
         }
         if let Some(word) = self.stretched_word(&raw) {

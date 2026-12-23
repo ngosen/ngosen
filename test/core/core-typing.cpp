@@ -1710,7 +1710,17 @@ namespace {
             check(text == "wifi kos ", std::string("teencode leaves English names (") + frontend + ")", text);
             text = typedWithTeencode(true, makeField(frontend, surroundingText), "kos^ ");
             check(text == "kó ", std::string("teencode: Ctrl keeps the word as shown (") + frontend + ")", text);
+            // The spelling rules reject these words, and teencode writes them anyway.
+            for (const auto& [typed, word] :
+                 {std::pair<const char*, const char*>{"jos^ ", "jó "}, {"fas^ ", "fá "}, {"wes^ ", "wé "}, {"ahs^ ", "áh "}, {"ook^ ", "ôk "}, {"tgif^ ", "tgì "}}) {
+                text = typedWithTeencode(true, makeField(frontend, surroundingText), typed);
+                check(text == word, std::string("teencode: Ctrl gets the teencode word (") + frontend + ")", text);
+            }
+            text = typedWithTeencode(false, makeField(frontend, surroundingText), "jos^ ");
+            check(text == "jos ", std::string("teencode off: Ctrl leaves the keys (") + frontend + ")", text);
         }
+        text = typedWithTeencode(true, makeField("wayland", true), "wifi^^ ");
+        check(text == "wifi ", "teencode: a second Ctrl tap gives the keys back", text);
     }
 
     // Types in an app whose own input method and charset change between and inside words.

@@ -2224,6 +2224,27 @@ fn teencode_engine(on: bool) -> BambooEngine {
 }
 
 #[test]
+fn test_lock_key_gets_the_teencode_word_english_keys_hide() {
+    for (keys, word) in [
+        ("kos", "kó"),
+        ("jos", "jó"),
+        ("fas", "fá"),
+        ("wes", "wé"),
+        ("ahs", "áh"),
+        ("ook", "ôk"),
+        ("tgif", "tgì"),
+        ("wifi", "wìi"),
+    ] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        assert_eq!(e.composed_text(), word, "{keys}");
+    }
+    let mut e = teencode_engine(false);
+    type_keys(&mut e, "jos");
+    assert_eq!(e.composed_text(), "");
+}
+
+#[test]
 fn test_teencode_keeps_words_typed_online() {
     let mut e = teencode_engine(true);
     for (keys, word) in [

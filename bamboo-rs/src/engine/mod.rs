@@ -1128,6 +1128,10 @@ impl BambooEngine {
         if let Some(word) = self.short_word() {
             return self.encode_text(&word.text);
         }
+        // The spelling rules reject much of what teencode writes (`wá`, `áh`).
+        if let Some(word) = self.teencode_word_over_english() {
+            return self.encode_text(&word);
+        }
         if !self.preeditor.is_vietnamese_prefix() {
             return String::new();
         }

@@ -369,13 +369,19 @@ class PerAppPage(QWidget):
 
     def change(self, action, *args):
         """Runs a change of self.list, then shows and tells what came of it."""
+        self._save_keys()
         message, error, undo = getattr(self.list, action)(*args)
         self._show()
         self._tell_window()
         tell = getattr(self.window(), "show_page_message", lambda *_a, **_k: None)
         tell(message, undo=undo and self._undo(undo), error=error)
 
+    def _save_keys(self):
+        # What a change does depends on the switch scope, which saves only after a pause.
+        getattr(self.window(), "save_pending", lambda: None)()
+
     def _may_forget(self, key, removing=False):
+        self._save_keys()
         return not self.list.empties_languages(key, removing) or confirm(
             self,
             _("Forget the last remembered language?"),

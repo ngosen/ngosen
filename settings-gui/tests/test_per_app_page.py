@@ -600,6 +600,20 @@ class QtPageTest(PerAppTestCase):
         window.save_pending()
         self.assertIn("kitty", page.app_rows)
 
+    def test_a_mode_picked_right_after_a_new_scope_uses_that_scope(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        fake.sub_configs["app_switches"] = [
+            {"App": "kate", "Vietnamese": "False"},
+            {"App": "kitty", "Vietnamese": "False"},
+        ]
+        window, page = self.window(fake)
+        window.open_setting("ToggleScope")
+        combo = window.focusWidget()
+        combo.setCurrentIndex(combo.findData("Each app"))
+        self.pick_mode(page, "kate", "Preedit")
+        left = [row["App"] for row in fake.sub_configs["app_switches"]]
+        self.assertEqual(left, ["kitty"])
+
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         self.assertEqual(search.find([page], "zalo"), [])

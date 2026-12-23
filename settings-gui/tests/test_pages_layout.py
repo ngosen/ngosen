@@ -228,6 +228,31 @@ class RunningLineTest(unittest.TestCase):
         page.refresh_status()
         self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing VNI."])
 
+    def offered(self, page):
+        combo = page.control_for("InputMethod")
+        return [combo.itemData(i) for i in range(combo.count())]
+
+    def test_a_retired_input_method_shows_only_to_who_uses_it(self):
+        offered = ["Telex", "VNI", "Telex + VNI", "Custom"]
+        self.assertEqual(self.offered(self.typing_page(FakeDBusHandler())), offered)
+        fake = FakeDBusHandler({"InputMethod": "VIQR"})
+        page = self.typing_page(fake)
+        self.assertEqual(page.control_for("InputMethod").currentData(), "VIQR")
+        self.assertEqual(len(self.offered(page)), len(offered) + 1)
+        self.assertEqual(fake.values["InputMethod"], "VIQR")
+
+    def test_a_retired_input_method_set_elsewhere_is_shown(self):
+        fake = FakeDBusHandler()
+        page = self.typing_page(fake)
+        page.window().show()
+        combo = page.control_for("InputMethod")
+        width = combo.sizeHint().width()
+        fake.values["InputMethod"] = "VNI Bàn phím tiếng Pháp"
+        page.refresh_status()
+        self.assertEqual(combo.currentData(), "VNI Bàn phím tiếng Pháp")
+        self.assertGreater(combo.sizeHint().width(), width)
+        self.assertEqual(fake.values["InputMethod"], "VNI Bàn phím tiếng Pháp")
+
     def test_a_reload_leaves_one_tip(self):
         page = self.typing_page(FakeDBusHandler())
         page.load_config()

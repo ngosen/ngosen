@@ -1581,8 +1581,8 @@ namespace {
             }
             const auto text = typedShortFinals(mode, "ah bag ", false);
             check(text == "ah bag ", name + ": short finals off", text);
-            const auto joined = typedShort(mode, "cosnhaf ", [](FakeResources&) {});
-            check(joined == "cón hà ", name + ": a letter after the tone key goes on with the word", joined);
+            const auto joined = typedShort(mode, "bosnhaf ", [](FakeResources&) {});
+            check(joined == "bón hà ", name + ": a letter after the tone key goes on with the word", joined);
         }
     }
 
@@ -5092,13 +5092,13 @@ namespace {
             app->focusNewFieldWith("", 3);
             loop.pump(160);
             app->reportNoText(true);
-            for (char c : std::string("aa d")) {
+            for (char c : std::string("oo d")) {
                 app->type(c);
                 loop.pump(150);
             }
             app->type('d');
             loop.pump(lag ? 150 : 65);
-            check(app->text() == "â đ", "a later word follows its own Backspace even without a copy", app->text());
+            check(app->text() == "ô đ", "a later word follows its own Backspace even without a copy", app->text());
             app->focusNewFieldWith("other", 3);
             loop.pump(25);
             app->type(ngosen::key::BackSpace);
@@ -5789,16 +5789,16 @@ namespace {
             const auto    where = std::string(" (") + frontend + ")";
             FakeResources resources;
             resources.setMacros({{"ko", "không"}});
-            expectTyped(resources, field, "tunx ko ", "tunx không ", "lock: tunx is restored and ko expands without the key" + where);
-            // tũn is kept, s after the tap is a letter, ko stays, and the word after a locked one is restored again.
-            expectTyped(resources, field, "tunx^ a^sk ko^ tunx ", "tũn ask ko tunx ", "lock: Ctrl keeps the word as shown" + where);
+            expectTyped(resources, field, "bunx ko ", "bunx không ", "lock: bunx is restored and ko expands without the key" + where);
+            // bũn is kept, s after the tap is a letter, ko stays, and the word after a locked one is restored again.
+            expectTyped(resources, field, "bunx^ a^sk ko^ bunx ", "bũn ask ko bunx ", "lock: Ctrl keeps the word as shown" + where);
         }
         FakeResources shift;
         shift.mutableOptions().lockWordKey = ngosen::LockWordKey::Shift;
-        expectTyped(shift, makeField("wayland", true), "tunx+ ", "tũn ", "lock: Shift when chosen");
+        expectTyped(shift, makeField("wayland", true), "bunx+ ", "bũn ", "lock: Shift when chosen");
         FakeResources off;
         off.mutableOptions().lockWordKey = ngosen::LockWordKey::None;
-        expectTyped(off, makeField("wayland", true), "tunx^ ", "tunx ", "lock: Ctrl does nothing when disabled");
+        expectTyped(off, makeField("wayland", true), "bunx^ ", "bunx ", "lock: Ctrl does nothing when disabled");
         FakeResources toned;
         expectTyped(toned, makeField("wayland", true), "nhanh^s ", "nhanhs ", "lock: a tone key after the lock key starts a word");
         // A tap right after a tone key lands while that replacement is still in flight.
@@ -5808,7 +5808,7 @@ namespace {
         // s finishes the replacement on arrival and must not join the word locked before it.
         expectTyped(lagging, makeField("wayland", true), "banj^s ", "bạns ", "lock: Ctrl during a replacement", slow, 10);
         FakeResources quick;
-        expectTyped(quick, makeField("wayland", true), "tunx^s ", "tunxs ", "lock toggle: a key right after the tap keeps the keys", {}, 10);
+        expectTyped(quick, makeField("wayland", true), "bunx^s ", "bunxs ", "lock toggle: a key right after the tap keeps the keys", {}, 10);
         // A tap between words does not close the last one to Backspace.
         FakeResources plain;
         expectTyped(plain, makeField("wayland", true), "ban ^<f ", "bàn ", "lock: Ctrl after a word");
@@ -5818,8 +5818,8 @@ namespace {
     void testLockWordToggles() {
         const Field   field = makeField("wayland", true);
         FakeResources resources;
-        expectTyped(resources, field, "tunx^^ ", "tunx ", "lock toggle: a second tap brings the keys back");
-        expectTyped(resources, field, "tunx^^^ ", "tũn ", "lock toggle: a third tap brings the marks back");
+        expectTyped(resources, field, "bunx^^ ", "bunx ", "lock toggle: a second tap brings the keys back");
+        expectTyped(resources, field, "bunx^^^ ", "bũn ", "lock toggle: a third tap brings the marks back");
         expectTyped(resources, field, "tieengs^^ ", "tieengs ", "lock toggle: a word shown with marks swaps to its keys");
     }
 
@@ -5868,14 +5868,14 @@ namespace {
             FakeHost*           host               = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
 
-            for (char c : std::string("tunx"))
+            for (char c : std::string("bunx"))
                 press(state, static_cast<uint32_t>(c));
             press(state, modifier);
             // The first tap commits the word, so a second one has nothing left to swap.
             press(state, modifier);
             press(state, ngosen::key::space);
             const std::string name = modifier == ngosen::key::Shift_L ? "Shift" : "Ctrl";
-            check(join(host->commits()) == "['tũn'][' ']", "lock preedit: " + name + " commits tũn as shown", join(host->commits()));
+            check(join(host->commits()) == "['bũn'][' ']", "lock preedit: " + name + " commits bũn as shown", join(host->commits()));
         }
     }
 
@@ -6029,18 +6029,18 @@ namespace {
         ngosen::test::AppQuirks xtest;
         xtest.takesXTest = true;
         setXTestSenderForTest([](int) { return true; });
-        expectTyped(resources, makeField("xim", false), "tunx^^ ", "tunx ", "lock toggle: XTEST backspaces keep the word", xtest, 200);
+        expectTyped(resources, makeField("xim", false), "bunx^^ ", "bunx ", "lock toggle: XTEST backspaces keep the word", xtest, 200);
         setXTestSenderForTest({});
         // Chrome reads a BackSpace forwarded before it saw Ctrl go up as Ctrl+BackSpace.
         ngosen::test::AppQuirks ctrlWord;
         ctrlWord.ctrlBackSpaceDeletesWord = true;
-        expectTyped(resources, makeField("ibus", false), "ok tunx^ ", "ok tũn ", "lock toggle: the swap waits for the app to see Ctrl go up", ctrlWord);
+        expectTyped(resources, makeField("ibus", false), "ok bunx^ ", "ok bũn ", "lock toggle: the swap waits for the app to see Ctrl go up", ctrlWord);
         // The second tap lands before the first swap has started; Space comes after the swap would have run.
-        const auto       quickKeys = editKeysOf("ok tunx^^ ");
+        const auto       quickKeys = editKeysOf("ok bunx^^ ");
         std::vector<int> quickGaps(quickKeys.size(), 10);
         quickGaps[quickGaps.size() - 2] = 100;
         const std::string quickTaps     = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, quickKeys, quickGaps);
-        check(quickTaps == "ok tunx ", "lock toggle: two quick taps cancel out", quickTaps);
+        check(quickTaps == "ok bunx ", "lock toggle: two quick taps cancel out", quickTaps);
 
         const auto tap = [](ngosen::TypingState& state) {
             FakeKey down(ngosen::key::Control_L, false, 0);
@@ -6059,13 +6059,13 @@ namespace {
             const char* want;
             const char* step;
             bool        hidesText = false;
-        } resets[] = {{"abc tunx", false, false, false, 40, "abc tunx", "lock toggle: an app reset after the swap keeps the word"},
+        } resets[] = {{"abc bunx", false, false, false, 40, "abc bunx", "lock toggle: an app reset after the swap keeps the word"},
                       // Firefox over fcitx5-gtk resets while it hides its text after the swap's deletion.
-                      {"abc tunx", false, false, false, 40, "abc tunx", "lock toggle: a reset while the field hides its text keeps the word", true},
+                      {"abc bunx", false, false, false, 40, "abc bunx", "lock toggle: a reset while the field hides its text keeps the word", true},
                       {"abc tieengs", false, false, false, 40, "abc tieengs", "lock toggle: an app reset after the lock keeps the word"},
-                      {"abc tunx", true, false, false, 40, "abc tũn", "lock toggle: an app reset after the swap back keeps the word"},
-                      {"abc tunx", false, true, false, 40, "abc tũn", "lock toggle: a reset after a click leaves the word alone"},
-                      {"abc tunx", false, true, true, 300, "abc tũn", "lock toggle: a reset after a click the app reports late leaves the word alone"}};
+                      {"abc bunx", true, false, false, 40, "abc bũn", "lock toggle: an app reset after the swap back keeps the word"},
+                      {"abc bunx", false, true, false, 40, "abc bũn", "lock toggle: a reset after a click leaves the word alone"},
+                      {"abc bunx", false, true, true, 300, "abc bũn", "lock toggle: a reset after a click the app reports late leaves the word alone"}};
         for (const auto& r : resets) {
             realMode = ngosen::Mode::Sen;
             ngosen::test::AppQuirks quirks;
@@ -6103,7 +6103,7 @@ namespace {
             auto*               app   = owned.get();
             ngosen::TypingState state(&plain, std::move(owned));
             app->attach(&state);
-            for (char c : std::string("abc tunx")) {
+            for (char c : std::string("abc bunx")) {
                 app->type(static_cast<uint32_t>(c));
                 loop.pump(30);
             }
@@ -6119,14 +6119,14 @@ namespace {
             tap(state);
             loop.pump(300);
             realMode = ngosen::Mode::Sen;
-            check(app->text() == "abc tũn", click ? "lock toggle: a click leaves the word alone" : "lock toggle: a mode change leaves the word alone", app->text());
+            check(app->text() == "abc bũn", click ? "lock toggle: a click leaves the word alone" : "lock toggle: a mode change leaves the word alone", app->text());
         }
         {
             // Konsole reports a valid empty text, which says nothing about where the word is.
             FakeResources           konsole;
             ngosen::test::AppQuirks empty;
             empty.reportsEmptyText = true;
-            expectTyped(konsole, makeField("wayland", true), "tunx^ ", "tũn ", "lock toggle: an empty report does not drop the word", empty);
+            expectTyped(konsole, makeField("wayland", true), "bunx^ ", "bũn ", "lock toggle: an empty report does not drop the word", empty);
         }
         {
             // Ctrl going down while a swap waits on the Shift lock key: the backspaces would go out with Ctrl held.
@@ -6138,7 +6138,7 @@ namespace {
             auto*               app                = owned.get();
             ngosen::TypingState state(&shiftLock, std::move(owned));
             app->attach(&state);
-            for (char c : std::string("ok tunx")) {
+            for (char c : std::string("ok bunx")) {
                 app->type(static_cast<uint32_t>(c));
                 loop.pump(30);
             }
@@ -6149,7 +6149,7 @@ namespace {
             FakeKey ctrlDown(ngosen::key::Control_L, false, 0);
             state.keyEvent(ctrlDown);
             loop.pump(300);
-            check(app->text() == "ok tunx", "lock toggle: another modifier going down drops the swap", app->text());
+            check(app->text() == "ok bunx", "lock toggle: another modifier going down drops the swap", app->text());
         }
         {
             // A click before the delayed swap runs.
@@ -6160,14 +6160,14 @@ namespace {
             auto*               app   = owned.get();
             ngosen::TypingState state(&plain, std::move(owned));
             app->attach(&state);
-            for (char c : std::string("abc tunx")) {
+            for (char c : std::string("abc bunx")) {
                 app->type(static_cast<uint32_t>(c));
                 loop.pump(30);
             }
             tap(state);
             app->moveCursor(3);
             loop.pump(300);
-            check(app->text() == "abc tunx", "lock toggle: a click right after the tap leaves the word alone", app->text());
+            check(app->text() == "abc bunx", "lock toggle: a click right after the tap leaves the word alone", app->text());
         }
 
         realMode = ngosen::Mode::Preedit;
@@ -6177,11 +6177,11 @@ namespace {
         auto                owned           = std::make_unique<FakeHost>(loop, makeField("wayland", true));
         FakeHost*           host            = owned.get();
         ngosen::TypingState state(&viqr, std::move(owned));
-        for (char c : std::string("tunx"))
+        for (char c : std::string("bunx"))
             press(state, static_cast<uint32_t>(c));
         tap(state);
         press(state, ngosen::key::space);
-        check(join(host->commits()) == "['tu~n'][' ']", "lock toggle: VIQR commits the marks in VIQR", join(host->commits()));
+        check(join(host->commits()) == "['bu~n'][' ']", "lock toggle: VIQR commits the marks in VIQR", join(host->commits()));
     }
 
     // The lock key is held back from the engine in a preedit field, so a shortcut must still commit the word.
@@ -6745,7 +6745,7 @@ namespace {
         check(countHaving(late, ": correct") == 1, "backspace check: a late commit is logged as shown", join(late));
         runCheck("keys during the wait", {}, "em did ", "em đi ", 0, 0, 20);
         // The space overtakes the late commit, as in Firefox; the commit still shows after the next edit starts.
-        runCheck("next replacement before the commit shows", {.commitLagMs = 200}, "em did aa ", "em  đi â", 0, 0, 50);
+        runCheck("next replacement before the commit shows", {.commitLagMs = 200}, "em did oo ", "em  đi ô", 0, 0, 50);
     }
 
     // Leaves the field while the replacement for the second "e" waits for the app's copy of the text,
@@ -9902,7 +9902,7 @@ namespace {
             app->type(sym);
             loop.pump(30);
         };
-        for (char c : std::string("tieeng "))
+        for (char c : std::string("tooi "))
             typeKey(static_cast<uint32_t>(c));
         resources.terminalHidesInput = true;
         typeKey('a');
@@ -9911,7 +9911,7 @@ namespace {
         typeKey(ngosen::key::BackSpace);
         typeKey('s');
         loop.pump(100);
-        check(app->text() == "tiêngs", "Backspace after a hidden prompt leaves the earlier word closed", app->text());
+        check(app->text() == "tôis", "Backspace after a hidden prompt leaves the earlier word closed", app->text());
     }
 
     // GNOME Shell relays apps under their desktop file name.
@@ -10107,8 +10107,8 @@ namespace {
         check(text == "thực ", "sen: a stray tone key deleted, the next one gives the word", text);
         text = type("perl<<a ");
         check(text == "pea ", "sen: backspaces into an English word keep its keys", text);
-        text = type("grats<t ");
-        check(text == "grát ", "sen: a backspace into a name whose keys start an English word keeps the name", text);
+        text = type("drawng<g ");
+        check(text == "drăng ", "sen: a backspace into a name whose keys start an English word keeps the name", text);
     }
 
     // A key that breaks a Vietnamese word adds itself after the word instead of showing the keys.

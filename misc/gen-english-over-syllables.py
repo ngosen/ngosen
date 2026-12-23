@@ -53,6 +53,14 @@ MIN_TEENCODE = 0.1
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ.
 LEFT_OUT = {"dd", "dds"}
+# Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
+# word such as raw would flash between ră and rắn, so no other is added for Enter alone.
+BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sofa".split())
+
+# A user who edited the dictionary keeps a copy of an older list, whose syllables these words still
+# compose (`pẻ` for per).
+OLDER_LISTS = set("ore per term zoo".split())
+OLDER_LISTS_DOUBLED = {"perry"}
 
 
 def printed(test, tag, words):
@@ -75,8 +83,13 @@ def printed(test, tag, words):
 
 def syllables(words):
     """{word: (syllable, its count, the count of the word as spelled)}."""
-    rows = printed("print_syllable_counts", "SYLLABLE", words)
-    return {word: (syllable, float(count), float(plain)) for word, syllable, count, plain in rows}
+    rows = {}
+    for row in printed("print_syllable_counts", "SYLLABLE", words):
+        word, syllable, count, plain, at_enter, enter_count = row
+        if word in BEFORE_ENTER and syllable.isascii():
+            syllable, count = at_enter, enter_count
+        rows[word] = (syllable, float(count), float(plain))
+    return rows
 
 
 def also_english(total, counts, common):
@@ -146,6 +159,8 @@ def main():
             over.append(word)
         elif english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
+    over = sorted(OLDER_LISTS.union(over))
+    doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     also = also_english(total, counts, set(words))
     (engine / "teencode-also-english.txt").write_text("\n".join(also) + "\n")
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")

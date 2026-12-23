@@ -66,7 +66,7 @@ fn a_common_english_word_stays_as_typed() {
 
 #[test]
 fn keys_typed_on_compose_the_syllable_again() {
-    assert_eq!(typed("ist usc ofr tets "), "ít úc ỏ tét ");
+    assert_eq!(typed("ist usc nowr tets "), "ít úc nở tét ");
 }
 
 #[test]

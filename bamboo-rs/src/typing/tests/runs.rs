@@ -214,7 +214,7 @@ fn a_dropped_edit_takes_no_word_back() {
     let store = open(&dir.learned());
     for dropped in [false, true] {
         let mut t = guessing(&store);
-        assert_eq!(typed(&mut t, "toi dasgz"), "toi ");
+        assert_eq!(typed(&mut t, "toi dafgz"), "toi ");
         t.set_drop_kept_tail(true);
         assert_eq!(typed(&mut t, " "), "dang ");
         assert_eq!(t.take_change(), Some(("dang ".into(), "đang ".into())));

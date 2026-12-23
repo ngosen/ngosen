@@ -16,7 +16,7 @@ use crate::engine::{
     TriedWord, WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
-use crate::text::{only_adds_marks, only_adds_tone};
+use crate::text::{only_adds_marks, only_adds_tone, without_tone_position};
 use raw_word::{RawWord, Step};
 
 mod expand;
@@ -93,9 +93,11 @@ impl Lists {
     /// those of `remove`, one per line. Each call starts again from the built-in list, so a newer
     /// one still arrives with a release; the other lists are shared, not built again.
     pub fn with_dictionary_edits(&self, add: &str, remove: &str) -> Lists {
-        let removed: HashSet<String> = words_of(remove).collect();
+        let removed: HashSet<String> = words_of(remove)
+            .map(|word| without_tone_position(&word))
+            .collect();
         let dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
-            .filter(|word| !removed.contains(word))
+            .filter(|word| !removed.contains(&without_tone_position(word)))
             .collect();
         Lists {
             dictionary: Arc::new(dictionary),

@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#PRNUM, ngosen/ibus-ngosen#300)
 - Gõ Sen trong thanh địa chỉ của Helium, Naver Whale và Yandex Browser trên X11 nay ra đúng dấu, như `tiếng` thay vì `tieếng`. (#1580)
 
 ## [1.20.2-1] — 23/12/2026

@@ -6455,10 +6455,10 @@ namespace {
         return static_cast<size_t>(std::count_if(lines.begin(), lines.end(), [&](const std::string& line) { return has(line, part); }));
     }
 
-    // Froala in Chrome on GNOME leaves focus twice for each character an edit deletes, and keys typed while
-    // it is away go to the page, so its words go in the preedit. Draft.js leaves once per character and keeps
-    // typing in the field.
-    void testEditorLeavingTwicePerDeletionGetsPreedit() {
+    // Froala, which voz.vn uses, leaves focus twice in Chrome on GNOME for each character an edit deletes. It
+    // looks the same as other pages of the browser, so an underline chosen for it would stay on them
+    // (ngosen/ibus-ngosen#300); Sen types straight into it and waits for its focus instead.
+    void testEditorLeavingPerDeletionTypesInField() {
         ngosen::test::AppQuirks quirks;
         quirks.awayAfterDeletionMs        = 10;
         quirks.leavesAfterDeletionMs      = 5;
@@ -6467,144 +6467,18 @@ namespace {
         const std::string           typed = "tieengs dduwowngf nguwowif ";
         const std::vector<uint32_t> keys(typed.begin(), typed.end());
         for (const int times : {2, 1}) {
-            quirks.timesAwayAfterDeletion = times;
-            ngosen::test::captureLog(true);
-            const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
-            const auto        lines = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            const std::string label = times == 2 ? "editor leaving twice per deleted character" : "editor leaving once per deleted character";
-            check(text == "tiếng đường người ", label + ": the words type right", text);
-            const bool preedit = countHaving(lines, "Type the word in the preedit") > 0;
-            check(preedit == (times == 2), label + (times == 2 ? ": types in the preedit" : ": keeps typing in the field"), join(lines));
+            for (const int gapMs : {200, 120}) {
+                quirks.timesAwayAfterDeletion = times;
+                ngosen::test::captureLog(true);
+                const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), gapMs));
+                const auto        lines = ngosen::test::capturedLog();
+                ngosen::test::captureLog(false);
+                const std::string label = "editor leaving " + std::to_string(times) + " times per deleted character, " + std::to_string(gapMs) + " ms per key";
+                check(text == "tiếng đường người ", label + ": the words type right", text);
+                check(countHaving(lines, "Replacement interrupted by focus out") > 0, label + ": focus leaves during edits", join(lines));
+                check(countHaving(lines, "Type the word in the preedit") == 0, label + ": keeps typing in the field", join(lines));
+            }
         }
-    }
-
-    // In Sen a word typed in the preedit is logged as mode=Preedit, so the typing log must say why (#1471).
-    void testTypingLogNotesWhyWordsGoInPreedit() {
-        ngosen::test::AppQuirks quirks;
-        quirks.awayAfterDeletionMs   = 10;
-        quirks.leavesAfterDeletionMs = 5;
-        quirks.backBetweenLeavesMs   = 5;
-        quirks.leavesPerDeletedChar  = true;
-        for (const int times : {2, 1}) {
-            quirks.timesAwayAfterDeletion = times;
-            realMode                      = ngosen::Mode::Sen;
-            realtextLen.store(0);
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "chromium"), quirks);
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            for (const char c : std::string("tieengs dduwowngf nguwowif ")) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-            const std::string log   = resources.recorder().dump();
-            const std::string label = times == 2 ? "typing log, editor leaving twice per deleted character" : "typing log, editor leaving once per deleted character";
-            check(app->text() == "tiếng đường người ", label + ": the words type right", app->text());
-            check(has(log, "\tedit\tinterrupted (1 for 1 deleted)\n"), label + ": notes an edit interrupted by focus out", log);
-            check(has(log, "\tfocus\tleaves twice per deleted character\n") == (times == 2), label + ": notes the field leaving per deleted character", log);
-            check(has(log, "\tword\tpreedit: the field leaves focus during edits\n") == (times == 2), label + ": notes why words go in the preedit", log);
-        }
-    }
-
-    // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
-    // character gets must not follow the user into the next app, whether that switch looks like a bounce or
-    // not, nor come back with the user (#1473).
-    void testPreeditForLeavingEditorStaysInItsApp() {
-        ngosen::test::AppQuirks froala;
-        froala.awayAfterDeletionMs    = 10;
-        froala.leavesAfterDeletionMs  = 5;
-        froala.backBetweenLeavesMs    = 5;
-        froala.leavesPerDeletedChar   = true;
-        froala.timesAwayAfterDeletion = 2;
-        ngosen::test::AppQuirks konsole;
-        konsole.reportsEmptyText = true;
-        const Field editor       = makeField("ibus", true, "google-chrome.desktop");
-        const Field terminal     = makeField("ibus", true, "org.kde.konsole.desktop");
-        const auto  typeKeys     = [](ngosen::test::FakeApp& app, FakeLoop& loop, const std::string& typed) {
-            for (const char c : typed) {
-                app.type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-        };
-        for (const int awayMs : {0, 30, 200}) {
-            realMode = ngosen::Mode::Sen;
-            realtextLen.store(0);
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, awayMs == 0 ? terminal : editor, awayMs == 0 ? konsole : froala);
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            const std::string label = awayMs == 0 ? "terminal alone" : awayMs < 100 ? "switch that looks like a bounce" : "switch with a real focus-in";
-            ngosen::test::captureLog(true);
-            if (awayMs > 0) {
-                typeKeys(*app, loop, "tieengs dduwowngf ");
-                check(app->text() == "tiếng đường ", "preedit of a leaving editor: " + label + ": the editor types right", app->text());
-                app->switchToApp(terminal, konsole, awayMs);
-                loop.pump(awayMs + 200);
-            }
-            typeKeys(*app, loop, "nam toan \bs ");
-            const auto lines = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            check(app->text() == "nam toán ", "preedit of a leaving editor: " + label + ": Backspace after a space reopens the word", app->text());
-            check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
-            if (awayMs == 0 || awayMs >= 100)
-                continue;
-            // Back in the editor through the same context, it has to leave focus during an edit again.
-            app->switchToApp(editor, froala, awayMs);
-            loop.pump(awayMs + 200);
-            ngosen::test::captureLog(true);
-            typeKeys(*app, loop, "nguwowif ");
-            const auto back = ngosen::test::capturedLog();
-            ngosen::test::captureLog(false);
-            check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
-            check(countHaving(back, "Type the word in the preedit") == 0, "preedit of a leaving editor: back in the editor types in the field", join(back));
-        }
-    }
-
-    // The address bar of the browser whose page left focus per deleted character is another field, though
-    // GNOME Shell reports both as one app through one context (#1473).
-    void testPreeditForLeavingEditorEndsInAddressBar() {
-        ngosen::test::AppQuirks froala;
-        froala.awayAfterDeletionMs    = 10;
-        froala.leavesAfterDeletionMs  = 5;
-        froala.backBetweenLeavesMs    = 5;
-        froala.leavesPerDeletedChar   = true;
-        froala.timesAwayAfterDeletion = 2;
-        const Field editor            = makeField("ibus", true, "brave-browser");
-        Field       addressBar        = editor;
-        addressBar.url                = true;
-        realMode                      = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop            loop;
-        FakeResources       resources;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, editor, froala);
-        auto*               app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        const auto typeKeys = [&](const std::string& typed) {
-            for (const char c : typed) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-            loop.pump(300);
-        };
-        typeKeys("tieengs dduwowngf ");
-        check(app->text() == "tiếng đường ", "address bar after a leaving editor: the editor types right", app->text());
-        app->switchToApp(addressBar, {}, 30);
-        loop.pump(230);
-        ngosen::test::captureLog(true);
-        typeKeys("tieengs vieetj ");
-        const auto lines = ngosen::test::capturedLog();
-        ngosen::test::captureLog(false);
-        check(app->text() == "tiếng việt ", "address bar after a leaving editor: types right", app->text());
-        check(countHaving(lines, "Type the word in the preedit") == 0 && countHaving(lines, "Type the word in the field") == 1,
-              "address bar after a leaving editor: types in the field", join(lines));
     }
 
     // A lost commit must show in the log, and a slow one must not look lost.
@@ -10550,10 +10424,7 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
-    testEditorLeavingTwicePerDeletionGetsPreedit();
-    testTypingLogNotesWhyWordsGoInPreedit();
-    testPreeditForLeavingEditorStaysInItsApp();
-    testPreeditForLeavingEditorEndsInAddressBar();
+    testEditorLeavingPerDeletionTypesInField();
     testDeletedLetterAlsoAfterCursor();
     testEchoInsideReportedWord();
     testOldLetterAfterCursor();

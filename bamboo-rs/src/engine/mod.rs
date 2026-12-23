@@ -2312,9 +2312,19 @@ impl BambooEngine {
         }
         // Backspace only shows again the start of the word it erases into.
         let opens = self.opens_word();
+        let between_words = self.preedit_text.is_empty();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
         self.note_tap();
+        // A key between words separates them; the space that ended the word is not one.
+        if between_words
+            && self.preedit_text.is_empty()
+            && !self.committed_now
+            && key_val != KEY_SPACE
+            && (key_val == KEY_BACKSPACE || Self::types_on(key_val, state))
+        {
+            self.word_before = None;
+        }
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
         } else {

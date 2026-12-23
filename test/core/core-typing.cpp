@@ -5833,6 +5833,24 @@ namespace {
                 }
             }
         }
+        // An Enter, a comma or erasing the word parts it from the next one.
+        ngosen::test::AppQuirks lagging;
+        lagging.lagMs   = 150;
+        const auto type = [&lagging](const Field& field, const std::string& typed, int gapMs, int lastGapMs) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = false;
+            auto keys                              = editKeysOf(typed);
+            std::replace(keys.begin(), keys.end(), static_cast<uint32_t>('\n'), ngosen::key::Return);
+            std::vector<int> gaps(keys.size(), gapMs);
+            gaps[keys.size() - std::string("this ").size() - 1] = lastGapMs;
+            return ngosen::test::typeInApp(resources, field, lagging, keys, gaps);
+        };
+        const std::string enter = type(makeField("ibus", true), "manage \nthis ", 40, 40);
+        check(isEndsWith(enter, "thí "), "this on the line after an English word", enter);
+        const std::string comma = type(makeField("ibus", true), "manage ,this ", 40, 40);
+        check(comma == "manage ,thí ", "this after an English word and a comma", comma);
+        const std::string erased = type(makeField("wayland", true), "manage <<<<<<<this ", 60, 210);
+        check(erased == "thí ", "this once the English word is erased", erased);
     }
 
     // Letting go of Ctrl before Shift in a Shift+Ctrl chord is not a tap.

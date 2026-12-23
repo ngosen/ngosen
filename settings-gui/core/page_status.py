@@ -129,12 +129,17 @@ def savings_line(model):
     )
 
 
-def hint_with_saving(model, key):
+def hint(model, key):
     vni = model.value_of("InputMethod") == "VNI"
-    hint = _(VNI_HINTS[key] if vni and key in VNI_HINTS else HINTS[key])
+    text = VNI_HINTS[key] if vni and key in VNI_HINTS else HINTS.get(key)
+    return _(text) if text else ""
+
+
+def hint_with_saving(model, key):
+    text = hint(model, key)
     if not _has_short_typing(model):
-        return hint
-    return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
+        return text
+    return text + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
 
 
 def example(model, key):

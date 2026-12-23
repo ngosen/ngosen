@@ -20,6 +20,7 @@ from core.catalog import (
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
+    VNI_HINTS,
     SettingsCategory,
     group_size,
     offered_values,
@@ -154,6 +155,13 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
+        for key in VNI_HINTS.keys() & self.rows.keys():
+            if key not in key_savings.KEYS:
+                self.rows[key].set_subtitle(
+                    page_status.with_example(
+                        page_status.hint(self.model, key), page_status.example(self.model, key)
+                    )
+                )
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():

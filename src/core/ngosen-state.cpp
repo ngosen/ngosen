@@ -132,6 +132,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
+        EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
@@ -279,6 +280,8 @@ namespace ngosen {
         // Backspace reopening a word compares against this, so only a key that went on is a word's start.
         if (startsWord)
             wordStartReport_ = beforeKey;
+        if (startsWord)
+            noteTextBeforeWord(beforeKey);
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -556,6 +559,8 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
+        if (startsWord)
+            noteTextBeforeWord(host_->surrounding());
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && movesSpaceSlipAtOnce() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -576,7 +581,7 @@ namespace ngosen {
             ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
             if (!preeditC || (*preeditC.get() == 0)) {
                 hasHistory_ = false;
-                ResetEngine(bambooEngine_.handle());
+                EngineResetBetweenWords(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 keyEvent.passToApp();
             }
@@ -964,6 +969,17 @@ namespace ngosen {
             NGOSEN_INFO("Ask the app for a report");
             return false;
         }));
+    }
+
+    void TypingState::noteTextBeforeWord(const Surrounding& s) {
+        if (!s.isValid() || host_->field().hidesText())
+            return;
+        // The last word is enough; the engine skips a letter cut in two.
+        constexpr size_t EnoughBytes = 64;
+        // The word replaces a selection, whichever way it was made.
+        const unsigned int start  = std::min(s.cursor(), s.anchor());
+        const std::string  before = textBeforeCursor(Surrounding(s.text(), start, start));
+        EngineNoteTextBefore(bambooEngine_.handle(), before.substr(before.size() - std::min(before.size(), EnoughBytes)).c_str());
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {

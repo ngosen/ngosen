@@ -344,6 +344,13 @@
     {}
    ],
    [
+    "FixMisspellings",
+    "Boolean",
+    "Fix mixed-up hỏi and ngã",
+    "True",
+    {}
+   ],
+   [
     "FixTypos",
     "Boolean",
     "Fix mistyped words",

@@ -244,6 +244,10 @@ msgid "Add marks to words typed without them"
 msgstr "Đoán dấu"
 
 #: src/ngosen-config.h
+msgid "Fix mixed-up hỏi and ngã"
+msgstr "Sửa lỗi hỏi, ngã"
+
+#: src/ngosen-config.h
 msgid "Fix mistyped words"
 msgstr "Sửa chữ gõ sai"
 
@@ -3547,3 +3551,15 @@ msgstr "Cả chữ đầu ở ô trống hoặc đầu dòng mới."
 #: settings-gui/core/catalog.py
 msgid "To keep one as typed, turn off Expand for it in the macro list."
 msgstr "Chữ nào không muốn bung thì tắt Bung ở chữ đó trong bảng gõ tắt."
+
+#: settings-gui/core/catalog.py
+msgid "Typing google still gives google, not gôgle."
+msgstr "Gõ google vẫn ra google, không thành gôgle."
+
+#: settings-gui/core/catalog.py
+msgid "Typing iphone17 still gives iphone17, not iphoné7."
+msgstr "Gõ iphone17 vẫn ra iphone17, không thành iphoné7."
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
+msgstr "Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ bạn tự thêm vào từ điển được giữ nguyên."

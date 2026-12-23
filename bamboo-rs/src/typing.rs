@@ -898,6 +898,7 @@ impl Typing {
             }
             None => self.engine.remove_diacritics(),
         }
+        self.engine.my_words = store.map(|store| Arc::clone(&store.0.learning));
         self.store = store.cloned();
     }
 
@@ -996,6 +997,23 @@ impl Typing {
     /// can be replaced; a private field never allows it.
     pub fn set_drop_kept_tail(&mut self, on: bool) {
         self.engine.drop_kept_tail = on && !self.engine.private_field;
+    }
+
+    /// Turns a common misspelling of hỏi and ngã (`chổ`) into the word meant (`chỗ`) on the keys
+    /// `set_drop_kept_tail` allows; `take_back_word` gives it back after Space. A capital inside
+    /// a sentence, the user's own words and a private field keep theirs. Off by default.
+    pub fn set_fixing_misspellings(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.fix_misspellings = on;
+    }
+
+    /// Before the first key of a word, tells what the field shows before the cursor, or the end
+    /// of it, which this may not have typed: `set_fixing_misspellings` then knows a capital
+    /// inside a sentence from one that begins it.
+    pub fn note_text_before(&mut self, text: &str) {
+        if !self.engine.private_field {
+            self.engine.note_text_before(text);
+        }
     }
 }
 

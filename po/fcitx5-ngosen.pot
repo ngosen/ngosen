@@ -3041,3 +3041,15 @@ msgstr ""
 #: settings-gui/core/catalog.py
 msgid "To keep one as typed, turn off Expand for it in the macro list."
 msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing google still gives google, not gôgle."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing iphone17 still gives iphone17, not iphoné7."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
+msgstr ""

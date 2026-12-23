@@ -100,7 +100,7 @@ class TypingPageTest(unittest.TestCase):
             if c.text() == "Auto Restore Invalid Words"
         )
         hints = [w.text() for w in cb.parentWidget().findChildren(QLabel)]
-        self.assertIn("windows → windows", hints)
+        self.assertIn("Typing google still gives google, not gôgle.", hints)
 
     def test_the_keys_to_try_are_on_a_line_of_their_own(self):
         page = self.advanced()
@@ -110,7 +110,9 @@ class TypingPageTest(unittest.TestCase):
             with self.subTest(key=key):
                 example = page._examples[key]
                 self.assertEqual(example.text(), keys_to_try)
-                self.assertEqual(example.font().pixelSize(), 14)
+                name = page.control_for(key).font()
+                self.assertEqual(example.font().pixelSize(), name.pixelSize())
+                self.assertEqual(example.font().pointSize(), name.pointSize())
                 hints = [x for x in page._fields[key].findChildren(HintLabel) if x.text().strip()]
                 for hint in hints:
                     self.assertNotIn("→", getattr(hint, "search_text", None) or hint.text())
@@ -122,6 +124,17 @@ class TypingPageTest(unittest.TestCase):
         )
         self.assertEqual(page._examples["ShortFinals"].text(), "kho6g → không    ah → anh")
         self.assertEqual(page._examples["W2U"].text(), "nhw → như")
+
+    def test_the_restore_hint_follows_the_input_method(self):
+        engine = FakeDBusHandler()
+        page = opened(DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED))
+        self.addCleanup(page.close)
+        hint = page._method_hints["AutoNonVnRestore"]
+        self.assertEqual(hint.text(), "Typing google still gives google, not gôgle.")
+        self.assertNotIn("AutoNonVnRestore", page._examples)
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(hint.text(), "Typing iphone17 still gives iphone17, not iphoné7.")
 
     def test_hints_take_one_line(self):
         page = self.advanced()

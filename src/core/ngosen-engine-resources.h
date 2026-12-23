@@ -52,6 +52,10 @@ namespace ngosen {
         virtual uintptr_t diacritics() const {
             return 0;
         }
+        // The same, for the words the user added, which no fix may change even while Đoán dấu is off.
+        virtual uintptr_t ownWords() const {
+            return diacritics();
+        }
         // The same table and dictionary for fixing words typed in a shell, opened on first use even
         // while Đoán dấu is off, and then learning nothing; 0 when there is no table.
         virtual uintptr_t shellDiacritics() {

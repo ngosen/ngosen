@@ -84,7 +84,7 @@ def group_size(count):
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["InputMethod", "ToggleKey"],
-        N_("Fixing typos"): ["FixTypos"],
+        N_("Fixing typos"): ["FixMisspellings", "FixTypos"],
         LEARNING_GROUP: ["LearnDiacritics"],
     },
     SettingsCategory.QUICK: {
@@ -194,6 +194,7 @@ HINTS = {
     ),
     "ChatShorthand": N_("Backspace right after the space gives back what you typed."),
     "ChatShorthandInTerminals": N_("For chatting in a terminal app, in Gõ Sen."),
+    "AutoNonVnRestore": N_("Typing google still gives google, not gôgle."),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown, with no restore or macro."
     ),
@@ -225,6 +226,10 @@ HINTS = {
         "Adds marks to words typed without them. It also changes words meant without marks, such"
         " as mac, so it is off by default."
     ),
+    "FixMisspellings": N_(
+        "Backspace right after the space gives back what you typed. Words you added to the"
+        " dictionary stay."
+    ),
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed. Backspace right after a"
         " fixed word puts it back as typed."
@@ -253,6 +258,8 @@ HINTS = {
 
 # In place of HINTS while the input method is VNI.
 VNI_HINTS = {
+    # google comes out right in VNI with or without the setting.
+    "AutoNonVnRestore": N_("Typing iphone17 still gives iphone17, not iphoné7."),
     "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes"
         " change too: log gives long, log2 gives lòng."
@@ -266,6 +273,7 @@ VNI_HINTS = {
 # The keys typed and what they give, on a line of its own under the hint.
 EXAMPLES = {
     "FixTypos": "xem phmi → xem phim",
+    "FixMisspellings": "chổ → chỗ    cũa → của",
     "ChatShorthand": "ko → không    dc → được",
     "ChatShorthandInTerminals": "cd ko → cd không    xin hcaof → xin chào",
     "W2U": "nhw → như",
@@ -274,7 +282,6 @@ EXAMPLES = {
     "ShortOnsets": "zi → đi    jos → gió",
     "AutoCapitalizeAfterPunctuation": "ban. tooi → ban. Tôi    xin → Xin",
     "GuessDiacritics": "toi di hoc → toi đi học",
-    "AutoNonVnRestore": "windows → windows",
     "RetoneSelection": "nhanh + s → nhánh",
     "LockWordModifier": "tunx, Ctrl → tũn",
     "DoubleHyphenToEmDash": "a--b → a—b",

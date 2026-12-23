@@ -542,6 +542,13 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(
             row.get_subtitle(), HINTS["ChatShorthand"] + "\n" + EXAMPLES["ChatShorthand"]
         )
+        row.more_button.emit("clicked")
+        self.assertEqual(
+            row.get_subtitle(),
+            "Backspace right after the space gives back what you typed."
+            " To keep one as typed, turn off Expand for it in the macro list."
+            "\nko → không    dc → được",
+        )
         self.page.switches["EnableMacro"].set_active(False)
         self.assertTrue(self.page.chat_offer.get_visible())
         row.set_active(True)
@@ -1436,7 +1443,12 @@ class GtkQuickPageTest(unittest.TestCase):
             "Tap the key alone to keep the word as shown, with no restore or macro."
             "\ntunx, Ctrl → tũn",
         )
-        self.assertEqual(advanced.rows["AutoNonVnRestore"].get_subtitle(), "windows → windows")
+        row = advanced.rows["AutoNonVnRestore"]
+        self.assertEqual(row.get_subtitle(), "Typing google still gives google, not gôgle.")
+        self.dbus.values["InputMethod"] = "VNI"
+        advanced.refresh_status()
+        self.assertEqual(row.get_subtitle(), "Typing iphone17 still gives iphone17, not iphoné7.")
+        self.dbus.values["InputMethod"] = "Telex"
         self.assertTrue(quick.rows["W2U"].get_subtitle().endswith("\nnhw → như"))
         row = quick.rows["AutoCapitalizeAfterPunctuation"]
         row.more_button.emit("clicked")

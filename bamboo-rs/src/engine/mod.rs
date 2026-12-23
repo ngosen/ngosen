@@ -2794,6 +2794,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.choice_counted = None;
         self.hold_rebuilt_word(None);
+        self.inside_sentence = false;
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -3037,6 +3038,7 @@ impl BambooEngine {
             d.sent();
         }
         self.reset();
+        self.inside_sentence = false;
     }
 
     pub fn reset(&mut self) {
@@ -3053,7 +3055,6 @@ impl BambooEngine {
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
         self.word_before = None;
-        self.inside_sentence = false;
         self.forget_slips();
         if let Some(d) = self.diacritics_mut() {
             d.reset();

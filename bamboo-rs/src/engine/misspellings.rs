@@ -13,32 +13,34 @@ use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macr
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
 
-/// More misspellings than this in a spelling list come with it: nobody adds so many by hand.
-const MOST_ADDED_BY_HAND: usize = 30;
-
-fn table() -> &'static HashMap<&'static str, &'static str> {
-    static TABLE: OnceLock<HashMap<&str, &str>> = OnceLock::new();
+/// The words meant, by misspelling, each with whether an older spelling list had the misspelling.
+fn table() -> &'static HashMap<&'static str, (&'static str, bool)> {
+    static TABLE: OnceLock<HashMap<&str, (&str, bool)>> = OnceLock::new();
     TABLE.get_or_init(|| {
         (MISSPELLINGS.lines())
-            .filter_map(|line| line.split_once('\t'))
+            .filter_map(|line| {
+                let mut fields = line.split('\t');
+                Some((fields.next()?, (fields.next()?, fields.next().is_some())))
+            })
             .collect()
     })
 }
 
 /// The word meant by `word`, given in lower case.
 fn meant_by(word: &str) -> Option<&'static str> {
-    table().get(word).copied()
+    table().get(word).map(|(meant, _)| *meant)
 }
 
-/// Whether the user added `word` to `dictionary`. Changing the list on Linux copies it whole, and
-/// a copy of an older one lists many misspellings as right.
+/// Whether the user added the misspelling `word` to `dictionary`. Changing the list on Linux
+/// copies it whole, and a copy of an older one has some of them that the user did not add.
 fn added_to(dictionary: &Dictionary, word: &str) -> bool {
-    dictionary.contains(word)
-        && !is_built_in(word)
-        && (table().keys())
-            .filter(|word| dictionary.contains(word))
-            .count()
-            <= MOST_ADDED_BY_HAND
+    let older = |word: &str| table().get(word).is_some_and(|(_, older)| *older);
+    let copy_of_older = || {
+        let words = table().keys().filter(|word| older(word));
+        let (listed, missing): (Vec<&str>, Vec<&str>) = words.partition(|w| dictionary.contains(w));
+        listed.len() > missing.len()
+    };
+    dictionary.contains(word) && !is_built_in(word) && !(older(word) && copy_of_older())
 }
 
 impl BambooEngine {
@@ -81,7 +83,9 @@ impl BambooEngine {
 
     /// Notes whether `text`, now in the field, leaves the next word inside a sentence.
     pub(super) fn note_sentence(&mut self, text: &str) {
-        if let Some(last) = text.trim_end_matches(' ').chars().last() {
+        // Quotes and brackets neither begin a sentence nor end one.
+        let text = text.trim_end_matches(|c| " \"'“”‘’«»()[]{}".contains(c));
+        if let Some(last) = text.chars().last() {
             self.inside_sentence = !".!?…:\n".contains(last);
         }
     }

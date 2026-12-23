@@ -9,7 +9,10 @@ use super::*;
 const MISSPELLINGS: &str = include_str!("../../../../data/misspellings.tsv");
 
 fn pairs() -> impl Iterator<Item = (&'static str, &'static str)> {
-    MISSPELLINGS.lines().map(|l| l.split_once('\t').unwrap())
+    MISSPELLINGS.lines().map(|line| {
+        let mut fields = line.split('\t');
+        (fields.next().unwrap(), fields.next().unwrap())
+    })
 }
 
 fn with(settings: Settings, lists: &Lists) -> Typing {
@@ -91,7 +94,7 @@ fn every_misspelling_is_fixed_in_either_tone_place() {
 fn the_list_holds_no_word_that_is_right() {
     let lists = Lists::new("", "");
     // The spelling list has these as names or as ends of longer words.
-    let known = ["nễ", "ãnh", "ẳm", "ỗn", "ỗng", "ỡ"];
+    let known = ["ãnh", "ẳm", "ỗn", "ỗng", "ỡ"];
     let place = crate::text::without_tone_position;
     let right: Vec<String> = words_of(LISTED_WORDS).map(|w| place(&w)).collect();
     for (word, meant) in pairs() {
@@ -120,12 +123,14 @@ fn a_capital_inside_a_sentence_keeps_its_spelling() {
         ("Choor nayf ", "Chỗ này "),
         ("ddi. Choor nayf ", "đi. Chỗ này "),
         ("ddi⏎Choor nayf ", "điChỗ này "),
+        ("ddi. \"Choor nayf ", "đi. \"Chỗ này "),
     ] {
         assert_eq!(field(&mut fixing(), keys), text, "{keys}");
     }
     for keys in [
         "anh Nguyeern ",
         "anh, Nguyeern ",
+        "anh \"Nguyeern ",
         "ddi (anh) Nguyeern ",
         "CHOOR ",
     ] {
@@ -180,13 +185,16 @@ fn a_word_the_user_added_stays() {
 /// Changing the list on Linux copies it whole, so the copy may be of one that had these as right.
 #[test]
 fn a_copy_of_an_older_list_does_not_keep_its_misspellings() {
-    let older: Vec<&str> = pairs().map(|(word, _)| word).take(40).collect();
-    let lists =
-        Lists::new(ENGLISH, KEEP).with_dictionary_edits(&format!("chổ\n{}", older.join("\n")), "");
-    assert_eq!(
-        field(&mut with(Settings::default(), &lists), "choor "),
-        "chỗ "
-    );
+    let older: Vec<&str> = (MISSPELLINGS.lines())
+        .filter_map(|line| line.strip_suffix("\tolder")?.split('\t').next())
+        .collect();
+    assert!(older.contains(&"chổ") && !older.contains(&"cũa"));
+    let edited = older.join("\n") + "\ncũa";
+    let lists = Lists::new(ENGLISH, KEEP).with_dictionary_edits(&edited, "");
+    let mut t = with(Settings::default(), &lists);
+    assert_eq!(field(&mut t, "choor "), "chỗ ");
+    // The older list lacked this one, so the user added it.
+    assert_eq!(field(&mut t, "cuax "), "cũa ");
 }
 
 #[test]

@@ -454,8 +454,14 @@ namespace {
         const GuessRun plain{.guess = false, .learn = false};
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
-            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                     {"ddi choor ", "đi chỗ "}, {"cuax.", "của."}, {"choor\n", "chỗ\n"}, {"ddi choor \b.", "đi chổ."}, {"ddi choor \b ", "đi chổ "}, {"nix ", "nix "}}) {
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"ddi choor ", "đi chỗ "},
+                                                                                             {"cuax.", "của."},
+                                                                                             {"choor\n", "chỗ\n"},
+                                                                                             {"ddi choor \b.", "đi chổ."},
+                                                                                             {"ddi choor \b ", "đi chổ "},
+                                                                                             {"nix ", "nix "},
+                                                                                             {"anh  Nguyeern ", "anh  Nguyeern "},
+                                                                                             {"ddi \nChoor ", "đi \nChỗ "}}) {
                 GuessRun run          = plain;
                 run.quirks.showsEnter = true;
                 const auto text       = typeGuessingInApp(reports, mode, keys, run);

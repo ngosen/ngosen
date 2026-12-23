@@ -673,7 +673,7 @@ namespace ngosen {
 
     void TypingState::reopenLastWord() {
         // The user may have clicked elsewhere; only an app that reports its text can tell us.
-        if (!typedBeforeCursor(lastWord_, true) || !ngosen::utf8::validate(lastWord_)) {
+        if ((!typedBeforeCursor(lastWord_, true) && !typedBeforeHiddenSpace(lastWord_)) || !ngosen::utf8::validate(lastWord_)) {
             lastWord_.clear();
             return;
         }
@@ -907,6 +907,11 @@ namespace ngosen {
         std::string              deletedPart;
         std::string              addedPart;
         ngosen::utf8::compareAndSplitStrings(inField, commitStr, deletedPart, addedPart);
+        std::optional<std::string> textBefore;
+        if (const Surrounding s = host_->surrounding(); endsBeforeCursor(s, inField, false)) {
+            textBefore = textBeforeCursor(s);
+            textBefore->resize(textBefore->size() - inField.size());
+        }
 
         if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
             if (guess)
@@ -942,13 +947,15 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
+        textBeforeWord_ = std::move(textBefore);
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
         if (!symbolRun_.empty() && !host_->field().hidesText())
             symbolRunShown_ += committed;
-        lastWord_       = rebuildable(committed) ? committed : std::string();
-        droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        lastWord_    = rebuildable(committed) ? committed : std::string();
+        droppedWord_ = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        textBeforeWord_.reset();
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
     }
@@ -1011,14 +1018,23 @@ namespace ngosen {
         std::string addedPart;
         // A slow app may not show the fix yet; it still applies the edits in the order sent. Later, the
         // typed word before the cursor is other text: the page's, or where a click put the cursor.
-        constexpr uint64_t FixShownUs  = 250000;
-        const bool         notShownYet = !droppedWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < FixShownUs && typedBeforeCursor(droppedWord_, true);
-        const bool         inPlace     = typedBeforeCursor(lastWord_, true) || notShownYet;
-        const std::string  restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
+        constexpr uint64_t FixShownUs = 250000;
+        const uint64_t     now        = ngosen::monotonicUs();
+        // An edit that waited for the page went out later; a click since then changes the report.
+        const bool waitedEdit  = now - editSentAtUs_ < FixShownUs && editSentOnReport_.isValid() && host_->surrounding() == editSentOnReport_;
+        const bool notShownYet = !droppedWord_.empty() && (now - lastWordAtUs_ < FixShownUs || waitedEdit) && typedBeforeCursor(droppedWord_, true);
+        // One commit brought the changed letters and the space, so a report with those letters alone hides the
+        // space. When only letters were dropped, it may be Calc, which has Writer's name, before that commit.
+        const std::string fixed       = lastWord_.substr(0, lastWord_.find_last_not_of(' ') + 1);
+        const bool        spaceHidden = !droppedWord_.empty() && !isStartsWith(droppedWord_, fixed) && typedBeforeHiddenSpace(lastWord_);
+        const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
+        const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {
             droppedWord_.clear();
             return false;
         }
+        if (spaceHidden && isEndsWith(deletedPart, " "))
+            deletedPart.pop_back();
         is_deleting_.store(false, std::memory_order_release);
         keyEvent.accept();
         performReplacement(oldPreBuffer_, deletedPart, addedPart);

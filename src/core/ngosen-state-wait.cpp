@@ -516,6 +516,10 @@ namespace ngosen {
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
         editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
+        sinceFocus_.spaceAtEndShown  = sinceFocus_.spaceAtEndShown || showsSpaceAtEnd(host_->surrounding());
+        // The page moved on, so the same text later is another line.
+        if (!(host_->surrounding() == editSentOnReport_))
+            editSentOnReport_ = {};
         noteStillReport();
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());

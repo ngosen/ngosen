@@ -662,8 +662,15 @@ namespace ngosen::test {
                 reportMovedCursor(shown, back);
             });
         }
-        const int extra = quirks_.deletesOneTooMany ? 1 : 0;
+        const int extra = quirks_.deletesOneTooMany ? 1 : quirks_.hidesSpaceAtEnd ? static_cast<int>(hiddenSpaces()) : 0;
         later(quirks_.deletionsSkipLag ? 0 : quirks_.lagMs, [this, offset, size, extra] { eraseAround(offset - extra, size + extra); });
+    }
+
+    size_t FakeApp::hiddenSpaces() const {
+        size_t spaces = 0;
+        while (cursor_ == text_.size() && spaces < cursor_ && text_[cursor_ - 1 - spaces] == U' ')
+            ++spaces;
+        return spaces;
     }
 
     size_t FakeApp::reportedBytesBefore(unsigned int size) const {
@@ -967,6 +974,10 @@ namespace ngosen::test {
             std::u32string shown = text_;
             shown[cursor_ - 1]   = U'\u00a0';
             return Surrounding(encode(shown), static_cast<unsigned int>(cursor_), static_cast<unsigned int>(anchor_));
+        }
+        if (quirks_.hidesSpaceAtEnd && cursor_ == text_.size() && anchor_ == cursor_) {
+            const auto end = static_cast<unsigned int>(cursor_ - hiddenSpaces());
+            return Surrounding(encode(text_.substr(0, end)), end, end);
         }
         const size_t back = caretOneBack_ && cursor_ > 0 && anchor_ == cursor_ ? 1 : 0;
         return Surrounding(encode(text_), static_cast<unsigned int>(cursor_ + cursorPastBy_ - back), static_cast<unsigned int>(anchor_ + cursorPastBy_ - back));

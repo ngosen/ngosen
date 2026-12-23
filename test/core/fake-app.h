@@ -172,6 +172,9 @@ namespace ngosen::test {
         int stallsTypedTextNumber = 0;
         // Capitalizes the first word on Space and reports that before the Space, as LibreOffice Writer does.
         bool capitalizesOnSpace = false;
+        // Reports its text without the spaces at the end, and a deletion counted from there takes them too, as
+        // LibreOffice Writer does.
+        bool hidesSpaceAtEnd = false;
     };
 
     // An app field that keeps its own text, so a test can compare what the user would see with what
@@ -387,6 +390,7 @@ namespace ngosen::test {
         void                                eraseAround(int offset, unsigned int size);
         bool                                leaveIfEmptied();
         size_t                              reportedBytesBefore(unsigned int size) const;
+        size_t                              hiddenSpaces() const;
         unsigned int                        charsForBytesBefore(size_t bytes) const;
         void                                changed();
         void                                bounceAfterEdit();

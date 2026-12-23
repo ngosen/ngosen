@@ -1311,6 +1311,7 @@ namespace ngosen {
         // Set first: a host may deliver the deletion's report from inside the call.
         reportSinceEdit_        = false;
         editSentAtUs_           = monotonicUs();
+        editSentOnReport_       = host_->surrounding();
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
         unreportedOnFreshCopy_  = surrounding.isValid() && copyShowsWord(surrounding);

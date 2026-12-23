@@ -154,6 +154,17 @@ namespace ngosen {
         return endsBeforeCursor(s, typed, mayDropStart);
     }
 
+    bool TypingState::showsSpaceAtEnd(const Surrounding& s) {
+        return s.isValid() && s.cursor() == ngosen::utf8::length(s.text()) && isEndsWith(s.text(), " ");
+    }
+
+    bool TypingState::typedBeforeHiddenSpace(const std::string& typed) const {
+        const Surrounding s = host_->surrounding();
+        // The text before the word tells the same word elsewhere apart after a click.
+        return ngosen::mayHideSpaceAtEnd(host_->field()) && !sinceFocus_.spaceAtEndShown && textBeforeWord_ && isEndsWith(typed, " ") && s.isValid() && s.cursor() == s.anchor() &&
+            s.cursor() == ngosen::utf8::length(s.text()) && s.text() == *textBeforeWord_ + typed.substr(0, typed.size() - 1);
+    }
+
     bool TypingState::endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart) {
         const std::string& t  = s.text();
         auto               it = t.begin();

@@ -36,6 +36,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `chổ` rồi dấu cách ra `chỗ`, Backspace trả lại `chổ`. (#1612)
 - Trong cửa sổ cài đặt, khi chọn VNI, ví dụ ở bốn mục tự viết hoa, chốt chữ, cứu dấu và gõ tắt chat trong terminal nay dùng đúng phím VNI, như `nhanh + 1 → nhánh`. (#1613)
 - Trên KDE, **Tìm hiểu thêm** nay chỉ cần bấm Tab một lần để tới. Ô tìm kiếm cũng tìm ra mục theo chữ trong phần chú thích nằm sau **Tìm hiểu thêm**. (#1613)
 - **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#1585, ngosen/ibus-ngosen#300)

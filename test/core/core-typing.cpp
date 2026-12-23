@@ -624,7 +624,7 @@ namespace {
             int         gapMs;    // between the last two letters
             int         waitedMs; // from Space to Backspace
         };
-        for (const Run& run : {Run{"", 1000, 100, 860}, Run{"anh ", 1500, 500, 1010}}) {
+        for (const Run& run : {Run{"", 1000, 100, 860}, Run{"", 1250, 100, 1110}, Run{"anh ", 1500, 500, 1010}}) {
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
             FakeLoop            loop;
@@ -650,6 +650,13 @@ namespace {
             loop.pump(3000);
             check(app->text() == run.before + "được", "Calc: Backspace on an old report: " + run.before, app->text());
         }
+    }
+
+    // Calc can report the deletion before the space that follows it.
+    void testReportOfDeletionAloneIsNoHiddenSpace() {
+        const std::string text = typeGuessingInApp(makeField("dbus", true, "soffice"), ngosen::Mode::Sen, "dduowjcd \b",
+                                                   {.quirks = {.reportsDeletionOnly = true, .cutsDeletedText = true}, .guess = false, .learn = false, .keyMs = 100});
+        check(text == "được", "Calc: Backspace on a report of the deletion alone", text);
     }
 
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
@@ -10903,6 +10910,7 @@ int main() {
     testNothingGivenBackForDroppedFix();
     testLateReportIsNoHiddenSpace();
     testOldReportAfterFixIsNoHiddenSpace();
+    testReportOfDeletionAloneIsNoHiddenSpace();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

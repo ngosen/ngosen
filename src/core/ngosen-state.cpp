@@ -907,6 +907,7 @@ namespace ngosen {
         std::string              deletedPart;
         std::string              addedPart;
         ngosen::utf8::compareAndSplitStrings(inField, commitStr, deletedPart, addedPart);
+        const bool shown = endsBeforeCursor(host_->surrounding(), inField, false);
 
         if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
             if (guess)
@@ -942,6 +943,7 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
+        typedWordShown_ = shown;
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
@@ -949,6 +951,7 @@ namespace ngosen {
             symbolRunShown_ += committed;
         lastWord_       = rebuildable(committed) ? committed : std::string();
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        typedWordShown_ = false;
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
     }
@@ -1015,8 +1018,9 @@ namespace ngosen {
         const uint64_t     sentAt      = std::max(lastWordAtUs_, editSentAtUs_);
         const bool         settled     = ngosen::monotonicUs() - sentAt >= FixShownUs;
         const bool         notShownYet = !droppedWord_.empty() && !settled && typedBeforeCursor(droppedWord_, true);
-        // Until then a report that lacks the space may just be late, as Calc's can be.
-        const bool        spaceHidden = settled && reportSinceEdit_ && typedBeforeHiddenSpace(lastWord_);
+        // Reports come in order: past the typed word, this one shows the fix. Calc, which has Writer's name,
+        // may still show the deletion alone.
+        const bool        spaceHidden = settled && typedWordShown_ && typedBeforeHiddenSpace(lastWord_);
         const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
         const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {

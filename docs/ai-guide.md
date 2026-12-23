@@ -82,7 +82,7 @@ always shows there so it can be turned off. The `t` item also needs "Tự khôi 
 invalid words) on.
 
 - In English mode `` ` `` types the character. In an app set to "Tắt", the switch key opens this menu while
-  "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Sen or Preedit again; where the menu
+  "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Gõ Sen or Gạch chân again; where the menu
   cannot be drawn, Ngó Sen tries to show a notification "App này đang ở chế độ tiếng Anh" instead. With "Từng app" the
   switch key turns that app to Vietnamese.
 - On GNOME Wayland without the "Input Method Panel" extension (`kimpanel@kde.org`), apps that GNOME Shell
@@ -146,9 +146,9 @@ invalid words) on.
   (`khoog`, in VNI `kho6g` → `không`) and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
   `zuo7c5` → `được`). A few English words change too (`log` → `long`, in Telex `fair` → `phải`), and in VNI so
   do some codes (`log2` → `lòng`).
-- **Keymap**: open "Sơ đồ phím tuỳ chỉnh…" (Custom keymap…) under "Từ điển và sơ đồ phím" on "Nâng cao"
-  to reach the "Keymap" tab and change what each key does. It is used only while "Kiểu gõ" is
-  "Custom" and "Keymap tuỳ chỉnh" is on; the tab says so when it is not in use.
+- **Sơ đồ phím** (Keymap): open "Sơ đồ phím tuỳ chỉnh…" (Custom keymap…) under "Từ điển và sơ đồ phím" on "Nâng cao"
+  to reach the "Sơ đồ phím" tab and change what each key does. It is used only while "Kiểu gõ" is
+  "Custom" and "Sơ đồ phím tuỳ chỉnh" (Custom Keymap) is on; the tab says so when it is not in use.
 - `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ nhanh" page).
 
 ## Converting old text

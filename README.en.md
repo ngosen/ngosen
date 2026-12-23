@@ -185,7 +185,7 @@ time it learns, a desktop notification says so once.
 
 ## Which mode to use
 
-Ngó Sen has two modes: Gõ Sen and Preedit. Use Gõ Sen as your main mode: open Ngó Sen settings,
+Ngó Sen has two modes: Gõ Sen and Gạch chân (preedit). Use Gõ Sen as your main mode: open Ngó Sen settings,
 go to "Nâng cao" (Advanced), open "Chế độ và bảng mã" (Mode and charset) and select "Gõ Sen" in the
 "Chế độ gõ" (Mode) row.
 

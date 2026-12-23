@@ -43,12 +43,17 @@ Files: bamboo-rs/src/engine/english-after-english.txt*
        bamboo-rs/src/engine/english-sure.txt*
        misc/english-word-counts.tsv*
 Copyright: 2000-2026 Kevin Atkinson
-           2026 Ngó Sen contributors
-License: SCOWL and LGPL-2.1-or-later
-Comment: English words of data/english-common.txt (SCOWL), counted in FineWeb
- (https://huggingface.co/datasets/HuggingFaceFW/fineweb), made available by Hugging Face under the
- Open Data Commons Attribution License (ODC-By) v1.0, and picked by misc/gen-english-over-syllables.py
- (LGPL-2.1-or-later).
+License: SCOWL and ODC-By-1.0
+Comment: Words of data/english-common.txt, picked by misc/gen-english-over-syllables.py by how often
+ FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
+ Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
+
+Files: bamboo-rs/src/engine/english-suggestions.txt*
+Copyright: 2000-2026 Kevin Atkinson
+License: SCOWL and ODC-By-1.0
+Comment: Words of data/english-common.txt, ordered by how many lines use them in FineWeb-2
+ (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under
+ the Open Data Commons Attribution License (ODC-By) v1.0.
 
 Files: bamboo-rs/src/engine/suggest-keep.txt*
 Copyright: 2000-2026 Kevin Atkinson

@@ -101,7 +101,8 @@ request. "Fix" is what the client could change; none of these need a protocol ch
   before the deletion. With its Qt and KDE interface, the default on KDE Plasma, Calc reports the
   field only once a key reaches it, not when a cell is selected. Fix: apply forwarded Backspace in order with commits; report focus
   on cell selection.
-- **Wine over XIM under Xwayland** applies forwarded key events after a later commit (#158).
+- **Wine over XIM under Xwayland** applies forwarded key events after a later commit (#158). Key events
+  sent to its window can still be overtaken, so the commit waits 25 ms for them.
   Fix: process X key events in order with XIM commits.
 - **XIM itself** has no deletion request. Clients that still speak only XIM (Wine, WordCraft,
   older Java apps) get real key presses through XTEST on X11, which Xwayland gates behind a user

@@ -1179,7 +1179,7 @@ fn a_learned_syllable_is_typed_in_the_old_tone_place_too() {
 }
 
 /// Picks `word` from the box, as the front end does, into `text`.
-fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
+pub(super) fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);
     assert!(t.pick(i.unwrap_or(usize::MAX)), "{word} not offered");
     *text += &t.take_commit();

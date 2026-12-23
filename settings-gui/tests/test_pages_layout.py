@@ -244,10 +244,14 @@ class RunningLineTest(unittest.TestCase):
     def test_a_retired_input_method_set_elsewhere_is_shown(self):
         fake = FakeDBusHandler()
         page = self.typing_page(fake)
-        fake.values["InputMethod"] = "VIQR"
+        page.window().show()
+        combo = page.control_for("InputMethod")
+        width = combo.sizeHint().width()
+        fake.values["InputMethod"] = "VNI Bàn phím tiếng Pháp"
         page.refresh_status()
-        self.assertEqual(page.control_for("InputMethod").currentData(), "VIQR")
-        self.assertEqual(fake.values["InputMethod"], "VIQR")
+        self.assertEqual(combo.currentData(), "VNI Bàn phím tiếng Pháp")
+        self.assertGreater(combo.sizeHint().width(), width)
+        self.assertEqual(fake.values["InputMethod"], "VNI Bàn phím tiếng Pháp")
 
     def test_a_reload_leaves_one_tip(self):
         page = self.typing_page(FakeDBusHandler())

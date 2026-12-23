@@ -1045,6 +1045,7 @@ class DynamicSettingsPage(QWidget):
             value = self.model.value_of(key)
             if key == "InputMethod" and value in RETIRED_INPUT_METHODS:
                 if control.findData(value) < 0:
+                    control.setSizeAdjustPolicy(QComboBox.AdjustToContents)
                     control.addItem(_(value), value)
             if key in ON_OFF_ENUMS:
                 control.setChecked(value != ON_OFF_ENUMS[key][1])

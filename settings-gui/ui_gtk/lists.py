@@ -1,9 +1,23 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""List boxes that say so when they have no row to show."""
+"""List boxes: the sidebar's, and what a page's list shows with no row in it."""
 
 from gi.repository import Gtk
+
+
+class PageList(Gtk.ListBox):
+    """The pages of the window, passed with one Tab; the arrow keys move between them."""
+
+    def __init__(self):
+        super().__init__(css_classes=["navigation-sidebar"])
+
+    def do_focus(self, direction):
+        # GtkListBox stops at each row and selects it. Its tab-behavior needs GTK 4.18.
+        tab = direction in (Gtk.DirectionType.TAB_FORWARD, Gtk.DirectionType.TAB_BACKWARD)
+        if tab and self.get_focus_child() is not None:
+            return False
+        return Gtk.ListBox.do_focus(self, direction)
 
 
 def add_empty_line(box):

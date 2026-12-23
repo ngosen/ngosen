@@ -289,7 +289,6 @@ trới
 trụn
 trủ
 trừa
-tuẩn
 tuốn
 tuồi
 tõi
@@ -349,7 +348,6 @@ xừng
 đém
 đên
 đìn
-đía
 đòm
 đảy
 đằn

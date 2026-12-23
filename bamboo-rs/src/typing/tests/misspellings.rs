@@ -297,8 +297,8 @@ fn every_kept_misspelling_stays_however_the_word_ends() {
 #[test]
 fn english_words_macros_and_removed_words_beat_a_kept_misspelling() {
     let lists = Lists::new(ENGLISH, KEEP);
-    // dêp would begin đệp, and día đía.
-    for keys in ["deep", "disa"] {
+    // dêp would begin đệp.
+    for keys in ["deep", "disa", "turan"] {
         for end in [" ", "⏎"] {
             let text = typed(
                 &mut with(Settings::default(), &lists),

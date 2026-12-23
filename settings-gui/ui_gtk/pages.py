@@ -6,6 +6,7 @@
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     DEPENDS,
+    EXAMPLES,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -19,6 +20,7 @@ from core.catalog import (
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
+    VNI_HINTS,
     SettingsCategory,
     group_size,
     offered_values,
@@ -40,16 +42,16 @@ from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
 
 
-def _hinted(row, key):
+def hinted(row, key):
     row.set_use_markup(False)
-    if key in HINTS:
-        row.set_subtitle(_(HINTS[key]))
+    hint, shown = _(HINTS[key]) if key in HINTS else "", EXAMPLES.get(key, "")
+    row.set_subtitle(page_status.with_example(hint, shown))
     if key in MORE:
-        _offer_more(row, _(HINTS[key]), _(MORE[key]))
+        _offer_more(row, hint, _(MORE[key]), shown)
     return row
 
 
-def _offer_more(row, short, more):
+def _offer_more(row, short, more, shown=""):
     """A button that shows the rest of a hint in place."""
     button = Gtk.Button(
         icon_name="help-about-symbolic",
@@ -60,7 +62,7 @@ def _offer_more(row, short, more):
     button.update_property([Gtk.AccessibleProperty.LABEL], [_("Learn more")])
 
     def show_all(_button):
-        row.set_subtitle(f"{short} {more}")
+        row.set_subtitle(page_status.with_example(f"{short} {more}", shown))
         button.set_visible(False)
 
     button.connect("clicked", show_all)
@@ -153,6 +155,13 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
+        for key in VNI_HINTS.keys() & self.rows.keys():
+            if key not in key_savings.KEYS:
+                self.rows[key].set_subtitle(
+                    page_status.with_example(
+                        page_status.hint(self.model, key), page_status.example(self.model, key)
+                    )
+                )
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
@@ -226,6 +235,8 @@ class SettingsPage:
                 _("fcitx5 has other input methods too; its own key still switches to them.")
             )
         row.set_subtitle(" ".join(lines))
+        if key in MORE:
+            _offer_more(row, " ".join(lines), _(MORE[key]))
         button = HotkeyButton(shown)
         button.connect("recorded", lambda _b, text: self._record(key, text))
         clear = Gtk.Button(
@@ -270,7 +281,7 @@ class SettingsPage:
         self._record(key, "")
 
     def _mode_row(self, key, label, annotations):
-        row = _hinted(Adw.ActionRow(title=_(label)), key)
+        row = hinted(Adw.ActionRow(title=_(label)), key)
         box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
         modes = set(annotations.get("Enum", {}).values())
         first = None
@@ -300,7 +311,7 @@ class SettingsPage:
 
     def _combo_row(self, key, label, enum):
         values = offered_values(key, enum, self.value(key))
-        row = _hinted(Adw.ComboRow(title=_(label)), key)
+        row = hinted(Adw.ComboRow(title=_(label)), key)
         _show_value_whole(row)
         row.set_model(Gtk.StringList.new([self._shown(key, v) for v in values]))
         if self.value(key) in values:
@@ -324,7 +335,7 @@ class SettingsPage:
         combo.add_suffix(self.example)
 
     def _switch_row(self, key, label):
-        row = _hinted(Adw.SwitchRow(title=_(label)), key)
+        row = hinted(Adw.SwitchRow(title=_(label)), key)
         row.set_active(self.value(key).lower() == "true")
         row.connect("notify::active", self._on_switch, key)
         self.rows[key] = row
@@ -334,7 +345,7 @@ class SettingsPage:
         self._changed(key, "True" if row.get_active() else "False")
 
     def _on_off_row(self, key):
-        row = _hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key)
+        row = hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key)
         row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
         row.connect("notify::active", self._on_off, key)
         self.rows[key] = row
@@ -392,7 +403,12 @@ class QuickPage(SettingsPage):
         self.short_typing_group.set_description(page_status.short_typing_line(self.model))
         for key in key_savings.KEYS:
             if key in self.rows:
-                self.rows[key].set_subtitle(page_status.hint_with_saving(self.model, key))
+                self.rows[key].set_subtitle(
+                    page_status.with_example(
+                        page_status.hint_with_saving(self.model, key),
+                        page_status.example(self.model, key),
+                    )
+                )
 
 
 class TypingPage(SettingsPage):

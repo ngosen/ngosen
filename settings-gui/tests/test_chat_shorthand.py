@@ -320,10 +320,19 @@ class QtPageTest(unittest.TestCase):
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())
         hints = [label.text() for label in page.findChildren(QLabel)]
-        self.assertIn(
-            "ko gives không, dc gives được. Backspace right after the space gives back what you"
-            " typed. To keep one as typed, turn off Expand for it in the macro list.",
-            hints,
+        self.assertIn("ko → không    dc → được", hints)
+        labels = [x for x in page.findChildren(QLabel) if "Learn more" in x.text()]
+        self.assertEqual(len(labels), 2)
+        for label in labels:
+            label.linkActivated.emit("more")
+        self.assertEqual(
+            [label.text() for label in labels],
+            [
+                "Backspace right after the space gives back what you typed."
+                " To keep one as typed, turn off Expand for it in the macro list.",
+                "For chatting in a terminal app, in Gõ Sen. Commands get them too."
+                " Two keys swapped or one too many are fixed when sure.",
+            ],
         )
 
     def test_one_table_holds_the_users_macros_then_the_built_in_ones(self):
@@ -724,8 +733,8 @@ class QtPageTest(unittest.TestCase):
         with open(po, encoding="utf-8") as f:
             text = f.read()
         for msgid in (
-            "ko gives không, dc gives được. Backspace right after the space gives back what you"
-            " typed. To keep one as typed, turn off Expand for it in the macro list.",
+            "Backspace right after the space gives back what you typed.",
+            "To keep one as typed, turn off Expand for it in the macro list.",
             "Expand",
             "Expand {}",
             "Source",

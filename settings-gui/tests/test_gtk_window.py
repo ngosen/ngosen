@@ -25,6 +25,7 @@ NARROWEST_WINDOW = 360
 if CAN_RUN:
     from core.brand import MESSENGER_URL
     from core.catalog import (
+        EXAMPLES,
         HINTS,
         MODE_BUTTON_ORDER,
         MODE_HINTS,
@@ -538,7 +539,16 @@ class GtkMacroPageTest(unittest.TestCase):
         row = self.page.switches["ChatShorthand"]
         self.assertFalse(row.get_active())
         self.assertIs(self.page.control_for("ChatShorthand"), self.page.chat_offer)
-        self.assertEqual(row.get_subtitle(), HINTS["ChatShorthand"])
+        self.assertEqual(
+            row.get_subtitle(), HINTS["ChatShorthand"] + "\n" + EXAMPLES["ChatShorthand"]
+        )
+        row.more_button.emit("clicked")
+        self.assertEqual(
+            row.get_subtitle(),
+            "Backspace right after the space gives back what you typed."
+            " To keep one as typed, turn off Expand for it in the macro list."
+            "\nko → không    dc → được",
+        )
         self.page.switches["EnableMacro"].set_active(False)
         self.assertTrue(self.page.chat_offer.get_visible())
         row.set_active(True)
@@ -554,7 +564,10 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertFalse(row.get_visible())
         self.page.switches["ChatShorthand"].set_active(True)
         self.assertFalse(row.get_active())
-        self.assertEqual(row.get_subtitle(), HINTS["ChatShorthandInTerminals"])
+        self.assertEqual(
+            row.get_subtitle(),
+            HINTS["ChatShorthandInTerminals"] + "\n" + EXAMPLES["ChatShorthandInTerminals"],
+        )
         self.assertTrue(row.get_visible())
         row.set_active(True)
         self.assertEqual(self.dbus.values["ChatShorthandInTerminals"], "True")
@@ -1149,9 +1162,10 @@ class GtkAdvancedPageTest(unittest.TestCase):
     def test_a_long_hint_shows_the_rest_in_place(self):
         row = self.page.rows["GuessDiacritics"]
         short, more = HINTS["GuessDiacritics"], MORE["GuessDiacritics"]
-        self.assertEqual(row.get_subtitle(), short)
+        shown = EXAMPLES["GuessDiacritics"]
+        self.assertEqual(row.get_subtitle(), f"{short}\n{shown}")
         row.more_button.emit("clicked")
-        self.assertEqual(row.get_subtitle(), f"{short} {more}")
+        self.assertEqual(row.get_subtitle(), f"{short} {more}\n{shown}")
         self.assertFalse(row.more_button.get_visible())
 
     def test_the_page_says_what_it_holds(self):
@@ -1422,6 +1436,25 @@ class GtkQuickPageTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.shown(), page, key)
 
+    def test_the_keys_to_try_end_the_hint_on_a_line_of_their_own(self):
+        quick, advanced = self.window.quick, self.window.advanced
+        self.assertEqual(
+            advanced.rows["LockWordModifier"].get_subtitle(),
+            "Tap the key alone to keep the word as shown, with no restore or macro."
+            "\ntunx, Ctrl → tũn",
+        )
+        row = advanced.rows["AutoNonVnRestore"]
+        self.assertEqual(row.get_subtitle(), "Typing google still gives google, not gôgle.")
+        self.dbus.values["InputMethod"] = "VNI"
+        advanced.refresh_status()
+        self.assertEqual(row.get_subtitle(), "Typing iphone17 still gives iphone17, not iphoné7.")
+        self.dbus.values["InputMethod"] = "Telex"
+        self.assertTrue(quick.rows["W2U"].get_subtitle().endswith("\nnhw → như"))
+        row = quick.rows["AutoCapitalizeAfterPunctuation"]
+        row.more_button.emit("clicked")
+        self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
+        self.assertTrue(row.get_subtitle().endswith("\nban. tooi → ban. Tôi    xin → Xin"))
+
     def test_savings_follow_the_switches_and_the_input_method(self):
         quick = self.window.quick
         row = quick.rows["ShortFinals"]
@@ -1433,7 +1466,7 @@ class GtkQuickPageTest(unittest.TestCase):
         self.dbus.values["InputMethod"] = "VNI"
         quick.refresh_status()
         self.assertIn("3%", row.get_subtitle())
-        self.assertIn("kho6g", row.get_subtitle())
+        self.assertTrue(row.get_subtitle().endswith("\nkho6g → không    ah → anh"))
         self.assertIn("in full", quick.short_typing_group.get_description())
         self.dbus.values["InputMethod"] = "Telex + VNI"
         quick.refresh_status()

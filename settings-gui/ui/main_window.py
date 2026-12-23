@@ -11,7 +11,7 @@ from datetime import datetime
 from core.catalog import SUBPAGES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
-from qtpy.QtCore import QEvent, Qt, QTimer
+from qtpy.QtCore import QEvent, QObject, Qt, QTimer
 from qtpy.QtGui import QIcon, QKeySequence
 from qtpy.QtWidgets import (
     QApplication,
@@ -47,6 +47,30 @@ except ImportError:
     __version__ = "dev version"
 
 # Lazy loading pages on demand
+
+
+# How long a page may still be settling its height after a setting was opened on it.
+SETTLE_MS = 300
+
+
+class _InView(QObject):
+    """Scrolls to a widget again each time its page changes height, for a short while.
+
+    A group just opened has no height yet, and hints fit their height to their width over several
+    passes, each of which moves what is below them. It goes with the widget.
+    """
+
+    def __init__(self, scroll, target):
+        super().__init__(target)
+        self._scroll = scroll
+        scroll.ensureWidgetVisible(target)
+        scroll.verticalScrollBar().rangeChanged.connect(self._follow)
+        done = QTimer(self, singleShot=True, interval=SETTLE_MS)
+        done.timeout.connect(self.deleteLater)
+        done.start()
+
+    def _follow(self, _low, _high):
+        self._scroll.ensureWidgetVisible(self.parent())
 
 
 class NgoSenSettingsWindow(QMainWindow):
@@ -239,12 +263,7 @@ class NgoSenSettingsWindow(QMainWindow):
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()
         if parent:
-            parent.ensureWidgetVisible(target)
-            # Again once a group just opened has its height; the timer goes with the target.
-            again = QTimer(target, singleShot=True, interval=0)
-            again.timeout.connect(lambda: parent.ensureWidgetVisible(target))
-            again.timeout.connect(again.deleteLater)
-            again.start()
+            _InView(parent, target)
         target.setFocus(Qt.OtherFocusReason)
 
     def open_setting(self, key):

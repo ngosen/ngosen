@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The GTK per-app page: what it lists, and taking one thing off an app with Undo."""
+"""The GTK per-app page: what it lists, adding an app, and changing one with Undo."""
 
 import os
 import shutil
@@ -73,219 +73,236 @@ class GtkPerAppPageTest(unittest.TestCase):
         os.makedirs(conf)
         with open(os.path.join(conf, "ngosen-vim-apps.conf"), "w", encoding="utf-8") as f:
             f.write("kate\n")
-        return FakeDBusHandler(sub_configs=tables(), absent_tables=("vim_apps",), **options)
+        absent = ("vim_apps", "latex_apps")
+        return FakeDBusHandler(sub_configs=tables(), absent_tables=absent, **options)
 
-    def window(self, fake):
+    def window(self, fake, show=False):
         w = window.Window(None, fake)
         self.addCleanup(w.destroy)
+        if show:
+            w.present()
+            w.show_page("per-app")
+            settle_until()
         return w
 
-    def app_rows(self, w):
-        return [r for r in children(w.per_app.rows) if isinstance(r, Adw.ExpanderRow)]
+    def messages(self, w):
+        shown = []
+        w.per_app.show_message = lambda text, undo: shown.append((text, undo))
+        return shown
 
-    def click(self, w, label, app):
-        row = next(r for r in self.app_rows(w) if r.get_title() == app)
-        button = next(
-            b for b in children(row) if isinstance(b, Gtk.Button) and b.get_label() == label
-        )
-        button.emit("clicked")
+    def names(self, w):
+        return [r.get_title() for r in children(w.per_app.rows) if isinstance(r, Adw.ExpanderRow)]
 
-    def test_the_page_opens_from_advanced_and_goes_back(self):
+    def focus_in(self, w, key):
+        focus = w.get_focus()
+        return focus is not None and focus.is_ancestor(w.per_app.app_rows[key])
+
+    def offered(self, w):
+        return [
+            r
+            for r in children(w.per_app.dialog)
+            if isinstance(r, Adw.ActionRow) and r.get_activatable()
+        ]
+
+    def test_the_page_is_in_the_sidebar_after_advanced(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         names = [name for name, _title, _icon in w.pages]
-        self.assertNotIn("per-app", names)
-        self.assertNotIn("lists", names)
-        w.advanced.links["per-app"].activate()
-        self.assertEqual(w.stack.get_visible_child_name(), "per-app")
-        self.assertEqual(w.content.get_title(), "Per app")
-        self.assertTrue(w.back.get_visible())
-        self.assertEqual(names[w.sidebar.get_selected_row().get_index()], "advanced")
-        w.back.emit("clicked")
-        self.assertEqual(w.stack.get_visible_child_name(), "advanced")
+        self.assertEqual(names[names.index("advanced") + 1], "per-app")
+        w.show_page("per-app")
         self.assertFalse(w.back.get_visible())
 
-    def test_the_dictionary_and_keymap_open_on_their_tab(self):
+    def test_the_dictionary_and_keymap_open_on_their_tab_and_go_back(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         for name in ("keymap", "dictionary"):
             w.advanced.links[name].activate()
             self.assertEqual(w.stack.get_visible_child_name(), "lists")
             self.assertEqual(w.tabs[name].get_visible_child_name(), name)
             self.assertTrue(w.back.get_visible())
+        w.back.emit("clicked")
+        self.assertEqual(w.stack.get_visible_child_name(), "advanced")
+        self.assertFalse(w.back.get_visible())
 
     def test_lists_each_app_with_what_it_has(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
-        rows = self.app_rows(w)
-        self.assertEqual([r.get_title() for r in rows], ["discord", "kate", "writer", "zalo"])
-        kate = rows[1]
-        self.assertEqual(kate.get_subtitle(), "Mode · Vim mode")
+        self.assertEqual(self.names(w), ["discord", "kate", "writer", "zalo"])
+        self.assertEqual(w.per_app.app_rows["writer"].get_subtitle(), "Preedit")
+        self.assertFalse(w.per_app.empty.get_visible())
 
-    def test_turning_teencode_off_leaves_the_rest_and_undoes(self):
+    def test_building_the_page_saves_nothing(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        writes = []
+        write = fake.set_sub_config_list
+        fake.set_sub_config_list = lambda *args: writes.append(args) or write(*args)
+        w = self.window(fake)
+        fake.sub_configs["vim_apps"] = [{"App": "zalo"}]
+        fake.sub_configs["app_rules"] = [{"App": "zalo", "Mode": "5"}]
+        w._refresh_statuses()
+        self.assertTrue(w.per_app.app_rows["zalo"].switches["vim_apps"].get_active())
+        self.assertEqual(writes, [])
+
+    def test_a_switch_saves_at_once_and_undoes(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
-        shown = []
-        w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove(("zalo", "teencode_apps", 0, 0))
-        self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
+        shown = self.messages(w)
+        w.per_app.app_rows["zalo"].switches["vim_apps"].set_active(True)
+        self.assertEqual(fake.sub_configs["vim_apps"], [{"App": "kate"}, {"App": "zalo"}])
         text, undo = shown[0]
-        self.assertEqual(text, "Teencode is off in zalo.")
+        self.assertEqual(text, "Saved for zalo: Teencode · Vim mode.")
         self.assertIs(undo(), True)
-        self.assertEqual(fake.sub_configs["teencode_apps"], TABLES["teencode_apps"])
-
-    def test_undo_says_what_the_keyboard_set_again(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        shown = []
-        w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove(("writer", "app_rules", 0, 0))
-        fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "1"})
-        self.assertEqual(
-            shown[0][1](), "Not put back in writer: it was set again from the keyboard."
-        )
-
-    def test_vim_mode_turns_off_and_comes_back(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        shown = []
-        w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove(("kate", "vim_apps", 0, 0))
-        self.assertEqual(shown[0][0], "Vim mode is off in kate.")
-        self.assertEqual(fake.sub_configs["vim_apps"], [])
-        self.assertTrue(shown[0][1]())
         self.assertEqual(fake.sub_configs["vim_apps"], TABLES["vim_apps"])
+        self.assertFalse(w.per_app.app_rows["zalo"].switches["vim_apps"].get_active())
+        self.assertEqual(len(shown), 1)
 
-    def test_vim_mode_has_no_button_while_an_older_ngosen_runs(self):
-        w = self.window(self.older_ngosen())
-        kate = self.app_rows(w)[1]
-        buttons = [b for b in children(kate) if isinstance(b, Gtk.Button) and b.get_label()]
-        self.assertEqual([b.get_label() for b in buttons], ["Remove own mode"])
+    def test_picking_a_mode_saves_it(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        shown = self.messages(w)
+        row = w.per_app.app_rows["zalo"]
+        row.mode.set_selected([value for value, _text in row._modes].index("Off"))
+        self.assertIn({"App": "zalo", "Mode": "0"}, fake.sub_configs["app_rules"])
+        self.assertFalse(row.switches["vim_apps"].get_sensitive())
+        self.assertEqual(len(shown), 1)
+
+    def test_two_spellings_with_different_modes_become_one_when_one_is_picked(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        fake.sub_configs["app_rules"].append({"App": "kate.desktop", "Mode": "5"})
+        w = self.window(fake)
+        shown = self.messages(w)
+        row = w.per_app.app_rows["kate"]
+        self.assertEqual(row.mode.get_selected(), 4)
+        row.mode.set_selected(1)
+        self.assertTrue(settle_until(lambda: row.mode.get_model().get_n_items() == 4))
+        self.assertEqual(row.mode.get_selected(), 1)
+        self.assertEqual(
+            fake.sub_configs["app_rules"],
+            [{"App": "writer", "Mode": "5"}, {"App": "kate", "Mode": "2"}],
+        )
+        self.assertEqual(len(shown), 1)
+
+    def test_a_change_that_could_not_be_saved_goes_back(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        shown = self.messages(w)
+        fake.set_sub_config_list = lambda *_args: False
+        row = w.per_app.app_rows["writer"]
+        row.mode.set_selected(1)
+        self.assertEqual(row.mode.get_selected(), 2)
+        switch = row.switches["teencode_apps"]
+        switch.set_active(True)
+        self.assertFalse(switch.get_active())
+        self.assertEqual([undo for _text, undo in shown], [None, None])
+
+    def test_removing_an_app_undoes_and_moves_focus_to_the_next(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake, show=True)
+        shown = self.messages(w)
+        row = w.per_app.app_rows["discord"]
+        row.set_expanded(True)
+        settle_until()
+        row.remove_button.grab_focus()
+        row.remove_button.emit("clicked")
+        settle_until()
+        self.assertNotIn("discord", self.names(w))
+        self.assertTrue(self.focus_in(w, "kate"))
+        self.assertIs(shown[0][1](), True)
+        self.assertEqual(self.names(w), ["discord", "kate", "writer", "zalo"])
+        self.assertEqual({t: fake.sub_configs[t] for t in TABLES}, TABLES)
+
+    def test_choosing_an_open_app_adds_it_open_and_focused(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        fake.ngosen_answers = {"OpenApps": ["vesktop", "zalo"]}
+        w = self.window(fake, show=True)
+        w.per_app.add_button.emit("clicked")
+        dialog = w.per_app.dialog
+        self.assertTrue(settle_until(lambda: _open(dialog)))
+        rows = self.offered(w)
+        self.assertEqual([r.get_title() for r in rows], ["vesktop", "zalo"])
+        self.assertEqual([bool(r.get_subtitle()) for r in rows], [False, True])
+        closed = []
+        dialog.connect("closed", lambda _d: closed.append(True))
+        rows[0].activate()
+        self.assertTrue(settle_until(lambda: closed))
+        settle_until()
+        self.assertTrue(w.per_app.app_rows["vesktop"].get_expanded())
+        self.assertTrue(self.focus_in(w, "vesktop"))
+        self.assertEqual(fake.sub_configs, TABLES)
+
+    def test_an_empty_offer_on_gnome_opens_the_check_page(self):
+        w = self.window(FakeDBusHandler(sub_configs=tables()), show=True)
+        w.per_app.list.env = {"XDG_CURRENT_DESKTOP": "GNOME"}
+        w.per_app.add_button.emit("clicked")
+        self.assertTrue(settle_until(lambda: _open(w.per_app.dialog)))
+        button = next(
+            b
+            for b in children(w.per_app.dialog)
+            if isinstance(b, Gtk.Button) and b.get_label() == "Check my machine"
+        )
+        button.emit("clicked")
+        self.assertEqual(w.stack.get_visible_child_name(), "check")
+
+    def test_adding_waits_for_a_newer_ngosen(self):
+        fake = self.older_ngosen()
+        w = self.window(fake)
+        self.assertFalse(w.per_app.add_button.get_sensitive())
+        self.assertFalse(w.per_app.app_rows["kate"].switches["vim_apps"].get_visible())
+        fake.absent_tables.clear()
+        w._refresh_statuses()
+        self.assertTrue(w.per_app.add_button.get_sensitive())
+        self.assertTrue(w.per_app.app_rows["kate"].switches["vim_apps"].get_visible())
 
     def test_forgetting_the_last_language_asks_first(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         w = self.window(fake)
-        self.click(w, "Forget", "kitty")
+        w.per_app.app_rows["kitty"].forget.emit("clicked")
         self.assertIs(w.per_app.dialog.get_root(), w)
         w.per_app.dialog.emit("response", "cancel")
         self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
-        self.click(w, "Forget", "kitty")
+        w.per_app.app_rows["kitty"].forget.emit("clicked")
         w.per_app.dialog.emit("response", "forget")
         self.assertEqual(fake.sub_configs["app_switches"], [])
 
-    def test_focus_stays_on_an_app_row_when_the_list_redraws(self):
+    def test_the_page_follows_the_keyboard_and_keeps_focus(self):
         fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        w.present()
-        w.show_page("per-app")
-        settle_until()
-
-        def focus_in(title):
-            row = next(r for r in self.app_rows(w) if r.get_title() == title)
-            focus = w.get_focus()
-            return focus is not None and focus.is_ancestor(row)
-
-        row = next(r for r in self.app_rows(w) if r.get_title() == "zalo")
-        row.child_focus(Gtk.DirectionType.TAB_FORWARD)
-        settle_until()
-        self.assertTrue(focus_in("zalo"))
-        fake.sub_configs["teencode_apps"].append({"App": "anki"})
-        w._refresh_statuses()
-        settle_until()
-        self.assertEqual(w.get_focus().get_title(), "zalo")
-
-    def shown(self, fake):
-        w = self.window(fake)
-        w.present()
-        w.show_page("per-app")
-        settle_until()
-        return w
-
-    def focus_in(self, w, title):
-        row = next(r for r in self.app_rows(w) if r.get_title() == title)
-        focus = w.get_focus()
-        return focus is not None and focus.is_ancestor(row)
-
-    def test_focus_moves_to_the_next_app_row_not_its_button(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        fake.sub_configs["teencode_apps"].append({"App": "anki"})
-        w = self.shown(fake)
-        row = next(r for r in self.app_rows(w) if r.get_title() == "anki")
-        row.child_focus(Gtk.DirectionType.TAB_FORWARD)
-        settle_until()
-        self.assertTrue(self.focus_in(w, "anki"))
-        fake.sub_configs["teencode_apps"].pop()
-        w._refresh_statuses()
-        settle_until()
-        self.assertEqual(w.get_focus().get_title(), "discord")
-
-    def test_cancel_returns_to_an_app_left_with_only_vim_mode(self):
-        fake = self.older_ngosen(values={"ToggleScope": "Each app"})
-        fake.sub_configs["app_rules"] = [{"App": "writer", "Mode": "5"}]
-        fake.sub_configs["app_switches"] = [{"App": "kate", "Vietnamese": "True"}]
-        w = self.shown(fake)
-        self.click(w, "Forget", "kate")
-        self.assertTrue(settle_until(lambda: _open(w.per_app.dialog)))
-        fake.values["ToggleScope"] = "All apps"
-        w._refresh_statuses()
-        dialog = w.per_app.dialog
-        closed = []
-        dialog.connect("closed", lambda _d: closed.append(True))
-        # Closes it the way a response button does.
-        dialog.force_close()
-        self.assertTrue(settle_until(lambda: closed))
-        settle_until()
-        self.assertEqual(w.get_focus().get_title(), "kate")
-
-    def test_forget_leaves_focus_on_the_next_app_row(self):
-        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
-        fake.sub_configs["app_switches"] = [{"App": "anki", "Vietnamese": "True"}]
-        w = self.shown(fake)
-        next(r for r in self.app_rows(w) if r.get_title() == "discord").set_expanded(True)
-        self.click(w, "Forget", "anki")
-        dialog = w.per_app.dialog
-        self.assertTrue(settle_until(lambda: _open(dialog)))
-        closed = []
-        dialog.connect("closed", lambda _d: closed.append(True))
-        forget = next(
-            b for b in children(dialog) if isinstance(b, Gtk.Button) and b.get_label() == "Forget"
-        )
-        forget.emit("clicked")
-        self.assertTrue(settle_until(lambda: closed))
-        settle_until()
-        self.assertEqual(fake.sub_configs["app_switches"], [])
-        # The row's own header, not the setting lines inside the open row.
-        self.assertEqual(w.get_focus().get_title(), "discord")
-
-    def test_an_open_row_stays_open_when_the_other_spelling_joins(self):
-        fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "gedit.desktop", "Mode": "5"}]})
-        w = self.window(fake)
-        row = next(r for r in self.app_rows(w) if r.get_title() == "gedit.desktop")
+        w = self.window(fake, show=True)
+        row = w.per_app.app_rows["zalo"]
         row.set_expanded(True)
-        fake.sub_configs["app_rules"].append({"App": "gedit", "Mode": "1"})
+        settle_until()
+        row.switches["vim_apps"].child_focus(Gtk.DirectionType.TAB_FORWARD)
+        held = w.get_focus()
+        self.assertTrue(self.focus_in(w, "zalo"))
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
         w._refresh_statuses()
-        row = next(r for r in self.app_rows(w) if r.get_title() == "gedit")
+        settle_until()
+        self.assertEqual(self.names(w)[0], "anki")
+        self.assertIs(w.get_focus(), held)
         self.assertTrue(row.get_expanded())
 
-    def test_the_typing_page_line_follows_a_change_made_here(self):
+    def test_the_advanced_page_line_follows_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
-        self.assertEqual(w.advanced.teencode.row.get_title(), "On in zalo, discord")
-        w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove(("zalo", "teencode_apps", 0, 0))
+        self.messages(w)
+        w.per_app.app_rows["zalo"].switches["teencode_apps"].set_active(False)
         self.assertEqual(w.advanced.teencode.row.get_title(), "On in discord")
+
+    def test_a_message_shows_an_app_name_as_it_is(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "a<b>&c"}]})
+        w = self.window(fake)
+        w.per_app.app_rows["a<b>&c"].switches["teencode_apps"].set_active(False)
+        self.assertEqual(window_display.toast_text(w.toast), "Saved for a<b>&c: Like other apps.")
+        self.assertFalse(w.toast.get_use_markup())
 
     def test_undo_text_shows_in_a_toast(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
-        w._undo_fix(lambda: "Not put back in writer: it was set again from the keyboard.")
-        self.assertEqual(
-            window_display.toast_text(w.toast),
-            "Not put back in writer: it was set again from the keyboard.",
-        )
+        text = "Not all put back in writer: it was set again from the keyboard."
+        w._undo_fix(lambda: text)
+        self.assertEqual(window_display.toast_text(w.toast), text)
 
     def test_a_failed_read_is_not_an_empty_list(self):
         fake = FakeDBusHandler(sub_configs=tables(), failing_tables={"teencode_apps"})
         w = self.window(fake)
-        self.assertEqual(self.app_rows(w), [])
-        titles = [r.get_title() for r in children(w.per_app.rows) if isinstance(r, Adw.ActionRow)]
-        self.assertTrue(titles[0].startswith("Could not read"))
+        self.assertEqual(self.names(w), [])
+        self.assertTrue(w.per_app.empty.get_title().startswith("Could not read"))
+        self.assertFalse(w.per_app.add_button.get_sensitive())
 
     def test_app_names_are_not_found_by_search(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

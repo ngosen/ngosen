@@ -137,12 +137,21 @@ def _title(bare, values):
 
 
 def remove(dbus, table, app):
-    """Takes the app off one table under every spelling shown for it, in one save.
+    return replace(dbus, table, app, None)
 
-    Returns as sub_tables.remove_rows. Undo leaves the app alone if the keyboard set it again
+
+def replace(dbus, table, app, value):
+    """Gives the app one value on a table in place of every spelling shown for it, or none.
+
+    value holds the row's keys beside "App". Returns as sub_tables.replace_rows. Undo leaves the app alone if the keyboard set it again
     under either spelling, since the engine prefers the exact name over the bare one.
     """
-    return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), bare_name)
+    apps, row = set(app.spellings), None
+    if value is not None:
+        # The bare name also covers windows reporting the ".desktop" one.
+        row = {"App": bare_name(app.name), **value}
+        apps.add(row["App"])
+    return sub_tables.replace_rows(dbus, table, TABLES[table], apps, bare_name, row)
 
 
 def _file_rows(config_dir, name):

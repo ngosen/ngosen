@@ -161,12 +161,17 @@ work in terminals.
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Chuyển mã" (Convert), "Có gì mới & mẹo"
+(Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo"
 (What's new & tips), "Kiểm tra máy" (Check my machine), "Giới thiệu" (About).
 
 On "Nâng cao", groups start folded. "Mở danh sách app…" (Open the app list…) under "App chọn riêng"
-(Apps set apart) opens "Theo từng app" (Per app). The two links under "Từ điển và sơ đồ phím" open the
-dictionary and keymap tabs. Both pages have a back button to "Nâng cao".
+(Apps set apart) opens "Theo từng app" too. The two links under "Từ điển và sơ đồ phím" open the
+dictionary and keymap tabs, with a back button to "Nâng cao".
+
+"Theo từng app" sets the typing mode, Teencode, Vim mode and LaTeX symbols of one app: press "Thêm app…"
+(Add app…), choose an open app, then change it. To turn Vietnamese off in one app, set its "Chế độ gõ"
+(Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt riêng" (Remove own settings) puts the app back to
+the common settings. An app missing from the list has to be opened and clicked in first.
 
 If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
 được cửa sổ cài đặt" (Settings window cannot open). The notice gives the settings file path and, when

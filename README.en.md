@@ -100,10 +100,10 @@ Qt version on KDE Plasma:
 - Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
   typing log, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
-  "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
   and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
-  on every page, including "Theo từng app" (Per app) and "Từ điển & sơ đồ phím" (Dictionary & keymap),
-  which open from "Nâng cao". Options have short explanations, often with examples.
+  on every page, including "Từ điển & sơ đồ phím" (Dictionary & keymap),
+  which opens from "Nâng cao". Options have short explanations, often with examples.
   The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface
   language selector. "Có gì mới & mẹo" explains new features and typing tips. After an update to a version
   with new features, a notification appears once to open this page. The "Giao diện" group has a button to

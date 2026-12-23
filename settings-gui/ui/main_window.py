@@ -416,6 +416,12 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["advanced"],
         )
         self._add_page(
+            _("Per app"),
+            ("view-list-details", "view-list-symbolic"),
+            (None, create_per_app),
+            names=["per-app"],
+        )
+        self._add_page(
             _("Convert"),
             ("view-refresh", "view-refresh-symbolic"),
             (None, create_convert),
@@ -443,7 +449,6 @@ class NgoSenSettingsWindow(QMainWindow):
             (_("Keymap"), create_keymap),
             names=["dictionary", "keymap"],
         )
-        self._add_page(_("Per app"), None, (None, create_per_app), names=["per-app"])
         self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),

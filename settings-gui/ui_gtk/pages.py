@@ -6,7 +6,6 @@
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     DEPENDS,
-    FOLDED,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -25,6 +24,7 @@ from core.catalog import (
     offered_values,
     on_off_label,
     shown_mode,
+    starts_folded,
 )
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
@@ -113,7 +113,7 @@ class SettingsPage:
                 self.short_typing_group = group
                 group.set_visible(any(key in model.metadata for key in keys))
             holder = group
-            if category in FOLDED:
+            if starts_folded(category, title):
                 group.set_title("")
                 shown = sum(key in model.metadata for key in keys) + len(PAGE_LINKS.get(title, []))
                 fold = self.folds[title] = Adw.ExpanderRow(

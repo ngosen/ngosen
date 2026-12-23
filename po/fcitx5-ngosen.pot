@@ -1089,8 +1089,8 @@ msgstr ""
 msgid "Keys"
 msgstr ""
 
-#: settings-gui/ui/main_window.py
-msgid "More"
+#: settings-gui/core/catalog.py
+msgid "Other"
 msgstr ""
 
 #: settings-gui/ui/main_window.py

@@ -76,7 +76,8 @@ class TypingPageTest(unittest.TestCase):
     def test_groups_keep_their_order(self):
         page = self.advanced()
         headers = [header.accessibleName() for header in page.findChildren(GroupHeader)]
-        self.assertEqual(headers, list(SETTINGS_MAP[SettingsCategory.ADVANCED]))
+        groups = [group for group in SETTINGS_MAP[SettingsCategory.ADVANCED] if group != "Other"]
+        self.assertEqual(headers, groups)
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.QUICK)
@@ -509,6 +510,14 @@ class FoldedGroupsTest(unittest.TestCase):
         )
         self.header(page, "Mode and charset").click()
         self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_no_folded_group_hides_a_single_setting(self):
+        page = self.page()
+        headers = [header.text() for header in page.findChildren(GroupHeader)]
+        self.assertFalse([text for text in headers if text.endswith("· 1 setting")])
+        self.assertTrue(shown(page.control_for("DoubleHyphenToEmDash")))
+        (heading,) = (label for label in page.findChildren(QLabel) if label.text() == "Other")
+        self.assertIs(heading.buddy(), page.control_for("DoubleHyphenToEmDash"))
 
     def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
         page = self.page({"TrayIconKind": "V / E"})

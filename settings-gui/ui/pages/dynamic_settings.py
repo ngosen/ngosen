@@ -11,7 +11,6 @@ import os
 from core.catalog import (
     CONVERT_CHARSETS,
     DEPENDS,
-    FOLDED,
     GROUPS_WITH_NAME_LINE,
     HINTS,
     LANGUAGE_NAMES,
@@ -22,6 +21,7 @@ from core.catalog import (
     MODE_HINTS,
     MORE,
     ON_OFF_ENUMS,
+    OTHER_GROUP,
     PAGE_LINES,
     PAGE_LINKS,
     PAGE_TITLES,
@@ -37,6 +37,7 @@ from core.catalog import (
     offered_values,
     on_off_label,
     shown_mode,
+    starts_folded,
 )
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
@@ -423,10 +424,10 @@ class DynamicSettingsPage(QWidget):
             self._update_wrap_policy()
             self.container_layout.addWidget(form_widget)
 
-            folded = self.category in FOLDED
             for index, (group, keys) in enumerate(SETTINGS_MAP.get(self.category, {}).items()):
                 if index:
                     self.form.addRow(self._separator())
+                folded = starts_folded(self.category, group)
                 group_label = _(group) + ":"
                 name_line = None
                 shown = [k for k in keys if k in self.all_metadata]
@@ -438,6 +439,10 @@ class DynamicSettingsPage(QWidget):
                     self.form.addRow(header)
                     first_row = self.form.rowCount()
                     # The header names the group.
+                    group_label = ""
+                elif group == OTHER_GROUP and shown:
+                    name_line = self._heading(_(group))
+                    self.form.addRow(name_line)
                     group_label = ""
                 elif group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
@@ -501,6 +506,18 @@ class DynamicSettingsPage(QWidget):
             return True
         finally:
             self.blockSignals(False)
+
+    def _heading(self, text):
+        """A group name in line with the names of the folded groups."""
+        heading = QLabel(text)
+        font = heading.font()
+        font.setBold(True)
+        heading.setFont(font)
+        # The folded groups have an arrow before the name.
+        style = self.style()
+        arrow = style.pixelMetric(QStyle.PM_SmallIconSize)
+        heading.setContentsMargins(arrow + 4, 0, 0, 0)
+        return heading
 
     def _render_page_link(self, page, label, hint):
         if self._open_page is None and page != "learned":

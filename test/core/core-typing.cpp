@@ -478,6 +478,8 @@ namespace {
         }
         std::string text = typeGuessingInApp(silent, ngosen::Mode::Sen, "choor ", plain);
         check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
+        text = typeGuessingInApp(silent, ngosen::Mode::Sen, "anh  Nguyeern ", {.guess = false, .learn = false, .macrosOn = false});
+        check(text == "anh  Nguyeern ", "Misspelling: a second space keeps the sentence going", text);
         GuessRun terminal           = plain;
         terminal.quirks.erasesOnDel = true;
         text                        = typeGuessingInApp(xterm, ngosen::Mode::Sen, "choor ls.", terminal);
@@ -490,6 +492,55 @@ namespace {
         offMode.macrosWhileOff = true;
         text                   = typeGuessingInApp(reports, ngosen::Mode::Off, "choor ", offMode);
         check(text == "choor ", "Misspelling: English mode fixes nothing", text);
+    }
+
+    // The word that replaces a selection begins the sentence, whichever way the selection was made.
+    void testMisspellingOverSelection() {
+        for (const auto& [anchor, cursor] : std::vector<std::pair<size_t, size_t>>{{0, 5}, {5, 0}}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->pageShowsCell("hello");
+            app->select(anchor, cursor);
+            loop.pump(50);
+            for (const char key : std::string("Choor ")) {
+                app->type(static_cast<uint32_t>(key));
+                loop.pump(50);
+            }
+            loop.pump(1000);
+            check(app->text() == "Chỗ ", "Misspelling: typed over a selection from " + std::to_string(anchor), app->text());
+        }
+    }
+
+    void testMisspellingLeavesOwnWordsWithoutGuessing() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        const std::filesystem::path dir = learnedFile() + ".own-words";
+        std::filesystem::create_directories(dir);
+        std::ofstream(dir / "my-words") << "ngosen-my-words 1\nnguyển\n";
+        FakeLoop      loop;
+        FakeResources resources;
+        auto&         options   = resources.mutableOptions();
+        options.guessDiacritics = options.fixTypos = options.learnDiacritics = false;
+        resources.learnDiacriticsInto((dir / "learned").string());
+        const ngosen::UniqueCPtr<char> error(DiacriticsLoadMine(resources.ownWords()));
+        auto                           owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*                          app   = owned.get();
+        ngosen::TypingState            state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("nguyeern choor ")) {
+            app->type(static_cast<uint32_t>(key));
+            loop.pump(50);
+        }
+        loop.pump(1000);
+        std::filesystem::remove_all(dir);
+        // The spelling list lacks the word, so its keys come back, as they would without the fix.
+        check(!error && app->text() == "nguyeern chỗ ", "Misspelling: the user's own words stay with guessing off", app->text());
     }
 
     // The shipped table reads frong after đã as trông, whose marks only Đoán dấu may add.
@@ -10709,6 +10760,8 @@ int main() {
     testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();
     testMisspellingBecomesTheWordMeant();
+    testMisspellingOverSelection();
+    testMisspellingLeavesOwnWordsWithoutGuessing();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

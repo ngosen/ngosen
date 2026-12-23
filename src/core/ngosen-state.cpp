@@ -132,7 +132,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
-        EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->diacritics());
+        EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
@@ -581,7 +581,7 @@ namespace ngosen {
             ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
             if (!preeditC || (*preeditC.get() == 0)) {
                 hasHistory_ = false;
-                ResetEngine(bambooEngine_.handle());
+                EngineResetBetweenWords(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 keyEvent.passToApp();
             }
@@ -975,8 +975,10 @@ namespace ngosen {
         if (!s.isValid() || host_->field().hidesText())
             return;
         // The last word is enough; the engine skips a letter cut in two.
-        constexpr size_t  EnoughBytes = 64;
-        const std::string before      = textBeforeCursor(s);
+        constexpr size_t EnoughBytes = 64;
+        // The word replaces a selection, whichever way it was made.
+        const unsigned int start  = std::min(s.cursor(), s.anchor());
+        const std::string  before = textBeforeCursor(Surrounding(s.text(), start, start));
         EngineNoteTextBefore(bambooEngine_.handle(), before.substr(before.size() - std::min(before.size(), EnoughBytes)).c_str());
     }
 

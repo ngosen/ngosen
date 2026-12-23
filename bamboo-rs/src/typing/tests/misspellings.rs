@@ -218,12 +218,15 @@ fn a_fix_leaves_doan_dau_the_word_meant() {
 #[test]
 fn a_word_of_the_users_own_file_stays() {
     let dir = TempDir::new("misspellings-own");
-    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nNguyển\n").unwrap();
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nNguyển\nhũy\n").unwrap();
     let store = open(&dir.learned());
     store.load_mine().unwrap();
     let mut t = fixing();
     t.set_store(Some(&store));
     assert_eq!(field(&mut t, "nguyeern "), "nguyển ");
+    // Listed with the tone in the other place.
+    assert!(MISSPELLINGS.contains("\nhuỹ\t"));
+    assert_eq!(field(&mut t, "huyx "), "huỹ ");
     assert_eq!(field(&mut t, "choor "), "chỗ ");
 }
 
@@ -241,4 +244,12 @@ fn a_capital_after_text_already_in_the_field_keeps_its_spelling() {
         let want = if fixed { "Nguyễn " } else { "Nguyeern " };
         assert_eq!(field(&mut t, "Nguyeern "), want, "{before:?}");
     }
+}
+
+#[test]
+fn moving_the_cursor_forgets_the_sentence() {
+    let mut t = fixing();
+    assert_eq!(field(&mut t, "anh "), "anh ");
+    t.reset();
+    assert_eq!(field(&mut t, "Choor "), "Chỗ ");
 }

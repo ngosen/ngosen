@@ -112,6 +112,7 @@ extern void      EngineSetShellFixing(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetWholeRun(uintptr_t engine, uint8_t on);
 extern void      EngineEndWord(uintptr_t engine);
 extern void      EngineResetAfterWord(uintptr_t engine);
+extern void      EngineResetBetweenWords(uintptr_t engine);
 extern uintptr_t DiacriticsOpen(const char* table, const char* names, const char* dictionary);
 extern char*     DiacriticsProblem(uintptr_t diacritics);
 extern uint8_t   DiacriticsSave(uintptr_t diacritics, uint8_t wait);

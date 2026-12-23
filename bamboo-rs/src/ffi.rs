@@ -868,6 +868,12 @@ pub extern "C" fn EngineResetAfterWord(engine: usize) {
     handles::with_engine(engine, BambooEngine::reset_after_word);
 }
 
+/// `ResetEngine` where the cursor has not moved, as at a second space.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineResetBetweenWords(engine: usize) {
+    handles::with_engine(engine, BambooEngine::reset_between_words);
+}
+
 /// The margin Đoán dấu fixes syllables nothing knows by in runs started from now: 4, 3 or 2 from
 /// cautious to strong, or 0 for no fixing.
 #[unsafe(no_mangle)]

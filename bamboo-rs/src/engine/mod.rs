@@ -3036,8 +3036,15 @@ impl BambooEngine {
     /// comes before the next one.
     pub fn reset_after_word(&mut self) {
         let before = self.word_before.take();
-        self.reset();
+        self.reset_between_words();
         self.word_before = before;
+    }
+
+    /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
+    pub fn reset_between_words(&mut self) {
+        let inside = self.inside_sentence;
+        self.reset();
+        self.inside_sentence = inside;
     }
 
     pub fn pull_commit(&mut self) -> String {
@@ -3059,10 +3066,10 @@ impl BambooEngine {
             d.sent();
         }
         self.reset();
-        self.inside_sentence = false;
     }
 
     pub fn reset(&mut self) {
+        self.inside_sentence = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

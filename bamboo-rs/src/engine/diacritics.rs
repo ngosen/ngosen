@@ -346,14 +346,16 @@ impl Learning {
     }
 
     pub fn set_own_words<'a>(&self, words: impl Iterator<Item = &'a String>) {
-        let words = words.map(|word| word.to_lowercase()).collect();
+        let words = words
+            .map(|w| crate::text::without_tone_position(&w.to_lowercase()))
+            .collect();
         *(self.own_words.lock()).unwrap_or_else(|e| e.into_inner()) = words;
     }
 
     pub fn has_own_word(&self, word: &str) -> bool {
         (self.own_words.lock())
             .unwrap_or_else(|e| e.into_inner())
-            .contains(word)
+            .contains(&crate::text::without_tone_position(word))
     }
 
     fn recency(&self) -> MutexGuard<'_, Recency> {

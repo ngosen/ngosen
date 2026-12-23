@@ -5901,7 +5901,7 @@ namespace {
     // Presses go to the window with the focus, so none may go out once the field has lost it.
     void testPacedKeysStopAtFocusLoss() {
         setXTestSenderForTest([](int) { return true; });
-        for (const std::string left : {"", "focus", "input method", "word"}) {
+        for (const std::string left : {"", "focus", "input method", "word", "window by a click"}) {
             FakeResources resources;
             FakeLoop      loop;
             auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
@@ -5912,21 +5912,29 @@ namespace {
                 press(state, static_cast<uint32_t>(c));
             const size_t before = host->systemKeys().size();
             press(state, ngosen::key::BackSpace);
-            host->setHasFocus(left != "focus");
+            host->setHasFocus(left != "focus" && left != "window by a click");
             if (left == "input method")
                 state.deactivate(false);
             // A click elsewhere in the same field.
-            if (left == "word")
+            if (left == "word" || left == "window by a click")
                 g_mouse_clicked.store(true);
             if (left == "word")
-                press(state, 'b');
+                press(state, 'a');
+            const size_t forwarded = host->forwardedKeys().size();
+            if (left == "window by a click")
+                press(state, ngosen::key::BackSpace);
             loop.pump(200);
             const size_t sent = host->systemKeys().size() - before;
             check(before == 1 && sent == (left.empty() ? 1 : 0), "paced keys: " + (left.empty() ? "the next one follows" : "none after leaving the " + left), std::to_string(sent));
             if (left == "word") {
                 const auto& commits = host->commits();
-                check(!is_deleting_.load() && !commits.empty() && commits.back() == "b", "paced keys: a click drops the replacement and keeps the next key",
+                check(!is_deleting_.load() && !commits.empty() && commits.back() == "a", "paced keys: a click drops the replacement and keeps the next key",
                       commits.empty() ? "" : commits.back());
+                press(state, 's');
+                check(host->systemKeys().size() == before + sent + 1, "paced keys: a tone key goes on with the word typed at the click", std::to_string(host->systemKeys().size()));
+            }
+            if (left == "window by a click") {
+                check(host->forwardedKeys().size() == forwarded, "paced keys: a key kept for the old window is not sent to it", std::to_string(host->forwardedKeys().size() - forwarded));
             }
             g_mouse_clicked.store(false);
         }

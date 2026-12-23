@@ -157,10 +157,6 @@ namespace ngosen {
         replaceTimer(pacing_.timer, startWaitTimer(ngosen::monotonicUs() + gapUs, [this, count](ngosen::Timer& t) {
                          if (!pacing_.active || !is_deleting_.load())
                              return false;
-                         if (g_mouse_clicked.load(std::memory_order_acquire)) {
-                             stopPacingAfterClick();
-                             return false;
-                         }
                          // A key sent now would go to the window that has the focus.
                          if (!host_->hasFocus()) {
                              if (focusMayReturn() || ++surr_wait_.focusRetries <= 5) {
@@ -168,6 +164,10 @@ namespace ngosen {
                                  return true;
                              }
                              dropTextAfterFocusLoss();
+                             return false;
+                         }
+                         if (g_mouse_clicked.exchange(false, std::memory_order_acq_rel)) {
+                             stopPacingAfterClick();
                              return false;
                          }
                          if (!sendBackspaceKeys(count)) {

@@ -749,6 +749,9 @@ class NgoSenSettingsWindow(QMainWindow):
     def keep_bottom_bar_last(self):
         """Puts the bottom bar back at the end of the Tab order after a page added widgets."""
         last = self.previousInFocusChain()
+        # setTabOrder does nothing after a widget that takes no focus, such as a hint.
+        while last.focusPolicy() == Qt.NoFocus:
+            last = last.previousInFocusChain()
         if last in self._bottom_buttons:
             return
         for button in self._bottom_buttons:

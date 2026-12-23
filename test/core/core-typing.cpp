@@ -5817,6 +5817,24 @@ namespace {
         expectTyped(resources, makeField("ibus", true), "daasu ", "dấu ", "a backspace applied 70 ms late over IBus", slow, 120);
     }
 
+    // The Space after an English word can arrive while the word is still being put back as typed.
+    void testEnglishWordBeforeQueuedSpace() {
+        for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"wayland", false}, {"ibus", true}, {"ibus", false}}) {
+            for (const int lagMs : {0, 70}) {
+                for (const int gapMs : {10, 30}) {
+                    ngosen::test::AppQuirks slow;
+                    slow.lagMs       = lagMs;
+                    const auto where = std::string(" (") + frontend + (surroundingText ? ", " : " without text, ") + std::to_string(lagMs) + " ms late, a key each " +
+                        std::to_string(gapMs) + " ms)";
+                    FakeResources resources;
+                    expectTyped(resources, makeField(frontend, surroundingText), "manage this ", "manage this ", "this after an English word" + where, slow, gapMs);
+                    FakeResources vietnamese;
+                    expectTyped(vietnamese, makeField(frontend, surroundingText), "nhaan this ", "nhân thí ", "thí after a Vietnamese word" + where, slow, gapMs);
+                }
+            }
+        }
+    }
+
     // Letting go of Ctrl before Shift in a Shift+Ctrl chord is not a tap.
     void testLockWordNotOnChord() {
         realMode = ngosen::Mode::Sen;
@@ -10706,6 +10724,7 @@ int main() {
     testAutoMarkAtWordEndInBothModes();
     testCommitBufferForEnter();
     testRestoreBeforeDigitWhileTyping();
+    testEnglishWordBeforeQueuedSpace();
     testSlowBackspaceOverIbus();
     testSlowBackspaceOnWlroots();
     testFieldDroppingSurroundingAfterDelete();

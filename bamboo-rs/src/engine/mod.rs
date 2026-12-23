@@ -2982,6 +2982,14 @@ impl BambooEngine {
         self.kept = None;
     }
 
+    /// `reset` for a front end that cannot show a change to the word just committed. The word still
+    /// comes before the next one.
+    pub fn reset_after_word(&mut self) {
+        let before = self.word_before.take();
+        self.reset();
+        self.word_before = before;
+    }
+
     pub fn pull_commit(&mut self) -> String {
         let text = std::mem::take(&mut self.commit_text);
         self.encode_text(&text)

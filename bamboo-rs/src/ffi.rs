@@ -838,6 +838,12 @@ pub extern "C" fn EngineEndWord(engine: usize) {
     handles::with_engine(engine, BambooEngine::end_word);
 }
 
+/// `ResetEngine` for a word just committed, which the next word still follows.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineResetAfterWord(engine: usize) {
+    handles::with_engine(engine, BambooEngine::reset_after_word);
+}
+
 /// The margin Đoán dấu fixes syllables nothing knows by in runs started from now: 4, 3 or 2 from
 /// cautious to strong, or 0 for no fixing.
 #[unsafe(no_mangle)]

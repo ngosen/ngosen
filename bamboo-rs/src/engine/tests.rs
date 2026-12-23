@@ -7220,6 +7220,20 @@ fn shell_learning(words: &[&str], learning: Arc<Learning>) -> BambooEngine {
 }
 
 #[test]
+fn a_shell_correction_of_the_keys_beats_a_kept_misspelling() {
+    let taught = learning_on();
+    for _ in 0..2 {
+        taught.count_typed_over("gaij", "gài");
+    }
+    for (learning, text) in [(taught, "gài "), (learning_on(), "gại ")] {
+        let mut e = shell_learning(&["gài"], learning);
+        e.spell_check_with_dicts = true;
+        e.auto_non_vn_restore = true;
+        assert_eq!(commit_of(&mut e, "gaij"), text);
+    }
+}
+
+#[test]
 fn a_command_line_learns_a_word_typed_over_only_with_marks() {
     let learning = learning_on();
     let mut e = shell_learning(&["cái", "main"], Arc::clone(&learning));

@@ -368,3 +368,38 @@ fn what_the_user_taught_beats_a_kept_misspelling() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+#[test]
+fn a_typo_that_composes_a_kept_misspelling_is_still_fixed() {
+    let dir = TempDir::new("typo-misspellings");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (keys, text) in [
+        ("ddi trowis ", "đi tới "),
+        // Only the word after tells what was meant.
+        ("beens ninhf yeen ", "bến bình yên "),
+        ("beens ninhf ", "bến nình "),
+        ("phaanf phaafm ", "phần phầm "),
+    ] {
+        for adds_marks in [false, true] {
+            let mut t = with(Settings::default(), &Lists::new(ENGLISH, KEEP));
+            t.set_store(Some(&store));
+            t.set_guessing(Guessing {
+                adds_marks,
+                ..Guessing::default()
+            });
+            t.engine.set_whole_run(true);
+            let got = field(&mut t, keys);
+            if got != text {
+                wrong.push((keys, adds_marks, got));
+            }
+            if keys == "ddi trowis " {
+                assert_eq!(t.undo_fix().as_deref(), Some("tới "));
+                assert_eq!(t.preedit(), "trới");
+                assert_eq!(typed(&mut t, " "), "trới ");
+                assert_eq!(t.take_change(), None);
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

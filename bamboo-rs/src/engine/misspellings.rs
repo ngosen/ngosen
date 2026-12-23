@@ -60,6 +60,17 @@ impl BambooEngine {
         KEPT.contains(syllable) && self.keeps_misspellings(syllable)
     }
 
+    /// Whether `word` would show as `keys`, the letters that typed it, were it not a misspelling
+    /// to leave as written.
+    pub(super) fn shown_only_as_misspelling(&self, word: &str, keys: &str) -> bool {
+        let lower = word.to_lowercase();
+        word != keys
+            && keys.chars().all(|c| c.is_ascii_alphabetic())
+            && self.is_kept_misspelling(&lower)
+            && !self.knows_syllable(&lower)
+            && !(self.dd_free_style && lower.contains('đ'))
+    }
+
     pub(super) fn starts_kept_misspelling(&self, typed: &str) -> bool {
         KEPT.starts_word(typed) && self.keeps_misspellings(typed)
     }
@@ -73,15 +84,16 @@ impl BambooEngine {
             && !is_copy_of_older(&self.dictionary)
     }
 
-    /// Whether the user added `keys` as a word, or typed over them often enough to correct them.
+    /// Whether the user added `keys` as a word, kept them as typed or had them corrected.
     fn user_taught(&self, keys: &str) -> bool {
         let corrected = |d: &Diacritics| d.correction(keys).is_some();
         self.is_own_word(keys)
             || self
                 .my_words
                 .as_ref()
-                .is_some_and(|words| words.has_own_word(keys))
+                .is_some_and(|words| words.has_own_word(keys) || words.keeps_as_typed(keys))
             || self.corrects && self.learned().is_some_and(corrected)
+            || self.shell_correction_text(keys).is_some()
     }
 
     /// The misspelt word the keys compose and the word meant, when the key ending it, None for

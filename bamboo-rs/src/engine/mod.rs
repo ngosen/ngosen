@@ -2032,6 +2032,8 @@ impl BambooEngine {
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
+                let misspelt = typed && d.fixes() && self.shown_only_as_misspelling(word, letters);
+                d.set_misspelt_keys(misspelt.then(|| letters.to_string()));
                 d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }

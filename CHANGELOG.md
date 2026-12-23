@@ -15,7 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Gõ chữ** trên Linux gọn hơn: các mục xem, quên, lưu và nhập chữ đã học chuyển sang trang riêng **Chữ đã học**, ô **Gõ thử** nằm ở cuối trang. (#1599)
 - Gõ tiếng Anh không cần đổi chế độ: từ rất hay gặp như `is`, `of`, `now` nay giữ nguyên thay vì thành `í`, `ò`, `nơ`. Muốn chữ Việt đó thì xoá phím cuối rồi gõ lại. (#1573)
 - Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)
-- Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581)
+- Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581, #1601)
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
 - Khi bật **Teencode**, tên và từ tiếng Anh như `wifi`, `fifa`, `ios` nay giữ nguyên thay vì thành `wìi`, `fìa`, `ió`. Muốn chữ teencode trùng phím (`kos` ra `kó`) thì nhấp `Ctrl` rồi gõ dấu cách. (#1600)
 - Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)

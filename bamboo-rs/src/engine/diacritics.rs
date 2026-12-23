@@ -1349,6 +1349,13 @@ impl Diacritics {
         self.without_stray_key = word;
     }
 
+    /// Whether the user means `word` as it is: listed, kept as typed or typed often.
+    pub(crate) fn means(&self, word: &str) -> bool {
+        self.learning.has_own_word(word)
+            || self.learning.keeps_as_typed(word)
+            || lock(&self.dictionary).snapshot().learned_count(word) >= timsen::MIN_LEARNED_COUNT
+    }
+
     /// The keys of the next word, if it is a misspelling shown as written.
     pub(crate) fn set_misspelt_keys(&mut self, keys: Option<String>) {
         self.misspelt_keys = keys;
@@ -2239,7 +2246,7 @@ impl Diacritics {
         self.later_fix = false;
         let run = self.run.as_mut()?;
         let at = run.len() - 2;
-        run.undo_fix();
+        run.keep(at, &self.typed[at]);
         // Only this word, which is what `earlier_fix_shown` had checked: what the run now reads
         // otherwise around it changes with the next word, as any guess does.
         let change = Change {

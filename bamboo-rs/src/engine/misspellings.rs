@@ -65,9 +65,10 @@ impl BambooEngine {
     pub(super) fn shown_only_as_misspelling(&self, word: &str, keys: &str) -> bool {
         let lower = word.to_lowercase();
         word != keys
+            && !keys.is_empty()
             && keys.chars().all(|c| c.is_ascii_alphabetic())
             && self.is_kept_misspelling(&lower)
-            && !self.knows_syllable(&lower)
+            && !self.dictionary.contains(&lower)
             && !(self.dd_free_style && lower.contains('đ'))
     }
 

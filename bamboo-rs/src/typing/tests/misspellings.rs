@@ -403,3 +403,58 @@ fn a_typo_that_composes_a_kept_misspelling_is_still_fixed() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+/// A field that fixes typos anywhere in the sentence, with `store`.
+fn fixing_typos(settings: Settings, store: &Store) -> Typing {
+    let mut t = with(settings, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(store));
+    t.set_guessing(Guessing {
+        adds_marks: true,
+        ..Guessing::default()
+    });
+    t.engine.set_whole_run(true);
+    t
+}
+
+#[test]
+fn undoing_a_fix_made_by_the_next_word_gives_the_misspelling_back() {
+    let dir = TempDir::new("undo-misspellings");
+    let store = open(&dir.learned());
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "beens ninhf yeen "), "bến bình yên ");
+    assert_eq!(t.engine.undo_earlier_fix().as_deref(), Some("nình yên "));
+}
+
+#[test]
+fn a_misspelling_a_chat_rule_ends_is_context_for_the_next_word() {
+    let dir = TempDir::new("teencode-misspellings");
+    let store = open(&dir.learned());
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    let mut t = fixing_typos(settings, &store);
+    assert_eq!(field(&mut t, "ninhf yen "), "nình yên ");
+}
+
+#[test]
+fn a_misspelling_the_user_added_or_kept_is_not_fixed() {
+    let dir = TempDir::new("own-misspellings");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\ntrới\n").unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "ddi trowis "), "đi trới ");
+
+    let dir = TempDir::new("kept-misspellings");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..2 {
+        let mut t = fixing_typos(Settings::default(), &store);
+        assert_eq!(field(&mut t, "ddi trowis "), "đi tới ");
+        assert!(t.undo_fix().is_some());
+        assert_eq!(typed(&mut t, " "), "trới ");
+    }
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "ddi trowis "), "đi trới ");
+}

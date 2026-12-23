@@ -112,13 +112,102 @@ namespace ngosen {
             return false;
         }
         if (ngosen::key::isBackspace(currentSym)) {
+            noteKeyReturn();
+            if (pacing_.active)
+                --pacing_.out;
+            if (pacing_.checking) {
+                pacing_.checking = false;
+                event.accept();
+                // The sentinel goes with the last deletion.
+                const int left = expected_backspaces_ - current_backspace_count_;
+                sendPacedKeys(left == 2 ? 2 : 1);
+                return true;
+            }
             current_backspace_count_ += 1;
             if (current_backspace_count_ < expected_backspaces_) {
+                if (pacing_.active && expected_backspaces_ - current_backspace_count_ > 1) {
+                    pacing_.checking = true;
+                    sendPacedKeys(1);
+                }
                 return false; // Allow intermediate backspaces to reach the app to clear autofill/old text.
             }
+            if (std::exchange(pacing_.active, false) && pacing_.quick)
+                ++sinceFocus_.quickReplacements;
             return waitForDeletion(&event, sleepTime);
         }
         return false;
+    }
+
+    // One quick return can be a press that went out just before a frame. Those of a paced replacement are spread
+    // over several frames, so all of them are quick only where the app reads keys as they come.
+    void TypingState::noteKeyReturn() {
+        if (pacing_.sentAt == 0)
+            return;
+        if (ngosen::monotonicUs() - pacing_.sentAt >= QuickReturnUs) {
+            pacing_.quick                 = false;
+            sinceFocus_.quickReplacements = 0;
+        }
+        pacing_.sentAt = 0;
+    }
+
+    void TypingState::sendPacedKeys(int count) {
+        surr_wait_.focusRetries = 0;
+        // Frames can fall into step with one fixed gap, so that every press comes back quickly.
+        const uint64_t gapUs = FrameKeyReadUs + (pacing_.gaps++ % 4) * FrameGapStepUs;
+        replaceTimer(pacing_.timer, startWaitTimer(ngosen::monotonicUs() + gapUs, [this, count](ngosen::Timer& t) {
+                         if (!pacing_.active || !is_deleting_.load())
+                             return false;
+                         // A key sent now would go to the window that has the focus.
+                         if (!host_->hasFocus()) {
+                             if (focusMayReturn() || ++surr_wait_.focusRetries <= 5) {
+                                 t.rearm(ngosen::monotonicUs() + 2000);
+                                 return true;
+                             }
+                             dropTextAfterFocusLoss();
+                             return false;
+                         }
+                         if (g_mouse_clicked.exchange(false, std::memory_order_acq_rel)) {
+                             stopPacingAfterClick();
+                             return false;
+                         }
+                         if (!sendBackspaceKeys(count)) {
+                             pacing_.active = false;
+                             finishReplacement("backspaces not sent", true);
+                             return false;
+                         }
+                         pacing_.out    = count;
+                         pacing_.sentAt = ngosen::monotonicUs();
+                         return false;
+                     }));
+    }
+
+    // The cursor may be in other text now, which the next press would erase.
+    void TypingState::stopPacingAfterClick() {
+        NGOSEN_INFO("Clicked during a replacement, dropping the rest of it");
+        dropReplacementText("clicked, text dropped");
+        is_deleting_.store(false);
+        auto typedMeanwhile = std::move(buffered_keys_);
+        clearAllBuffers();
+        buffered_keys_ = std::move(typedMeanwhile);
+        replayBufferedKeys();
+    }
+
+    // The old field can no longer take the text. Reset only this field's state; is_deleting_ is shared and the
+    // new field may be replacing.
+    void TypingState::dropTextAfterFocusLoss() {
+        NGOSEN_INFO("Timer: input context lost focus, dropping text");
+        dropReplacementText("focus lost, text dropped");
+    }
+
+    void TypingState::dropReplacementText(const char* reason) {
+        logReplaceEnd(reason);
+        pacing_.active           = false;
+        surr_wait_.pending       = false;
+        surr_wait_.timerOnly     = false;
+        expected_backspaces_     = 0;
+        current_backspace_count_ = 0;
+        pending_commit_string_.clear();
+        EngineEditDropped(bambooEngine_.handle());
     }
 
     // Waits until the app has applied the backspaces, then commits. `event` is the returning sentinel
@@ -276,16 +365,7 @@ namespace ngosen {
                 t.rearm(ngosen::monotonicUs() + 2000);
                 return true;
             }
-            // The user really switched windows: the old field can no longer take the text. Reset
-            // only this field's state; is_deleting_ is shared and the new field may be replacing.
-            NGOSEN_INFO("Timer: input context lost focus, dropping text");
-            logReplaceEnd("focus lost, text dropped");
-            surr_wait_.pending       = false;
-            surr_wait_.timerOnly     = false;
-            expected_backspaces_     = 0;
-            current_backspace_count_ = 0;
-            pending_commit_string_.clear();
-            EngineEditDropped(bambooEngine_.handle());
+            dropTextAfterFocusLoss(); // the user really switched windows
             return false;
         }
         if (waitsForFieldToSettle(t))

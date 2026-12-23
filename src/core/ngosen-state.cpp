@@ -1204,17 +1204,7 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        // GNOME Shell's one IBus context serves every app and its address bars, and a switch between them can
-        // look like a bounce, so another app or kind of field ends what one editor showed (#1473).
-        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty()) {
-            sinceFocus_.leavingProgram = field.program;
-            sinceFocus_.leavingUrl     = field.url;
-        } else if (sinceFocus_.leavesPerDeletion && (field.program != sinceFocus_.leavingProgram || field.url != sinceFocus_.leavingUrl)) {
-            sinceFocus_.leavesPerDeletion = false;
-            sinceFocus_.leavingProgram.clear();
-        }
-        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -1225,10 +1215,6 @@ namespace ngosen {
         }
         std::string why;
         bool        toPreedit = sendsNoKeys && !canSendBackspaces();
-        if (!toPreedit && leavesFocus) {
-            toPreedit = true;
-            why       = "the field leaves focus during edits";
-        }
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();
@@ -1727,6 +1713,12 @@ namespace ngosen {
             if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
                 return false;
         }
+        // Every press we sent is back by now, so this key is the user's. A Windows app can take a key let through
+        // before the commit, or after a later one.
+        if (ngosen::mayReadKeysPerFrame(host_->field()) && std::string_view(replace_method_) == "system backspaces" && queueTypedKey(keyEvent, currentSym)) {
+            keyEvent.accept();
+            return true;
+        }
         // XTEST backspaces let through reach the client as XIM forwards too, and IBus's XIM server can get one back.
         const bool letThrough = ngosen::forwardsBackspaces(host_->field()) || std::string_view(replace_method_) == "system backspaces";
         if (ngosen::key::isBackspace(currentSym) && host_->field().frontend == "xim" && letThrough) {
@@ -1747,8 +1739,9 @@ namespace ngosen {
             noteHeldKeyForDoubling(keyEvent, currentSym);
             buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
-            // The wait's own timer commits once the field stays, with this key after it.
-            if (!fieldStillSettling())
+            // The wait's own timer commits once the field is back and stays, with this key after it.
+            const bool awayForNow = !host_->hasFocus() && focusMayReturn();
+            if (!awayForNow && !fieldStillSettling())
                 finishReplacement("key arrived", false);
             return true;
         }
@@ -1807,11 +1800,23 @@ namespace ngosen {
             finishReplacement("backspace arrived", false);
     }
 
+    bool TypingState::queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        const bool fieldKey = actsOnField(keyEvent, currentSym);
+        const bool replays  = fieldKey || !host_->keyText(currentSym).empty() || replayedEditKey(currentSym, keyEvent.states());
+        if (!replays || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
+            return false;
+        if (ngosen::mayReadKeysPerFrame(host_->field()))
+            noteHeldKeyForDoubling(keyEvent, currentSym);
+        buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = fieldKey});
+        return true;
+    }
+
     bool TypingState::handleKeyDuringDeletion(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire))
             return false;
         // A Backspace waits too: it is the user's, and would otherwise reach the app before the commit.
-        if ((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) {
+        const bool betweenPaced = pacing_.active && pacing_.out == 0 && ngosen::key::isBackspace(currentSym);
+        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || betweenPaced) {
             if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
                 buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
@@ -1822,11 +1827,8 @@ namespace ngosen {
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
             handleReplacementBackspace(keyEvent, currentSym, 4);
         } else {
-            const bool fieldKey = actsOnField(keyEvent, currentSym);
-            if ((fieldKey || !host_->keyText(currentSym).empty() || replayedEditKey(currentSym, keyEvent.states())) && buffered_keys_.size() < MAX_BUFFERED_KEYS) {
+            if (queueTypedKey(keyEvent, currentSym))
                 NGOSEN_WARN("Typing so fast, add key to queue");
-                buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = fieldKey});
-            }
             keyEvent.accept();
         }
         return true;

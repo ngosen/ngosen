@@ -13,7 +13,7 @@ namespace ngosen {
 
     namespace {
         bool isChromiumBrowser(const std::string& program) {
-            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera"}) {
+            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera", "helium", "naver-whale", "yandex-browser"}) {
                 if (isStartsWith(program, browser))
                     return true;
             }
@@ -134,7 +134,11 @@ namespace ngosen {
     }
 
     bool commitCanPassSentKeys(const Field& field) {
-        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && takesSentKeyEvents(field);
+        return mayReadKeysPerFrame(field) && takesSentKeyEvents(field);
+    }
+
+    bool mayReadKeysPerFrame(const Field& field) {
+        return field.frontend == "xim" && isStartsWith(appName(field), "wine");
     }
 
     bool ignoresForwardedKeys(const Field& field) {

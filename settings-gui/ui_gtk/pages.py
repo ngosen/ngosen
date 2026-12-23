@@ -15,12 +15,14 @@ from core.catalog import (
     ON_OFF_ENUMS,
     PAGE_LINES,
     PAGE_LINKS,
+    RETIRED_INPUT_METHODS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
     group_size,
+    offered_values,
     on_off_label,
     shown_mode,
 )
@@ -169,6 +171,10 @@ class SettingsPage:
         """Moves the rows to the model's values, as nothing the user changed."""
         self._following = True
         for key, row in self.rows.items():
+            if key == "InputMethod" and self.value(key) in RETIRED_INPUT_METHODS:
+                if self.value(key) not in row.values:
+                    row.values.append(self.value(key))
+                    row.get_model().append(self._shown(key, self.value(key)))
             if key in ON_OFF_ENUMS:
                 row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
                 row.set_title(on_off_label(key, self.value(key)))
@@ -294,9 +300,7 @@ class SettingsPage:
             self._changed(key, mode)
 
     def _combo_row(self, key, label, enum):
-        values = [
-            str(enum[k]) for k in sorted(enum, key=lambda k: int(k) if str(k).isdigit() else k)
-        ]
+        values = offered_values(key, enum, self.value(key))
         row = _hinted(Adw.ComboRow(title=_(label)), key)
         _show_value_whole(row)
         row.set_model(Gtk.StringList.new([self._shown(key, v) for v in values]))

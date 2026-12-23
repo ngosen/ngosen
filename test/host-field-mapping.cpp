@@ -268,6 +268,13 @@ namespace {
         chrome.caretWidth  = 1;
         chrome.caretHeight = 17;
         check("the Chromium address bar selects over autocompletion", ngosen::selectsOverAutocompletion(chrome));
+        for (const std::string browser : {"helium", "naver-whale-stable", "yandex-browser-stable"}) {
+            auto addressBar             = field("dbus", browser);
+            addressBar.keyEventOrderFix = true;
+            addressBar.caretWidth       = 1;
+            addressBar.caretHeight      = 17;
+            check(browser + "'s address bar selects over autocompletion", ngosen::selectsOverAutocompletion(addressBar));
+        }
         auto vivaldi             = field("dbus", "vivaldi-stable");
         vivaldi.keyEventOrderFix = true;
         vivaldi.caretHeight      = 18;

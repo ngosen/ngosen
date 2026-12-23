@@ -367,6 +367,16 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page.key_row.set_text("k g")
         self.page.value_row.set_text("x")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("no spaces or colons", shown_note(self.page.key_note))
+        self.page.key_row.set_text("kg")
+        self.assertIsNone(shown_note(self.page.key_note))
+
+    def test_a_list_with_nothing_to_show_says_so(self):
+        self.page.refresh()
+        self.page.search.set_text("zzqq")
+        self.page._refilter()
+        self.assertTrue(self.page.empty.get_child_visible())
+        self.assertIsNotNone(self.page.empty.get_parent())
 
     def test_removing_saves(self):
         self.page._remove("kg")
@@ -380,15 +390,17 @@ class GtkMacroPageTest(unittest.TestCase):
             f.write(text)
         return path
 
-    def test_the_file_buttons_sit_between_the_editor_and_the_list(self):
+    def test_a_new_macro_is_typed_right_above_the_list(self):
         groups = []
         child = self.page.editor_group.get_parent().get_first_child()
         while child:
             groups.append(child)
             child = child.get_next_sibling()
         files = groups.index(self.page.file_row.get_ancestor(Adw.PreferencesGroup))
-        self.assertEqual(files, groups.index(self.page.editor_group) + 1)
-        self.assertEqual(files + 1, groups.index(self.page.list_group))
+        editor = groups.index(self.page.editor_group)
+        self.assertEqual([files, editor], [editor - 1, groups.index(self.page.list_group) - 1])
+        # Without a name the entries would read as part of the files above.
+        self.assertEqual(self.page.editor_group.get_title(), "Your macros")
 
     def test_adding_a_file_keeps_the_users_text_until_asked(self):
         said = []
@@ -463,6 +475,7 @@ class GtkMacroPageTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={"ngosen-macro": old}, failing_tables={"ngosen-macro"})
         page = window.Window(None, dbus).macros
         self.assertEqual(page.list_group.get_description(), macros.read_failed_text())
+        self.assertEqual(page.empty.get_label(), "")
         page.switches["EnableMacro"].set_active(False)
         self.assertEqual(dbus.values["EnableMacro"], "False")
         page.key_row.set_text("hn")
@@ -907,8 +920,10 @@ class GtkDictionaryPageTest(unittest.TestCase):
     def test_a_word_with_a_space_or_already_there_is_refused(self):
         self.page.word_row.set_text("hai tu")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("spaces", shown_note(self.page.word_note))
         self.page.word_row.set_text("hello")
         self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIsNone(shown_note(self.page.word_note))
 
     def test_a_word_with_other_whitespace_is_refused(self):
         for word in ("ngo\u00a0sen", "a\tb"):
@@ -964,6 +979,19 @@ class GtkKeymapPageTest(unittest.TestCase):
     def saved(self):
         return [(e["Key"], e["Value"]) for e in self.dbus.sub_configs["custom_keymap"]]
 
+    def test_a_key_of_two_characters_says_why_it_is_refused(self):
+        self.page.key_row.set_text("sf")
+        self.assertFalse(self.page.add_button.get_sensitive())
+        self.assertIn("one character", shown_note(self.page.key_note))
+        self.page.key_row.set_text("s")
+        self.assertIsNone(shown_note(self.page.key_note))
+
+    def test_an_empty_list_says_so(self):
+        self.page._remove("s")
+        self.assertEqual(self.saved(), [])
+        self.assertIsNotNone(self.page.empty.get_parent())
+        self.assertEqual(self.page.empty.get_label(), "No keys yet.")
+
     def test_adding_and_updating_a_key_saves(self):
         self.page.key_row.set_text("f")
         self.page.action.set_selected(2)
@@ -979,6 +1007,7 @@ class GtkKeymapPageTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={"custom_keymap": old}, failing_tables={"custom_keymap"})
         page = window.Window(None, dbus).keymap
         self.assertEqual(page.list_group.get_description(), keymap.read_failed_text())
+        self.assertEqual(page.empty.get_label(), "")
         page.key_row.set_text("f")
         page.add_button.emit("clicked")
         self.assertEqual(dbus.sub_configs["custom_keymap"], old)
@@ -2252,6 +2281,55 @@ class GtkSearchTest(unittest.TestCase):
             self.window.get_focus().get_ancestor(Gtk.SearchEntry), self.window.search_entry
         )
 
+    def test_tab_passes_the_sidebar_in_one_step(self):
+        self.window.show_page("advanced")
+        row = self.window.sidebar.get_selected_row()
+        self.window.present()
+        for direction in (Gtk.DirectionType.TAB_FORWARD, Gtk.DirectionType.TAB_BACKWARD):
+            with self.subTest(direction=direction.value_nick):
+                self.assertTrue(row.grab_focus())
+                self.window.child_focus(direction)
+                self.assertIsNone(self.window.sidebar.get_focus_child())
+                self.assertIs(self.window.sidebar.get_selected_row(), row)
+
+    def test_the_page_follows_the_arrow_keys_in_the_sidebar(self):
+        self.window.show_page("typing")
+        for collapsed in (False, True):
+            with self.subTest(collapsed=collapsed):
+                self.window.split.set_collapsed(collapsed)
+                self.window.split.set_show_content(False)
+                self.window.sidebar.select_row(self.window.sidebar.get_row_at_index(1))
+                self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
+                self.assertEqual(self.window.content.get_title(), self.window.pages[1][1])
+                self.assertFalse(collapsed and self.window.split.get_show_content())
+                self.window.show_page("typing")
+
+    def test_the_arrow_keys_check_the_machine_only_where_they_stop(self):
+        sidebar = self.window.sidebar
+        index = [name for name, _title, _icon in self.window.pages].index("check")
+        row = sidebar.get_row_at_index(index)
+        with mock.patch.object(self.window.check, "run") as run:
+            sidebar.select_row(row)
+            sidebar.select_row(sidebar.get_row_at_index(index + 1))
+            settle_until(lambda: run.called, seconds=1)
+            run.assert_not_called()
+            sidebar.select_row(row)
+            run.assert_not_called()
+            settle_until(lambda: run.called)
+            run.assert_called_once()
+
+    def test_a_click_checks_the_machine_once_each_time(self):
+        sidebar = self.window.sidebar
+        names = [name for name, _title, _icon in self.window.pages]
+        row = sidebar.get_row_at_index(names.index("check"))
+        with mock.patch.object(self.window.check, "run") as run:
+            for clicks in (1, 2):
+                sidebar.select_row(row)
+                sidebar.emit("row-activated", row)
+                self.assertEqual(run.call_count, clicks)
+            settle_until(lambda: run.call_count > 2, seconds=1)
+            self.assertEqual(run.call_count, 2)
+
     def test_a_setting_in_a_tab_opens_that_tab(self):
         (result,) = self.search("custom keymap")
         self.window.open_result(result)
@@ -2275,6 +2353,24 @@ class GtkSearchTest(unittest.TestCase):
     def test_a_setting_comes_before_a_group_with_the_words(self):
         titles = [r.found[0].get_title() for r in self.search("macro")]
         self.assertIn("macro", titles[0].lower())
+
+    def test_a_setting_is_found_by_its_choices_and_usual_names(self):
+        w = self.window
+        for query, row in (
+            ("vni", w.typing.rows["InputMethod"]),
+            ("tcvn3", w.advanced.rows["OutputCharset"]),
+            ("spelling", w.advanced.rows["AutoNonVnRestore"]),
+            ("preedit", w.advanced.rows["Mode"]),
+            ("keymap", w.keymap.switch),
+        ):
+            self.assertIn(row, [r.found[0] for r in self.search(query)], query)
+        # Most lists hold it, so it would find nearly every setting.
+        self.assertNotIn(w.quick.rows["W2U"], [r.found[0] for r in self.search("disabled")])
+
+    def test_a_setting_named_by_the_words_comes_before_one_with_such_a_choice(self):
+        titles = [r.found[0].get_title() for r in self.search("unicode")]
+        self.assertTrue(titles)
+        self.assertEqual(self.search("macro")[0].found[0].setting_key, "EnableMacro")
 
     def test_nothing_found_says_so(self):
         self.assertEqual(self.search("no such setting"), [])
@@ -2321,6 +2417,20 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 shown = "quick" if name == "macros" else name
                 self.assertEqual(w.stack.get_visible_child_name(), shown)
 
+    def test_the_tips_come_before_earlier_versions(self):
+        news = self.window.whats_new
+        newest = whats_new_content.FEATURES[0]["version"]
+        groups = [g for g in _children(news.page) if isinstance(g, Adw.PreferencesGroup)]
+        self.assertEqual([g.get_title() for g in groups], [f"New in {newest}", "Tips", ""])
+        self.assertFalse(news.earlier.get_expanded())
+        rows = {r.get_title(): r for r in _children(news.page) if isinstance(r, Adw.ActionRow)}
+        for feature in whats_new_content.FEATURES:
+            version = feature["version"]
+            folded = rows[feature["title"]].is_ancestor(news.earlier)
+            self.assertEqual(folded, version != newest, feature["title"])
+            if folded:
+                self.assertTrue(rows[f"New in {version}"].is_ancestor(news.earlier))
+
     def test_an_example_shares_the_row_of_its_feature(self):
         w = window.Window(None, FakeDBusHandler())
         self.addCleanup(w.destroy)
@@ -2338,6 +2448,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         w.set_default_size(900, 680)
         w.present()
         w.show_page("whats-new")
+        w.whats_new.earlier.set_expanded(True)
         buttons = [b for b in _children(w.whats_new.page) if hasattr(b, "target")]
         context = GLib.MainContext.default()
         for _ in range(300):
@@ -2476,6 +2587,10 @@ class HotkeyButtonTest(unittest.TestCase):
         self.assertEqual(self.recorded, [])
         self.assertFalse(self.button.get_active())
         self.assertEqual(self.button.key, "F12")
+
+
+def shown_note(row):
+    return row.get_title() if row.get_visible() else None
 
 
 def _children(widget):

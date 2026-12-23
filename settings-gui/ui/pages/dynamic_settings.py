@@ -1029,6 +1029,8 @@ class DynamicSettingsPage(QWidget):
         offer_layout = QHBoxLayout(offer)
         offer_layout.setContentsMargins(0, 4, 0, 0)
         offer_text = QLabel(_("Switch with Ctrl+Shift, as in UniKey?"))
+        # Hidden once Ctrl+Shift is in use; the key's own label is the one to find.
+        offer_text.searchable = False
         use_ctrl_shift = QPushButton(_("Use Ctrl+Shift"))
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
@@ -1160,6 +1162,7 @@ class DynamicSettingsPage(QWidget):
         wrapper, self._mode_hint = with_hint_below(row, "")
         # It changes with the mode, so search would find it only some of the time.
         self._mode_hint.searchable = False
+        wrapper.setting_key = key
         self._fields[key] = wrapper
         self._show_mode()
         self.form.addRow(_(label) + ":", wrapper)

@@ -27,6 +27,14 @@ class DictionaryPageTest(unittest.TestCase):
     def shown(self):
         return self.page.shown_words()
 
+    def test_a_refused_word_says_why_under_the_box(self):
+        self.assertTrue(self.page.word_note.isHidden())
+        self.page.input_word.setText("hai tu")
+        self.assertFalse(self.page.word_note.isHidden())
+        self.assertIn("spaces", self.page.word_note.text())
+        self.page.input_word.setText("hai")
+        self.assertTrue(self.page.word_note.isHidden())
+
     def test_search_filters_the_words(self):
         self.page.search_input.setText("AN")
         self.assertEqual(self.shown(), ["an", "anh"])

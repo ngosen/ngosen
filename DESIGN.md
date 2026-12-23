@@ -83,7 +83,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   first shows converted in the second as it is typed, through the running Ngó Sen.
   Chép kết quả copies the converted text. It is a page of its own, set once and rarely opened again.
 - Gõ nhanh: the macro switches, date and time formats, macro table and chat abbreviations come first.
-  Macros can be brought in with Nhập từ tệp… and saved with Lưu ra tệp… (GTK: Nhập… and Lưu…). The
+  Macros can be brought in with Nhập từ tệp… and saved with Lưu ra tệp… (GTK: Nhập… and Lưu…). A new
+  macro is typed right above the list; the file buttons are below the table in Qt, before both in GTK. The
   built-in chat abbreviations have a preview and a switch for terminals.
   Below them are Phím gõ, Gõ ngắn and Dấu câu và viết hoa. What keeps a word as typed is in Sửa chữ
   on Nâng cao.
@@ -92,7 +93,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
 - Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa chữ gõ sai) and Học.
   Học holds Học từ chữ bạn gõ and the learned words list. Đoán dấu is in Sửa chữ on Nâng cao.
-- Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing
+- Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting) of the newest version, then the tips as plain lines, then the earlier versions folded under one header. Nothing
   on it is a control, so the search field skips it. Gõ chữ shows one tip, picked at random, above
   its form.
 - Page: title in the system font (semibold, about 1.3× body), then a form layout (`QFormLayout`):
@@ -139,7 +140,8 @@ settings only through `settings-gui/core/`, so both windows save the same values
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
 - **Stock widgets.** `AdwNavigationSplitView` with the seven pages in the sidebar, as in GNOME
-  Settings; below about 600sp only one side shows. Each page is an `AdwPreferencesPage` of
+  Settings; below about 600sp only one side shows. The arrow keys change the page there, and Tab
+  goes past the sidebar in one step. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A
   hint is the row's subtitle. No CSS beyond the brand marks and the accent colour.
 - **The same four brand marks.** The icon and wordmark at the top of the sidebar, with the
@@ -155,7 +157,9 @@ settings only through `settings-gui/core/`, so both windows save the same values
   and `enamel-dark` (dark) with `on-enamel` text, so switches, checkboxes, focus rings
   and suggested buttons are enamel. This one window ignores the accent the user picked in GNOME.
 - **Light and dark** come from `AdwStyleManager`.
+- What cannot be added says why under its box, not in a tooltip, and an empty list says it is empty.
 - **Search** is a `GtkSearchEntry` at the top of the sidebar that lists matching rows across pages,
-  like the Qt window's search field.
+  like the Qt window's search field. Both also find a setting by its choices and the names in
+  `core/search_words.py`.
 - **Check before merging** a GTK page: screenshots light and dark at 1.5 and the newest
   libadwaita, a real window on GNOME and on Cinnamon, and keyboard-only use.

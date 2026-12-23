@@ -263,6 +263,9 @@ class NgoSenSettingsWindow(QMainWindow):
 
     @staticmethod
     def _control_to_open(page, key):
+        # The dictionary and keymap pages hold their switch alone.
+        if not hasattr(page, "control_for"):
+            return None
         # A locked control takes no focus, so the user lands on what unlocks it.
         return page.control_for(locked_by(key, page.value_of) or key)
 

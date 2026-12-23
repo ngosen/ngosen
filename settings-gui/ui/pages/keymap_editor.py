@@ -56,6 +56,7 @@ class KeymapEditorPage(BaseEditorPage):
         # Row 1: Enable checkbox and Search
         top_row = QHBoxLayout()
         self.cb_enable = QCheckBox(_("Custom Keymap"))
+        self.cb_enable.setting_key = "EnableCustomKeymap"
         self.cb_enable.toggled.connect(self._on_item_changed)
         self.cb_enable.toggled.connect(lambda _checked: self.refresh_status())
         top_row.addWidget(self.cb_enable)

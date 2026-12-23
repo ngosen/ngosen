@@ -7,7 +7,11 @@ import contextlib
 import os
 import tempfile
 
+from i18n import N_
+
 from core.settings_snapshot import local_dict_path
+
+INVALID_WORD = N_("Warning: Dictionary words should not contain spaces.")
 
 BUNDLED_PATHS = [
     "/usr/share/fcitx5/ngosen/vietnamese.cm.dict",

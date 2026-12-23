@@ -109,7 +109,7 @@ class KeymapPage:
         group.set_header_suffix(self.search)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
-        self.empty = lists.add_empty_line(self.list, "")
+        self.empty = lists.add_empty_line(self.list)
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
@@ -187,7 +187,8 @@ class KeymapPage:
         self.list_group.set_description(
             keymap.read_failed_text() if self.table.read_failed else None
         )
-        self.empty.set_label(_("No keys found.") if self.table.entries else _("No keys yet."))
+        empty = _("No keys found.") if self.table.entries else _("No keys yet.")
+        self.empty.set_label("" if self.table.read_failed else empty)
         lists.clear(self.list)
         for entry in self.table.entries:
             self.list.append(self._row(entry))

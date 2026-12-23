@@ -6,11 +6,9 @@
 from gi.repository import Gtk
 
 
-def add_empty_line(box, text):
-    """Returns the label shown in place of the rows."""
-    line = Gtk.Label(
-        label=text, wrap=True, margin_top=12, margin_bottom=12, css_classes=["dim-label"]
-    )
+def add_empty_line(box):
+    """Returns the label shown in place of the rows, for the page to fill in."""
+    line = Gtk.Label(wrap=True, margin_top=12, margin_bottom=12, css_classes=["dim-label"])
     box.set_placeholder(line)
     return line
 

@@ -475,6 +475,7 @@ class GtkMacroPageTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={"ngosen-macro": old}, failing_tables={"ngosen-macro"})
         page = window.Window(None, dbus).macros
         self.assertEqual(page.list_group.get_description(), macros.read_failed_text())
+        self.assertEqual(page.empty.get_label(), "")
         page.switches["EnableMacro"].set_active(False)
         self.assertEqual(dbus.values["EnableMacro"], "False")
         page.key_row.set_text("hn")
@@ -1006,6 +1007,7 @@ class GtkKeymapPageTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={"custom_keymap": old}, failing_tables={"custom_keymap"})
         page = window.Window(None, dbus).keymap
         self.assertEqual(page.list_group.get_description(), keymap.read_failed_text())
+        self.assertEqual(page.empty.get_label(), "")
         page.key_row.set_text("f")
         page.add_button.emit("clicked")
         self.assertEqual(dbus.sub_configs["custom_keymap"], old)

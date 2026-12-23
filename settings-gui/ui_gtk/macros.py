@@ -351,7 +351,7 @@ class MacroPage:
         group.add(self._filter_line())
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
-        self.empty = lists.add_empty_line(self.list, _("No macros found."))
+        self.empty = lists.add_empty_line(self.list)
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
@@ -606,6 +606,7 @@ class MacroPage:
         self.list_group.set_description(
             macros.read_failed_text() if self.table.read_failed else None
         )
+        self.empty.set_label("" if self.table.read_failed else _("No macros found."))
         lists.clear(self.list)
         for entry in self.table.entries:
             self.list.append(self._row(entry))

@@ -184,6 +184,8 @@ class SearchTest(unittest.TestCase):
                 box = self.window.search_results
                 found = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
                 self.assertIn(key, [f[2] for f in found if f])
+        self.window.search_field.setText("ctrl+shift")
+        self.assertEqual(self.results(), ["Switch Between English and Vietnamese — Typing"])
         self.window.search_field.setText("spelling")
         self.assertIn("Fix mistyped words — Typing", self.results())
         # Most lists hold it, so it would find nearly every setting.

@@ -43,6 +43,7 @@ struct KeyEntry {
     uint32_t code        = 0;     ///< hardware keycode, for a key forwarded as pressed
     bool     actsOnField = false; ///< moves the cursor or runs a shortcut, so it follows the commit unchanged
     bool     released    = false; ///< released while it waited, so its replay need not wait for the release
+    bool     inSymbolRun = false; ///< the symbol run counted it before it was held
 };
 
 namespace fcitx {
@@ -190,7 +191,9 @@ namespace ngosen {
          */
         bool isEmptyHistory() const;
         // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
-        void forgetTypedBreak() {
+        // The commit still to come holds a Space, which counts again if focus only bounced. An Enter may be dropped.
+        void forgetTypedBreak(bool focusLeft = false) {
+            wordBreakInEdit_         = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
             typedWordBreak_          = false;
             symbolRunAfterBreak_     = false;
             latexRunAfterTypedBreak_ = false;
@@ -251,6 +254,7 @@ namespace ngosen {
         bool                     symbolRunTracked_      = false;
         bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
         bool                     typedSpace_            = false; ///< that key was Space
+        bool                     wordBreakInEdit_       = false; ///< focus left while a replacement with a typed Space was on its way
         bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
@@ -443,6 +447,8 @@ namespace ngosen {
         static constexpr uint64_t ShellForwardWaitUs = 40000;
         // An app's state update follows a forwarded Backspace by about a frame; the commit goes after it.
         static constexpr uint64_t UpdateForwardWaitUs = 40000;
+        // Wine takes a commit before the keys still in its input queue, so give it time to apply the ones we sent.
+        static constexpr uint64_t WineSentKeysWaitUs = 25000;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has
@@ -493,6 +499,8 @@ namespace ngosen {
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        bool showsNothingTyped(const Surrounding& s) const;
+        bool isPlainLetter(const KeyEntry& key) const;
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;

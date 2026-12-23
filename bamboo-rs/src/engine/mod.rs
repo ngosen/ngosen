@@ -603,6 +603,7 @@ pub struct BambooEngine {
     adds_marks: bool,
     /// The most words a phrase in the box may have; under 2 offers none.
     phrase_words: usize,
+    offers_english: bool,
     /// The words the suggestion box last showed, for a pick to take.
     suggested: Vec<String>,
     /// The word typed and the forget count when the box showed them, for a pick to check.
@@ -732,6 +733,7 @@ impl BambooEngine {
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
+            offers_english: false,
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
             picked_from: None,

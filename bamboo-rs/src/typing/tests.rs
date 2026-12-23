@@ -749,6 +749,7 @@ mod peek {
 mod chat_slip;
 mod choices;
 mod corrections;
+mod english_offers;
 mod expand;
 mod fixing;
 mod hand_typed;

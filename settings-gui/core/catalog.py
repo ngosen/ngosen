@@ -288,6 +288,22 @@ TYPING_EXAMPLES = {
     "Telex + VNI + VIQR": "vieetj → việt",
 }
 
+# Input methods the engine still types but the window offers only to whoever already uses one.
+RETIRED_INPUT_METHODS = (
+    "Telex + VNI + VIQR",
+    "VIQR",
+    "Microsoft layout",
+    "VNI Bàn phím tiếng Pháp",
+)
+
+
+def offered_values(key, enum, current):
+    """The values of an fcitx5 enum to list for a setting, in fcitx5's order."""
+    values = [str(enum[k]) for k in sorted(enum, key=lambda k: int(k) if str(k).isdigit() else k)]
+    if key != "InputMethod":
+        return values
+    return [v for v in values if v == current or v not in RETIRED_INPUT_METHODS]
+
 
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {

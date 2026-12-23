@@ -330,7 +330,7 @@ impl BambooEngine {
     }
 
     /// Whether swapping one onset, rime or final as teencode does gives a dictionary word.
-    pub(crate) fn stands_for_word(&self, word: &str) -> bool {
+    fn stands_for_word(&self, word: &str) -> bool {
         let (plain, _) = without_tones(word);
         let Some((onset, vowels, last)) = syllable_parts(&plain) else {
             return false;

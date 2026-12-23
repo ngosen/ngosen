@@ -1359,7 +1359,7 @@ namespace {
         check(text == "chào. ", "ibus: a space held during a timed wait still counts for double space", text);
     }
 
-    // \b in typed is Backspace.
+    // \b in typed is Backspace and ^ a tap of Ctrl.
     std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -1372,7 +1372,14 @@ namespace {
         state.activate(ngosen::Mode::Sen, false);
         state.setTeencodeOn(on);
         for (const char c : typed) {
-            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            if (c == '^') {
+                FakeKey down(ngosen::key::Control_L, false, 0);
+                state.keyEvent(down);
+                FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                state.keyEvent(up);
+            } else {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            }
             loop.pump(30);
         }
         loop.pump(300);
@@ -1399,6 +1406,14 @@ namespace {
         check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
         check(text == "zuwowngf ", "teencode off restores the keys", text);
+        // English wins the keys teencode shares with it; the lock key still gets the teencode word.
+        for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
+            const Field field = makeField(frontend, surroundingText);
+            text              = typedWithTeencode(true, field, "wifi kos ");
+            check(text == "wifi kos ", std::string("teencode leaves English names (") + frontend + ")", text);
+            text = typedWithTeencode(true, field, "kos^ ");
+            check(text == "kó ", std::string("teencode: Ctrl keeps the word as shown (") + frontend + ")", text);
+        }
     }
 
     // A word that follows the spelling rules but is in no dictionary still goes back to its keys (#112).
@@ -6672,11 +6687,11 @@ namespace {
                                       bool otherFieldReplacing = false, int lagMs = 150) {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
-        FakeLoop      loop;
-        FakeResources resources;
-        auto          owned = std::make_unique<ngosen::test::FakeApp>(loop, surroundingOnlyField(),
-                                                                      ngosen::test::AppQuirks{.lagMs = lagMs, .dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true});
-        auto*         app   = owned.get();
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, surroundingOnlyField(),
+                                                                            ngosen::test::AppQuirks{.lagMs = lagMs, .dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         for (char c : std::string("viee")) {
@@ -8632,9 +8647,9 @@ namespace {
     void testCopyWaitEndsAfterTheReport() {
         FakeResources resources;
         const auto    keys = keysOf("tieengs vieetj nam ");
-        const auto run = ngosen::test::typeInAppTraced(resources, makeField("wayland_v2", true, "firefox"),
-                                                       {.reportDelayMs = 30, .dropsCommitsInReport = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true}, keys,
-                                                       std::vector<int>(keys.size(), 20));
+        const auto    run  = ngosen::test::typeInAppTraced(resources, makeField("wayland_v2", true, "firefox"),
+                                                           {.reportDelayMs = 30, .dropsCommitsInReport = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true}, keys,
+                                                           std::vector<int>(keys.size(), 20));
         check(run.text == "tiếng việt nam ", "sway: an edit waiting for the copy goes out after the report", run.text);
         check(has(resources.recorder().dump(), "\tcopy\tfits after "), "recorder: notes how the wait for the copy ended", resources.recorder().dump());
     }
@@ -9248,11 +9263,11 @@ namespace {
     void testCopyWaitsRunOutPerField() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
-        FakeLoop      loop;
-        FakeResources resources;
-        auto          owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "antigravity-ide"),
-                                                                      ngosen::test::AppQuirks{.reportDelayMs = 8, .staleReport = true, .lagMs = 15, .backspacesSkipLag = true});
-        auto*         app   = owned.get();
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "antigravity-ide"),
+                                                                            ngosen::test::AppQuirks{.reportDelayMs = 8, .staleReport = true, .lagMs = 15, .backspacesSkipLag = true});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         ngosen::test::captureLog(true);
@@ -9298,11 +9313,11 @@ namespace {
     void testNoCopyWaitWithoutBackspaces() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
-        FakeLoop      loop;
-        FakeResources resources;
-        auto          owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "SDL_App"),
-                                                                      ngosen::test::AppQuirks{.reportDelayMs = 8, .staleReport = true, .lagMs = 15, .backspacesSkipLag = true});
-        auto*         app   = owned.get();
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "SDL_App"),
+                                                                            ngosen::test::AppQuirks{.reportDelayMs = 8, .staleReport = true, .lagMs = 15, .backspacesSkipLag = true});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         ngosen::test::captureLog(true);
@@ -9322,7 +9337,7 @@ namespace {
         auto          owned = std::make_unique<ngosen::test::FakeApp>(
             loop, makeField("ibus", true, "antigravity-ide"),
             ngosen::test::AppQuirks{
-                .reportDelayMs = 8, .lagMs = 15, .backspaceLagMs = 200, .backspacesSkipLag = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true});
+                         .reportDelayMs = 8, .lagMs = 15, .backspaceLagMs = 200, .backspacesSkipLag = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true});
         auto*               app = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
@@ -9497,7 +9512,7 @@ namespace {
         auto owned                                     = std::make_unique<ngosen::test::FakeApp>(
             loop, makeField("ibus", true, "antigravity-ide"),
             ngosen::test::AppQuirks{
-                .reportDelayMs = 8, .lagMs = lagMs, .backspacesSkipLag = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true, .showsEnter = true});
+                                                    .reportDelayMs = 8, .lagMs = lagMs, .backspacesSkipLag = true, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true, .showsEnter = true});
         auto*               app = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);

@@ -23,8 +23,8 @@ english-words-doubled.txt: words with a doubled letter that Telex shows as a sho
 shorter word, so nobody doubles the key to get that one.
 
 teencode-also-english.txt: words data/english-common.txt lacks (`wifi`, `nasa`) that teencode mode
-would change, used at least MIN_TEENCODE times per million. A word whose teencode form stands for a
-Vietnamese word (`kos` for kó, có) needs MIN_STAND_IN times per million.
+would change, used at least MIN_TEENCODE times per million. English wins where teencode writes a
+word with the same keys (`kos` for kó): tapping the key that keeps a word as shown gets that one.
 
 English counts are read from misc/english-word-counts.tsv; the Vietnamese counts come from
 data/diacritics.timsen.
@@ -48,8 +48,7 @@ RATIO = 30
 AFTER_ENGLISH_RATIO = 3
 SURE_RATIO = 10
 MIN_DOUBLED = 1
-MIN_TEENCODE = 1
-MIN_STAND_IN = 3
+MIN_TEENCODE = 0.1
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ.
@@ -87,12 +86,7 @@ def also_english(total, counts, common):
         for word, count in counts.items()
         if word not in common and word.isalpha() and count / total * 1e6 >= MIN_TEENCODE
     ]
-    rows = printed("print_teencode_changes", "TEENCODE", often)
-    return sorted(
-        word
-        for word, _, stands in rows
-        if stands == "false" or counts[word] / total * 1e6 >= MIN_STAND_IN
-    )
+    return sorted(word for (word,) in printed("print_teencode_changes", "TEENCODE", often))
 
 
 def read_counts(path):

@@ -107,8 +107,8 @@ fn print_syllable_counts() {
     }
 }
 
-// Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, with what it
-// shows and whether that stands for a dictionary word, for misc/gen-english-over-syllables.py.
+// Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
+// misc/gen-english-over-syllables.py.
 #[test]
 #[ignore = "generator input, not a check"]
 fn print_teencode_changes() {
@@ -116,11 +116,10 @@ fn print_teencode_changes() {
     let path = std::env::var("NGOSEN_WORDS").unwrap();
     for word in std::fs::read_to_string(path).unwrap().lines() {
         let as_typed = format!("{word} ");
-        let shown = shown_in_teencode(&lists, word, true);
-        if shown_in_teencode(&lists, word, false) == as_typed && shown != as_typed {
-            let engine = Typing::new(&Settings::default(), &lists).engine;
-            let stands = engine.stands_for_word(shown.trim_end());
-            println!("TEENCODE\t{word}\t{}\t{stands}", shown.trim_end());
+        if shown_in_teencode(&lists, word, false) == as_typed
+            && shown_in_teencode(&lists, word, true) != as_typed
+        {
+            println!("TEENCODE\t{word}");
         }
     }
 }

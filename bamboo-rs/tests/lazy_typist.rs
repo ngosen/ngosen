@@ -149,8 +149,20 @@ fn line_keys(line: &str) -> String {
     keys
 }
 
-fn type_keys(lists: &Lists, table: &Store, adds_marks: bool, keys: &str) -> String {
-    let mut typing = Typing::new(&Settings::default(), lists);
+/// What a group is typed with: the table adding marks, or teencode mode.
+#[derive(Clone, Copy, Default)]
+struct Setting {
+    adds_marks: bool,
+    teencode: bool,
+}
+
+fn type_keys(lists: &Lists, table: &Store, setting: Setting, keys: &str) -> String {
+    let settings = Settings {
+        teencode: setting.teencode,
+        ..Settings::default()
+    };
+    let adds_marks = setting.adds_marks;
+    let mut typing = Typing::new(&settings, lists);
     // By default the table is only learned from, as the Linux addon sets it.
     typing.set_guessing(Guessing {
         adds_marks,
@@ -190,11 +202,11 @@ struct Group {
     wrong: Vec<Wrong>,
 }
 
-fn type_group(lists: &Lists, table: &Store, adds_marks: bool, text: &str) -> Group {
+fn type_group(lists: &Lists, table: &Store, setting: Setting, text: &str) -> Group {
     let mut group = Group::default();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
         let keys = line_keys(line);
-        let typed = type_keys(lists, table, adds_marks, &keys);
+        let typed = type_keys(lists, table, setting, &keys);
         let meant: Vec<&str> = line.split_whitespace().collect();
         let got: Vec<&str> = typed.split_whitespace().collect();
         let word_keys: Vec<&str> = keys.split_whitespace().collect();
@@ -227,7 +239,7 @@ fn type_group(lists: &Lists, table: &Store, adds_marks: bool, text: &str) -> Gro
 fn type_folder(
     lists: &Lists,
     table: &Store,
-    adds_marks: bool,
+    setting: Setting,
     folder: &Path,
 ) -> BTreeMap<String, Group> {
     let mut groups = BTreeMap::new();
@@ -236,7 +248,7 @@ fn type_folder(
         if path.extension().is_some_and(|extension| extension == "txt") {
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
             let text = std::fs::read_to_string(&path).unwrap();
-            groups.insert(name, type_group(lists, table, adds_marks, &text));
+            groups.insert(name, type_group(lists, table, setting, &text));
         }
     }
     groups
@@ -298,15 +310,28 @@ fn shipped_table() -> Store {
     .unwrap()
 }
 
-/// Types the folder at both settings; the counts are printed, the wrong words returned.
-fn type_at_both_settings(folder: &Path) -> String {
+/// Types the folder at each setting; the counts are printed, the wrong words returned.
+fn type_at_each_setting(folder: &Path) -> String {
     let lists = shipped_lists();
     let table = shipped_table();
     let mut list = String::from("setting\tgroup\tmeant\tgot\tkeys\n");
-    for (setting, adds_marks) in [("default", false), ("adding marks", true)] {
-        let groups = type_folder(&lists, &table, adds_marks, folder);
-        print_counts(setting, &groups);
-        list += &wrong_words(setting, &groups);
+    let adding_marks = Setting {
+        adds_marks: true,
+        ..Setting::default()
+    };
+    let teencode = Setting {
+        teencode: true,
+        ..Setting::default()
+    };
+    let settings = [
+        ("default", Setting::default()),
+        ("adding marks", adding_marks),
+        ("teencode", teencode),
+    ];
+    for (name, setting) in settings {
+        let groups = type_folder(&lists, &table, setting, folder);
+        print_counts(name, &groups);
+        list += &wrong_words(name, &groups);
     }
     list
 }
@@ -324,11 +349,11 @@ fn telex_keys_follow_the_tone_place() {
 #[test]
 fn a_lazy_typist_gets_the_listed_words_wrong() {
     if let Some(folder) = std::env::var_os("NGOSEN_TYPING_CORPUS") {
-        print!("{}", type_at_both_settings(&PathBuf::from(folder)));
+        print!("{}", type_at_each_setting(&PathBuf::from(folder)));
         return;
     }
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus");
-    let list = type_at_both_settings(&folder);
+    let list = type_at_each_setting(&folder);
     let listed = folder.join("wrong-words.tsv");
     if std::env::var_os("NGOSEN_UPDATE_WRONG_WORDS").is_some() {
         std::fs::write(&listed, &list).unwrap();

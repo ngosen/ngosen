@@ -1359,7 +1359,7 @@ namespace {
         check(text == "chào. ", "ibus: a space held during a timed wait still counts for double space", text);
     }
 
-    // \b in typed is Backspace.
+    // \b in typed is Backspace and ^ a tap of Ctrl.
     std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -1372,7 +1372,14 @@ namespace {
         state.activate(ngosen::Mode::Sen, false);
         state.setTeencodeOn(on);
         for (const char c : typed) {
-            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            if (c == '^') {
+                FakeKey down(ngosen::key::Control_L, false, 0);
+                state.keyEvent(down);
+                FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                state.keyEvent(up);
+            } else {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            }
             loop.pump(30);
         }
         loop.pump(300);
@@ -1399,6 +1406,13 @@ namespace {
         check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
         check(text == "zuwowngf ", "teencode off restores the keys", text);
+        // English wins the keys teencode shares with it; the lock key still gets the teencode word.
+        for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
+            text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos ");
+            check(text == "wifi kos ", std::string("teencode leaves English names (") + frontend + ")", text);
+            text = typedWithTeencode(true, makeField(frontend, surroundingText), "kos^ ");
+            check(text == "kó ", std::string("teencode: Ctrl keeps the word as shown (") + frontend + ")", text);
+        }
     }
 
     // Types in an app whose own input method and charset change between and inside words.

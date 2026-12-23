@@ -1416,6 +1416,73 @@ namespace {
         }
     }
 
+    // Types in an app whose own input method and charset change between and inside words.
+    struct OwnTypingRun {
+        explicit OwnTypingRun(ngosen::Mode mode) : mode(mode) {
+            realMode = mode;
+            realtextLen.store(0);
+            auto owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+            app        = owned.get();
+            state      = std::make_unique<ngosen::TypingState>(&resources, std::move(owned));
+            app->attach(state.get());
+            state->activate(mode, false);
+        }
+        void type(const std::string& keys) {
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            loop.pump(300);
+        }
+        void enterApp(const ngosen::TypingState::OwnTyping& own) {
+            state->deactivate(true);
+            state->setOwnTyping(own);
+            state->activate(mode, true);
+        }
+        ngosen::Mode                         mode;
+        FakeLoop                             loop;
+        FakeResources                        resources;
+        ngosen::test::FakeApp*               app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+    };
+
+    void testOwnInputMethodAndCharset() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string in = mode == ngosen::Mode::Sen ? " (Sen)" : " (Preedit)";
+            {
+                OwnTypingRun run(mode);
+                run.type("tieengs ");
+                run.enterApp({"VNI", ""});
+                run.type("vie65t ");
+                run.enterApp({});
+                run.type("nams ");
+                check(run.app->text() == "tiếng việt nám ", "each app types with its own input method" + in, run.app->text());
+            }
+            {
+                OwnTypingRun run(mode);
+                run.type("tie");
+                run.state->setOwnTyping({"VNI", ""});
+                run.type("engs vie65t ");
+                check(run.app->text() == "tiếng việt ", "a word ends in the input method it started with" + in, run.app->text());
+            }
+            {
+                OwnTypingRun run(mode);
+                run.type("as ");
+                run.state->setOwnTyping({"", "TCVN3 (ABC)"});
+                run.type("as ");
+                run.state->setOwnTyping({"", "Unicode"});
+                run.type("as ");
+                check(run.app->text() == "á ¸ á ", "an app's own charset" + in, run.app->text());
+            }
+        }
+        // One GNOME context serves every app, and a quick switch looks like focus bouncing.
+        OwnTypingRun run(ngosen::Mode::Sen);
+        run.type("tie");
+        run.enterApp({"VNI", ""});
+        run.type("a1 ");
+        check(run.app->text() == "tieá ", "a word left open does not go on in another app's input method", run.app->text());
+    }
+
     // A word that follows the spelling rules but is in no dictionary still goes back to its keys (#112).
     void testAutoRestoreChecksTheDictionary() {
         realMode = ngosen::Mode::Preedit;
@@ -10824,6 +10891,7 @@ int main() {
     testLongCheckLeavesFocus();
     testUnansweredChecksLeaveNoMark();
     testTeencodePerApp();
+    testOwnInputMethodAndCharset();
     testBracketTypedTwice();
     testShortFinals();
     testShortOnsets();

@@ -306,9 +306,12 @@ namespace fcitx {
         ngosen::CGoObject                           macroTableObject_;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
+        ngosenAppChoices                            inputMethodApps_;
+        ngosenAppChoices                            charsetApps_;
 
         FactoryFor<TypingStateProperty>             factory_;
         std::vector<std::string>                    imNames_;
+        std::vector<std::string>                    charsets_;
 
         std::unique_ptr<SimpleAction>               inputMethodAction_;
         std::vector<std::unique_ptr<SimpleAction>>  inputMethodSubAction_;
@@ -444,7 +447,7 @@ namespace fcitx {
          * @brief Marks the choice named actionId-current and names it in the parent entry.
          */
         static void checkChoice(SimpleAction& parent, const std::string& title, const std::vector<std::unique_ptr<SimpleAction>>& choices, const std::string& actionId,
-                                const std::string& current, InputContext* ic);
+                                const std::string& current, const std::string& own, InputContext* ic);
 
         /**
          * @brief Updates the charset action UI.
@@ -508,8 +511,13 @@ namespace fcitx {
         // The apps a per-app switch is on in, by the path the settings window uses; null for any other path.
         std::unordered_set<std::string>* appListAt(const std::string& path);
         void                             applyAppSwitches(InputContext* ic, const std::string& appName);
-        void                             noteApp(const std::string& appName);
-        std::optional<NgoSenMode>        findAppRule(const std::string& appName) const;
+        void                             applyAppSwitchesEverywhere();
+        static std::string               ownChoice(const ngosenAppChoices& table, const std::string& appName, const std::vector<std::string>& known);
+        // What the user picked for appName alone; empty when it follows the settings.
+        std::string               ownInputMethod(const std::string& appName) const;
+        std::string               ownCharset(const std::string& appName) const;
+        void                      noteApp(const std::string& appName);
+        std::optional<NgoSenMode> findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
         // The mode Vietnamese typing uses in appName when no rule picks one.

@@ -11,9 +11,9 @@ from core.keymap import Keymap
 from core.macros import MacroTable
 from core.settings_model import SettingsModel
 
-# Apps where Teencode, Vim mode or LaTeX symbols are on. Writing to a table the running Ngó Sen lacks is
+# Apps with Teencode, Vim mode, LaTeX symbols, an input method or a charset of their own. Writing to a table the running Ngó Sen lacks is
 # accepted and dropped, so an older one needs no check.
-APP_LISTS = ("teencode_apps", "vim_apps", "latex_apps")
+APP_LISTS = ("teencode_apps", "vim_apps", "latex_apps", "input_method_apps", "charset_apps")
 # What a reset clears for each app, beyond the remembered modes.
 PER_APP_LISTS = APP_LISTS
 
@@ -40,7 +40,7 @@ def restore(dbus):
 
 
 def per_app_in_use(dbus):
-    """Whether an app has a mode, Teencode, Vim mode or LaTeX symbols of its own, which a reset clears."""
+    """Whether an app has anything of its own, which a reset clears."""
     tables = [*LISTS, *((path, "Apps") for path in PER_APP_LISTS)]
     return any(dbus.get_sub_config_list(path, key) for path, key in tables)
 

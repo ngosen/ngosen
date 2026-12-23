@@ -192,11 +192,13 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(settings_snapshot.restore(target, before))
         self.assertEqual(target.kept, {"ae", "ko"})
 
-    def test_apps_with_teencode_vim_mode_and_latex_come_back(self):
+    def test_what_each_app_has_comes_back(self):
         lists = {
             "teencode_apps": [{"App": "discord"}],
             "vim_apps": [{"App": "kitty"}],
             "latex_apps": [{"App": "obsidian"}],
+            "input_method_apps": [{"App": "kate", "Value": "VNI"}],
+            "charset_apps": [{"App": "misa", "Value": "TCVN3 (ABC)"}],
         }
         source = fake_fcitx.FakeDBusHandler(sub_configs=lists)
         target = fake_fcitx.FakeDBusHandler()

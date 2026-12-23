@@ -167,10 +167,11 @@ Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-n
 On "Nâng cao", groups start folded. The two links under "Từ điển và sơ đồ phím" open the
 dictionary and keymap tabs, with a back button to "Nâng cao".
 
-"Theo từng app" sets the typing mode, Teencode, Vim mode and LaTeX symbols of one app: press "Thêm app…"
-(Add app…), choose an open app, then change it. To turn Vietnamese off in one app, set its "Chế độ gõ"
-(Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt riêng" (Remove own settings) puts the app back to
-the common settings. An app missing from the list has to be opened and clicked in first.
+"Theo từng app" sets the typing mode, input method ("Kiểu gõ"), charset ("Bảng mã"), Teencode, Vim mode and
+LaTeX symbols of one app: press "Thêm app…" (Add app…), choose an open app, then change it. To turn
+Vietnamese off in one app, set its "Chế độ gõ" (Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt
+riêng" (Remove own settings) puts the app back to the common settings. An app missing from the list has to
+be opened and clicked in first.
 
 If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
 được cửa sổ cài đặt" (Settings window cannot open). The notice gives the settings file path and, when
@@ -188,7 +189,7 @@ what Đoán dấu learned, unticked by default; Khôi phục merges such words i
 Khôi phục also takes a backup made by Ngó Sen for Windows: settings, macros, "Chữ của tôi" and learned words;
 a setting never changed on Windows stays as it is here, except automatic capitals, which turn off, and
 chat abbreviations and Sửa chữ gõ sai, which turn on as they are on Windows.
-"Học" (Learning) on "Gõ chữ" saves and adds learned words on their own, forgets one new word at a time, and
+"Chữ đã học" (Learned words), opened from "Học" (Learning) on "Gõ chữ", saves and adds learned words on their own, forgets one new word at a time, and
 keeps "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,
 and what is saved for each app (mode, switch choice, Teencode, Vim mode, LaTeX symbols); suggest "Sao lưu…" first. It can be undone right after.

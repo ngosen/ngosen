@@ -117,8 +117,21 @@ namespace ngosen {
         void setVimKeys(bool on);
         // The user turned teencode on or off for the app (the t key in the mode menu).
         void setTeencodeOn(bool on);
-        void syncShortTyping();
-        bool teencodeOn() const {
+        // What the app has of its own; an empty name follows the settings.
+        struct OwnTyping {
+            std::string inputMethod   = {};
+            std::string outputCharset = {};
+
+            bool        operator==(const OwnTyping& other) const {
+                return inputMethod == other.inputMethod && outputCharset == other.outputCharset;
+            }
+        };
+        // Set before activate() when a field comes in; a word being typed first ends as it began.
+        void               setOwnTyping(const OwnTyping& own);
+        const std::string& inputMethod() const;
+        const std::string& outputCharset() const;
+        void               syncShortTyping();
+        bool               teencodeOn() const {
             return teencodeOn_;
         }
         // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
@@ -331,6 +344,9 @@ namespace ngosen {
         bool                           shortTypingOn_ = false; ///< whether the engine was given the short typing options
         bool                           teencodeOn_    = false; ///< true when the user turned teencode on for the app
         bool                           appKeptOff_    = false; ///< true when the mode menu set the app to Off
+
+        OwnTyping                      own_;       ///< what the engine was made with
+        OwnTyping                      ownWanted_; ///< what the next word starts with
 
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word
 
@@ -1288,6 +1304,8 @@ namespace ngosen {
         bool        decomposesAtWordEnd() const;
         std::string spelledAtWordEnd(const std::string& word) const;
         void        syncEngineCharset();
+        void        syncOwnTyping();
+        bool        wordOpen() const;
         // A key's commit as Đoán dấu changed it, with the text before it in the field that changes too.
         struct GuessedCommit {
             std::string before; ///< what the field shows before the commit from the first word changed; empty if only the commit changes

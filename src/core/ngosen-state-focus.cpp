@@ -132,6 +132,8 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
+        // The words typed before Vietnamese was turned on are offered before any key.
+        syncOwnTyping();
     }
 
     void TypingState::deactivate(bool isFocusOut) {

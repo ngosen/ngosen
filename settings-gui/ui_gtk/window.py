@@ -31,6 +31,8 @@ from ui_gtk.dictionary import DictionaryPage  # noqa: E402
 from ui_gtk.entries import without_auto_capitals  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
+from ui_gtk.learned_page import LearnedPage  # noqa: E402
+from ui_gtk.lists import PageList  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
@@ -46,6 +48,7 @@ WRAPPED_TOAST_CHARS = 60
 MIN_TOAST_CHARS = 16
 # Room the toast's margins, Undo and close buttons take, in pixels.
 TOAST_BUTTONS_WIDTH = 240
+CHECK_DELAY_MS = 200
 
 
 def _focus_when_opened(row):
@@ -131,7 +134,7 @@ class Window(Adw.ApplicationWindow):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.quick = self.advanced = self.convert = None
-        self.macros = self.dictionary = self.keymap = self.per_app = None
+        self.macros = self.dictionary = self.keymap = self.per_app = self.learned = None
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
@@ -142,10 +145,11 @@ class Window(Adw.ApplicationWindow):
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
-                show_message=self.show_check_message,
                 open_check=lambda: self.show_page("check"),
+                open_learned=lambda: self.show_page("learned"),
                 other_methods=bool(others),
             )
+            self.learned = LearnedPage(self.dbus, self.show_check_message)
             table = MacroTable(self.dbus)
             table.load()
             self.quick = pages.QuickPage(
@@ -194,6 +198,7 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
+            ("learned", _("Learned words"), None, _widget(self.learned), True),
         ]
 
     def reload(self):
@@ -236,6 +241,7 @@ class Window(Adw.ApplicationWindow):
             self.dictionary,
             self.keymap,
             self.per_app,
+            self.learned,
         ):
             if page:
                 page.refresh_status()
@@ -440,7 +446,8 @@ class Window(Adw.ApplicationWindow):
         mark.append(Gtk.Image(icon_name=brand.LOGO, pixel_size=28))
         mark.append(Gtk.Label(label="Ngó Sen", css_classes=["wordmark"]))
         header.pack_start(mark)
-        self.sidebar = Gtk.ListBox(css_classes=["navigation-sidebar"])
+        self.sidebar = PageList()
+        self.check_timer = 0
         for name, title, icon in self.pages:
             row = Gtk.Box(spacing=12)
             row.append(Gtk.Image(icon_name=icon))
@@ -448,8 +455,9 @@ class Window(Adw.ApplicationWindow):
             if name == "check":
                 row.append(self.badge)
             self.sidebar.append(row)
-        self.sidebar.connect("row-activated", self._on_row)
         self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+        self.sidebar.connect("row-selected", self._on_selected)
+        self.sidebar.connect("row-activated", self._on_row)
         self.results = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self.results.connect("row-activated", lambda _l, row: self.open_result(row))
         self.side_stack = Gtk.Stack()
@@ -518,19 +526,44 @@ class Window(Adw.ApplicationWindow):
             self.show_page(name)
             _focus_when_opened(row)
 
+    def _on_selected(self, _listbox, row):
+        if row is None:
+            return
+        name, title, _icon = self.pages[row.get_index()]
+        shown = self.stack.get_visible_child_name()
+        # Tab back into the sidebar selects the row again, also while a page opened from it shows.
+        if name not in (shown, self._parent_of(shown)):
+            self._switch_to(name, title)
+            if name == "check":
+                # The check can take a while, too long for a key that only passes this page.
+                self.check_timer = GLib.timeout_add(CHECK_DELAY_MS, self._check_if_shown)
+
+    def _check_if_shown(self):
+        self.check_timer = 0
+        if self.stack.get_visible_child_name() == "check":
+            self.check.run()
+        return GLib.SOURCE_REMOVE
+
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
         self._show_content(name, title)
 
     def _show_content(self, name, title, parent=None):
+        self._switch_to(name, title, parent)
+        if name == "check":
+            self.check.run()
+        self.split.set_show_content(True)
+
+    def _switch_to(self, name, title, parent=None):
+        """Changes the page; a narrow window goes on showing the sidebar."""
+        if self.check_timer:
+            GLib.source_remove(self.check_timer)
+            self.check_timer = 0
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
         self.back.set_visible(parent is not None)
         self.back.page_name = parent
         self._refresh_statuses()
-        if name == "check":
-            self.check.run()
-        self.split.set_show_content(True)
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
@@ -546,11 +579,10 @@ class Window(Adw.ApplicationWindow):
             self.show_page(parent)
             self._show_content(name, self.subpage_titles[name], parent)
             return
-        for index, (page, _title, _icon) in enumerate(self.pages):
+        for index, (page, title, _icon) in enumerate(self.pages):
             if page == name:
-                row = self.sidebar.get_row_at_index(index)
-                self.sidebar.select_row(row)
-                self._on_row(self.sidebar, row)
+                self._show_content(name, title)
+                self.sidebar.select_row(self.sidebar.get_row_at_index(index))
 
     def open_setting(self, key):
         """Shows and focuses the row of a setting; False for a key no page shows."""

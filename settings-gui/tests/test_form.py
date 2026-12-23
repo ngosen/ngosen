@@ -55,10 +55,9 @@ class TypingPageTest(unittest.TestCase):
         return page
 
     def test_common_settings_come_first(self):
-        self.assertEqual(
-            row_labels(form_of(self.page))[:3],
-            ["Input Method:", "Switch Between English and Vietnamese:", "Try it:"],
-        )
+        labels = row_labels(form_of(self.page))
+        self.assertEqual(labels[:2], ["Input Method:", "Switch Between English and Vietnamese:"])
+        self.assertEqual(labels[-1], "Try it:")
 
     def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
         fake = FakeDBusHandler({"LockWordModifier": "Shift"})

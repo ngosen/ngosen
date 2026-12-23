@@ -215,7 +215,8 @@ namespace ngosen {
             return;
         lastWordAtFocusOut_    = lastWord_;
         droppedWordAtFocusOut_ = droppedWord_;
-        lastWordAtFocusOutUs_  = lastWordAtUs_;
+        textBeforeWord_.reset();
+        lastWordAtFocusOutUs_ = lastWordAtUs_;
     }
 
     void TypingState::takeLastWordAtFocusIn(bool bounce) {

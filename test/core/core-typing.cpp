@@ -678,6 +678,26 @@ namespace {
         }
     }
 
+    // Another cell can hold the same text as the one just typed in.
+    void testCellWithSameTextHidesNoSpace() {
+        const Field field = makeField("dbus", true, "soffice");
+        std::string text  = backspaceAfterLateReport(field, "ddi choor", 5, [](auto& app, auto& loop) {
+            loop.pump(300);
+            app.pageShowsCell("đi chỗ");
+            loop.pump(50);
+        });
+        check(text == "đi ch", "Calc: Backspace in another cell with the same text", text);
+
+        text = backspaceAfterLateReport(field, "ddi choor", 0, [](auto& app, auto& loop) {
+            app.freeze("đi chổ", 6);
+            loop.pump(100);
+            app.unfreeze();
+            app.focusNewFieldWith("đi chỗ", 10);
+            loop.pump(300);
+        });
+        check(text == "đi ch", "Calc: Backspace in a newly focused cell with the same text", text);
+    }
+
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -10931,6 +10951,7 @@ int main() {
     testOldReportAfterFixIsNoHiddenSpace();
     testReportOfDeletionAloneIsNoHiddenSpace();
     testSameWordElsewhereIsNotReopenedInWriter();
+    testCellWithSameTextHidesNoSpace();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

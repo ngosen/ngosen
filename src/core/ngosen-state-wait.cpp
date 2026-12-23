@@ -516,6 +516,9 @@ namespace ngosen {
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
         editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
+        // A field that shows the space, as Calc does, hides none.
+        if (textBeforeWord_ && endsBeforeCursor(host_->surrounding(), lastWord_, false))
+            textBeforeWord_.reset();
         noteStillReport();
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());

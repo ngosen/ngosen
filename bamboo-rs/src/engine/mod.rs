@@ -340,6 +340,10 @@ const ENGLISH_MARK_LOOKALIKES: &str = include_str!("english-mark-lookalikes.txt"
 // English words far more common than the Vietnamese syllable their keys compose (`is` and í);
 // they stay English.
 const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
+// English words about as common as the syllable their keys compose (`this` and thí): they stay
+// English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
+const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
+const ENGLISH_SURE: &str = include_str!("english-sure.txt");
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
 const ONSETS: [&str; 28] = [
     "ngh", "ng", "nh", "gh", "kh", "ph", "th", "tr", "ch", "qu", "gi", "b", "c", "d", "đ", "g",
@@ -506,6 +510,8 @@ pub struct BambooEngine {
     /// Set by Backspace inside a word: the keys typed after it are meant as they compose, so `is`,
     /// Backspace, `s` gives the í that `is` alone leaves as the English word.
     pub(crate) syllable_meant: bool,
+    /// The word a space ended right before the one being typed, as the field shows it.
+    word_before: Option<String>,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
     /// them as typed.
     keys_by_context: bool,
@@ -712,6 +718,7 @@ impl BambooEngine {
             erase_seen: false,
             erased_word: None,
             last_word: None,
+            word_before: None,
             corrects: false,
             in_shell: false,
             shell_fixing: None,
@@ -932,17 +939,26 @@ impl BambooEngine {
 
     fn keys_spell_english_over_syllable(&self) -> bool {
         let keys = self.raw_text().to_lowercase();
+        let listed = |list: &str| list.lines().any(|english| english == keys);
         self.auto_non_vn_restore
             && !self.syllable_meant
-            && ENGLISH_OVER_SYLLABLES
-                .lines()
-                .any(|english| english == keys)
+            && (listed(ENGLISH_OVER_SYLLABLES)
+                || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
             && !self.is_own_macro(&self.shown_as_composed())
             && !self.words_before_ask_for_syllable(&keys)
     }
 
+    fn follows_english_word(&self) -> bool {
+        (self.word_before.as_deref()).is_some_and(|before| {
+            let before = before.to_lowercase();
+            ENGLISH_SURE.lines().any(|english| english == before)
+        })
+    }
+
     fn words_before_ask_for_syllable(&self, keys: &str) -> bool {
+        // The table counts Vietnamese text, so it knows nothing of what follows an English word.
         !self.private_field
+            && !self.follows_english_word()
             && (self.diacritics.as_ref())
                 .is_some_and(|d| d.syllable_follows(&self.shown_as_composed(), keys))
     }
@@ -1874,6 +1890,10 @@ impl BambooEngine {
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
+            self.word_before = match words.as_slice() {
+                [word] if s.strip_suffix(' ') == Some(*word) => Some(word.to_string()),
+                _ => None,
+            };
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
             self.last_commit_abbreviation = written;
@@ -2992,6 +3012,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        self.word_before = None;
         self.forget_slips();
         if let Some(d) = self.diacritics_mut() {
             d.reset();
@@ -3281,6 +3302,7 @@ impl BambooEngine {
         }
         // The word is being typed again, so it no longer comes before the next one.
         self.shell_context.pop();
+        self.word_before = None;
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
         if from_swipe.is_some() {

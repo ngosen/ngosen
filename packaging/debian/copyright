@@ -38,7 +38,9 @@ License: SCOWL
 Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
  (https://wordlist.aspell.net), by misc/gen-english-words.py.
 
-Files: bamboo-rs/src/engine/english-over-syllables.txt*
+Files: bamboo-rs/src/engine/english-after-english.txt*
+       bamboo-rs/src/engine/english-over-syllables.txt*
+       bamboo-rs/src/engine/english-sure.txt*
        misc/english-word-counts.tsv*
 Copyright: 2000-2026 Kevin Atkinson
            2026 Ngó Sen contributors

@@ -57,8 +57,26 @@ fn english_over_syllables_lists_words_that_would_get_marks() {
     }
 }
 
+#[test]
+fn english_after_english_lists_other_words_that_would_get_marks() {
+    let over = include_str!("../engine/english-over-syllables.txt");
+    let list = include_str!("../engine/english-after-english.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in words {
+        assert!(!over.lines().any(|listed| listed == word), "{word}");
+        assert!(
+            !composed(&lists, word).is_ascii(),
+            "{word} gets no marks anyway"
+        );
+    }
+    let sure: Vec<&str> = include_str!("../engine/english-sure.txt").lines().collect();
+    assert!(sure.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+}
+
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
-// it, for misc/gen-english-over-syllables.py.
+// it and the word as spelled, for misc/gen-english-over-syllables.py.
 #[test]
 #[ignore = "generator input, not a check"]
 fn print_syllable_counts() {
@@ -68,7 +86,8 @@ fn print_syllable_counts() {
     let path = std::env::var("NGOSEN_WORDS").unwrap();
     for word in std::fs::read_to_string(path).unwrap().lines() {
         let syllable = composed(&lists, word);
-        println!("SYLLABLE\t{word}\t{syllable}\t{}", table.count(&syllable));
+        let counts = (table.count(&syllable), table.count(word));
+        println!("SYLLABLE\t{word}\t{syllable}\t{}\t{}", counts.0, counts.1);
     }
 }
 

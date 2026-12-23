@@ -5821,9 +5821,12 @@ namespace {
             check(text == "đồn", "game: a Backspace " + std::to_string(pauseMs) + " ms into the deletions erases the last letter", text);
         }
         // A key typed while the last wait runs stays behind the new letters too.
-        for (const auto& [key, expected] : std::vector<std::pair<uint32_t, std::string>>{{ngosen::key::BackSpace, "đồn"}, {ngosen::key::space, "đồng "}}) {
+        for (const auto& [key, expected] : std::vector<std::pair<uint32_t, std::string>>{
+                 {ngosen::key::BackSpace, "đồn"}, {ngosen::key::space, "đồng "}, {ngosen::key::Return, "đồng\n"}, {ngosen::key::Tab, "đồng⇥"}}) {
             ngosen::test::AppQuirks slow;
             slow.takesXTest  = true;
+            slow.showsEnter  = true;
+            slow.showsTab    = true;
             slow.lagMs       = key == ngosen::key::BackSpace ? 5 : 0;
             slow.commitLagMs = key == ngosen::key::space ? 5 : 0;
             for (int pauseMs = 20; pauseMs <= 90; pauseMs += 10) {

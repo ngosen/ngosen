@@ -1910,7 +1910,8 @@ namespace ngosen {
     }
 
     std::optional<ngosen::EditKey> TypingState::replayedEditKey(uint32_t sym, uint32_t state) const {
-        if ((state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U || !forwardsEnterAfterCommit())
+        const bool forwards = forwardsEnterAfterCommit() || ngosen::mayReadKeysPerFrame(host_->field());
+        if ((state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U || !forwards)
             return std::nullopt;
         const bool shift = (state & ngosen::modifier::Shift) != 0U;
         if (ngosen::key::isEnter(sym))

@@ -313,4 +313,12 @@ fn english_words_macros_and_removed_words_beat_a_kept_misspelling() {
     let removed = lists.with_dictionary_edits("", "phầm");
     let mut t = with(Settings::default(), &removed);
     assert_eq!(typed(&mut t, "phaafm mooij "), "phaafm mội ");
+    assert_eq!(typed(&mut t, "phaafm⏎").trim_end(), "phaafm");
+    let own = lists
+        .with_dictionary_edits("phaafm", "")
+        .with_kept_words("phaafm");
+    for keys in ["phaafm ", "phaafm⏎"] {
+        let text = typed(&mut with(Settings::default(), &own), keys);
+        assert_eq!(text.trim_end(), "phaafm", "{keys}");
+    }
 }

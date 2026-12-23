@@ -534,10 +534,53 @@ class QtPageTest(PerAppTestCase):
         # The keys below the list come next, and nothing else.
         after = reached[len(expected) :]
         self.assertTrue(window.open_setting("ModeMenuKey"))
-        self.assertTrue(QApplication.focusWidget().isAncestorOf(after[0]))
+        self.assertIs(after[0], QApplication.focusWidget())
         self.assertTrue(window.open_setting("ToggleScope"))
         self.assertIs(after[-1], QApplication.focusWidget())
         self.assertEqual(len(after), 3)
+
+    def test_the_keys_stay_before_the_bottom_bar_after_an_undo(self):
+        window, page = self.window(FakeDBusHandler(), show=True)
+        # Adding a page puts the order right too, so all of them come first.
+        window._build_all_pages()
+        window.reload_pages()
+        # What the next event loop pass does: the new controls show and the old ones go.
+        QApplication.sendPostedEvents()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        page.add.setFocus()
+        reached = []
+        while not reached or reached[-1] not in (*window._bottom_buttons, page.add):
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+            reached.append(QApplication.focusWidget())
+        self.assertIn(reached.pop(), window._bottom_buttons)
+        self.assertEqual(len(reached), 3, "the mode menu key, its clear button and the scope")
+
+    def test_the_mode_menu_key_opened_from_elsewhere_records_with_the_keyboard(self):
+        window, _page = self.window(FakeDBusHandler(), show=True)
+        self.assertTrue(window.open_setting("ModeMenuKey"))
+        capture = QApplication.focusWidget()
+        QTest.keyClick(capture, Qt.Key_Space)
+        self.assertTrue(capture.isChecked())
+
+    def test_the_mode_menu_key_follows_a_change_made_elsewhere(self):
+        fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave"}})
+        window, _page = self.window(fake)
+        window.open_setting("ModeMenuKey")
+        capture = window.focusWidget()
+        fake.values["ModeMenuKey"] = {"0": "F12"}
+        capture.setChecked(True)
+        window._refresh_statuses()
+        self.assertTrue(capture.isChecked(), "a recording must go on")
+        capture.setChecked(False)
+        window._refresh_statuses()
+        self.assertEqual(capture.current_key, "F12")
+
+    def test_clearing_the_first_mode_menu_key_shows_the_next(self):
+        window, _page = self.window(FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "F12"}}))
+        window.open_setting("ModeMenuKey")
+        capture = window.focusWidget()
+        capture.parentWidget().btn_clear.click()
+        self.assertEqual(capture.current_key, "F12")
 
     def test_a_new_switch_scope_shows_in_the_list_at_once(self):
         window, page = self.window(FakeDBusHandler(sub_configs=tables()))

@@ -343,6 +343,18 @@ class GtkPerAppPageTest(unittest.TestCase):
         found = search.find(pages, "Teencode")
         self.assertEqual([row for _title, row, _page, _key in found], [w.per_app.add_button])
 
+    def test_the_mode_menu_key_follows_a_change_made_elsewhere(self):
+        fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave"}})
+        w = self.window(fake)
+        button = w.per_app.hotkeys["ModeMenuKey"]
+        fake.values["ModeMenuKey"] = {"0": "F12"}
+        button.set_active(True)
+        w._refresh_statuses()
+        self.assertTrue(button.get_active())
+        button.set_active(False)
+        w._refresh_statuses()
+        self.assertEqual(button.key, "F12")
+
     def test_a_new_switch_scope_shows_in_the_list_at_once(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         self.assertNotIn("kitty", self.names(w))

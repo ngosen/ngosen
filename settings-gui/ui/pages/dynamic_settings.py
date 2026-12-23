@@ -269,6 +269,7 @@ class DynamicSettingsPage(QWidget):
         self._hidden_rows = []
         self._tray_image_shows = []
         self._custom_hint = None
+        self._toggle_offer = None
         self._retone_note = None
         self._running_line = None
         self._convert_box = None
@@ -363,6 +364,7 @@ class DynamicSettingsPage(QWidget):
             self._wanted = {}
             self._tray_image_shows = []
             self._custom_hint = None
+            self._toggle_offer = None
             self._retone_note = None
             self._running_line = None
             self._savings_note = None
@@ -495,6 +497,8 @@ class DynamicSettingsPage(QWidget):
             QTimer.singleShot(0, self._update_wrap_policy)
             self.refresh_status()
             self.container_layout.addStretch()
+            # The new controls joined the end of the Tab order, after the window's bottom buttons.
+            getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
             return True
         finally:
             self.blockSignals(False)
@@ -965,10 +969,14 @@ class DynamicSettingsPage(QWidget):
             if key in ON_OFF_ENUMS:
                 control.setChecked(value != ON_OFF_ENUMS[key][1])
                 control.setText(on_off_label(key, value))
+            elif isinstance(control, HotkeyEditorWidget):
+                control.follow_key(self.model.shown_hotkey(key))
             elif isinstance(control, QCheckBox):
                 control.setChecked(str(value).lower() == "true")
             elif isinstance(control, QComboBox) and control.findData(str(value)) >= 0:
                 control.setCurrentIndex(control.findData(str(value)))
+        if self._toggle_offer is not None:
+            self._toggle_offer.setVisible(not self.model.toggle_is_ctrl_shift())
         self._show_mode()
         for show in self._tray_image_shows:
             show()
@@ -1011,7 +1019,7 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(hint)
 
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
-        offer = QWidget()
+        offer = self._toggle_offer = QWidget()
         offer_layout = QHBoxLayout(offer)
         offer_layout.setContentsMargins(0, 4, 0, 0)
         offer_text = QLabel(_("Switch with Ctrl+Shift, as in UniKey?"))
@@ -1050,6 +1058,8 @@ class DynamicSettingsPage(QWidget):
 
     def _set_first_hotkey(self, key, text):
         self.model.set_first_hotkey(key, text)
+        # Clearing the first key leaves the next one in use.
+        self._controls[key].follow_key(self.model.shown_hotkey(key))
         self.update_config(key, self.model.current[key])
 
     def _render_swap(self):

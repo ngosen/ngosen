@@ -30,6 +30,16 @@ class SettingsModelTest(unittest.TestCase):
         self.model.load()
         self.assertTrue(self.model.is_modified_from_default())
 
+    def test_an_older_engine_does_not_set_the_default_of_a_hidden_setting(self):
+        config = self.fake.get_config()
+        shown = ["ShowModeVim", "Boolean", "Show Vim mode", "True", {}]
+        config["metadata"][0][1].append(shown)
+        config["values"]["ShowModeVim"] = "False"
+        self.fake.get_config = lambda: config
+        self.model.load()
+        self.assertEqual(self.model.reset_values()["ShowModeVim"], "False")
+        self.assertFalse(self.model.is_modified_from_default())
+
     def test_unsaved_values_count_as_changes(self):
         self.model.load({**DEFAULTS, "InputMethod": "VNI"})
         self.assertEqual(self.model.modified, {"InputMethod": "VNI"})

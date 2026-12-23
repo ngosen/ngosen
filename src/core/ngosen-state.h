@@ -374,6 +374,7 @@ namespace ngosen {
         bool               terminalHidesInput() const;
         bool               typedBeforeCursor(const std::string& typed, bool mayDropStart = false) const;
         bool               typedBeforeHiddenSpace(const std::string& typed) const; ///< the report leaves out the space typed ends with
+        static bool        showsSpaceAtEnd(const Surrounding& s);
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
         static std::string textAfterCursor(const Surrounding& s);
@@ -969,6 +970,7 @@ namespace ngosen {
         bool                           reportSinceEdit_      = true;
         bool                           report_request_waits_ = false;
         uint64_t                       editSentAtUs_         = 0;
+        Surrounding                    editSentOnReport_; ///< what the field reported at that time
 
         // What the app did with a deletion through its surrounding text, read from its next reports.
         struct SurroundingCheck {
@@ -1131,14 +1133,15 @@ namespace ngosen {
         // What the field showed since it got focus. A focus-in that is not a bounce starts it over, and
         // nothing else does.
         struct FieldHistory {
-            bool        reported       = false;    ///< any valid report, the copy at focus-in included
-            bool        seenText       = false;    ///< a report with text while it had focus
-            bool        seenEmpty      = false;    ///< reported itself empty before any key
-            int         emptiedItself  = 0;        ///< went from one character to empty with no key between
-            uint64_t    keysAtFocus    = 0;        ///< keyCount_ when it got focus
-            bool        autofillMarked = false;    ///< filled in text after the cursor without a key
-            bool        untrusted      = false;    ///< the untrusted mark of an app GNOME Shell does not name
-            bool        stepsCaretBack = false;    ///< reported the caret one step back right after a change
+            bool        reported        = false;   ///< any valid report, the copy at focus-in included
+            bool        spaceAtEndShown = false;   ///< a report showed a space right before a cursor at the end
+            bool        seenText        = false;   ///< a report with text while it had focus
+            bool        seenEmpty       = false;   ///< reported itself empty before any key
+            int         emptiedItself   = 0;       ///< went from one character to empty with no key between
+            uint64_t    keysAtFocus     = 0;       ///< keyCount_ when it got focus
+            bool        autofillMarked  = false;   ///< filled in text after the cursor without a key
+            bool        untrusted       = false;   ///< the untrusted mark of an app GNOME Shell does not name
+            bool        stepsCaretBack  = false;   ///< reported the caret one step back right after a change
             std::string lastPath;                  ///< how its last replacement deleted
             bool        checkAnswered     = false; ///< a check came out correct
             bool        copyFitted        = false; ///< a copy wait ended on a copy that fits

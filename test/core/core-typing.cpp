@@ -597,6 +597,17 @@ namespace {
         check(text == "đi chổ", "Misspelling: given back after a slow page", text);
     }
 
+    void testClickAfterSlowPageGivesNothingBack() {
+        const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 400, [](auto& app, auto& loop) {
+            loop.pump(355);
+            check(app.text() == "đi chỗ ", "Misspelling: fixed before the click", app.text());
+            app.setReportDelay(0);
+            app.pageShowsCell("đây chổ");
+            loop.pump(20);
+        });
+        check(text == "đây ch", "Misspelling: Backspace after a click behind the same misspelling", text);
+    }
+
     // Focus that leaves during the wait drops the fix, so there is nothing to give back.
     void testNothingGivenBackForDroppedFix() {
         const std::string text = backspaceAfterLateReport(makeField("fcitx4", true, "firefox"), "ddi choor", 745, [](auto& app, auto& loop) {
@@ -681,21 +692,24 @@ namespace {
     // Another cell can hold the same text as the one just typed in.
     void testCellWithSameTextHidesNoSpace() {
         const Field field = makeField("dbus", true, "soffice");
-        std::string text  = backspaceAfterLateReport(field, "ddi choor", 5, [](auto& app, auto& loop) {
+        std::string text  = backspaceAfterLateReport(field, "ddi choor", 0, [](auto& app, auto& loop) {
+            app.freeze("đi chổ", 6);
             loop.pump(300);
+            app.unfreeze();
             app.pageShowsCell("đi chỗ");
             loop.pump(50);
         });
         check(text == "đi ch", "Calc: Backspace in another cell with the same text", text);
 
-        text = backspaceAfterLateReport(field, "ddi choor", 0, [](auto& app, auto& loop) {
-            app.freeze("đi chổ", 6);
+        // One word in a cell: no space at its end was ever reported.
+        text = backspaceAfterLateReport(field, "choor", 0, [](auto& app, auto& loop) {
+            app.freeze("chổ", 3);
             loop.pump(100);
             app.unfreeze();
-            app.focusNewFieldWith("đi chỗ", 10);
+            app.focusNewFieldWith("chỗ", 10);
             loop.pump(300);
         });
-        check(text == "đi ch", "Calc: Backspace in a newly focused cell with the same text", text);
+        check(text == "ch", "Calc: Backspace in a newly focused cell with the same text", text);
     }
 
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
@@ -10946,6 +10960,7 @@ int main() {
     testSpaceFixGivenBackInWriter();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();
+    testClickAfterSlowPageGivesNothingBack();
     testNothingGivenBackForDroppedFix();
     testLateReportIsNoHiddenSpace();
     testOldReportAfterFixIsNoHiddenSpace();

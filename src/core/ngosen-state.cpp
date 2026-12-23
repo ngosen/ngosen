@@ -1018,10 +1018,11 @@ namespace ngosen {
         std::string addedPart;
         // A slow app may not show the fix yet; it still applies the edits in the order sent. Later, the
         // typed word before the cursor is other text: the page's, or where a click put the cursor.
-        constexpr uint64_t FixShownUs  = 250000;
-        const uint64_t     sentAt      = std::max(lastWordAtUs_, editSentAtUs_);
-        const bool         settled     = ngosen::monotonicUs() - sentAt >= FixShownUs;
-        const bool         notShownYet = !droppedWord_.empty() && !settled && typedBeforeCursor(droppedWord_, true);
+        constexpr uint64_t FixShownUs = 250000;
+        const uint64_t     now        = ngosen::monotonicUs();
+        // An edit that waited for the page went out later; a click since then changes the report.
+        const bool waitedEdit  = now - editSentAtUs_ < FixShownUs && host_->surrounding() == editSentOnReport_;
+        const bool notShownYet = !droppedWord_.empty() && (now - lastWordAtUs_ < FixShownUs || waitedEdit) && typedBeforeCursor(droppedWord_, true);
         // One commit brought the changed letters and the space, so a report with those letters alone hides the
         // space. When only letters were dropped, it may be Calc, which has Writer's name, before that commit.
         const std::string fixed       = lastWord_.substr(0, lastWord_.find_last_not_of(' ') + 1);

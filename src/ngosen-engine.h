@@ -281,7 +281,7 @@ namespace fcitx {
         // The name an app's rule and switch are kept under; ctx_<address> for a window without one.
         std::string getProgramName(InputContext* ic) const;
         std::string programNameWith(InputContext* ic, const std::string& shellApp) const;
-        // The apps the settings window can offer, as rules name them: those typed in, latest first, then others
+        // The apps the settings window can offer, as rules name them: those focused, latest first, then others
         // with a field open. Left out are fields whose name would not find the app again next session.
         std::vector<std::string> openApps() const;
         // Takes the app GNOME Shell has focused, empty when unknown, and applies that app's mode.
@@ -378,7 +378,7 @@ namespace fcitx {
         std::unordered_set<std::string> vimApps_;      ///< Apps whose fields follow Vim's normal-mode keys
         std::unordered_set<std::string> teencodeApps_; ///< Apps where the user turned teencode on
         std::unordered_set<std::string> latexApps_;    ///< Apps where the user turned LaTeX symbols on
-        std::vector<std::string>        recentApps_;   ///< Named apps typed in since fcitx5 started, latest first
+        std::vector<std::string>        recentApps_;   ///< Named apps focused since fcitx5 started, latest first
 
         // The lists of appListAt as the settings window reads them, by path.
         mutable std::unordered_map<std::string, ngosenAppNames> appListTables_;
@@ -507,6 +507,7 @@ namespace fcitx {
         void                       toggleTeencode(InputContext* ic);
         // The apps a per-app switch is on in, by the path the settings window uses; null for any other path.
         std::unordered_set<std::string>* appListAt(const std::string& path);
+        void                             applyAppSwitches(InputContext* ic, const std::string& appName);
         void                             noteApp(const std::string& appName);
         std::optional<NgoSenMode>        findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.

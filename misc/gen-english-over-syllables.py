@@ -14,7 +14,9 @@ english-after-english.txt: the other such words (`this` and thí) that English u
 AFTER_ENGLISH_RATIO times as often; they stay English only after an English word.
 
 english-sure.txt: the words that count as English before those: used at least MIN_ENGLISH times
-per million and SURE_RATIO times as often as Vietnamese text has the same letters.
+per million and SURE_RATIO times as often as Vietnamese text has the same letters. Words
+Vietnamese text borrows (`app`, `game`) stay out: in forum posts a Vietnamese word follows them
+about as often as an English one.
 
 english-words-doubled.txt: words with a doubled letter that Telex shows as a shorter plain word
 (`russia` as rusia), used at least MIN_DOUBLED times per million and RATIO times as often as the
@@ -85,6 +87,8 @@ def shortened(word, shown):
 
 def main():
     words = (ROOT / "data/english-common.txt").read_text().split()
+    # The engine is built with this list, and would show its words whole.
+    (ROOT / "bamboo-rs/src/engine/english-words-doubled.txt").write_text("")
     shown = syllables(words)
     composed = {word for word, row in shown.items() if not row[0].isascii()}
     if "--counts" in sys.argv:

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Regenerates three lists in bamboo-rs/src/engine from data/english-common.txt.
+"""Regenerates four lists in bamboo-rs/src/engine from data/english-common.txt.
 
 english-over-syllables.txt: words whose Telex keys compose a Vietnamese syllable with marks, yet
 are far more often meant as the English word (`is` and í). A word goes in when English text uses
@@ -16,6 +16,10 @@ AFTER_ENGLISH_RATIO times as often; they stay English only after an English word
 english-sure.txt: the words that count as English before those: used at least MIN_ENGLISH times
 per million and SURE_RATIO times as often as Vietnamese text has the same letters.
 
+english-words-doubled.txt: words with a doubled letter that Telex shows as a shorter plain word
+(`russia` as rusia), used at least MIN_DOUBLED times per million and RATIO times as often as the
+shorter word, so nobody doubles the key to get that one.
+
 English counts are read from misc/english-word-counts.tsv; the Vietnamese counts come from
 data/diacritics.timsen.
 
@@ -24,6 +28,7 @@ Pass --counts FILE to rewrite misc/english-word-counts.tsv from a full count of 
 """
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -36,6 +41,7 @@ MAX_SYLLABLE = 10
 RATIO = 30
 AFTER_ENGLISH_RATIO = 3
 SURE_RATIO = 10
+MIN_DOUBLED = 1
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ.
@@ -72,16 +78,25 @@ def read_counts(path):
     return total, {w: int(c) for w, c in (line.split("\t") for line in lines[1:] if line)}
 
 
+def shortened(word, shown):
+    """Whether Telex took the doubled key of `word` for an undone tone."""
+    return shown.isascii() and len(shown) < len(word) and re.search(r"(.)\1", word) is not None
+
+
 def main():
     words = (ROOT / "data/english-common.txt").read_text().split()
     shown = syllables(words)
     composed = {word for word, row in shown.items() if not row[0].isascii()}
     if "--counts" in sys.argv:
         total, counts = read_counts(sys.argv[sys.argv.index("--counts") + 1])
+        doubled = {word: row[0] for word, row in shown.items() if shortened(word, row[0])}
         used = [
             word
-            for word in sorted(shown)
-            if word in composed or counts.get(word, 0) / total * 1e6 >= MIN_ENGLISH
+            for word in sorted(set(shown) | set(doubled.values()))
+            if word in composed
+            or word in doubled
+            or word in doubled.values()
+            or counts.get(word, 0) / total * 1e6 >= MIN_ENGLISH
         ]
         rows = [f"{word}\t{counts[word]}" for word in used if word in counts]
         COUNTS.write_text(f"# words {total}\n" + "\n".join(rows) + "\n")
@@ -90,10 +105,13 @@ def main():
     def per_million(count, words):
         return count / words * 1e6
 
-    over, after, sure = [], [], []
+    over, after, sure, doubled = [], [], [], []
     for word in sorted(shown):
-        _, syllable_count, plain_count = shown[word]
+        plain, syllable_count, plain_count = shown[word]
         english = per_million(counts.get(word, 0), total)
+        often = counts.get(word, 0) >= RATIO * counts.get(plain, 0)
+        if shortened(word, plain) and english >= MIN_DOUBLED and often:
+            doubled.append(word)
         if english < MIN_ENGLISH or word in LEFT_OUT:
             continue
         if english >= SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS):
@@ -109,7 +127,11 @@ def main():
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")
     (engine / "english-after-english.txt").write_text("\n".join(after) + "\n")
     (engine / "english-sure.txt").write_text("\n".join(sure) + "\n")
-    print(f"{len(over)} over syllables, {len(after)} after English, {len(sure)} sure")
+    (engine / "english-words-doubled.txt").write_text("\n".join(doubled) + "\n")
+    print(
+        f"{len(over)} over syllables, {len(after)} after English, {len(sure)} sure, "
+        f"{len(doubled)} doubled"
+    )
 
 
 if __name__ == "__main__":

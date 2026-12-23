@@ -326,6 +326,8 @@ pub fn default_config() -> Config {
 // English words Telex keys would show without a letter (`issue` as `isue`). A doubled key can't be
 // told from one typed on purpose to undo a tone (`tesst` for "test") without knowing the word.
 const ENGLISH_WORDS: &str = include_str!("english-words.txt");
+// Those whose shorter form is a word too, but one far rarer than they are (`russia`, not rusia).
+const ENGLISH_WORDS_DOUBLED: &str = include_str!("english-words-doubled.txt");
 // Those whose shorter form is a name: `Marry` is how people type "Mary", `marry` means marry.
 const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter-capitalized.txt");
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
@@ -1470,7 +1472,7 @@ impl BambooEngine {
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
         // A kept word was meant as typed, though Telex reads its doubled key as an undone tone.
-        (listed(ENGLISH_WORDS) || self.keep_guard.contains(&lower))
+        (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || self.keep_guard.contains(&lower))
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
     }

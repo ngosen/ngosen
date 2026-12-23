@@ -95,7 +95,7 @@ invalid words) on.
 - **Tự khôi phục từ gõ sai** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
   keys typed, so `windows` stays `windows`. To keep an English word that is also valid Telex, type its tone
   key twice: `thiss` gives `this`. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
-- **Phím chốt chữ** ("Nhấp Ctrl để giữ nguyên chữ", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
+- **Phím chốt chữ** ("Phím chốt chữ: nhấp Ctrl", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
   keeps `đ` from `dd`.
@@ -128,7 +128,7 @@ invalid words) on.
 
 - **Gõ tắt** (Macros): at the top of "Gõ nhanh" (Quick typing). By default a macro follows capitals: with `ko` →
   `không`, `Ko` gives `Không` (`CapitalizeMacro=False` in `ngosen.conf` turns this off). The same page has
-  "Bật gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
+  "Dùng gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
   Macros also expand after the switch key turns Vietnamese off, except in a terminal and in an app set to
   "Tắt" in the `` ` `` menu. Nor in a code editor such as VS Code, whose own terminal cannot be told from its
   other fields. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in

@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
 - Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)
 - Trang **Nâng cao** gọn hơn, còn 5 nhóm; **Phím tắt menu chế độ gõ** và **Phím chuyển áp dụng cho** sang cuối trang **Theo từng app**. Bỏ ba công tắc hiển thị Teencode, Vim mode, Ký hiệu LaTeX; ai đang bật thì menu ` vẫn như cũ. (#1590)
+- Cửa sổ cài đặt đổi tên một số mục như **Dùng gõ tắt**, **Đoán dấu** và **Phím chốt chữ** cho thống nhất với bản Windows và IBus. Cách gõ và các cài đặt đã lưu vẫn như cũ. (#1594)
 
 ## [1.20.2-1] — 23/12/2026
 Sửa lỗi chữ bung thành phím khi bấm dấu cách sau khi đổi dấu ở cuối từ trong app bật **Teencode** (#1568). Gõ tắt có ký hiệu nay bung được sau dấu cách trong Sublime Text và ngay sau một chữ vừa bung trong Excel Online trên Chrome (#1397). **Gõ Sen** trong app Windows chạy qua Wine hoặc Proton trên Wayland nay ít bị sai dấu hơn (ngosen/ibus-ngosen#276). Package kèm giấy phép và nguồn danh sách từ tiếng Việt, tiếng Anh, README ghi rõ nguồn danh sách từ tiếng Việt (#1571).

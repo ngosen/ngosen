@@ -160,6 +160,10 @@ namespace ngosen {
     // LibreOffice reports a selection as the whole surrounding text, the cursor at its start.
     bool reportsSelectionAlone(const Field& field);
 
+    // Writer reports the sentence around the cursor without the space after it, and a deletion through that
+    // text counts from its end but takes the space too.
+    bool hidesSpaceAtEnd(const Field& field);
+
     // LibreOffice Calc over Wayland text-input tells the input method nothing when another cell is
     // selected; it reports the field only when a key reaches it, a lone Shift included.
     bool reportsFieldOnlyOnKey(const Field& field);

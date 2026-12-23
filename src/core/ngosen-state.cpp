@@ -1012,13 +1012,17 @@ namespace ngosen {
         // A slow app may not show the fix yet; it still applies the edits in the order sent. Later, the
         // typed word before the cursor is other text: the page's, or where a click put the cursor.
         constexpr uint64_t FixShownUs  = 250000;
-        const bool         notShownYet = !droppedWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < FixShownUs && typedBeforeCursor(droppedWord_, true);
-        const bool         inPlace     = typedBeforeCursor(lastWord_, true) || notShownYet;
+        const uint64_t     sentAt      = std::max(lastWordAtUs_, editEndedAtUs_);
+        const bool         notShownYet = !droppedWord_.empty() && ngosen::monotonicUs() - sentAt < FixShownUs && typedBeforeCursor(droppedWord_, true);
+        const bool         spaceHidden = typedBeforeHiddenSpace(lastWord_);
+        const bool         inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
         const std::string  restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {
             droppedWord_.clear();
             return false;
         }
+        if (spaceHidden && isEndsWith(deletedPart, " "))
+            deletedPart.pop_back();
         is_deleting_.store(false, std::memory_order_release);
         keyEvent.accept();
         performReplacement(oldPreBuffer_, deletedPart, addedPart);

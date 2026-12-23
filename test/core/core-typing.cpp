@@ -536,6 +536,40 @@ namespace {
         }
     }
 
+    void testSpaceFixGivenBackInWriter() {
+        const Field field = makeField("dbus", true, "soffice");
+        for (const auto& [keys, want] :
+             std::vector<std::pair<std::string, std::string>>{{"ddi choor \b.", "đi chổ."}, {"dduowjcd \b ", "đượcd "}, {"ban \bf ", "bàn "}, {"ddi choor \b\b\bas ", "đi cá "}}) {
+            const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false});
+            check(text == want, "Writer: Backspace after Space: " + keys, text);
+        }
+    }
+
+    // The field waits for the page's report before the fix, so the fix goes out long after Space.
+    void testMisspellingGivenBackAfterSlowPage() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), ngosen::test::AppQuirks{.reportsTextAtChange = true});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("ddi choo")) {
+            app->type(static_cast<uint32_t>(key));
+            loop.pump(50);
+        }
+        app->setReportDelay(400);
+        app->type('r');
+        loop.pump(50);
+        app->type(' ');
+        loop.pump(355);
+        check(app->text() == "đi chỗ ", "Misspelling: fixed once a slow page reports", app->text());
+        app->type(ngosen::key::BackSpace);
+        loop.pump(1000);
+        check(app->text() == "đi chổ", "Misspelling: given back after a slow page", app->text());
+    }
+
     void testMisspellingLeavesOwnWordsWithoutGuessing() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -10781,6 +10815,8 @@ int main() {
     testMisspellingBecomesTheWordMeant();
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();
+    testSpaceFixGivenBackInWriter();
+    testMisspellingGivenBackAfterSlowPage();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

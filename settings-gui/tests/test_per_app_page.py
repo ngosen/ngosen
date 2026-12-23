@@ -12,7 +12,8 @@ from unittest import mock
 from core.app_names import AppNames
 from core.brand import APP_ID
 from core.per_app import LATEX, TEENCODE, VIM
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QEvent, Qt
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QApplication
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
@@ -156,6 +157,35 @@ class CoreTest(PerAppTestCase):
         self.assertTrue(error)
         self.assertIsNone(undo)
         self.assertEqual(self.fake.sub_configs, TABLES)
+
+    def test_undo_leaves_the_language_when_the_keyboard_picked_a_mode_since(self):
+        listing = self.listing({"ToggleScope": "Each app"})
+        _message, _error, undo = listing.set_mode("kitty", "Sen")
+        self.fake.sub_configs["app_rules"][-1]["Mode"] = "5"
+        self.assertEqual(undo(), "Not all put back in kitty: it was set again from the keyboard.")
+        self.assertEqual(self.fake.sub_configs["app_rules"][-1], {"App": "kitty", "Mode": "5"})
+        self.assertEqual(self.fake.sub_configs["app_switches"], [])
+
+    def test_only_what_takes_the_last_language_off_needs_asking(self):
+        listing = self.listing({"ToggleScope": "Each app"})
+        self.assertTrue(listing.empties_languages("kitty"))
+        self.fake.values["ToggleScope"] = "All apps"
+        self.assertFalse(listing.empties_languages("kitty"))
+        self.assertTrue(listing.empties_languages("kitty", removing=True))
+        self.fake.values["ToggleScope"] = "Each app"
+        self.fake.sub_configs["app_switches"] = []
+        self.assertFalse(listing.empties_languages("kitty", removing=True))
+
+    def test_the_language_is_the_last_thing_a_removal_writes(self):
+        listing = self.listing(
+            app_switches=[{"App": "kate", "Vietnamese": "True"}],
+            **{t: rows for t, rows in tables().items() if t != "app_switches"},
+        )
+        writes = []
+        write = self.fake.set_sub_config_list
+        self.fake.set_sub_config_list = lambda *args: writes.append(args[0]) or write(*args)
+        listing.remove("kate")
+        self.assertEqual(writes, ["app_rules", VIM, "app_switches"])
 
     def test_a_rollback_that_fails_too_can_be_tried_again(self):
         listing = self.listing()
@@ -334,6 +364,16 @@ class QtPageTest(PerAppTestCase):
         self.assertEqual(fake.sub_configs[VIM], TABLES[VIM])
         self.assertFalse(self.box(page, "zalo", VIM).isChecked())
 
+    def test_an_undo_that_failed_can_be_tried_again(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake, show=True)
+        self.box(page, "zalo", VIM).click()
+        with mock.patch.object(fake, "set_sub_config_list", return_value=False):
+            window.undo()
+        self.assertTrue(window.message_bar.undo_button.isVisibleTo(window))
+        window.undo()
+        self.assertEqual(fake.sub_configs[VIM], TABLES[VIM])
+
     def test_picking_a_mode_saves_it(self):
         fake = FakeDBusHandler(sub_configs=tables())
         _window, page = self.window(fake)
@@ -466,12 +506,16 @@ class QtPageTest(PerAppTestCase):
         order = ["anki", "discord", "kate", "writer", "zalo"]
         rows = [c for key in order for c in page.app_rows[key].controls()]
         expected = [page.offered["vesktop"], *rows]
-        reached, widget = [], page.add
-        while widget is not window.btn_reset:
-            widget = widget.nextInFocusChain()
-            if widget in expected:
-                reached.append(widget)
-            self.assertIsNot(widget, page.add)
+        # Tab skips what is hidden or greyed, so what it reaches is what the keyboard can use.
+        expected = [c for c in expected if c.isVisible() and c.isEnabled()]
+        self.assertIn(page.app_rows["kate"].mode, expected)
+        page.add.setFocus()
+        reached = []
+        for _step in range(200):
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+            if QApplication.focusWidget() is window.btn_reset:
+                break
+            reached.append(QApplication.focusWidget())
         self.assertEqual(reached, expected)
 
     def test_app_names_are_not_found_by_search(self):

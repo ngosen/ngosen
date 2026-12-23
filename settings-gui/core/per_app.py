@@ -75,6 +75,10 @@ class App:
         The bare name also covers windows reporting the ".desktop" one, but not the other way.
         """
         found = self.values.get(table, {})
+        # The engine reads a name with IBus's prefix only when the plain one has no row.
+        found = {
+            s: v for s, v in found.items() if program_name(s) == s or program_name(s) not in found
+        }
         if not found:
             return []
         bare = bare_name(self.name)
@@ -143,8 +147,9 @@ def remove(dbus, table, app):
 def replace(dbus, table, app, value):
     """Gives the app one value on a table in place of every spelling shown for it, or none.
 
-    value holds the row's keys beside "App". Returns as sub_tables.replace_rows. Undo leaves the app alone if the keyboard set it again
-    under either spelling, since the engine prefers the exact name over the bare one.
+    value holds the row's keys beside "App". Returns as sub_tables.replace_rows. Undo leaves the app
+    alone if the keyboard changed it under either spelling, since the engine prefers the exact name
+    over the bare one.
     """
     apps, row = set(app.spellings), None
     if value is not None:

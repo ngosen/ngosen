@@ -369,8 +369,8 @@ class PerAppPage(QWidget):
         tell = getattr(self.window(), "show_page_message", lambda *_a, **_k: None)
         tell(message, undo=undo and self._undo(undo), error=error)
 
-    def _may_forget(self, key):
-        return not self.list.empties_languages(key) or confirm(
+    def _may_forget(self, key, removing=False):
+        return not self.list.empties_languages(key, removing) or confirm(
             self,
             _("Forget the last remembered language?"),
             _(
@@ -388,7 +388,7 @@ class PerAppPage(QWidget):
             self._show()
 
     def remove(self, key):
-        if self._may_forget(key):
+        if self._may_forget(key, removing=True):
             self.change("remove", key)
 
     def forget_language(self, key):

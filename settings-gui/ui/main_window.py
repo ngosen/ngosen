@@ -578,7 +578,8 @@ class NgoSenSettingsWindow(QMainWindow):
             elif result:
                 self._show_message(_("Change undone."))
             else:
-                self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)
+                text = _("Could not undo. Check that fcitx5 is running.")
+                self.show_page_message(text, undo=self._undo_fix, error=True)
             return
         self._save_timer.stop()
         if self._undo_to is None:

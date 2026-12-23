@@ -144,8 +144,9 @@ class PerAppPage:
         self.group.add(self.rows)
         self.page.add(self.group)
         self.dialog = None
-        # What "Add app…" lists while open.
+        # What "Add app…" lists while open, and its rows by app key.
         self._offer = None
+        self.offered = {}
         self.app_rows = {}
         self.refresh_status()
 
@@ -202,9 +203,20 @@ class PerAppPage:
     def show_offer(self):
         """Lists the apps open now, to add one or go to its row."""
         self.dialog = dialog = Adw.Dialog(title=_("Choose an open app"), content_width=420)
-        self._offer_view = Adw.ToolbarView()
-        self._offer_view.add_top_bar(Adw.HeaderBar())
-        dialog.set_child(self._offer_view)
+        self._offer_group = Adw.PreferencesGroup()
+        self._offer_rows = Gtk.ListBox(
+            selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"]
+        )
+        self._offer_group.add(self._offer_rows)
+        self._offer_check = Gtk.Button(label=_("Check my machine"), halign=Gtk.Align.START)
+        self._offer_check.connect("clicked", lambda _b: self._leave_for_check())
+        self._offer_group.add(self._offer_check)
+        page = Adw.PreferencesPage()
+        page.add(self._offer_group)
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(view)
+        self.offered = {}
         self._fill_offer()
         dialog.connect("closed", self._offer_closed)
         dialog.present(self.page.get_root())
@@ -213,23 +225,27 @@ class PerAppPage:
         self._offer = None
 
     def _fill_offer(self):
-        offer = self.list.offer()
-        if offer == self._offer:
-            return
-        self._offer = offer
-        page = Adw.PreferencesPage()
-        group = Adw.PreferencesGroup(description=offer.note)
+        """Shows what is open now; rows still listed stay, so focus stays on them."""
+        self._offer = offer = self.list.offer()
+        self._offer_group.set_description(offer.note)
+        self._offer_rows.set_visible(bool(offer.apps))
+        self._offer_check.set_visible(offer.open_check)
+        listed_now = [key for key, _name, _listed in offer.apps]
+        for key in [key for key in self.offered if key not in listed_now]:
+            self._offer_rows.remove(self.offered.pop(key))
         for key, name, listed in offer.apps:
-            row = Adw.ActionRow(title=name, use_markup=False, activatable=True)
+            row = self.offered.get(key)
+            if row is None:
+                row = self.offered[key] = Adw.ActionRow(use_markup=False, activatable=True)
+                row.connect("activated", lambda _r, k=key: self.pick(k))
+                self._offer_rows.append(row)
+            row.set_title(name)
             row.set_subtitle(_("Already here, choose to change it") if listed else "")
-            row.connect("activated", lambda _r, k=key: self.pick(k))
-            group.add(row)
-        page.add(group)
-        if offer.open_check:
-            check = Gtk.Button(label=_("Check my machine"), halign=Gtk.Align.START)
-            check.connect("clicked", lambda _b: self._leave_for_check())
-            group.add(check)
-        self._offer_view.set_content(page)
+        self._offer_rows.set_sort_func(lambda a, b: self._offer_place(a) - self._offer_place(b))
+
+    def _offer_place(self, row):
+        keys = [key for key, _name, _listed in self._offer.apps]
+        return next(i for i, key in enumerate(keys) if self.offered.get(key) is row)
 
     def _leave_for_check(self):
         self.dialog.close()
@@ -265,14 +281,14 @@ class PerAppPage:
         self._unless_last(key, lambda: self.change("set_mode", key, mode))
 
     def remove(self, key):
-        self._unless_last(key, lambda: self.change("remove", key))
+        self._unless_last(key, lambda: self.change("remove", key), removing=True)
 
     def forget_language(self, key):
         self._unless_last(key, lambda: self._forget(key))
 
-    def _unless_last(self, key, action):
+    def _unless_last(self, key, action, removing=False):
         """Runs an action that forgets the app's language, asking first for the last one."""
-        if self.list.empties_languages(key):
+        if self.list.empties_languages(key, removing):
             self.dialog = self._confirm(key, action)
             # A mode picked shows only once it is saved.
             self._show()

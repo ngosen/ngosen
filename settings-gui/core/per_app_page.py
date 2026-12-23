@@ -227,19 +227,23 @@ class PerAppList:
         self.load()
         return self._change(key, [(LANGUAGE, None)])
 
-    def empties_languages(self, key):
+    def empties_languages(self, key, removing=False):
         """Whether forgetting the app's language empties the table, which the engine reads as reset.
 
         Picking a mode and removing the app forget it too. Undo cannot bring back what a reset takes.
         """
-        if not self.load() or not self.each_app:
+        # Removing takes a remembered language off even while the switch is for all apps.
+        if not self.load() or not (removing or self.each_app):
             return False
-        return self.found.empties(LANGUAGE, self._app(key))
+        app = self._app(key)
+        return LANGUAGE in app.values and self.found.empties(LANGUAGE, app)
 
     def remove(self, key):
         """Makes the app like the others and takes it off the page."""
         self.load()
-        return self._change(key, [(table, None) for table in per_app.TABLES], gone=True)
+        # The language goes last: emptying its table resets more than putting it back restores.
+        tables = [table for table in per_app.TABLES if table != LANGUAGE] + [LANGUAGE]
+        return self._change(key, [(table, None) for table in tables], gone=True)
 
     def _change(self, key, writes, gone=False):
         if self.found is None:
@@ -251,10 +255,11 @@ class PerAppList:
                 continue
             saved, undo = per_app.replace(self.dbus, table, app, value)
             if undo is not None:
-                undos.append(undo)
+                undos.append((table, undo))
             if not saved:
                 # All of it or nothing: half a change would not be what the message says.
-                back = self._take_back(key, undos)
+                self.load()
+                back = self._take_back(key, key, undos)
                 text = _("Could not save. Check that fcitx5 is running.")
                 return text, True, None if back() else back
         was_kept = key in self._kept
@@ -267,20 +272,30 @@ class PerAppList:
             summary = next((r.summary for r in self.rows() if r.key == key), "")
             message = _("Saved for {app}: {summary}.").format(app=name, summary=summary)
         if gone and was_kept:
-            undos.append(lambda: (self._kept.add(key) is None, []))
-        return message, False, self._take_back(name, undos) if undos else None
+            undos.append((None, lambda: (self._kept.add(key) is None, [])))
+        return message, False, self._take_back(key, name, undos) if undos else None
 
-    def _take_back(self, name, undos):
+    def _take_back(self, key, name, undos):
         """An undo of several writes; run again, it retries only those that failed."""
         left = list(undos)
         again = []
+        restored = set()
+        # The tables could not be read again: nothing to compare with.
+        mode = self._app(key).values.get(MODE) if self.found else None
 
         def take_back():
-            for undo in reversed(left[:]):
+            if not self.load():
+                return False
+            # An old language put back would win over a mode picked from the keyboard since.
+            if self._app(key).values.get(MODE) != mode and MODE not in restored:
+                again.extend(table for table, _undo in left if table == LANGUAGE)
+                left[:] = [(table, undo) for table, undo in left if table != LANGUAGE]
+            for table, undo in reversed(left[:]):
                 done, set_again = undo()
                 again.extend(set_again)
                 if done:
-                    left.remove(undo)
+                    left.remove((table, undo))
+                    restored.add(table)
             self.load()
             if not left and again:
                 return _("Not all put back in {}: it was set again from the keyboard.").format(name)

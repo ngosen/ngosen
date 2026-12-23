@@ -606,9 +606,7 @@ class Window(Adw.ApplicationWindow):
         if isinstance(result, str):
             self._show(Adw.Toast(title=result, use_markup=False))
         elif not result:
-            self._show(
-                Adw.Toast(title=_("Could not undo. Check that fcitx5 is running."), timeout=0)
-            )
+            self.show_check_message(_("Could not undo. Check that fcitx5 is running."), undo)
 
     def show_tips(self):
         self.show_page("whats-new")

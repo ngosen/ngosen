@@ -221,10 +221,12 @@ class GtkPerAppPageTest(unittest.TestCase):
         rows = self.offered(w)
         self.assertEqual([r.get_title() for r in rows], ["vesktop", "zalo"])
         self.assertEqual([bool(r.get_subtitle()) for r in rows], [False, True])
-        fake.ngosen_answers = {"OpenApps": ["vesktop", "zalo", "gedit"]}
+        rows[1].grab_focus()
+        fake.ngosen_answers = {"OpenApps": ["vesktop", "gedit", "zalo"]}
         w._refresh_statuses()
         rows = self.offered(w)
-        self.assertEqual([r.get_title() for r in rows], ["vesktop", "zalo", "gedit"])
+        self.assertEqual([r.get_title() for r in rows], ["vesktop", "gedit", "zalo"])
+        self.assertTrue(settle_until(lambda: w.get_focus() is rows[2]))
         closed = []
         dialog.connect("closed", lambda _d: closed.append(True))
         rows[0].activate()
@@ -313,6 +315,17 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.per_app.app_rows["a<b>&c"].switches["teencode_apps"].set_active(False)
         self.assertEqual(window_display.toast_text(w.toast), "Saved for a<b>&c: Like other apps.")
         self.assertFalse(w.toast.get_use_markup())
+
+    def test_an_undo_that_failed_can_be_tried_again(self):
+        w = self.window(FakeDBusHandler(sub_configs=tables()))
+        shown = self.messages(w)
+        w.show_check_message = lambda text, undo: shown.append((text, undo))
+
+        def undo():
+            return False
+
+        w._undo_fix(undo)
+        self.assertIs(shown[0][1], undo)
 
     def test_undo_text_shows_in_a_toast(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

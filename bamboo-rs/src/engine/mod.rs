@@ -465,6 +465,8 @@ pub struct BambooEngine {
     pub(crate) drop_kept_tail: bool,
     /// Whether a word with hỏi written for ngã, or ngã for hỏi, becomes the one meant.
     pub(crate) fix_misspellings: bool,
+    /// Knows the words of the user's own file, which are never fixed.
+    pub(crate) my_words: Option<Arc<Learning>>,
     /// Whether the field shows text of the same sentence before the word being typed.
     inside_sentence: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
@@ -674,6 +676,7 @@ impl BambooEngine {
             kept: None,
             drop_kept_tail: false,
             fix_misspellings: false,
+            my_words: None,
             inside_sentence: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),

@@ -898,6 +898,7 @@ impl Typing {
             }
             None => self.engine.remove_diacritics(),
         }
+        self.engine.my_words = store.map(|store| Arc::clone(&store.0.learning));
         self.store = store.cloned();
     }
 
@@ -1004,6 +1005,15 @@ impl Typing {
     pub fn set_fixing_misspellings(&mut self, on: bool) {
         self.engine.forget_slip_undo();
         self.engine.fix_misspellings = on;
+    }
+
+    /// Before the first key of a word, tells what the field shows before the cursor, or the end
+    /// of it, which this may not have typed: `set_fixing_misspellings` then knows a capital
+    /// inside a sentence from one that begins it.
+    pub fn note_text_before(&mut self, text: &str) {
+        if !self.engine.private_field {
+            self.engine.note_text_before(text);
+        }
     }
 }
 

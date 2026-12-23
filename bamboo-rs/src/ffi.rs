@@ -569,10 +569,27 @@ pub extern "C" fn EngineSetDropKeptTail(engine: usize, on: u8) {
 }
 
 /// Whether a common misspelling of hỏi and ngã (`chổ`) becomes the word meant (`chỗ`) when
-/// `EngineSetDropKeptTail` lets the key ending it do so. Off until asked for.
+/// `EngineSetDropKeptTail` lets the key ending it do so. Off until asked for. The user's own words
+/// of the Đoán dấu handle, 0 for none, stay.
 #[unsafe(no_mangle)]
-pub extern "C" fn EngineSetFixMisspellings(engine: usize, on: u8) {
-    handles::with_engine(engine, |e| e.fix_misspellings = on != 0);
+pub extern "C" fn EngineSetFixMisspellings(engine: usize, on: u8, handle: usize) {
+    let store = handles::diacritics(handle);
+    handles::with_engine(engine, |e| {
+        e.fix_misspellings = on != 0;
+        e.my_words = store.map(|store| Arc::clone(&store.learning));
+    });
+}
+
+/// What the field shows before the word about to be typed, or the end of it: a capital inside a
+/// sentence there begins a name.
+///
+/// # Safety
+/// `text` is null or a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineNoteTextBefore(engine: usize, text: *const c_char) {
+    // SAFETY: the caller passes a valid string or null.
+    let text = unsafe { string_from_c(text) };
+    handles::with_engine(engine, |e| e.note_text_before(&text));
 }
 
 /// The changes Đoán dấu made since the last call, as one replacement: the byte length of the old

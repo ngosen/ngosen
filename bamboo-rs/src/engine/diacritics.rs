@@ -5,7 +5,7 @@
 //! Đoán dấu for one field: the run of words since it started, guessed by the personal dictionary
 //! every field shares, and the changes the front end applies to what the field shows.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
@@ -311,6 +311,8 @@ pub struct Learning {
     lists: Mutex<Lists>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
+    /// The words of the user's own file, in lowercase.
+    own_words: Mutex<HashSet<String>>,
 }
 
 /// The lists as this process has them, and as their files held them when last read or written:
@@ -339,7 +341,19 @@ impl Learning {
             kept_after: AtomicU8::new(KEPT_AFTER),
             lists: Mutex::default(),
             recency: Mutex::default(),
+            own_words: Mutex::default(),
         }
+    }
+
+    pub fn set_own_words<'a>(&self, words: impl Iterator<Item = &'a String>) {
+        let words = words.map(|word| word.to_lowercase()).collect();
+        *(self.own_words.lock()).unwrap_or_else(|e| e.into_inner()) = words;
+    }
+
+    pub fn has_own_word(&self, word: &str) -> bool {
+        (self.own_words.lock())
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(word)
     }
 
     fn recency(&self) -> MutexGuard<'_, Recency> {

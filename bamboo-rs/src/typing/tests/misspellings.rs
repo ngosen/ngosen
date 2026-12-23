@@ -214,3 +214,31 @@ fn a_fix_leaves_doan_dau_the_word_meant() {
     );
     assert_eq!(field(&mut t, "ddi choor ⌫ nayf "), "đi chổ này ");
 }
+
+#[test]
+fn a_word_of_the_users_own_file_stays() {
+    let dir = TempDir::new("misspellings-own");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nNguyển\n").unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    let mut t = fixing();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "nguyeern "), "nguyển ");
+    assert_eq!(field(&mut t, "choor "), "chỗ ");
+}
+
+#[test]
+fn a_capital_after_text_already_in_the_field_keeps_its_spelling() {
+    for (before, fixed) in [
+        ("", true),
+        ("xong. ", true),
+        ("xong.\n- ", true),
+        ("anh ", false),
+        ("anh, \"", false),
+    ] {
+        let mut t = fixing();
+        t.note_text_before(before);
+        let want = if fixed { "Nguyễn " } else { "Nguyeern " };
+        assert_eq!(field(&mut t, "Nguyeern "), want, "{before:?}");
+    }
+}

@@ -468,6 +468,14 @@ namespace {
                 check(text == want, "Misspelling: " + keys + name, text);
             }
         }
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            for (const auto& [shown, want] : std::vector<std::pair<std::string, std::string>>{{"anh ", "anh Nguyeern "}, {"đi. ", "đi. Nguyễn "}}) {
+                GuessRun run    = plain;
+                run.pageShows   = shown;
+                const auto text = typeGuessingInApp(reports, mode, "Nguyeern ", run);
+                check(text == want, "Misspelling: a capital after text the page shows: " + shown, text);
+            }
+        }
         std::string text = typeGuessingInApp(silent, ngosen::Mode::Sen, "choor ", plain);
         check(text == "chỗ ", "Misspelling: fixed where the field reports nothing", text);
         GuessRun terminal           = plain;

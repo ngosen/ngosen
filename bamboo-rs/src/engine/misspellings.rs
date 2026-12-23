@@ -72,6 +72,10 @@ impl BambooEngine {
             || self.keep_guard.contains(&lower)
             || self.keep_guard.contains(&keys)
             || self.english_words.contains(&keys)
+            || self
+                .my_words
+                .as_ref()
+                .is_some_and(|words| words.has_own_word(&lower))
             || added_to(&self.dictionary, &lower);
         (!left_alone).then_some((word, meant))
     }
@@ -83,10 +87,24 @@ impl BambooEngine {
 
     /// Notes whether `text`, now in the field, leaves the next word inside a sentence.
     pub(super) fn note_sentence(&mut self, text: &str) {
-        // Quotes and brackets neither begin a sentence nor end one.
-        let text = text.trim_end_matches(|c| " \"'“”‘’«»()[]{}".contains(c));
-        if let Some(last) = text.chars().last() {
-            self.inside_sentence = !".!?…:\n".contains(last);
+        if let Some(inside) = leaves_sentence_open(text) {
+            self.inside_sentence = inside;
         }
     }
+
+    /// Notes what the field shows before the word about to be typed, which the engine may not
+    /// have typed. The report may lag behind, so it only ever keeps a word from being fixed.
+    pub(crate) fn note_text_before(&mut self, text: &str) {
+        self.inside_sentence |= leaves_sentence_open(text) == Some(true);
+    }
+}
+
+/// None when `text` holds only spaces, quotes and the like, which tell nothing.
+fn leaves_sentence_open(text: &str) -> Option<bool> {
+    let ends = |c: char| ".!?…:\n".contains(c);
+    let last = text
+        .chars()
+        .rev()
+        .find(|&c| c.is_alphanumeric() || ends(c))?;
+    Some(!ends(last))
 }

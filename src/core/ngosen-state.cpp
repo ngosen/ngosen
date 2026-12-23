@@ -1016,7 +1016,7 @@ namespace ngosen {
         const bool         settled     = ngosen::monotonicUs() - sentAt >= FixShownUs;
         const bool         notShownYet = !droppedWord_.empty() && !settled && typedBeforeCursor(droppedWord_, true);
         // Until then a report that lacks the space may just be late, as Calc's can be.
-        const bool        spaceHidden = settled && typedBeforeHiddenSpace(lastWord_);
+        const bool        spaceHidden = settled && reportSinceEdit_ && typedBeforeHiddenSpace(lastWord_);
         const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
         const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {

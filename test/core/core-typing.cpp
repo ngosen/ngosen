@@ -610,9 +610,45 @@ namespace {
     // Calc has the name of Writer but reports the space, sometimes late.
     void testLateReportIsNoHiddenSpace() {
         const Field field = makeField("dbus", true, "soffice");
-        for (const auto& [before, waited] : std::vector<std::pair<std::string, int>>{{"", 705}, {"anh ", 1100}}) {
+        for (const auto& [before, waited] : std::vector<std::pair<std::string, int>>{{"", 705}, {"", 1100}, {"anh ", 1100}}) {
             const std::string text = backspaceAfterLateReport(field, before + "dduowjcd", 2000, [&](auto& /*app*/, auto& loop) { loop.pump(waited); });
             check(text == before + "được", "Calc: Backspace on a late report: " + before, text);
+        }
+    }
+
+    // The report of a letter typed before the fix can come after it, and lacks the space as well.
+    void testOldReportAfterFixIsNoHiddenSpace() {
+        struct Run {
+            std::string before;
+            int         delayMs;
+            int         gapMs;    // between the last two letters
+            int         waitedMs; // from Space to Backspace
+        };
+        for (const Run& run : {Run{"", 1000, 100, 860}, Run{"anh ", 1500, 500, 1010}}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "soffice"), ngosen::test::AppQuirks{.reportsTextAtChange = true});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char key : run.before + "dduowj") {
+                app->type(static_cast<uint32_t>(key));
+                loop.pump(50);
+            }
+            app->setReportDelay(run.delayMs);
+            app->type('c');
+            loop.pump(run.gapMs);
+            app->type('d');
+            loop.pump(50);
+            app->type(' ');
+            loop.pump(run.waitedMs);
+            const std::string reported = app->surrounding().text();
+            check(app->text() == run.before + "được " && reported == run.before + "được", "Calc: an old report after the fix", app->text() + "/" + reported);
+            app->type(ngosen::key::BackSpace);
+            loop.pump(3000);
+            check(app->text() == run.before + "được", "Calc: Backspace on an old report: " + run.before, app->text());
         }
     }
 
@@ -10866,6 +10902,7 @@ int main() {
     testMisspellingGivenBackAfterSlowPage();
     testNothingGivenBackForDroppedFix();
     testLateReportIsNoHiddenSpace();
+    testOldReportAfterFixIsNoHiddenSpace();
     testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

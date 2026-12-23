@@ -70,7 +70,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Từ điển and Keymap, on a page with a back button to Nâng cao. Gõ tắt holds Hai gạch nối ra gạch dài.
   Giao diện holds the interface language, settings window and tray icon settings.
 - Theo từng app: one line per app with something of its own, naming what differs from the common
-  settings. The line opens in place to Chế độ gõ, Teencode, Vim mode, Ký hiệu LaTeX, the language the
+  settings. The line opens in place to Chế độ gõ, Kiểu gõ, Bảng mã, Teencode, Vim mode, Ký hiệu LaTeX, the language the
   switch key remembered (only when the switch is per app), the name the app gives itself and Xoá cài
   đặt riêng, which takes everything off with Undo. A setting that does nothing now is greyed and says
   why. Thêm app… lists the apps open now (Qt: under the button; GTK: a dialog); choosing one opens its
@@ -92,7 +92,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   is on (`core/key_savings.py`). Gõ ngắn needs a setting of another page, so with another Kiểu gõ it
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
 - Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa chữ gõ sai) and Học.
-  Học holds Học từ chữ bạn gõ and the learned words list. Đoán dấu is in Sửa chữ on Nâng cao.
+  Học holds Học từ chữ bạn gõ and a row that opens the Chữ đã học page, which lists what was learned.
+  Gõ thử comes last. Đoán dấu is in Sửa chữ on Nâng cao.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting) of the newest version, then the tips as plain lines, then the earlier versions folded under one header. Nothing
   on it is a control, so the search field skips it. Gõ chữ shows one tip, picked at random, above
   its form.

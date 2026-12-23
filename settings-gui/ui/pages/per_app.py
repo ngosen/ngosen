@@ -8,6 +8,7 @@ from i18n import _
 from qtpy.QtCore import QSignalBlocker, Qt, QTimer
 from qtpy.QtWidgets import (
     QCheckBox,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -63,6 +64,40 @@ class Header(QWidget):
         super().mouseReleaseEvent(event)
 
 
+class ValueBox(QWidget):
+    """A choice of one value, with a hint below it when there is something to say."""
+
+    def __init__(self, name, on_pick):
+        super().__init__()
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        self.combo = NoWheelComboBox()
+        self.combo.setAccessibleName(name)
+        self.combo.activated.connect(self._picked)
+        self.hint = _label("", mute, kind=HintLabel)
+        column.addWidget(self.combo, 0, Qt.AlignLeft)
+        column.addWidget(self.hint)
+        self._on_pick = on_pick
+
+    def _picked(self, index):
+        value = self.combo.itemData(index)
+        if value != per_app_page.MIXED:
+            self._on_pick(value)
+
+    def show_value(self, value, options, hint):
+        combo = self.combo
+        with QSignalBlocker(combo):
+            if options != [(combo.itemData(i), combo.itemText(i)) for i in range(combo.count())]:
+                combo.clear()
+                for held, text in options:
+                    combo.addItem(text, held)
+            combo.setCurrentIndex(combo.findData(value))
+        self.hint.setText(hint)
+        self.hint.setVisible(bool(hint))
+        combo.setAccessibleDescription(hint)
+
+
 class AppRow(Row):
     """One app. Its controls stay for as long as the app is listed, so focus stays on them too."""
 
@@ -80,18 +115,17 @@ class AppRow(Row):
         body = QVBoxLayout(self.body)
         body.setContentsMargins(28, 0, 10, 10)
         body.setSpacing(6)
-        line = QHBoxLayout()
-        mode_label = _label(_("Mode") + ":")
-        mode_label.setWordWrap(False)
-        self.mode = NoWheelComboBox()
-        self.mode.setAccessibleName(_("Mode"))
-        self.mode.activated.connect(self._mode_picked)
-        line.addWidget(mode_label)
-        line.addWidget(self.mode)
-        line.addStretch(1)
-        body.addLayout(line)
-        self.mode_hint = _label("", mute, kind=HintLabel)
-        body.addWidget(self.mode_hint)
+        # One form, so the boxes start at the same place.
+        self.form = form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.FieldsStayAtSizeHint)
+        self.mode = ValueBox(_("Mode"), lambda value: self.page.set_mode(key, value))
+        form.addRow(_("Mode") + ":", self.mode)
+        self.choices = {}
+        for table, (_key, name) in per_app_page.CHOICES.items():
+            box = ValueBox(_(name), lambda v, t=table: self.page.change("set_choice", key, t, v))
+            form.addRow(_(name) + ":", box)
+            self.choices[table] = box
+        body.addLayout(form)
 
         self.switches = {}
         for table in per_app_page.SWITCHES:
@@ -126,7 +160,8 @@ class AppRow(Row):
     def controls(self):
         """Everything Tab can reach, top to bottom."""
         boxes = [box for box, _hint, _line in self.switches.values()]
-        return [self.header.arrow, self.mode, *boxes, self.forget, self.remove]
+        choices = [self.mode.combo, *(c.combo for c in self.choices.values())]
+        return [self.header.arrow, *choices, *boxes, self.forget, self.remove]
 
     def toggle(self):
         self.set_open(self.body.isHidden())
@@ -145,17 +180,13 @@ class AppRow(Row):
         self.header.name.setText(row.name)
         self.header.summary.setText(row.summary)
         self._name_arrow()
-        with QSignalBlocker(self.mode):
-            held = [
-                (self.mode.itemData(i), self.mode.itemText(i)) for i in range(self.mode.count())
-            ]
-            if held != row.modes:
-                self.mode.clear()
-                for value, text in row.modes:
-                    self.mode.addItem(text, value)
-            self.mode.setCurrentIndex(self.mode.findData(row.mode))
-        self.mode_hint.setText(row.mode_hint)
-        self.mode_hint.setVisible(bool(row.mode_hint))
+        self.mode.show_value(row.mode, row.modes, row.mode_hint)
+        for choice in row.choices:
+            box = self.choices[choice.table]
+            box.show_value(choice.value, choice.options, choice.locked or choice.hint)
+            box.combo.setEnabled(not choice.locked)
+            box.setVisible(choice.shown)
+            self.form.labelForField(box).setVisible(choice.shown)
         for switch in row.switches:
             box, hint, line = self.switches[switch.table]
             line.setVisible(switch.shown)
@@ -173,11 +204,6 @@ class AppRow(Row):
         # Each starts with the button's own words, so voice control finds it by them.
         self.remove.setAccessibleName(_("Remove own settings of {}").format(row.name))
         self.forget.setAccessibleName(_("Forget the language of {}").format(row.name))
-
-    def _mode_picked(self, index):
-        value = self.mode.itemData(index)
-        if value != per_app_page.MIXED:
-            self.page.set_mode(self.key, value)
 
 
 class PerAppPage(QWidget):
@@ -365,7 +391,7 @@ class PerAppPage(QWidget):
             self._give_focus(self.add)
             return
         row.set_open(True)
-        self._give_focus(row.mode)
+        self._give_focus(row.mode.combo)
 
     def change(self, action, *args):
         """Runs a change of self.list, then shows and tells what came of it."""

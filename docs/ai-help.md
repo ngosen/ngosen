@@ -154,7 +154,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   erasing a whole slip before Space and retyping the right word the same way twice in a row can teach the correction, for example
   `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
-  stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Xem chữ mới" (View the new words) in Qt
+  stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Chữ đã học" (Learned words), then "Xem chữ mới" (View the new words) in Qt
   or "Chữ mới đã học" (New words it learned) in GTK and press "Quên" (Forget) next to `ápps`.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, off on a new install; people who
   updated from 1.15–1.19 still have them on unless they turned them off. Backspace right after the

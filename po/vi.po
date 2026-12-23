@@ -3527,3 +3527,23 @@ msgstr "Bật Teencode cho một app ở trang Theo từng app. Khi đó chữ n
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr "Bật Vim mode cho app ở trang Theo từng app: sau Esc, lệnh Vim đi qua nguyên vẹn, và từ đầu tiên gõ sau khi vào insert mode có dấu ngay. Dùng cho nvim, Claude Code và plugin Vim của Obsidian, JetBrains IDE."
+
+#: settings-gui/core/catalog.py
+msgid "Learned words…"
+msgstr "Chữ đã học…"
+
+#: settings-gui/ui/main_window.py
+msgid "Learned words"
+msgstr "Chữ đã học"
+
+#: settings-gui/ui_gtk/pages.py
+msgid "Try it"
+msgstr "Gõ thử"
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps ({})"
+msgstr "Như chung ({})"
+
+#: src/ngosen-engine.cpp
+msgid "{} in this app"
+msgstr "{} trong app này"

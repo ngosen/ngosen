@@ -11,7 +11,7 @@ from unittest import mock
 
 from core.app_names import AppNames
 from core.brand import APP_ID
-from core.per_app import LATEX, TEENCODE, VIM
+from core.per_app import CHARSET, LATEX, METHOD, TEENCODE, VIM
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtTest import QTest
@@ -111,6 +111,85 @@ class CoreTest(PerAppTestCase):
         row = self.row(listing, "zalo")
         locked = {s.table: bool(s.locked) for s in row.switches}
         self.assertEqual(locked, {TEENCODE: True, VIM: False, LATEX: True})
+
+    def choice(self, listing, key, table):
+        return next(c for c in self.row(listing, key).choices if c.table == table)
+
+    def test_an_input_method_of_its_own_is_saved_and_undone(self):
+        listing = self.listing({"InputMethod": "Telex"})
+        self.assertEqual(self.choice(listing, "zalo", METHOD).value, per_app_page.LIKE_OTHERS)
+        self.assertEqual(
+            self.choice(listing, "zalo", METHOD).options[0][1], "Like other apps (Telex)"
+        )
+        _message, error, undo = listing.set_choice("zalo", METHOD, "VNI")
+        self.assertFalse(error)
+        self.assertEqual(
+            self.fake.sub_configs["input_method_apps"], [{"App": "zalo", "Value": "VNI"}]
+        )
+        self.assertEqual(self.row(listing, "zalo").summary, "VNI · Teencode")
+        self.assertIs(undo(), True)
+        self.assertEqual(self.fake.sub_configs["input_method_apps"], [])
+        listing.set_choice("zalo", METHOD, "VNI")
+        listing.set_choice("zalo", METHOD, per_app_page.LIKE_OTHERS)
+        self.assertEqual(self.fake.sub_configs["input_method_apps"], [])
+
+    def test_a_retired_input_method_is_listed_only_where_an_app_has_it(self):
+        listing = self.listing(
+            input_method_apps=[{"App": "kate", "Value": "VIQR"}, {"App": "zalo", "Value": "VNI"}]
+        )
+        self.assertEqual(self.choice(listing, "kate", METHOD).value, "VIQR")
+        self.assertNotIn("VIQR", dict(self.choice(listing, "zalo", METHOD).options))
+
+    def test_a_value_the_engine_does_not_know_reads_as_like_other_apps(self):
+        listing = self.listing(charset_apps=[{"App": "kate", "Value": "no such charset"}])
+        self.assertEqual(self.choice(listing, "kate", CHARSET).value, per_app_page.LIKE_OTHERS)
+
+    def test_two_spellings_with_different_charsets_say_which_is_which(self):
+        listing = self.listing(
+            charset_apps=[
+                {"App": "kate", "Value": "Unicode"},
+                {"App": "kate.desktop", "Value": "TCVN3 (ABC)"},
+            ]
+        )
+        choice = self.choice(listing, "kate", CHARSET)
+        self.assertEqual(choice.value, per_app_page.MIXED)
+        self.assertIn("TCVN3 (ABC) (kate.desktop)", dict(choice.options)[per_app_page.MIXED])
+
+    def test_latex_follows_the_charset_of_the_app(self):
+        for shared, own, locked in (
+            ("Unicode", "TCVN3 (ABC)", True),
+            ("TCVN3 (ABC)", "Unicode", False),
+        ):
+            listing = self.listing(
+                {"OutputCharset": shared}, charset_apps=[{"App": "kate", "Value": own}]
+            )
+            latex = next(s for s in self.row(listing, "kate").switches if s.table == LATEX)
+            self.assertEqual(bool(latex.locked), locked)
+
+    def test_no_vietnamese_locks_the_choices_and_leaves_them_out_of_the_line(self):
+        listing = self.listing(
+            {"ToggleScope": "All apps"},
+            app_rules=[{"App": "vlc", "Mode": "0"}],
+            input_method_apps=[{"App": "vlc", "Value": "VNI"}],
+        )
+        row = self.row(listing, "vlc")
+        self.assertEqual([bool(c.locked) for c in row.choices], [True, True])
+        self.assertEqual(row.summary, "No Vietnamese")
+
+    def test_custom_without_keys_says_so(self):
+        configs = {"input_method_apps": [{"App": "kate", "Value": "Custom"}]}
+        self.assertTrue(self.choice(self.listing(**configs), "kate", METHOD).hint)
+        configs["custom_keymap"] = [{"Key": "s", "Value": "DauSac"}]
+        listing = self.listing({"EnableCustomKeymap": "True"}, **configs)
+        self.assertEqual(self.choice(listing, "kate", METHOD).hint, "")
+
+    def test_an_older_ngosen_shows_no_choice_it_cannot_save(self):
+        fake = FakeDBusHandler(
+            sub_configs=tables(), absent_tables=("input_method_apps", "charset_apps")
+        )
+        listing = self.listing(fake=fake)
+        self.assertFalse(listing.older)
+        self.assertEqual([c.shown for c in self.row(listing, "kate").choices], [False, False])
 
     def test_a_mode_picked_here_forgets_the_language_the_switch_key_left(self):
         listing = self.listing({"ToggleScope": "Each app"})
@@ -342,7 +421,7 @@ class QtPageTest(PerAppTestCase):
         return page.app_rows[key].switches[table][0]
 
     def pick_mode(self, page, key, mode):
-        box = page.app_rows[key].mode
+        box = page.app_rows[key].mode.combo
         box.setCurrentIndex(box.findData(mode))
         box.activated.emit(box.currentIndex())
 
@@ -399,6 +478,32 @@ class QtPageTest(PerAppTestCase):
         self.pick_mode(page, "zalo", per_app_page.LIKE_OTHERS)
         self.assertEqual(fake.sub_configs["app_rules"], TABLES["app_rules"])
 
+    def test_picking_an_input_method_and_a_charset_saves_them(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake, show=True)
+        for table, value in ((METHOD, "VNI"), (CHARSET, "TCVN3 (ABC)")):
+            box = page.app_rows["zalo"].choices[table].combo
+            box.setCurrentIndex(box.findData(value))
+            box.activated.emit(box.currentIndex())
+            self.assertEqual(fake.sub_configs[table], [{"App": "zalo", "Value": value}])
+        self.assertEqual(
+            page.app_rows["zalo"].header.summary.text(), "VNI · TCVN3 (ABC) · Teencode"
+        )
+        self.assertFalse(self.box(page, "zalo", LATEX).isEnabled())
+        window.undo()
+        self.assertEqual(fake.sub_configs[CHARSET], [])
+        self.assertEqual(
+            page.app_rows["zalo"].choices[CHARSET].combo.currentData(), per_app_page.LIKE_OTHERS
+        )
+
+    def test_an_older_ngosen_hides_the_choices_with_their_names(self):
+        fake = FakeDBusHandler(sub_configs=tables(), absent_tables=(METHOD, CHARSET))
+        _window, page = self.window(fake)
+        row = page.app_rows["zalo"]
+        for choice in row.choices.values():
+            self.assertTrue(choice.isHidden())
+            self.assertTrue(row.form.labelForField(choice).isHidden())
+
     def test_removing_an_app_moves_focus_to_the_next_and_undoes(self):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake, show=True)
@@ -437,7 +542,7 @@ class QtPageTest(PerAppTestCase):
         self.assertTrue(page.offer.isHidden())
         row = page.app_rows["vesktop"]
         self.assertFalse(row.body.isHidden())
-        self.assertIs(QApplication.focusWidget(), row.mode)
+        self.assertIs(QApplication.focusWidget(), row.mode.combo)
         self.assertEqual(fake.sub_configs, TABLES)
 
     def test_an_empty_offer_on_gnome_opens_the_check_page(self):
@@ -479,7 +584,7 @@ class QtPageTest(PerAppTestCase):
             row.remove.click()
         self.assertEqual(asked.call_count, 2)
         self.assertEqual(fake.sub_configs, TABLES)
-        self.assertEqual(row.mode.currentData(), per_app_page.LIKE_OTHERS)
+        self.assertEqual(row.mode.combo.currentData(), per_app_page.LIKE_OTHERS)
 
     def test_a_failed_read_is_not_an_empty_list(self):
         fake = FakeDBusHandler(sub_configs=tables(), failing_tables={TEENCODE})
@@ -524,7 +629,7 @@ class QtPageTest(PerAppTestCase):
         expected = [page.offered["vesktop"], *rows]
         # Tab skips what is hidden or greyed, so what it reaches is what the keyboard can use.
         expected = [c for c in expected if c.isVisible() and c.isEnabled()]
-        self.assertIn(page.app_rows["kate"].mode, expected)
+        self.assertIn(page.app_rows["kate"].mode.combo, expected)
         page.add.setFocus()
         reached = []
         for _step in range(200):

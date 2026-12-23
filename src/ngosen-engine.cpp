@@ -1486,7 +1486,7 @@ namespace fcitx {
     // without a colon: kimpanel splits an entry's fields on it.
     void NgoSenEngine::checkChoice(SimpleAction& parent, const std::string& title, const std::vector<std::unique_ptr<SimpleAction>>& choices, const std::string& actionId,
                                    const std::string& current, const std::string& own, InputContext* ic) {
-        parent.setShortText(stringutils::concat(title, " (", current, own.empty() ? "" : ", " + stringutils::replaceAll(_("{} in this app"), "{}", own), ")"));
+        parent.setShortText(stringutils::concat(title, " (", current, own.empty() || own == current ? "" : ", " + stringutils::replaceAll(_("{} in this app"), "{}", own), ")"));
         if (ic != nullptr)
             parent.update(ic);
         const auto prefix = stringutils::concat(actionId, "-");

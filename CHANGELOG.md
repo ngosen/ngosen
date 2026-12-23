@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#PRNUM)
+- **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)
 
 ### Thay đổi
 - Danh sách chính tả tiếng Việt được làm lại: nhiều chữ sai như `phầm` không còn được coi là đúng, nên gõ xong sẽ hiện lại phím đã gõ. Từ điển bạn tự sửa được giữ nguyên. (#1592)

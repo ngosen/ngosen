@@ -105,7 +105,7 @@ Chi tiết từng phiên bản xem tại [CHANGELOG.md](CHANGELOG.md).
 ## 💡 Nên chọn chế độ gõ nào?
 
 1. **Gõ Sen (khuyên dùng):** Gõ thẳng không gạch chân, tự thích ứng với trình duyệt, terminal, Zalo, LibreOffice.
-2. **Preedit (Gạch chân):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
+2. **Gạch chân (Preedit):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
 
 > [!TIP]
 > Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và bảng mã** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
@@ -270,8 +270,8 @@ Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem t�
 | Vấn đề | Cách khắc phục |
 | :--- | :--- |
 | **GNOME mất phím / không nhớ chế độ theo app** | Bật extension đi kèm: `gnome-extensions enable forward-keys@ngosen.github.io` (bắt buộc trên GNOME 50.0–50.3). |
-| **Preedit mất chữ khi bấm chuột** (Chromium/Electron trên GNOME Wayland, app GTK qua ibus X11) | Do lỗi fcitx5 ≤ 5.1.19. Chuyển sang chế độ **Gõ Sen** hoặc gõ xong từ bằng phím cách trước khi bấm chuột. |
-| **Firefox không gợi ý URL khi đang gõ Preedit** | Dùng **Gõ Sen**, hoặc mở `about:config` đặt `browser.urlbar.keepPanelOpenDuringImeComposition = true`. |
+| **Gạch chân mất chữ khi bấm chuột** (Chromium/Electron trên GNOME Wayland, app GTK qua ibus X11) | Do lỗi fcitx5 ≤ 5.1.19. Chuyển sang chế độ **Gõ Sen** hoặc gõ xong từ bằng phím cách trước khi bấm chuột. |
+| **Firefox không gợi ý URL khi đang gõ Gạch chân** | Dùng **Gõ Sen**, hoặc mở `about:config` đặt `browser.urlbar.keepPanelOpenDuringImeComposition = true`. |
 | **LibreOffice trên KDE Wayland lặp chữ khi bấm chuột** | Dùng **Gõ Sen**, hoặc ép LibreOffice chạy qua module Qt (`QT_IM_MODULE=fcitx`, cần gói `fcitx5-frontend-qt6` / `fcitx5-qt6`). |
 | **VS Code trên Ubuntu gõ ra Telex thô** | Gỡ bản Snap, cài bản `.deb` từ Microsoft hoặc Flatpak. (Nếu buộc dùng Snap, đặt `GTK_IM_MODULE=xim XMODIFIERS=@im=fcitx` trong file `.desktop`.) |
 

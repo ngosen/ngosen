@@ -269,6 +269,7 @@ class DynamicSettingsPage(QWidget):
         self._running_line = None
         self._convert_box = None
         self._learned = None
+        self._lifted_savings_note = None
         self._page_link_notes = {}
         self._following = False
         # Rows of each folded group by its header, and which groups the user opened.
@@ -403,10 +404,11 @@ class DynamicSettingsPage(QWidget):
                 self._table_note.hide()
                 self.container_layout.addWidget(self._table_note)
             if self.category == SettingsCategory.QUICK:
-                self._savings_note = HintLabel("")
+                self._savings_note = self._lifted_savings_note or HintLabel("")
                 self._savings_note.setObjectName("SavingsNote")
                 self._savings_note.searchable = False
-                self.container_layout.addWidget(self._savings_note)
+                if self._lifted_savings_note is None:
+                    self.container_layout.addWidget(self._savings_note)
             older = page_status.older_fcitx_line(self.model, self.category)
             if older:
                 note = HintLabel(older)
@@ -764,6 +766,14 @@ class DynamicSettingsPage(QWidget):
                 text = line() if model is not None else ""
                 label.setText(text)
                 label.setVisible(bool(text))
+
+    def lift_savings_note(self):
+        """Hands the line to a page that shows these settings below its own; a reload keeps it."""
+        if self._lifted_savings_note is None:
+            # Made even when the settings could not be read, for when they can.
+            self._lifted_savings_note = self._savings_note or HintLabel("")
+            self._lifted_savings_note.setVisible(self._savings_note is not None)
+        return self._lifted_savings_note
 
     def _show_savings(self):
         if self._savings_note is None:

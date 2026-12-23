@@ -81,7 +81,7 @@ msgstr "Gõ tắt"
 
 #: src/ngosen-config.h:207 src/ngosen-config.h:247 src/ngosen-config.h:275
 msgid "Custom Keymap"
-msgstr "Keymap tuỳ chỉnh"
+msgstr "Sơ đồ phím tuỳ chỉnh"
 
 #: src/ngosen-config.h:209
 msgid "App"
@@ -550,7 +550,7 @@ msgstr "Gõ tắt"
 #: settings-gui/ui/pages/backup.py:71 settings-gui/ui/pages/backup.py:201
 #: settings-gui/ui/pages/backup.py:263
 msgid "Custom Keymaps"
-msgstr "Keymap tuỳ chỉnh"
+msgstr "Sơ đồ phím tuỳ chỉnh"
 
 #: settings-gui/ui/pages/backup.py:72 settings-gui/ui/pages/backup.py:202
 #: settings-gui/ui/pages/backup.py:267
@@ -753,7 +753,7 @@ msgstr "Không có cài đặt nào hiện khả dụng."
 #: settings-gui/ui/pages/keymap_editor.py:217
 #: settings-gui/ui/main_window.py:221
 msgid "Keymap"
-msgstr "Keymap"
+msgstr "Sơ đồ phím"
 
 #: settings-gui/ui/pages/keymap_editor.py:233
 msgid "Search keys..."
@@ -774,7 +774,7 @@ msgstr "Phím (Ví dụ: s)"
 #: settings-gui/ui/pages/keymap_editor.py:275
 #: settings-gui/ui/pages/keymap_editor.py:454
 msgid "Add Keymap"
-msgstr "Thêm Keymap"
+msgstr "Thêm vào sơ đồ phím"
 
 #: settings-gui/ui/pages/keymap_editor.py:286
 msgid "Action"
@@ -791,7 +791,7 @@ msgstr "Cập nhật"
 
 #: settings-gui/ui/pages/keymap_editor.py:450
 msgid "Update Keymap"
-msgstr "Cập Nhật Keymap"
+msgstr "Cập nhật sơ đồ phím"
 
 #: settings-gui/ui/pages/keymap_editor.py:461
 msgid "Confirm"
@@ -1271,7 +1271,7 @@ msgstr "Gõ windows vẫn ra windows."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
-msgstr "Bấm rồi thả riêng phím để giữ nguyên từ: tunx, Ctrl → tũn, không khôi phục hay bung macro."
+msgstr "Bấm rồi thả riêng phím để giữ nguyên từ: tunx, Ctrl → tũn, không khôi phục hay bung gõ tắt."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Language"
@@ -1283,7 +1283,7 @@ msgstr "Menu khay đổi ngay, cửa sổ này đổi ở lần mở sau."
 
 #: settings-gui/core/page_status.py
 msgid "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab."
-msgstr "Custom chưa có phím nào: bật Keymap tuỳ chỉnh rồi thêm phím ở thẻ Keymap."
+msgstr "Custom chưa có phím nào: bật Sơ đồ phím tuỳ chỉnh rồi thêm phím ở thẻ Sơ đồ phím."
 
 #: settings-gui/ui_gtk/window.py
 msgid "&Defaults"
@@ -2509,7 +2509,7 @@ msgstr "Teencode: tắt"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Press ` to pick Sen, Preedit or OFF for the app in use."
-msgstr "Bấm ` để chọn Sen, Preedit hoặc Tắt cho app đang dùng."
+msgstr "Bấm ` để chọn Gõ Sen, Gạch chân hoặc Tắt cho app đang dùng."
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "All"
@@ -2734,7 +2734,7 @@ msgstr "Không đọc được bảng gõ tắt nên chưa lưu được thay đ
 
 #: settings-gui/core/keymap.py
 msgid "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
-msgstr "Không đọc được bảng keymap nên chưa lưu được thay đổi trong bảng. Hãy xem fcitx5 có đang chạy không."
+msgstr "Không đọc được sơ đồ phím nên chưa lưu được thay đổi trong bảng. Hãy xem fcitx5 có đang chạy không."
 
 #: settings-gui/ui/pages/per_app.py
 msgid "Forget the last remembered language?"

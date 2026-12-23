@@ -15,6 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)
 
 ### Thay đổi
+- Trên KDE, trang **Gõ nhanh** nay ghi số phím bớt được ngay dưới tiêu đề, giống bản GNOME, IBus và Windows. (#1604)
 - Trong cửa sổ cài đặt GNOME, nút **Quên hết…** ở trang Chữ đã học nay có màu đỏ để cảnh báo thao tác không thể hoàn tác. (#1603)
 - Danh sách chính tả tiếng Việt được làm lại: nhiều chữ sai như `phầm` không còn được coi là đúng, nên gõ xong sẽ hiện lại phím đã gõ. Từ điển bạn tự sửa được giữ nguyên. (#1592)
 - Trang **Gõ chữ** trên Linux gọn hơn: các mục xem, quên, lưu và nhập chữ đã học chuyển sang trang riêng **Chữ đã học**, ô **Gõ thử** nằm ở cuối trang. (#1599)
@@ -28,6 +29,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Có gì mới & mẹo** nay đưa **Mẹo hay** lên ngay sau bản mới nhất. Các bản cũ thu gọn trong **Các bản trước**. (#1593)
 - Trong cửa sổ GTK, trang **Gõ nhanh** nay đưa **Tệp gõ tắt** lên trước **Gõ tắt của bạn**, nơi ô thêm nằm ngay trên danh sách gõ tắt. (#1593)
 - Cửa sổ cài đặt đổi tên một số mục như **Dùng gõ tắt**, **Đoán dấu** và **Phím chốt chữ** cho thống nhất với bản Windows và IBus. Cách gõ và các cài đặt đã lưu vẫn như cũ. (#1594)
+- Cửa sổ cài đặt nay gọi thống nhất **Sơ đồ phím** thay cho Keymap, **Gạch chân** thay cho Preedit và **gõ tắt** thay cho macro. Ô tìm kiếm vẫn nhận tên cũ. (#1605)
 - Mục **Kiểu gõ** trong cửa sổ cài đặt nay chỉ còn Telex, VNI, Telex + VNI và Custom. Ai đang dùng VIQR, Telex + VNI + VIQR, Microsoft layout hoặc VNI Bàn phím tiếng Pháp vẫn giữ kiểu gõ và gõ như cũ. (#1583)
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 

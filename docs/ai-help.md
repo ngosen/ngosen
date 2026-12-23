@@ -91,9 +91,9 @@ wrong, go back to step 3. If it is right, the problem is in one app:
 - **fcitx5 freezes or crashes:** follow "Log fcitx5 hoặc backtrace" in the
   [bug report form](https://github.com/ngosen/ngosen/issues/new?template=bug_report.yml).
 
-### 5. Known problems, then Preedit
+### 5. Known problems, then Gạch chân (Preedit)
 
-Check the known problems below. If none fits, switch only this app to Preedit: in the app, press `` ` `` to
+Check the known problems below. If none fits, switch only this app to Gạch chân (Preedit): in the app, press `` ` `` to
 open the mode menu next to the cursor and choose "Gạch chân (q)" (see
 [the `` ` `` menu](ai-guide.md#mode-menu-) if it does not open). Ngó Sen remembers the choice for that app.
 Warn the user that in Preedit, the word being typed is underlined, and finishing it with Space before clicking

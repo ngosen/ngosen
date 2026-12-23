@@ -79,6 +79,10 @@ def custom_without_keys_line(model, dbus):
         "custom_keymap", "CustomKeymap"
     ):
         return ""
+    return custom_without_keys_text()
+
+
+def custom_without_keys_text():
     return _("Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.")
 
 

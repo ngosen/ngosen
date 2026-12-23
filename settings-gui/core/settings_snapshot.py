@@ -17,10 +17,20 @@ SUB_CONFIGS = (
     ("teencode_apps", "Apps"),
     ("vim_apps", "Apps"),
     ("latex_apps", "Apps"),
+    ("input_method_apps", "Apps"),
+    ("charset_apps", "Apps"),
 )
 
-# What the mode menu and the switch key write too.
-PER_APP_TABLES = ("app_rules", "app_switches", "teencode_apps", "vim_apps", "latex_apps")
+# What changes outside Save: the mode menu and the switch key write some, the per-app page all.
+PER_APP_TABLES = (
+    "app_rules",
+    "app_switches",
+    "teencode_apps",
+    "vim_apps",
+    "latex_apps",
+    "input_method_apps",
+    "charset_apps",
+)
 
 # fcitx5 sets these once it told the user something; putting back an older value would tell again.
 SHOWN_MARKS = ("LearningAnnounced", "ChatShorthandAnnounced")

@@ -141,7 +141,8 @@ settings only through `settings-gui/core/`, so both windows save the same values
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
 - **Stock widgets.** `AdwNavigationSplitView` with the seven pages in the sidebar, as in GNOME
-  Settings; below about 600sp only one side shows. Each page is an `AdwPreferencesPage` of
+  Settings; below about 600sp only one side shows. The arrow keys change the page there, and Tab
+  goes past the sidebar in one step. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A
   hint is the row's subtitle. No CSS beyond the brand marks and the accent colour.
 - **The same four brand marks.** The icon and wordmark at the top of the sidebar, with the

@@ -367,6 +367,8 @@ namespace fcitx {
         // A ctx_ rule names a context address, which a later window may reuse.
         contextDestroyedWatcher_ = instance_->watchEvent(EventType::InputContextDestroyed, EventWatcherPhase::Default, [this](Event& event) {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
+            if (ic == activeContext_)
+                activeContext_ = nullptr;
             if (namesNoWindow(stripImClientPrefix(ic->program()))) {
                 const std::string appName = contextRuleName(ic);
                 clearAppRule(appName);

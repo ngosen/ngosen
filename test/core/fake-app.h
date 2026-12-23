@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "ngosen-clock.h"
 #include "ngosen-key.h"
 #include "ngosen-utf8.h"
 #include "fake-host.h"
@@ -382,6 +383,7 @@ namespace ngosen::test {
         void                                atNextFrame(std::function<void()> action);
         void                                pressKeyInFrame();
         uint64_t                            lastEraseFrame_ = 0;
+        uint64_t                            openedAt_       = monotonicUs();
         void                                eraseAround(int offset, unsigned int size);
         bool                                leaveIfEmptied();
         size_t                              reportedBytesBefore(unsigned int size) const;

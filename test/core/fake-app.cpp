@@ -552,7 +552,7 @@ namespace ngosen::test {
 
     void FakeApp::atNextFrame(std::function<void()> action) {
         const uint64_t frame = static_cast<uint64_t>(quirks_.framesMs) * 1000;
-        timers_.push_back(loop_.add((monotonicUs() / frame + 1) * frame, [action = std::move(action)](Timer&) {
+        timers_.push_back(loop_.add(openedAt_ + ((monotonicUs() - openedAt_) / frame + 1) * frame, [action = std::move(action)](Timer&) {
             action();
             return false;
         }));
@@ -565,7 +565,7 @@ namespace ngosen::test {
         handleKey(down);
         if (!down.accepted())
             atNextFrame([this] {
-                const uint64_t frame = monotonicUs() / (static_cast<uint64_t>(quirks_.framesMs) * 1000);
+                const uint64_t frame = (monotonicUs() - openedAt_) / (static_cast<uint64_t>(quirks_.framesMs) * 1000);
                 if (std::exchange(lastEraseFrame_, frame) != frame)
                     eraseBefore(backspaceSpan());
             });

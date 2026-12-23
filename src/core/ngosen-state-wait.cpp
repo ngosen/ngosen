@@ -113,6 +113,8 @@ namespace ngosen {
         }
         if (ngosen::key::isBackspace(currentSym)) {
             noteKeyReturn();
+            if (pacing_.active)
+                --pacing_.out;
             if (pacing_.checking) {
                 pacing_.checking = false;
                 event.accept();
@@ -129,29 +131,61 @@ namespace ngosen {
                 }
                 return false; // Allow intermediate backspaces to reach the app to clear autofill/old text.
             }
+            pacing_.active = false;
             return waitForDeletion(&event, sleepTime);
         }
         return false;
     }
 
+    // Our first press goes out as a frame reads the user's key, so a game hands it back a frame later. The paced
+    // ones go out later in the frame and can come back soon after, so they only count against the field.
     void TypingState::noteKeyReturn() {
         if (pacing_.sentAt == 0)
             return;
-        const bool quick         = ngosen::monotonicUs() - pacing_.sentAt < QuickReturnUs;
-        sinceFocus_.quickReturns = quick ? sinceFocus_.quickReturns + 1 : 0;
-        pacing_.sentAt           = 0;
+        if (ngosen::monotonicUs() - pacing_.sentAt >= QuickReturnUs)
+            sinceFocus_.quickReturns = 0;
+        else if (current_backspace_count_ == 0)
+            ++sinceFocus_.quickReturns;
+        pacing_.sentAt = 0;
     }
 
     void TypingState::sendPacedKeys(int count) {
-        pacing_.timer = host_->startTimer(ngosen::monotonicUs() + FrameKeyReadUs, 0, [this, count](ngosen::Timer&) {
-            if (!is_deleting_.load())
-                return false;
-            if (sendBackspaceKeys(count))
-                pacing_.sentAt = ngosen::monotonicUs();
-            else
-                finishReplacement("backspaces not sent", false);
-            return false;
-        });
+        surr_wait_.focusRetries = 0;
+        replaceTimer(pacing_.timer, startWaitTimer(ngosen::monotonicUs() + FrameKeyReadUs, [this, count](ngosen::Timer& t) {
+                         if (!pacing_.active || !is_deleting_.load())
+                             return false;
+                         // A key sent now would go to the window that has the focus.
+                         if (!host_->hasFocus()) {
+                             if (focusMayReturn() || ++surr_wait_.focusRetries <= 5) {
+                                 t.rearm(ngosen::monotonicUs() + 2000);
+                                 return true;
+                             }
+                             dropTextAfterFocusLoss();
+                             return false;
+                         }
+                         if (!sendBackspaceKeys(count)) {
+                             pacing_.active = false;
+                             finishReplacement("backspaces not sent", true);
+                             return false;
+                         }
+                         pacing_.out    = count;
+                         pacing_.sentAt = ngosen::monotonicUs();
+                         return false;
+                     }));
+    }
+
+    // The old field can no longer take the text. Reset only this field's state; is_deleting_ is shared and the
+    // new field may be replacing.
+    void TypingState::dropTextAfterFocusLoss() {
+        NGOSEN_INFO("Timer: input context lost focus, dropping text");
+        logReplaceEnd("focus lost, text dropped");
+        pacing_.active           = false;
+        surr_wait_.pending       = false;
+        surr_wait_.timerOnly     = false;
+        expected_backspaces_     = 0;
+        current_backspace_count_ = 0;
+        pending_commit_string_.clear();
+        EngineEditDropped(bambooEngine_.handle());
     }
 
     // Waits until the app has applied the backspaces, then commits. `event` is the returning sentinel
@@ -309,16 +343,7 @@ namespace ngosen {
                 t.rearm(ngosen::monotonicUs() + 2000);
                 return true;
             }
-            // The user really switched windows: the old field can no longer take the text. Reset
-            // only this field's state; is_deleting_ is shared and the new field may be replacing.
-            NGOSEN_INFO("Timer: input context lost focus, dropping text");
-            logReplaceEnd("focus lost, text dropped");
-            surr_wait_.pending       = false;
-            surr_wait_.timerOnly     = false;
-            expected_backspaces_     = 0;
-            current_backspace_count_ = 0;
-            pending_commit_string_.clear();
-            EngineEditDropped(bambooEngine_.handle());
+            dropTextAfterFocusLoss(); // the user really switched windows
             return false;
         }
         if (waitsForFieldToSettle(t))

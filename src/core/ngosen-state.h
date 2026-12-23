@@ -561,12 +561,14 @@ namespace ngosen {
         struct KeyPacing {
             bool                           active   = false;
             bool                           checking = false; ///< the next press to come back is the swallowed one
-            uint64_t                       sentAt   = 0;     ///< when the presses still out were sent, 0 once one is back
+            int                            out      = 0;     ///< presses sent and not back yet
+            uint64_t                       sentAt   = 0;     ///< when they were sent, 0 once one is back
             std::unique_ptr<ngosen::Timer> timer;
         };
         KeyPacing                      pacing_;
         void                           sendPacedKeys(int count);
         void                           noteKeyReturn();
+        void                           dropTextAfterFocusLoss();
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;

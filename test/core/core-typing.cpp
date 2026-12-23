@@ -5802,12 +5802,45 @@ namespace {
         setXTestSenderForTest([](int) { return true; });
         const std::string           typed = "cas nguoiwf naaus ddoongf truwowngf ";
         const std::vector<uint32_t> keys(typed.begin(), typed.end());
-        for (const int frameMs : {8, 16, 33, 60}) {
+        for (const int frameMs : {8, 12, 16, 33, 60}) {
             ngosen::test::AppQuirks game;
             game.takesXTest        = true;
             game.framesMs          = frameMs;
             const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, keys, std::vector<int>(keys.size(), 700));
             check(text == "cá người nấu đồng trường ", "game: every deletion lands with frames of " + std::to_string(frameMs) + " ms", text);
+        }
+        // The user's own Backspace, pressed while the deletions go out one by one, comes after the new letters.
+        ngosen::test::AppQuirks game;
+        game.takesXTest = true;
+        game.framesMs   = 33;
+        for (const int pauseMs : {35, 40, 70, 75}) {
+            const std::vector<uint32_t> edit{'d', 'd', 'o', 'o', 'n', 'g', 'f', ngosen::key::BackSpace};
+            std::vector<int>            gaps(edit.size(), 700);
+            gaps[6]                = pauseMs;
+            const std::string text = ngosen::test::typeInApp(makeField("xim", false, "wine64-preloader"), game, edit, gaps);
+            check(text == "đồn", "game: a Backspace " + std::to_string(pauseMs) + " ms into the deletions erases the last letter", text);
+        }
+        setXTestSenderForTest({});
+    }
+
+    // Presses go to the window with the focus, so none may go out once the field has lost it.
+    void testPacedKeysStopAtFocusLoss() {
+        setXTestSenderForTest([](int) { return true; });
+        for (const bool away : {false, true}) {
+            FakeResources resources;
+            FakeLoop      loop;
+            auto          owned = std::make_unique<FakeHost>(loop, makeField("xim", false, "wine64-preloader"));
+            FakeHost*     host  = owned.get();
+            host->setSystemKeysWork(true);
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (char c : std::string("naus"))
+                press(state, static_cast<uint32_t>(c));
+            const size_t before = host->systemKeys().size();
+            press(state, ngosen::key::BackSpace);
+            host->setHasFocus(!away);
+            loop.pump(200);
+            const size_t sent = host->systemKeys().size() - before;
+            check(before == 1 && sent == (away ? 0 : 1), std::string("paced keys: ") + (away ? "none after focus loss" : "the next one follows"), std::to_string(sent));
         }
         setXTestSenderForTest({});
     }
@@ -10666,6 +10699,7 @@ int main() {
     testTerminalErasesWithCommittedDel();
     testSenWithoutSentKeys();
     testGameErasingOncePerFrame();
+    testPacedKeysStopAtFocusLoss();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

@@ -35,7 +35,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `đượcd` rồi dấu cách ra `được`, Backspace trả lại `đượcd`. (#PRNUM)
+- Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `đượcd` rồi dấu cách ra `được`, Backspace trả lại `đượcd`. (#1612)
 - **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#1585, ngosen/ibus-ngosen#300)
 - **Gõ Sen** trong ô soạn thảo của voz.vn trên Chrome, GNOME nay ít mất đuôi chữ hơn, như `tiviệt` thay vì `tiếng việt`. (#1585)
 - Gõ Sen trong thanh địa chỉ của Helium, Naver Whale và Yandex Browser trên X11 nay ra đúng dấu, như `tiếng` thay vì `tieếng`. (#1580)

@@ -34,6 +34,9 @@ fn telex() -> Typing {
     typing(Settings::default())
 }
 
+/// Syllables of the older spelling list, which users who edited the dictionary keep a copy of.
+const OLDER_SYLLABLES: &str = "pẻ\ntẻm\nỏe\nzô\nẻh";
+
 /// What `word` and a Space commit when its keys are not read as a listed English word.
 fn composed(lists: &Lists, word: &str) -> String {
     composed_before(lists, word, ' ')
@@ -54,11 +57,12 @@ fn english_over_syllables_lists_words_that_would_get_marks() {
     let words: Vec<&str> = list.lines().collect();
     assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
     let lists = Lists::new(ENGLISH, KEEP);
+    let older = lists.with_dictionary_edits(OLDER_SYLLABLES, "");
     for word in words {
         let mut t = Typing::new(&Settings::default(), &lists);
         assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
         assert!(
-            !composed_before(&lists, word, '⏎').is_ascii(),
+            !composed_before(&older, word, '⏎').is_ascii(),
             "{word} gets no marks anyway"
         );
     }
@@ -967,4 +971,13 @@ fn dictionary_edits_add_and_remove_words() {
         "rose "
     );
     assert!(Arc::ptr_eq(&lists.english, &added.english) && Arc::ptr_eq(&lists.keep, &added.keep));
+}
+
+#[test]
+fn english_words_stay_with_the_syllables_of_an_older_list() {
+    let older = Lists::new(ENGLISH, KEEP).with_dictionary_edits(OLDER_SYLLABLES, "");
+    for word in ["per", "term", "ore", "zoo", "ehr", "perry"] {
+        let mut t = Typing::new(&Settings::default(), &older);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+    }
 }

@@ -728,6 +728,10 @@ fn test_retone_lookalikes_are_listed_once_in_order() {
             "{word}"
         );
         let mut e = engine_with_default_settings("Telex");
+        if word == "ehr" {
+            // Listed for users who keep a copy of the older spelling list.
+            e.dictionary = Arc::new(["ẻh".to_string()].into_iter().collect());
+        }
         type_keys(&mut e, word);
         assert!(
             e.retoned_word_of(word).is_some() || e.late_tone_word_of(word).is_some(),
@@ -7621,6 +7625,10 @@ fn test_rare_words_and_names_pass_the_spelling_check() {
         ("xu3ng", "xủng"),
         ("qua82m", "quằm"),
         ("huye6nh", "huyênh"),
+        ("la61u", "lấu"),
+        ("xo72", "xờ"),
+        ("qua8m", "quăm"),
+        ("mu75", "mự"),
         // The end of a word whose first letter is already in the field.
         ("u7o75c", "ược"),
     ] {

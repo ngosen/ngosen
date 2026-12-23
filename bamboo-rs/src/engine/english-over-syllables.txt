@@ -34,8 +34,10 @@ most
 now
 of
 or
+ore
 par
 past
+per
 pest
 pets
 puts
@@ -50,6 +52,7 @@ sofa
 sons
 taxi
 tens
+term
 terms
 test
 tons
@@ -60,3 +63,4 @@ tree
 turn
 turns
 us
+zoo

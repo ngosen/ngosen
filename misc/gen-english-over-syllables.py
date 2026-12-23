@@ -52,6 +52,11 @@ LEFT_OUT = {"dd", "dds"}
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.
 BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sofa".split())
 
+# A user who edited the dictionary keeps a copy of an older list, whose syllables these words still
+# compose (`pẻ` for per).
+OLDER_LISTS = set("ore per term zoo".split())
+OLDER_LISTS_DOUBLED = {"perry"}
+
 
 def syllables(words):
     """{word: (syllable, its count, the count of the word as spelled)}."""
@@ -132,6 +137,8 @@ def main():
             over.append(word)
         elif english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
+    over = sorted(OLDER_LISTS.union(over))
+    doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     engine = ROOT / "bamboo-rs/src/engine"
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")
     (engine / "english-after-english.txt").write_text("\n".join(after) + "\n")

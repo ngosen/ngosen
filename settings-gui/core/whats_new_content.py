@@ -23,7 +23,7 @@ FEATURES = [
             "Words with hỏi written for ngã, or ngã for hỏi, are fixed at the space. Backspace right after gives"
             " back what you typed. It is on for everyone; words you added to the dictionary stay."
         ),
-        "example": "chổ → chỗ    cũa → của",
+        "example": "chổ → chỗ",
         "target": ("setting", "FixMisspellings"),
     },
     {

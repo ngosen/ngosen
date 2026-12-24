@@ -21,6 +21,7 @@ gas
 harm
 her
 here
+honor
 horse
 how
 if
@@ -44,6 +45,7 @@ pest
 pets
 puts
 refers
+reset
 room
 rooms
 runs
@@ -58,6 +60,7 @@ tens
 term
 terms
 test
+tips
 tons
 torn
 town
@@ -66,4 +69,6 @@ tree
 turn
 turns
 us
+virus
+visa
 zoo

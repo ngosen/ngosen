@@ -1,0 +1,10 @@
+capital-shares.tsv is written by misc/gen-english-over-syllables.py --capitals: how often Vietnamese
+text writes each word with a capital inside a sentence, from the extras file of Tim Sen
+(https://github.com/ngosen/timsen). Counted in Vietnamese Wikipedia (wikimedia/wikipedia 20231101.vi), CC BY-SA 4.0, and FineWeb-2
+vie_Latn (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face
+under the Open Data Commons Attribution License (ODC-By) v1.0.
+
+SPDX-FileCopyrightText: Vietnamese Wikipedia contributors
+SPDX-FileCopyrightText: Hugging Face (FineWeb-2)
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: CC-BY-SA-4.0 AND ODC-By-1.0

@@ -903,9 +903,9 @@ namespace {
             check(learnedAlone, "Learning alone learns the words typed with marks" + name, "nothing");
             typeGuessingInApp(reports, mode, "tooi gox ddi. ", {.guess = false, .fix = false, .learn = false, .learned = &learnedAlone});
             check(!learnedAlone, "With guessing and learning off nothing is learned" + name, "learned");
-            // The shipped table takes tips for the English word; Telex alone gives típ.
-            text = typeGuessingInApp(reports, mode, "tips ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
-            check(text == "típ ", "Learning alone keeps a word as Telex made it" + name, text);
+            // The shipped table takes mary for the name; Telex alone gives mảy.
+            text = typeGuessingInApp(reports, mode, "mary ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
+            check(text == "mảy ", "Learning alone keeps a word as Telex made it" + name, text);
             text = typeGuessingInApp(reports, mode, "cvaif \b\b\b\b\b\bcais cvaif \b\b\b\b\b\bcais cvaif ", {.guess = false, .fix = false, .learned = &learnedAlone});
             check(text == "cái cái cvaif ", "Learning alone corrects no word typed over" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});

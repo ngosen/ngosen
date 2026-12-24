@@ -354,6 +354,9 @@ const ENGLISH_MARK_LOOKALIKES: &str = include_str!("english-mark-lookalikes.txt"
 // English words far more common than the Vietnamese syllable their keys compose (`is` and í);
 // they stay English.
 const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
+// Names and brands Vietnamese text writes with a capital far more often than the syllable their keys
+// compose (`Mary` and Mảy): with one, inside a sentence, they stay as typed.
+const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 // English words about as common as the syllable their keys compose (`this` and thí): they stay
 // English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
@@ -480,6 +483,9 @@ pub struct BambooEngine {
     inside_sentence: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
+    /// The next word may start a sentence: one was ended, or Backspace took away text already in
+    /// the field and the field has not shown yet what is left.
+    may_start_sentence: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
@@ -690,6 +696,7 @@ impl BambooEngine {
             my_words: None,
             inside_sentence: false,
             erased_words: false,
+            may_start_sentence: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
@@ -966,14 +973,24 @@ impl BambooEngine {
     }
 
     fn keys_spell_english_over_syllable(&self) -> bool {
-        let keys = self.raw_text().to_lowercase();
+        self.english_over_syllable(&self.raw_text(), &self.shown_as_composed())
+    }
+
+    /// Whether the keys `typed`, which compose `composed`, are kept as English.
+    fn english_over_syllable(&self, typed: &str, composed: &str) -> bool {
+        let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
+        // Keyboards capitalize the first word of a sentence themselves.
+        let capital_marks_name = self.inside_sentence
+            && !self.may_start_sentence
+            && determine_macro_case(typed) == MacroCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
             && (listed(ENGLISH_OVER_SYLLABLES)
+                || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
                 || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
-            && !self.is_own_macro(&self.shown_as_composed())
-            && !self.words_before_ask_for_syllable(&keys)
+            && !self.is_own_macro(composed)
+            && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
     fn follows_english_word(&self) -> bool {
@@ -983,12 +1000,11 @@ impl BambooEngine {
         })
     }
 
-    fn words_before_ask_for_syllable(&self, keys: &str) -> bool {
+    fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {
         // The table counts Vietnamese text, so it knows nothing of what follows an English word.
         !self.private_field
             && !self.follows_english_word()
-            && (self.diacritics.as_ref())
-                .is_some_and(|d| d.syllable_follows(&self.shown_as_composed(), keys))
+            && (self.diacritics.as_ref()).is_some_and(|d| d.syllable_follows(composed, keys))
     }
 
     /// Names such as plông and xtiêng start with letters no Vietnamese rule allows, so only the
@@ -2164,6 +2180,27 @@ impl BambooEngine {
             == left
     }
 
+    /// Whether the word without its last key is English: one kept as typed before that key
+    /// (`doort`), or one whose mark key was doubled to undo the mark (`honorr`, where honor alone
+    /// may give hổn). The t of `listt` marks nothing, so lít comes back.
+    fn last_key_follows_english_word(&self) -> bool {
+        let typed = self.raw_text();
+        let keys: Vec<char> = typed.chars().collect();
+        let [before @ .., mark, last] = &keys[..] else {
+            return false;
+        };
+        let composed = |keys: &[char]| {
+            self.typed_alone(keys.iter().copied())
+                .get_processed_str(OutputOptions::NONE)
+        };
+        let word = &typed[..typed.len() - last.len_utf8()];
+        let shown = composed(&keys[..keys.len() - 1]);
+        self.english_over_syllable(word, &shown)
+            || mark.eq_ignore_ascii_case(last)
+                && self.english_words.contains(&word.to_lowercase())
+                && shown != composed(before) + &mark.to_string()
+    }
+
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -2281,12 +2318,19 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
-        // A prefix no dictionary word starts with goes the same way.
+        let leaves_english = shown_as_typed && self.last_key_follows_english_word();
+        // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
+        // an earlier Backspace shortened (`Meus` of Meuse).
         let english = shown_as_typed
-            && (self.starts_no_dictionary_word(&self.word_facts())
+            && (leaves_english
+                || self.keep_keys_until_next_key
+                || self.keys_spell_english_over_syllable()
+                || self.starts_no_dictionary_word(&self.word_facts())
                 || self
                     .english_words
                     .starts_word(&self.raw_text().to_lowercase()));
+        // What is left shows as it will be committed.
+        self.syllable_meant = true;
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
@@ -2300,7 +2344,7 @@ impl BambooEngine {
             let kept_as_typed =
                 composed != keys && self.get_processed_string(OutputOptions::NONE) == keys;
             keys.pop();
-            self.drop_last_key(composed == keys || kept_as_typed);
+            self.drop_last_key(composed == keys || kept_as_typed || leaves_english);
         } else {
             let mut keys = self.raw_text();
             keys.pop();
@@ -2389,6 +2433,8 @@ impl BambooEngine {
         }
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();
+            // With Ctrl it takes the whole word, which has just been committed.
+            self.may_start_sentence |= between_words || !Self::is_valid_state(state);
             self.word_shown_again(opens);
         } else {
             self.word_may_start(opens);
@@ -2497,7 +2543,8 @@ impl BambooEngine {
             match after_word_or_alone {
                 Some(key) => self.note_sentence(&key.to_string()),
                 None if matches!(key_val, KEY_RETURN | KEY_KP_ENTER) => {
-                    self.inside_sentence = false
+                    self.inside_sentence = false;
+                    self.may_start_sentence = true;
                 }
                 None => {}
             }
@@ -3083,9 +3130,17 @@ impl BambooEngine {
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
     pub fn reset_between_words(&mut self) {
-        let sentence = (self.inside_sentence, self.erased_words);
+        let sentence = (
+            self.inside_sentence,
+            self.erased_words,
+            self.may_start_sentence,
+        );
         self.reset();
-        (self.inside_sentence, self.erased_words) = sentence;
+        (
+            self.inside_sentence,
+            self.erased_words,
+            self.may_start_sentence,
+        ) = sentence;
     }
 
     pub fn pull_commit(&mut self) -> String {
@@ -3112,6 +3167,7 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.inside_sentence = false;
         self.erased_words = false;
+        self.may_start_sentence = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

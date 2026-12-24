@@ -164,7 +164,7 @@ class MacroTable:
                 values[key] = value
             if not self.dbus.set_config(values):
                 return False
-        elif not self.dbus.iface:
+        elif not self.dbus.iface or any(v != self.saved_state[k] for k, v in self.options.items()):
             return False
 
         # Another window may have changed the table since this one read it.

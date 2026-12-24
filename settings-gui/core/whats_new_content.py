@@ -17,6 +17,47 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.21",
+        "title": N_("Hỏi and ngã put right"),
+        "how": N_(
+            "Words with hỏi written for ngã, or ngã for hỏi, are fixed at the space. Backspace right after gives"
+            " back what you typed. It is on for everyone; words you added to the dictionary stay."
+        ),
+        "example": "chổ → chỗ    cũa → của",
+        "target": ("setting", "FixMisspellings"),
+    },
+    {
+        "version": "1.21",
+        "title": N_("English without switching"),
+        "how": N_(
+            "Common English words and names whose keys also make a Vietnamese word stay as typed, such as is,"
+            " now, virus, or Mary inside a sentence. For the Vietnamese word, delete the last key and type it"
+            " again."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
+        "version": "1.21",
+        "title": N_("A page for your apps"),
+        "how": N_(
+            "Per app, now in the left column, sets the typing mode, input method, charset, Teencode, Vim mode"
+            " and LaTeX symbols of one app. Pick the app from those that are open."
+        ),
+        "example": "",
+        "target": ("page", "per-app"),
+    },
+    {
+        "version": "1.21",
+        "title": N_("Learned words on their own page"),
+        "how": N_(
+            "See, forget, save and import the words Ngó Sen learned from your typing. The settings that were on"
+            " the Typing page work as before."
+        ),
+        "example": "",
+        "target": None,
+    },
+    {
         "version": "1.20",
         "title": N_("A simpler settings window"),
         "how": N_(

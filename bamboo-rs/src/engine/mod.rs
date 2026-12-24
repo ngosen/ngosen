@@ -893,6 +893,14 @@ impl BambooEngine {
         self.macro_for(&self.macro_word())
     }
 
+    /// The text of the user's own macro that the word being typed is a key of.
+    fn typed_macro_text(&self) -> Option<String> {
+        match self.expansion_of(&self.macro_word(), None)? {
+            (text, Expansion::Macro) => Some(text),
+            _ => None,
+        }
+    }
+
     fn word_facts(&self) -> WordFacts<'_> {
         WordFacts {
             engine: &self.preeditor,
@@ -2053,14 +2061,15 @@ impl BambooEngine {
         }
     }
 
-    /// Whether the engine wants the key rather than leaving it to the app.
+    /// Whether the engine wants the key rather than leaving it to the app. Tab goes to the app here:
+    /// the one that expands a macro is taken before this is asked.
     pub(crate) fn can_process_key(&self, key_val: u32) -> bool {
         if key_val == KEY_BACKSPACE {
             return true;
         }
         // Its value is also that of `）`, which a custom input method may use as a key.
         if key_val == KEY_TAB {
-            return !self.preedit_text.is_empty() && self.types_macro();
+            return false;
         }
         let key = key_char(key_val);
         is_word_break_symbol(key) || self.preeditor.can_process_key(key)
@@ -2314,12 +2323,6 @@ impl BambooEngine {
         true
     }
 
-    /// Commits the text of the macro that Tab ends; without one, Tab never gets here.
-    fn tab(&mut self, macro_text: String) {
-        self.commits_macro = true;
-        self.commit_preedit_and_reset(macro_text);
-    }
-
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
         self.drop_key_put_back_unless_first(key_val, state);
@@ -2394,6 +2397,15 @@ impl BambooEngine {
 
     fn handle_key_event(&mut self, key_val: u32, state: u32) -> bool {
         let has_preedit = !self.preedit_text.is_empty();
+        if key_val == KEY_TAB
+            && has_preedit
+            && Self::is_valid_state(state)
+            && let Some(macro_text) = self.typed_macro_text()
+        {
+            self.commits_macro = true;
+            self.commit_preedit_and_reset(macro_text);
+            return true;
+        }
         // Commit and pass the key on, which Chrome's address bar and Google Sheets need.
         if !Self::is_valid_state(state)
             || !self.can_process_key(key_val)
@@ -2484,13 +2496,6 @@ impl BambooEngine {
         }
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
-        // Looked up by the word as shown, before this key ends what Backspace kept.
-        if key_val == KEY_TAB
-            && let Some(macro_text) = self.get_macro_text()
-        {
-            self.tab(macro_text);
-            return true;
-        }
         // Clearing a set flag can change how the word shows.
         let shows_as_before = !self.keep_marks_until_next_key && !self.keep_keys_until_next_key;
         self.keep_marks_until_next_key = false;

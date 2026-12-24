@@ -64,6 +64,9 @@ rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %{_libdir}/fcitx5/libngosen.so
 %{_libdir}/fcitx5/libngosenmigrate.so
 
+%{_prefix}/lib/environment.d/60-ngosen.conf
+%config(noreplace) %{_sysconfdir}/profile.d/ngosen.sh
+
 %{_datadir}/fcitx5/addon/ngosen.conf
 %{_datadir}/fcitx5/addon/ngosenmigrate.conf
 %{_datadir}/fcitx5/inputmethod/ngosen.conf

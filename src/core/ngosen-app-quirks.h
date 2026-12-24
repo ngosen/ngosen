@@ -95,6 +95,9 @@ namespace ngosen {
     // Hyprland drops the next press of a key it still holds down.
     bool mayHoldForwardedKeyDown(const Field& field);
 
+    // kitty on X11 handles the release of a forwarded key as a second press.
+    bool takesReleaseAsPress(const Field& field);
+
     // A key passed to the app right after a commit can reach it first: a dbus client gets the commit
     // after the key's reply, and GNOME Shell's IBus bridge relays the two separately.
     bool keyOvertakesCommit(const Field& field);

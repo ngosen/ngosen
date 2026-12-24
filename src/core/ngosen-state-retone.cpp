@@ -184,7 +184,8 @@ namespace ngosen {
     }
 
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
-        if (!backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) || outputCharset() != "Unicode")
+        if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) ||
+            outputCharset() != "Unicode")
             return {};
         const Field field = host_->field();
         if (field.password || field.hidesText() || showsNoTypedText(field) || isGnomeSearch(field) || !field.surroundingText || surroundingUntrusted() || cellKeepsOwnText())
@@ -208,7 +209,7 @@ namespace ngosen {
         size_t start = s.cursor();
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
-        if (start > 0 && (isCombining(text[start - 1]) || (text[start - 1] >= U'0' && text[start - 1] <= U'9')))
+        if (start > 0 && isCombining(text[start - 1]))
             return {};
         const std::u32string letters = text.substr(start, s.cursor() - start);
         if (!isRetonable(letters))

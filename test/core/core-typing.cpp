@@ -700,6 +700,13 @@ namespace {
                 text = goOnAfterErasing(mode, "toi cung " + erased, "w ", {.reportDelayMs = 45, .erasesMarksWithLetter = true, .reportsTextAtChange = true}, {}, true, 3);
                 check(text == "toi cunw ", "one Backspace erases " + erased + where, text);
             }
+            int showedPreedit = 0;
+            text              = goOnAfterErasing(mode, "toi cung  ", "", {.ignoresSurroundingDel = true}, [&](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop& loop) {
+                app.type(ngosen::test::WithCtrl | 'c');
+                loop.pump(100);
+                showedPreedit = app.sent().preedits;
+            });
+            check(text == "toi cung" && showedPreedit == 0, "a shortcut is not a letter of the word" + where, text + ", preedits " + std::to_string(showedPreedit));
             text = goOnAfterErasing(mode, "café  ", "n ");
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);

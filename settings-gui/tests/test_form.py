@@ -2,14 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
-import tempfile
 import time
 import unittest
 from unittest import mock
 
-from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS, MORE
+from core.catalog import EXAMPLES, MODE_BUTTON_ORDER, MODE_HINTS, MORE
 from qtpy.QtCore import QEvent, Qt
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
+    QApplication,
     QCheckBox,
     QFormLayout,
     QLabel,
@@ -26,6 +27,7 @@ from ui.pages.dynamic_settings import (
     SETTINGS_MAP,
     DynamicSettingsPage,
     GroupHeader,
+    HintLabel,
     SettingsCategory,
 )
 
@@ -56,10 +58,9 @@ class TypingPageTest(unittest.TestCase):
         return page
 
     def test_common_settings_come_first(self):
-        self.assertEqual(
-            row_labels(form_of(self.page))[:3],
-            ["Input Method:", "Switch Between English and Vietnamese:", "Try it:"],
-        )
+        labels = row_labels(form_of(self.page))
+        self.assertEqual(labels[:2], ["Input Method:", "Switch Between English and Vietnamese:"])
+        self.assertEqual(labels[-1], "Try it:")
 
     def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
         fake = FakeDBusHandler({"LockWordModifier": "Shift"})
@@ -78,7 +79,8 @@ class TypingPageTest(unittest.TestCase):
     def test_groups_keep_their_order(self):
         page = self.advanced()
         headers = [header.accessibleName() for header in page.findChildren(GroupHeader)]
-        self.assertEqual(headers, list(SETTINGS_MAP[SettingsCategory.ADVANCED]))
+        groups = [group for group in SETTINGS_MAP[SettingsCategory.ADVANCED] if group != "Other"]
+        self.assertEqual(headers, groups)
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.QUICK)
@@ -100,7 +102,64 @@ class TypingPageTest(unittest.TestCase):
             if c.text() == "Auto Restore Invalid Words"
         )
         hints = [w.text() for w in cb.parentWidget().findChildren(QLabel)]
-        self.assertIn("Typing windows still gives windows.", hints)
+        self.assertIn("Typing google still gives google, not gôgle.", hints)
+
+    def test_the_keys_to_try_are_on_a_line_of_their_own(self):
+        page = self.advanced()
+        for key, keys_to_try in EXAMPLES.items():
+            if key not in page._fields:
+                continue
+            with self.subTest(key=key):
+                example = page._examples[key]
+                self.assertEqual(example.text(), keys_to_try)
+                name = page.control_for(key).font()
+                self.assertEqual(example.font().pixelSize(), name.pixelSize())
+                self.assertEqual(example.font().pointSize(), name.pointSize())
+                hints = [x for x in page._fields[key].findChildren(HintLabel) if x.text().strip()]
+                for hint in hints:
+                    self.assertNotIn("→", getattr(hint, "search_text", None) or hint.text())
+        self.assertIn("RetoneSelection", page._examples)
+
+    def test_the_keys_to_try_follow_the_input_method(self):
+        page = DynamicSettingsPage(
+            FakeDBusHandler({"InputMethod": "VNI"}), category=SettingsCategory.QUICK
+        )
+        self.assertEqual(page._examples["ShortFinals"].text(), "kho6g → không    ah → anh")
+        self.assertEqual(page._examples["W2U"].text(), "nhw → như")
+        engine = FakeDBusHandler()
+        page = DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED)
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + s → nhánh")
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(page._examples["RetoneSelection"].text(), "nhanh + 1 → nhánh")
+        self.assertIn("Press 1 again to get 1 back", page._method_hints["RetoneSelection"].text())
+        self.assertEqual(page._examples["LockWordModifier"].text(), "tun4, Ctrl → tũn")
+
+    def test_tab_reaches_the_link_of_a_hint_at_once(self):
+        page = opened(self.advanced())
+        self.addCleanup(page.close)
+        page.show()
+        QApplication.setActiveWindow(page)
+        short = HINTS["GuessDiacritics"]
+        hint = next(
+            x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+        )
+        page.control_for("GuessDiacritics").setFocus()
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        self.assertIs(QApplication.focusWidget(), hint)
+        QTest.keyClick(hint, Qt.Key_Return)
+        self.assertEqual(hint.text(), f"{short} {MORE['GuessDiacritics']}")
+
+    def test_the_restore_hint_follows_the_input_method(self):
+        engine = FakeDBusHandler()
+        page = opened(DynamicSettingsPage(engine, category=SettingsCategory.ADVANCED))
+        self.addCleanup(page.close)
+        hint = page._method_hints["AutoNonVnRestore"]
+        self.assertEqual(hint.text(), "Typing google still gives google, not gôgle.")
+        self.assertNotIn("AutoNonVnRestore", page._examples)
+        engine.values["InputMethod"] = "VNI"
+        page.refresh_status()
+        self.assertEqual(hint.text(), "Typing iphone17 still gives iphone17, not iphoné7.")
 
     def test_hints_take_one_line(self):
         page = self.advanced()
@@ -111,14 +170,15 @@ class TypingPageTest(unittest.TestCase):
         hints = [
             label
             for label in page.findChildren(QLabel)
-            if label.text() == "Typing windows still gives windows."
+            if label.text() == "The tray menu changes at once, this window the next time it opens."
         ]
         self.assertEqual(len(hints), 1)
         for hint in hints:
             self.assertLess(hint.height(), 2 * hint.fontMetrics().lineSpacing(), hint.text())
 
     def test_long_hint_wraps_instead_of_scrolling(self):
-        page = self.advanced()
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.PER_APP))
+        self.addCleanup(page.close)
         # Narrow enough to wrap whether the labels sit beside or above the fields.
         page.resize(600, 900)
         page.show()
@@ -213,58 +273,6 @@ class TypingPageTest(unittest.TestCase):
         width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
         self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
         self.assertEqual(form_of(shown(2.0, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
-
-
-class ModesPageTest(unittest.TestCase):
-    def modes_page(self, values=None, sub_configs=None):
-        with tempfile.TemporaryDirectory() as config:
-            os.makedirs(os.path.join(config, "fcitx5", "conf"))
-            with open(os.path.join(config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
-                f.write("code\n")
-            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
-                fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
-                return fake, opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-
-    def test_each_switch_says_which_apps_have_it(self):
-        _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        last = {key: hint.text().split("\n")[-1] for key, hint in page._switch_hints.items()}
-        self.assertEqual(
-            last,
-            {
-                "ShowModeTeencode": "On in zalo",
-                "ShowModeVim": "On in code",
-                "ShowModeLatex": "Not on in any app.",
-            },
-        )
-
-    def test_long_app_names_fit_a_narrow_window(self):
-        apps = [{"App": f"org.example.LongApplicationName{n}"} for n in range(3)]
-        _fake, page = self.modes_page(sub_configs={"teencode_apps": apps})
-        page.resize(750, 900)
-        page.show()
-        for _ in range(5):
-            app.processEvents()
-        status = page._switch_hints["ShowModeTeencode"]
-        self.assertIn("LongApplicationName2", status.text())
-        needed = status.fontMetrics().boundingRect(
-            0, 0, status.width(), 10000, Qt.TextWordWrap, status.text()
-        )
-        self.assertLessEqual(needed.height(), status.height())
-
-    def test_a_switch_the_menu_leaves_out_says_why(self):
-        fake, page = self.modes_page(values={"AutoNonVnRestore": "False"})
-        hint = page._switch_hints["ShowModeTeencode"]
-        why = "Not in the mode menu while Auto Restore Invalid Words is off."
-        self.assertTrue(hint.text().endswith(why))
-        fake.values["AutoNonVnRestore"] = "True"
-        page.refresh_status()
-        self.assertNotIn(why, hint.text())
-
-    def test_a_switch_saves(self):
-        fake, page = self.modes_page()
-        page.control_for("ShowModeVim").setChecked(True)
-        self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["ShowModeVim"], "True")
 
 
 def wait_until(condition, seconds=5):
@@ -502,7 +510,7 @@ class HintTest(unittest.TestCase):
                 for key in keys:
                     if key in self.NO_HINT:
                         continue
-                    hint = HINTS.get(key)
+                    hint = HINTS.get(key) or EXAMPLES[key]
                     if key in key_savings.KEYS:
                         # These hints also say how many keys the setting saves.
                         hint = page_status.hint_with_saving(page.model, key)
@@ -557,9 +565,31 @@ class FoldedGroupsTest(unittest.TestCase):
         page = self.page()
         self.assertFalse(any(h.isChecked() for h in page.findChildren(GroupHeader)))
         self.assertFalse(shown(page.control_for("OutputCharset")))
-        self.assertEqual(self.header(page, "Charset").text(), "Charset · 1 setting")
-        self.header(page, "Charset").click()
+        self.assertEqual(
+            self.header(page, "Mode and charset").text(), "Mode and charset · 2 settings"
+        )
+        self.header(page, "Mode and charset").click()
         self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_no_folded_group_hides_a_single_setting(self):
+        page = self.page()
+        headers = [header.text() for header in page.findChildren(GroupHeader)]
+        self.assertFalse([text for text in headers if text.endswith("· 1 setting")])
+        self.assertTrue(shown(page.control_for("DoubleHyphenToEmDash")))
+        (heading,) = (label for label in page.findChildren(QLabel) if label.text() == "Other")
+        self.assertIs(heading.buddy(), page.control_for("DoubleHyphenToEmDash"))
+
+    def test_opening_a_group_does_not_move_the_other_settings_sideways(self):
+        page = self.page()
+        page.resize(900, 700)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        box = page.control_for("DoubleHyphenToEmDash")
+        left = box.mapTo(page, box.rect().topLeft()).x()
+        self.header(page, "Mode and charset").click()
+        app.processEvents()
+        self.assertEqual(box.mapTo(page, box.rect().topLeft()).x(), left)
 
     def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
         page = self.page({"TrayIconKind": "V / E"})
@@ -575,9 +605,9 @@ class FoldedGroupsTest(unittest.TestCase):
 
     def test_an_opened_group_stays_open_after_the_defaults(self):
         page = self.page()
-        self.header(page, "Charset").click()
+        self.header(page, "Mode and charset").click()
         page.restore_defaults()
-        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(self.header(page, "Mode and charset").isChecked())
         self.assertTrue(shown(page.control_for("OutputCharset")))
 
     def test_opening_a_setting_opens_its_group(self):
@@ -585,7 +615,7 @@ class FoldedGroupsTest(unittest.TestCase):
         self.addCleanup(window.close)
         self.assertTrue(window.open_setting("OutputCharset"))
         page = window.show_page("advanced")
-        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(self.header(page, "Mode and charset").isChecked())
         self.assertIs(window.focusWidget(), page.control_for("OutputCharset"))
 
 

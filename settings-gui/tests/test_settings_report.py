@@ -9,6 +9,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from core.ngosen_call import CallError  # noqa: E402
+from core.sub_tables import NO_SUCH_TABLE  # noqa: E402
+
 from core import settings_report  # noqa: E402
 
 METADATA = [
@@ -20,7 +23,6 @@ METADATA = [
             ["ToggleKey", "List|Key", "Switch Between English and Vietnamese", {}, {}],
             ["HiddenWaitMs", "Integer", "Hidden wait", "30", {}],
             ["TimeFormat", "String", "Time Format", "%H:%M", {}],
-            ["ShowModeTeencode", "Boolean", "Show Teencode", "True", {}],
         ],
     ]
 ]
@@ -31,7 +33,7 @@ VALUES = {
     "ToggleKey": {"0": "Control+Shift_L", "1": "Control+Shift_R"},
     "HiddenWaitMs": "77",
     "TimeFormat": "%H:%M:%S",
-    "ShowModeTeencode": "False",
+    "ShowModeTeencode": "True",
 }
 
 LISTS = {
@@ -47,6 +49,7 @@ LISTS = {
         {"App": "kitty", "Vietnamese": "True"},
     ],
     "teencode_apps": [{"App": "zalo"}],
+    "vim_apps": [{"App": "kitty"}],
     "ngosen-macro": [
         {"Key": "ko", "Value": "mật khẩu ngân hàng"},
         {"Key": "KO", "Value": "không"},
@@ -64,7 +67,7 @@ class FakeHandler:
 
     def get_sub_config_list(self, path, root_key):
         roots = {"app_rules": "Rules", "app_switches": "Switches"}
-        roots["teencode_apps"] = "Apps"
+        roots.update(dict.fromkeys(("teencode_apps", "vim_apps", "latex_apps"), "Apps"))
         # The real reader finds nothing under a wrong root key.
         return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
 
@@ -133,8 +136,6 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("Mode: kate: OFF, kate.desktop: Preedit", self.report(handler))
 
     def test_says_which_table_cannot_be_read(self):
-        from core.ngosen_call import CallError
-
         handler = FakeHandler()
 
         def fail(path, key):
@@ -157,7 +158,7 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ShowModeTeencode): off", text)
+        self.assertIn("ShowModeTeencode: on", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
         handler = FakeHandler({"values": {**VALUES, "Mode": "OFF"}, "metadata": METADATA})
@@ -168,10 +169,19 @@ class SettingsReportTest(unittest.TestCase):
         text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
         self.assertIn("(TimeFormat): %H:%M", text)
 
-    def test_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
+    def test_an_older_ngosen_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
         with open(self.vim_conf, "wb") as f:
-            f.write(b"kitty\n\xff\n")
-        self.assertIn("Vim mode on: kitty", self.report())
+            f.write(b"foot\n\xff\n")
+        handler = FakeHandler()
+        lists = handler.read_sub_config_list
+
+        def without_vim_apps(path, key):
+            if path == "vim_apps":
+                raise CallError(*NO_SUCH_TABLE)
+            return lists(path, key)
+
+        handler.read_sub_config_list = without_vim_apps
+        self.assertIn("Vim mode on: foot", self.report(handler))
 
     def test_says_so_when_fcitx5_does_not_answer(self):
         self.assertIn("cannot be shown", self.report(FakeHandler(config={})))

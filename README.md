@@ -64,9 +64,9 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 ### 1. Gõ tự nhiên & ít phải sửa lỗi
 - **Gõ thẳng không gạch chân (Gõ Sen):** Chữ đi thẳng vào app ngay khi gõ; thanh địa chỉ và ô tìm kiếm hiện gợi ý tức thì.
-- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **92,9%** ngay khi gõ, **96,9%** sau phím Space). Muốn giữ từ trùng cách gõ Việt thì gõ đúp dấu (`thiss` → `this`).
+- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **94,3%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh rất hay gặp mà trùng phím với một chữ Việt hiếm cũng giữ nguyên (`is`, `of`, `now`); muốn chữ Việt đó thì xoá phím cuối rồi gõ lại (`is` ⌫ `s` → `í`). Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` cũng giữ nguyên (`I think this`). Tên viết hoa ở giữa câu như `Mary`, `Luis` cũng giữ nguyên. Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
-- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Nâng cao → Chế độ và menu \` → Phím chuyển áp dụng cho** và chọn **Từng app**.
+- **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Theo từng app → Phím chuyển áp dụng cho** và chọn **Từng app**.
 - **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`).
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
@@ -75,7 +75,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc
-- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn, tích chọn ở **Nâng cao → Chế độ và menu \`** để hiện trong menu.
+- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn; muốn dùng thì bật cho app ở trang **Theo từng app**. Trang này cũng cho phép chọn riêng **Kiểu gõ** và **Bảng mã** cho từng app.
 - **Chữ viết tắt khi chat (tắt sẵn):** Ở trang **Gõ nhanh**, bấm **Viết tắt chat có sẵn…** để xem từng chữ, bỏ tích chữ không muốn rồi bật, sau đó gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ tắt cả khi đổi sang tiếng Anh:** Đổi sang tiếng Anh bằng phím đổi Anh/Việt thì gõ tắt của bạn vẫn bung (`ko` → `không`), trừ trong terminal và app đặt **Tắt** ở menu `` ` ``. Trình soạn code như VS Code cũng không bung, vì không phân biệt được ô soạn với terminal bên trong nó. Ai đã dùng Ngó Sen từ trước giữ nguyên như cũ.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
@@ -105,10 +105,10 @@ Chi tiết từng phiên bản xem tại [CHANGELOG.md](CHANGELOG.md).
 ## 💡 Nên chọn chế độ gõ nào?
 
 1. **Gõ Sen (khuyên dùng):** Gõ thẳng không gạch chân, tự thích ứng với trình duyệt, terminal, Zalo, LibreOffice.
-2. **Preedit (Gạch chân):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
+2. **Gạch chân (Preedit):** Giữ từ đang gõ trong vùng gạch chân trước khi chốt vào app.
 
 > [!TIP]
-> Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và menu \`** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
+> Vào cài đặt Ngó Sen → **Nâng cao → Chế độ và bảng mã** → chọn **Gõ Sen**. Kiểu gõ **Telex** được dùng và test hằng ngày (VNI và các kiểu khác vẫn hỗ trợ).
 
 <a id="cai-dat"></a>
 <a id="cài"></a>
@@ -270,8 +270,8 @@ Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem t�
 | Vấn đề | Cách khắc phục |
 | :--- | :--- |
 | **GNOME mất phím / không nhớ chế độ theo app** | Bật extension đi kèm: `gnome-extensions enable forward-keys@ngosen.github.io` (bắt buộc trên GNOME 50.0–50.3). |
-| **Preedit mất chữ khi bấm chuột** (Chromium/Electron trên GNOME Wayland, app GTK qua ibus X11) | Do lỗi fcitx5 ≤ 5.1.19. Chuyển sang chế độ **Gõ Sen** hoặc gõ xong từ bằng phím cách trước khi bấm chuột. |
-| **Firefox không gợi ý URL khi đang gõ Preedit** | Dùng **Gõ Sen**, hoặc mở `about:config` đặt `browser.urlbar.keepPanelOpenDuringImeComposition = true`. |
+| **Gạch chân mất chữ khi bấm chuột** (Chromium/Electron trên GNOME Wayland, app GTK qua ibus X11) | Do lỗi fcitx5 ≤ 5.1.19. Chuyển sang chế độ **Gõ Sen** hoặc gõ xong từ bằng phím cách trước khi bấm chuột. |
+| **Firefox không gợi ý URL khi đang gõ Gạch chân** | Dùng **Gõ Sen**, hoặc mở `about:config` đặt `browser.urlbar.keepPanelOpenDuringImeComposition = true`. |
 | **LibreOffice trên KDE Wayland lặp chữ khi bấm chuột** | Dùng **Gõ Sen**, hoặc ép LibreOffice chạy qua module Qt (`QT_IM_MODULE=fcitx`, cần gói `fcitx5-frontend-qt6` / `fcitx5-qt6`). |
 | **VS Code trên Ubuntu gõ ra Telex thô** | Gỡ bản Snap, cài bản `.deb` từ Microsoft hoặc Flatpak. (Nếu buộc dùng Snap, đặt `GTK_IM_MODULE=xim XMODIFIERS=@im=fcitx` trong file `.desktop`.) |
 
@@ -302,8 +302,8 @@ Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-n
 
 - Dựa trên mã nguồn của [fcitx5-lotus](https://github.com/LotusInputMethod/fcitx5-lotus) và [VMK](https://github.com/thanhpy2009/VMK) (giấy phép **GPL-3.0-or-later**).
 - Lõi chuyển đổi Telex/VNI là bản Rust [bamboo-core](https://github.com/bamboo-vi/bamboo-core) của [@nguyen10t2](https://github.com/nguyen10t2), port từ bản Go [bamboo-core](https://github.com/BambooEngine/bamboo-core) của [@t1ld3x](https://github.com/t1ld3x) (giấy phép **MIT**).
-- Danh sách từ tiếng Anh từ [SCOWL](https://wordlist.aspell.net) (Kevin Atkinson). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0).
-- Danh sách chính tả tiếng Việt từ [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo) (GPL-3.0), tổng hợp từ từ điển của Hồ Ngọc Đức (Free Vietnamese Dictionary Project, GPL), [Wiktionary tiếng Việt](https://vi.wiktionary.org) (CC BY-SA) và danh sách viết tắt của Ngô Quốc Hưng. Ngó Sen có thêm và bớt từ.
+- Danh sách từ tiếng Anh từ [SCOWL](https://wordlist.aspell.net) (Kevin Atkinson). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0). Các từ tiếng Anh hay gặp được chọn theo số đếm từ [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
+- Danh sách chính tả tiếng Việt do Ngó Sen lập, dựa trên số đếm từ [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) và quy tắc chính tả.
 - Issue/PR trước 10/10/2026 lưu tại [ngosen/ngosen-fork-archive](https://github.com/ngosen/ngosen-fork-archive).
 
 > **Khi tái sử dụng mã hoặc ý tưởng:** Mọi bản sao/chỉnh sửa mã nguồn (kể cả khi nhờ AI đọc rồi viết lại) phải giữ giấy phép **GPL-3.0-or-later** và ghi rõ nguồn. Nếu áp dụng cách làm/ý tưởng của Ngó Sen sang bộ gõ khác, vui lòng ghi nguồn kèm liên kết tới repo này.

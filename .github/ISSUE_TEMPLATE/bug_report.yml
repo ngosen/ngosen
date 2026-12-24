@@ -44,7 +44,7 @@ body:
     id: input_type
     attributes:
       label: Kiểu gõ
-      placeholder: Telex, VNI, VIQR, ...
+      placeholder: Telex, VNI, Telex + VNI, ...
     validations:
       required: true
 
@@ -77,7 +77,7 @@ body:
     id: version
     attributes:
       label: Version Ngó Sen
-      placeholder: 1.20.2-1
+      placeholder: 1.21.0-1
     validations:
       required: true
 

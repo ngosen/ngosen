@@ -117,8 +117,21 @@ namespace ngosen {
         void setVimKeys(bool on);
         // The user turned teencode on or off for the app (the t key in the mode menu).
         void setTeencodeOn(bool on);
-        void syncShortTyping();
-        bool teencodeOn() const {
+        // What the app has of its own; an empty name follows the settings.
+        struct OwnTyping {
+            std::string inputMethod   = {};
+            std::string outputCharset = {};
+
+            bool        operator==(const OwnTyping& other) const {
+                return inputMethod == other.inputMethod && outputCharset == other.outputCharset;
+            }
+        };
+        // Set before activate() when a field comes in; a word being typed first ends as it began.
+        void               setOwnTyping(const OwnTyping& own);
+        const std::string& inputMethod() const;
+        const std::string& outputCharset() const;
+        void               syncShortTyping();
+        bool               teencodeOn() const {
             return teencodeOn_;
         }
         // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
@@ -216,31 +229,32 @@ namespace ngosen {
         bool passesHiddenInput();
 
       private:
-        static constexpr size_t  MAX_BUFFERED_KEYS = 50;
+        static constexpr size_t    MAX_BUFFERED_KEYS = 50;
 
-        ngosen::EngineResources* engine_;
-        CGoObject                bambooEngine_;
-        std::string              oldPreBuffer_;
-        std::string              offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
-        std::string              offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
-        std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
-        std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
-        bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
-        uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
-        std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
-        uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
-        Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
-        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
-        std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
-        std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
-        uint64_t                 lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
-        bool                     hasHistory_           = false;
-        bool                     preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
-        std::string              wordModeNote_;                 ///< why the word switched, logged after the key's field line
-        int                      expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
-        int                      current_backspace_count_ = 0;
-        std::string              pending_commit_string_;
-        std::string              symbolRun_;
+        ngosen::EngineResources*   engine_;
+        CGoObject                  bambooEngine_;
+        std::string                oldPreBuffer_;
+        std::string                offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
+        std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
+        std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
+        std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
+        std::optional<std::string> textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
+        uint64_t                   lastWordAtUs_ = 0;            ///< When lastWord_ was committed
+        std::string                slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
+        uint64_t                   slipMovedAtUs_ = 0;           ///< When that key moved
+        Surrounding                lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding                wordStartReport_;             ///< What the field reported before the preedit word's first key
+        std::string                lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
+        std::string                droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
+        uint64_t                   lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
+        bool                       hasHistory_           = false;
+        bool                       preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
+        std::string                wordModeNote_;                 ///< why the word switched, logged after the key's field line
+        int                        expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
+        int                        current_backspace_count_ = 0;
+        std::string                pending_commit_string_;
+        std::string                symbolRun_;
         // Text reported around the cursor at the run's first key.
         std::string              symbolRunAhead_;
         std::string              symbolRunBehind_;
@@ -332,6 +346,9 @@ namespace ngosen {
         bool                           teencodeOn_    = false; ///< true when the user turned teencode on for the app
         bool                           appKeptOff_    = false; ///< true when the mode menu set the app to Off
 
+        OwnTyping                      own_;       ///< what the engine was made with
+        OwnTyping                      ownWanted_; ///< what the next word starts with
+
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word
 
         std::string                    openWord();
@@ -356,6 +373,8 @@ namespace ngosen {
         bool               reportsTextInTime() const;
         bool               terminalHidesInput() const;
         bool               typedBeforeCursor(const std::string& typed, bool mayDropStart = false) const;
+        bool               typedBeforeHiddenSpace(const std::string& typed) const; ///< the report leaves out the space typed ends with
+        static bool        showsSpaceAtEnd(const Surrounding& s);
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
         static std::string textAfterCursor(const Surrounding& s);
@@ -449,6 +468,13 @@ namespace ngosen {
         static constexpr uint64_t UpdateForwardWaitUs = 40000;
         // Wine takes a commit before the keys still in its input queue, so give it time to apply the ones we sent.
         static constexpr uint64_t WineSentKeysWaitUs = 25000;
+        // A game reads its keys once per frame and drops all but one Backspace in it. A press that comes back shows
+        // that a frame has started reading; this long after it, the frame is done.
+        static constexpr uint64_t FrameKeyReadUs = 10000;
+        static constexpr uint64_t FrameGapStepUs = 1500;
+        // A press back sooner than this was not waiting for a frame.
+        static constexpr uint64_t QuickReturnUs            = 3000;
+        static constexpr int      QuickReplacementsToTrust = 4;
         // How long a commit waits for the rest of the state updates an app sends in a row.
         static constexpr uint64_t ReportBurstUs = 3000;
         // On wayland_v2 the backspaces go through a virtual keyboard, as typed keys, and a Firefox that has
@@ -550,7 +576,24 @@ namespace ngosen {
             ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
             ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
-        SurroundingWait                surr_wait_;
+        SurroundingWait surr_wait_;
+        // Deletions sent one at a time, each followed by a press we swallow: once it is back, the app has read the deletion.
+        struct KeyPacing {
+            bool                           active   = false;
+            bool                           checking = false; ///< the next press to come back is the swallowed one
+            int                            out      = 0;     ///< presses sent and not back yet
+            bool                           quick    = false; ///< every press of this replacement came straight back so far
+            uint32_t                       gaps     = 0;     ///< gaps waited so far, to vary them
+            uint64_t                       sentAt   = 0;     ///< when they were sent, 0 once one is back
+            std::unique_ptr<ngosen::Timer> timer;
+        };
+        KeyPacing                      pacing_;
+        void                           sendPacedKeys(int count);
+        void                           noteKeyReturn();
+        void                           stopPacingAfterClick();
+        void                           dropTextAfterFocusLoss();
+        void                           dropReplacementText(const char* reason);
+        bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;
@@ -927,6 +970,7 @@ namespace ngosen {
         bool                           reportSinceEdit_      = true;
         bool                           report_request_waits_ = false;
         uint64_t                       editSentAtUs_         = 0;
+        Surrounding                    editSentOnReport_; ///< what the field reported at that time
 
         // What the app did with a deletion through its surrounding text, read from its next reports.
         struct SurroundingCheck {
@@ -1089,20 +1133,22 @@ namespace ngosen {
         // What the field showed since it got focus. A focus-in that is not a bounce starts it over, and
         // nothing else does.
         struct FieldHistory {
-            bool        reported       = false;  ///< any valid report, the copy at focus-in included
-            bool        seenText       = false;  ///< a report with text while it had focus
-            bool        seenEmpty      = false;  ///< reported itself empty before any key
-            int         emptiedItself  = 0;      ///< went from one character to empty with no key between
-            uint64_t    keysAtFocus    = 0;      ///< keyCount_ when it got focus
-            bool        autofillMarked = false;  ///< filled in text after the cursor without a key
-            bool        untrusted      = false;  ///< the untrusted mark of an app GNOME Shell does not name
-            bool        stepsCaretBack = false;  ///< reported the caret one step back right after a change
-            std::string lastPath;                ///< how its last replacement deleted
-            bool        checkAnswered   = false; ///< a check came out correct
-            bool        copyFitted      = false; ///< a copy wait ended on a copy that fits
-            bool        longWaitRanOut  = false; ///< a longer copy wait ran out with no copy that fits
-            int         answeredUnasked = 0;     ///< checks answered with no key since the edit
-            int         checksMissed    = 0;     ///< checks left unanswered
+            bool        reported        = false;   ///< any valid report, the copy at focus-in included
+            bool        spaceAtEndShown = false;   ///< a report showed a space right before a cursor at the end
+            bool        seenText        = false;   ///< a report with text while it had focus
+            bool        seenEmpty       = false;   ///< reported itself empty before any key
+            int         emptiedItself   = 0;       ///< went from one character to empty with no key between
+            uint64_t    keysAtFocus     = 0;       ///< keyCount_ when it got focus
+            bool        autofillMarked  = false;   ///< filled in text after the cursor without a key
+            bool        untrusted       = false;   ///< the untrusted mark of an app GNOME Shell does not name
+            bool        stepsCaretBack  = false;   ///< reported the caret one step back right after a change
+            std::string lastPath;                  ///< how its last replacement deleted
+            bool        checkAnswered     = false; ///< a check came out correct
+            bool        copyFitted        = false; ///< a copy wait ended on a copy that fits
+            bool        longWaitRanOut    = false; ///< a longer copy wait ran out with no copy that fits
+            int         answeredUnasked   = 0;     ///< checks answered with no key since the edit
+            int         checksMissed      = 0;     ///< checks left unanswered
+            int         quickReplacements = 0;     ///< paced replacements in a row whose presses all came straight back
 
             // For the copy wait: the last checks, newest in bit 0, set if answered at all.
             std::bitset<RecentChecks> recentAnswers;
@@ -1125,15 +1171,12 @@ namespace ngosen {
             bool                      letterShown       = false; ///< a report showed letters typed into the field
 
             // A field whose first letters no report showed is taken for xterm.js until one does.
-            bool        firstLettersHidden  = false;
-            bool        firstLettersChecked = false;
-            bool        textBeforeLetters   = false; ///< a report showed text before the first letter was let through
-            char        firstLetter         = 0;     ///< the first letter other than a space let through since focus
-            bool        firstLetterShown    = false; ///< a report showed text with that letter
-            bool        leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
-            uint64_t    firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
-            std::string leavingProgram;              ///< the app typed in once leavesPerDeletion was seen
-            bool        leavingUrl = false;          ///< whether that field was an address bar
+            bool     firstLettersHidden  = false;
+            bool     firstLettersChecked = false;
+            bool     textBeforeLetters   = false; ///< a report showed text before the first letter was let through
+            char     firstLetter         = 0;     ///< the first letter other than a space let through since focus
+            bool     firstLetterShown    = false; ///< a report showed text with that letter
+            uint64_t firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
         };
         FieldHistory sinceFocus_;
 
@@ -1266,6 +1309,8 @@ namespace ngosen {
         bool        decomposesAtWordEnd() const;
         std::string spelledAtWordEnd(const std::string& word) const;
         void        syncEngineCharset();
+        void        syncOwnTyping();
+        bool        wordOpen() const;
         // A key's commit as Đoán dấu changed it, with the text before it in the field that changes too.
         struct GuessedCommit {
             std::string before; ///< what the field shows before the commit from the first word changed; empty if only the commit changes
@@ -1300,6 +1345,7 @@ namespace ngosen {
         bool fieldLostWord() const;
         // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
         // the word in the field.
+        void noteTextBeforeWord(const Surrounding& s);
         bool mayFixKeptWord(bool inPreedit, uint32_t sym) const;
         bool mayFixKeptWordBeforeEnter() const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);

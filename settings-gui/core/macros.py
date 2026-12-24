@@ -40,6 +40,11 @@ EXAMPLES = {
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
+INVALID_KEY = N_(
+    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
+)
+
+
 def is_invalid_key(key):
     if not key:
         return False

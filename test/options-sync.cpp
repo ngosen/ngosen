@@ -49,6 +49,7 @@ namespace {
         c.setValueByPath("ShortFinals", "True");
         c.setValueByPath("ShortOnsets", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
+        c.setValueByPath("FixMisspellings", "False");
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessInTerminals", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
@@ -84,6 +85,7 @@ namespace {
         check(step + ": ShortFinals", o.shortFinals == c.shortFinals.value());
         check(step + ": ShortOnsets", o.shortOnsets == c.shortOnsets.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
+        check(step + ": FixMisspellings", o.fixMisspellings == c.fixMisspellings.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
@@ -182,6 +184,7 @@ namespace {
         check("default ShortFinals", o.shortFinals == d.shortFinals);
         check("default ShortOnsets", o.shortOnsets == d.shortOnsets);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
+        check("default FixMisspellings", o.fixMisspellings == d.fixMisspellings);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
         check("default GuessInTerminals", o.guessInTerminals == d.guessInTerminals);

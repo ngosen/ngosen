@@ -32,16 +32,17 @@ Installing, updating, restarting after an update and uninstalling are in the REA
 - The tray shows whether Vietnamese is on: an icon, V / E, vi / en or the user's own pictures, as set in "Khay
   hiện" (Tray Icon Shows) under "Giao diện" (Appearance) on "Nâng cao" (Advanced). The first entry of the
   fcitx5 tray menu, "✔ Tiếng Việt" or "✖ Tiếng Việt", switches too.
-- By default the switch changes every app at once. On "Nâng cao", under "Chế độ và menu \`" (Modes and the
-  \` menu), set "Phím chuyển áp dụng cho" (Switch Applies To) to "Từng app" (Each app) to make each app
-  remember its own choice.
+- By default the switch changes every app at once. On "Theo từng app" (Per app), under
+  "Phím" (Keys), set "Phím chuyển áp dụng cho" (Switch Applies To) to "Từng app" (Each app) to make each
+  app remember its own choice.
 - An app set to "Tắt" in the `` ` `` menu stays English while the switch applies to "Mọi app".
 
 ## Typing method and charset
 
-"Kiểu gõ" (Input Method: Telex, VNI, VIQR and a few more) is at the top of the "Gõ chữ" (Typing) page.
-"Bảng mã" (Output Charset: Unicode, TCVN3, VNI Windows and others) is under "Bảng mã" (Charset) on
-"Nâng cao" (Advanced). The window lists every choice.
+"Kiểu gõ" (Input Method: Telex, VNI, Telex + VNI or Custom) is at the top of the "Gõ chữ" (Typing) page.
+"Bảng mã" (Output Charset: Unicode, TCVN3, VNI Windows and others) is under "Chế độ và bảng mã" (Mode
+and charset) on "Nâng cao" (Advanced). VIQR, Telex + VNI + VIQR, Microsoft layout and VNI Bàn phím tiếng Pháp are no longer
+offered as input methods; whoever already uses one keeps it, and it stays in their list.
 Telex is tested every day; the others work but are tested less. The tray menu switches between Telex and VNI.
 
 ## Typing modes
@@ -52,8 +53,8 @@ Telex is tested every day; the others work but are tested less. The tray menu sw
   app where Sen types wrong.
 - **Tắt (OFF):** English only, for one app.
 
-The default mode for all apps is "Chế độ gõ" (Mode) under "Chế độ và menu \`" (Modes and the \` menu) on the
-"Nâng cao" (Advanced) page. A mode for one app is picked in the `` ` `` menu.
+The default mode for all apps is "Chế độ gõ" (Mode) under "Chế độ và bảng mã" (Mode and charset) on the
+"Nâng cao" (Advanced) page. A mode for one app is picked on "Theo từng app" (Per app) or in the `` ` `` menu.
 
 ## Mode menu (`` ` ``)
 
@@ -65,24 +66,23 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 | --- | --- | --- |
 | `1` | Gõ Sen (Sen) | Types straight into the app, no underline. Usually the default. |
 | `q` | Gạch chân (Preedit) | Underlines the word until it is finished. Try it when Sen types wrong in one app. |
-| `t` | Teencode: tắt/bật (hidden until shown) | Keeps marks on chat spellings like `zậy`, `đag`. |
+| `t` | Teencode: tắt/bật (hidden until turned on) | Keeps marks on chat spellings like `zậy`, `đag`. |
 | `e` | Tắt (OFF) | Types English in this app only, for example a game or a code editor. |
-| `v` | Vim mode: tắt/bật (hidden until shown) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
-| `l` | Ký hiệu LaTeX: tắt/bật (hidden until shown) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
+| `v` | Vim mode: tắt/bật (hidden until turned on) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
+| `l` | Ký hiệu LaTeX: tắt/bật (hidden until turned on) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
 | `` ` `` | Gõ `` ` `` | Types the `` ` `` character itself. |
 
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
 closes it; any other key closes it and is typed. "Phím tắt menu chế độ gõ" (Mode Menu Hotkey) is under
-"Chế độ và menu \`" on "Nâng cao". The keys inside the menu and its order are fixed.
+"Phím" (Keys) on "Theo từng app" (Per app). The keys inside the menu and its order are fixed.
 
-`t`, `v` and `l` are hidden on a new install. To use one, first tick "Hiển thị Teencode", "Hiển thị Vim mode"
-or "Hiển thị Ký hiệu LaTeX" under "Chế độ và menu \`" on "Nâng cao", then press its key in
-the menu of the app that needs it. They stay shown for people who upgraded, and an item already on in an app
+`t`, `v` and `l` are hidden on a new install. To use one, turn it on for the app on "Theo từng app" (Per app)
+in the settings window. They stay shown for people who upgraded, and an item already on in an app
 always shows there so it can be turned off. The `t` item also needs "Tự khôi phục từ gõ sai" (Auto restore
 invalid words) on.
 
 - In English mode `` ` `` types the character. In an app set to "Tắt", the switch key opens this menu while
-  "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Sen or Preedit again; where the menu
+  "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Gõ Sen or Gạch chân again; where the menu
   cannot be drawn, Ngó Sen tries to show a notification "App này đang ở chế độ tiếng Anh" instead. With "Từng app" the
   switch key turns that app to Vietnamese.
 - On GNOME Wayland without the "Input Method Panel" extension (`kimpanel@kde.org`), apps that GNOME Shell
@@ -94,14 +94,20 @@ invalid words) on.
 ## Fixing words while typing
 
 - **Tự khôi phục từ gõ sai** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
-  keys typed, so `windows` stays `windows`. To keep an English word that is also valid Telex, type its tone
-  key twice: `thiss` gives `this`. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
-- **Phím chốt chữ** ("Nhấp Ctrl để giữ nguyên chữ", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
+  keys typed, so `windows` stays `windows`. A common misspelling keeps its marks: `phaafm` gives
+  `phầm`, unless **Sửa chữ gõ sai** is on and reads it as a slip.
+  To keep an English word that is also valid Telex, type its tone key twice: `thiss` gives `this`. Words
+  starting with `/` stay as typed (`/cost`, `cd /usr/share`).
+- **Phím chốt chữ** ("Phím chốt chữ: nhấp Ctrl", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
   keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
+- **Sửa lỗi hỏi, ngã** (Fix mixed-up hỏi and ngã), on by default, turns `chổ` into `chỗ` and `cũa` into
+  `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 140
+  common misspellings, and leaves alone a capitalized word inside a sentence, password fields and words the
+  user added to the dictionary.
 - **Sửa chữ gõ sai** (Fix mistyped words) under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing) leaves
   correctly typed English words in its list, such as `scar`, `bite` and `going` alone. It is only on or off
   and fixes at its strongest: a slip with an extra neighboring key, such as `chweir` for `chửi`, and with
@@ -129,7 +135,7 @@ invalid words) on.
 
 - **Gõ tắt** (Macros): at the top of "Gõ nhanh" (Quick typing). By default a macro follows capitals: with `ko` →
   `không`, `Ko` gives `Không` (`CapitalizeMacro=False` in `ngosen.conf` turns this off). The same page has
-  "Bật gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
+  "Dùng gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
   Macros also expand after the switch key turns Vietnamese off, except in a terminal and in an app set to
   "Tắt" in the `` ` `` menu. Nor in a code editor such as VS Code, whose own terminal cannot be told from its
   other fields. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
@@ -141,14 +147,14 @@ invalid words) on.
   does this for a whole app.
 - **"Gõ nhanh"** (Quick typing) page, "Dấu câu và viết hoa" (Punctuation and capitals) group: two spaces give
   a period, capital after `. ! ?` and Enter, capital at the start of a field or line. `--` → `—` is in the
-  "Gõ tắt" (Macros) group on "Nâng cao" (Advanced). The "Gõ nhanh" page's "Gõ ngắn" (Short typing) group has
+  "Khác" (Other) group on "Nâng cao" (Advanced). The "Gõ nhanh" page's "Gõ ngắn" (Short typing) group has
   two options, both off by default and working only while "Kiểu gõ" is "Telex" or "VNI": `g h k` for a final `ng nh ch`
   (`khoog`, in VNI `kho6g` → `không`) and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
   `zuo7c5` → `được`). A few English words change too (`log` → `long`, in Telex `fair` → `phải`), and in VNI so
   do some codes (`log2` → `lòng`).
-- **Keymap**: open "Sơ đồ phím tuỳ chỉnh…" (Custom keymap…) under "Từ điển và sơ đồ phím" on "Nâng cao"
-  to reach the "Keymap" tab and change what each key does. It is used only while "Kiểu gõ" is
-  "Custom" and "Keymap tuỳ chỉnh" is on; the tab says so when it is not in use.
+- **Sơ đồ phím** (Keymap): open "Sơ đồ phím tuỳ chỉnh…" (Custom keymap…) under "Từ điển và sơ đồ phím" on "Nâng cao"
+  to reach the "Sơ đồ phím" tab and change what each key does. It is used only while "Kiểu gõ" is
+  "Custom" and "Sơ đồ phím tuỳ chỉnh" (Custom Keymap) is on; the tab says so when it is not in use.
 - `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ nhanh" page).
 
 ## Converting old text
@@ -161,12 +167,17 @@ work in terminals.
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Chuyển mã" (Convert), "Có gì mới & mẹo"
+(Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced), "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo"
 (What's new & tips), "Kiểm tra máy" (Check my machine), "Giới thiệu" (About).
 
-On "Nâng cao", groups start folded. "Mở danh sách app…" (Open the app list…) under "App chọn riêng"
-(Apps set apart) opens "Theo từng app" (Per app). The two links under "Từ điển và sơ đồ phím" open the
-dictionary and keymap tabs. Both pages have a back button to "Nâng cao".
+On "Nâng cao", groups start folded, except "Khác" (Other). The two links under "Từ điển và sơ đồ phím" open the
+dictionary and keymap tabs, with a back button to "Nâng cao".
+
+"Theo từng app" sets the typing mode, input method ("Kiểu gõ"), charset ("Bảng mã"), Teencode, Vim mode and
+LaTeX symbols of one app: press "Thêm app…" (Add app…), choose an open app, then change it. To turn
+Vietnamese off in one app, set its "Chế độ gõ" (Mode) to "Tắt tiếng Việt" (No Vietnamese). "Xoá cài đặt
+riêng" (Remove own settings) puts the app back to the common settings. An app missing from the list has to
+be opened and clicked in first.
 
 If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
 được cửa sổ cài đặt" (Settings window cannot open). The notice gives the settings file path and, when
@@ -184,10 +195,10 @@ what Đoán dấu learned, unticked by default; Khôi phục merges such words i
 Khôi phục also takes a backup made by Ngó Sen for Windows: settings, macros, "Chữ của tôi" and learned words;
 a setting never changed on Windows stays as it is here, except automatic capitals, which turn off, and
 chat abbreviations and Sửa chữ gõ sai, which turn on as they are on Windows.
-"Học" (Learning) on "Gõ chữ" saves and adds learned words on their own, forgets one new word at a time, and
+"Chữ đã học" (Learned words), opened from "Học" (Learning) on "Gõ chữ", saves and adds learned words on their own, forgets one new word at a time, and
 keeps "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,
-and the mode, switch choice and Teencode saved for each app (Vim mode and LaTeX symbols stay); suggest "Sao lưu…" first. It can be undone right after.
+and what is saved for each app (mode, switch choice, Teencode, Vim mode, LaTeX symbols); suggest "Sao lưu…" first. It can be undone right after.
 "Tìm cài đặt" (Search settings) finds every setting by name, including those on pages opened from
 "Nâng cao". The longer hints for Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ and Bảng mã open with
 "Tìm hiểu thêm" (Learn more). A change can be undone from the "Hoàn tác" button on the message that confirms it.

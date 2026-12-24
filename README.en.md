@@ -49,13 +49,16 @@ Qt version on KDE Plasma:
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, keys go to the app as typed; on new
   installs macros still expand there, except in terminals, code editors such as VS Code and apps set to OFF.
-  Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep a separate
+  Choose Each app under Switch Applies To under "Keys" on the Per app page to keep a separate
   choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
-  default settings on 9,884 common English words: 92.9% are correct before Space and 96.9% after Space.
-  Most of the remaining 3.1% match the keystrokes for a Vietnamese word: `this` → `thí`, `is` → `í`,
-  `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `test` → `tét`, `box` → `bõ`;
+  default settings on 9,884 common English words: 94.3% are correct before Space and 97.5% after Space.
+  Very common English words whose keys spell a rare Vietnamese syllable stay English too (`is`, `of`,
+  `now`); to get the syllable, delete the last key and type it again (`is`, Backspace, `s` → `í`).
+  Right after an English word, words such as `this`, `has` and `last` stay English as well (`I think this`).
+  Most of the remaining 2.5%, typed alone, match the keystrokes for a Vietnamese word: `this` → `thí`,
+  `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `list` → `lít`;
   a few are proper names with doubled letters (`russia` → `rusia`). To keep English, double the tone key:
   `thiss` → `this`, `russsia` → `russia`.
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
@@ -90,17 +93,17 @@ Qt version on KDE Plasma:
   Macros also expand after the switch key turns Vietnamese off, except in terminals and in apps set to
   OFF in the ` menu; existing installs keep what they had. Nor in a code editor such as VS Code, whose
   own terminal cannot be told from its other fields.
-  On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  On the Quick typing page, use "Nhập từ tệp…" (Add from a file; "Nhập…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
 - Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
   typing log, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
-  "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
-  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
-  on every page, including "Theo từng app" (Per app) and "Từ điển & sơ đồ phím" (Dictionary & keymap),
-  which open from "Nâng cao". Options have short explanations, often with examples.
+  "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed, except "Khác" (Other). Search finds settings
+  on every page, including "Từ điển & sơ đồ phím" (Dictionary & keymap),
+  which opens from "Nâng cao". Options have short explanations, often with examples.
   The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface
   language selector. "Có gì mới & mẹo" explains new features and typing tips. After an update to a version
   with new features, a notification appears once to open this page. The "Giao diện" group has a button to
@@ -171,7 +174,7 @@ time it learns, a desktop notification says so once.
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
   add: Đoán dấu knows them at once, they never fade, and Forget all keeps them. They are kept
   in `~/.local/share/ngosen/my-words`. "Lưu ra tệp…" (Save to a file) writes what was learned and your words
-  to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
+  to a file only you can read; "Nhập từ tệp…" (Add from a file) merges it back, each phrase at the larger of
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
   merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu, Fix mistyped words or learning on.
@@ -182,8 +185,8 @@ time it learns, a desktop notification says so once.
 
 ## Which mode to use
 
-Ngó Sen has two modes: Gõ Sen and Preedit. Use Gõ Sen as your main mode: open Ngó Sen settings,
-go to "Nâng cao" (Advanced), open "Chế độ và menu \`" (Modes and the \` menu) and select "Gõ Sen" in the
+Ngó Sen has two modes: Gõ Sen and Gạch chân (preedit). Use Gõ Sen as your main mode: open Ngó Sen settings,
+go to "Nâng cao" (Advanced), open "Chế độ và bảng mã" (Mode and charset) and select "Gõ Sen" in the
 "Chế độ gõ" (Mode) row.
 
 Gõ Sen sends text straight to the app, without an underline. Suggestions in address bars and search
@@ -656,10 +659,11 @@ The core that turns `tieengs` into `tiếng` is the Rust
 [bamboo-core](https://github.com/BambooEngine/bamboo-core) by
 [@t1ld3x](https://github.com/t1ld3x). Both projects are MIT licensed.
 The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
-The Vietnamese spelling list comes from [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo)
-(GPL-3.0), which built it from Hồ Ngọc Đức's Free Vietnamese Dictionary Project (GPL), the Vietnamese
-[Wiktionary](https://vi.wiktionary.org) (CC BY-SA) and Ngô Quốc Hưng's list of abbreviations; Ngó Sen
-has since added and removed words.
+The common English words that stay as typed were picked by their counts in
+[FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
+The Vietnamese spelling list is Ngó Sen's own, made from counts in
+[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
+rules.
 The table behind diacritic guessing holds word-sequence counts, no sentences, made by
 [Tim Sen](https://github.com/ngosen/timsen) from Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2
 (ODC-By 1.0); it is licensed CC BY-SA 4.0.

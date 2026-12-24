@@ -73,6 +73,8 @@ namespace fcitx {
     const std::string     CustomKeymapFile    = "conf/ngosen-custom-keymap.conf";
     const std::string     MacroTableFile      = "conf/ngosen-macro-table.conf";
     const std::string     AppSwitchFile       = "conf/ngosen-app-switch.conf";
+    const std::string     InputMethodAppsFile = "conf/ngosen-input-method-apps.conf";
+    const std::string     CharsetAppsFile     = "conf/ngosen-charset-apps.conf";
 
     constexpr KeySym      SenMenuKey      = FcitxKey_1;
     constexpr KeySym      PreeditMenuKey  = FcitxKey_q;
@@ -299,6 +301,16 @@ namespace fcitx {
             oss << "ctx_" << static_cast<const void*>(ic);
             return oss.str();
         }
+
+        // GNOME Shell's "window:N" names last one session. D-Bus drops the connection on text that is not UTF-8.
+        bool usableNextSession(const std::string& appName) {
+            return !isStartsWith(appName, "ctx_") && !isStartsWith(appName, "window:") && utf8::validate(appName);
+        }
+
+        // What the settings window is not shown, so a list it writes back must not drop it either.
+        bool keptFromWindow(const std::string& appName) {
+            return isStartsWith(appName, "ctx_") || !utf8::validate(appName);
+        }
     } // namespace
 
     ngosen::TypingState* NgoSenEngine::stateFor(InputContext* ic) {
@@ -355,6 +367,8 @@ namespace fcitx {
         // A ctx_ rule names a context address, which a later window may reuse.
         contextDestroyedWatcher_ = instance_->watchEvent(EventType::InputContextDestroyed, EventWatcherPhase::Default, [this](Event& event) {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
+            if (ic == activeContext_)
+                activeContext_ = nullptr;
             if (namesNoWindow(stripImClientPrefix(ic->program()))) {
                 const std::string appName = contextRuleName(ic);
                 clearAppRule(appName);
@@ -385,9 +399,9 @@ namespace fcitx {
             uiManager);
 
         // Only Breeze has three of these icons; other themes get the copies Ngó Sen installs in hicolor.
-        auto charsets = convertToStringList(GetCharsetNames());
+        charsets_ = convertToStringList(GetCharsetNames());
         initChoiceMenu(
-            charsetAction_, charsetSubAction_, charsetMenu_, CharsetActionId, _("Charset"), menuIconName("character-set", "ngosen-charset"), charsets,
+            charsetAction_, charsetSubAction_, charsetMenu_, CharsetActionId, _("Charset"), menuIconName("character-set", "ngosen-charset"), charsets_,
             [this](InputContext* ic, const std::string& charset) {
                 if (config_.outputCharset.value() == charset)
                     return;
@@ -400,9 +414,9 @@ namespace fcitx {
                     ic->updateUserInterface(UserInterfaceComponent::StatusArea);
             },
             uiManager);
-        config_.outputCharset.annotation().setList(charsets);
-        config_.convertFrom.annotation().setList(charsets);
-        config_.convertTo.annotation().setList(charsets);
+        config_.outputCharset.annotation().setList(charsets_);
+        config_.convertFrom.annotation().setList(charsets_);
+        config_.convertTo.annotation().setList(charsets_);
 
         initToggleAction(macroAction_, config_.enableMacro, "ngosen-macro", "document-edit", _("Macro"), N_("Macro"), uiManager);
 
@@ -595,6 +609,9 @@ namespace fcitx {
     }
 
     std::pair<std::string, std::string> NgoSenEngine::reloadMyWords() {
+        // The first word added while Đoán dấu is off creates the file that opens it.
+        if (!options_.opensDiacritics())
+            openDiacritics();
         if (!diacritics_)
             return {"closed", ""};
         const ngosen::UniqueCPtr<char> error(DiacriticsLoadMine(diacritics_.handle()));
@@ -671,6 +688,8 @@ namespace fcitx {
         readAsIni(macroTables_, MacroTableFile);
         macroTableObject_.reset(newMacroTable(macroTables_));
         readAsIni(appSwitchesTables_, AppSwitchFile);
+        readAsIni(inputMethodApps_, InputMethodAppsFile);
+        readAsIni(charsetApps_, CharsetAppsFile);
         if (config_.enableDictionary.value()) {
 #if NGOSEN_USE_MODERN_FCITX_API
             auto fd = StandardPaths::global().open(StandardPathsType::PkgData, "ngosen/vietnamese.cm.dict");
@@ -735,10 +754,12 @@ namespace fcitx {
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
-        if (diacritics_ || (!options_.opensDiacritics() && !evenIfOff))
-            return;
         const auto      dir = userDataDir();
         std::error_code error;
+        // Đoán dấu is off, but fixing misspellings must leave the words the user added.
+        const bool guardsMyWords = options_.fixMisspellings && std::filesystem::exists(dir / "my-words", error);
+        if (diacritics_ || (!options_.opensDiacritics() && !guardsMyWords && !evenIfOff))
+            return;
         std::filesystem::create_directories(dir, error);
         // The dictionary learns from what the user typed; keep it from other users.
         std::filesystem::permissions(dir, std::filesystem::perms::owner_all, error);
@@ -789,8 +810,7 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.20: a simpler settings window, and emoji and word suggestions are gone. See What's new for "
-                  "more."),
+                _("Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
@@ -885,18 +905,23 @@ namespace fcitx {
         }
         if (path == "app_switches")
             return &appSwitchesTables_;
-        if (path == "teencode_apps") {
+        if (path == "input_method_apps")
+            return &inputMethodApps_;
+        if (path == "charset_apps")
+            return &charsetApps_;
+        if (const auto* listed = const_cast<NgoSenEngine*>(this)->appListAt(path)) {
             std::vector<ngosenAppName> apps;
             {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (const auto& app : teencodeApps_) {
-                    if (!isStartsWith(app, "ctx_"))
+                for (const auto& app : *listed) {
+                    if (!keptFromWindow(app))
                         apps.emplace_back().app.setValue(app);
                 }
             }
             std::sort(apps.begin(), apps.end(), [](const auto& a, const auto& b) { return *a.app < *b.app; });
-            teencodeAppsTable_.apps.setValue(std::move(apps));
-            return &teencodeAppsTable_;
+            auto& table = appListTables_[path];
+            table.apps.setValue(std::move(apps));
+            return &table;
         }
         return nullptr;
     }
@@ -949,6 +974,7 @@ namespace fcitx {
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
         o.guessDiacritics                = config_.guessDiacritics.value();
+        o.fixMisspellings                = config_.fixMisspellings.value();
         o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
@@ -993,8 +1019,8 @@ namespace fcitx {
         announceShorthand();
         refreshEngine();
         refreshOption();
-        updateInputMethodAction(nullptr);
-        updateCharsetAction(nullptr);
+        updateInputMethodAction(activeContext_);
+        updateCharsetAction(activeContext_);
         updateAction(nullptr, macroAction_, config_.enableMacro, _("Macro"));
         settingsAction_->setShortText(_("Settings"));
         saveLogAction_->setShortText(_("Save typing log"));
@@ -1043,25 +1069,64 @@ namespace fcitx {
                 ctxSwitches_.clear();
             safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
             refreshEngine();
-        } else if (path == "teencode_apps") {
-            teencodeAppsTable_.load(config, true);
+        } else if (path == "input_method_apps" || path == "charset_apps") {
+            const bool method = path == "input_method_apps";
+            auto&      table  = method ? inputMethodApps_ : charsetApps_;
+            table.load(config, true);
+            safeSaveAsIni(table, method ? InputMethodAppsFile : CharsetAppsFile);
+            applyAppSwitchesEverywhere();
+        } else if (auto* listed = appListAt(path)) {
+            ngosenAppNames table;
+            table.load(config, true);
             {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (auto it = teencodeApps_.begin(); it != teencodeApps_.end();)
-                    it = isStartsWith(*it, "ctx_") ? std::next(it) : teencodeApps_.erase(it);
-                for (const auto& entry : *teencodeAppsTable_.apps)
-                    teencodeApps_.insert(*entry.app);
+                for (auto it = listed->begin(); it != listed->end();)
+                    it = keptFromWindow(*it) ? std::next(it) : listed->erase(it);
+                for (const auto& entry : *table.apps) {
+                    // The file holds one name per line.
+                    if (!entry.app->empty() && !keptFromWindow(*entry.app) && entry.app->find('\n') == std::string::npos)
+                        listed->insert(*entry.app);
+                }
             }
-            saveTeencodeApps();
-            refreshEngine();
+            if (listed == &vimApps_)
+                saveVimApps();
+            else if (listed == &latexApps_)
+                saveLatexApps();
+            else
+                saveTeencodeApps();
+            applyAppSwitchesEverywhere();
         }
     }
 
-    std::string NgoSenEngine::subMode(const InputMethodEntry& /*entry*/, InputContext& /*inputContext*/) {
-        switch (realMode) {
-            case NgoSenMode::Off: return _("OFF");
-            default: return *config_.inputMethod;
-        }
+    // Unlike refreshEngine(), this keeps the word being typed.
+    void NgoSenEngine::applyAppSwitchesEverywhere() {
+        if (!factory_.registered())
+            return;
+        instance_->inputContextManager().foreach ([this](InputContext* ic) {
+            applyAppSwitches(ic, getProgramName(ic));
+            return true;
+        });
+    }
+
+    void NgoSenEngine::applyAppSwitches(InputContext* ic, const std::string& appName) {
+        auto* state = stateFor(ic);
+        state->setVimKeys(vimModeFor(appName));
+        state->setLatexOn(latexOnFor(appName));
+        state->setTeencodeOn(teencodeOnFor(appName));
+        state->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+        state->setOwnTyping({ownInputMethod(appName), ownCharset(appName)});
+        if (ic != activeContext_)
+            return;
+        updateInputMethodAction(ic);
+        updateCharsetAction(ic);
+        ic->updateUserInterface(UserInterfaceComponent::StatusArea);
+    }
+
+    std::string NgoSenEngine::subMode(const InputMethodEntry& /*entry*/, InputContext& inputContext) {
+        if (realMode == NgoSenMode::Off)
+            return _("OFF");
+        const std::string own = ownInputMethod(getProgramName(&inputContext));
+        return own.empty() ? *config_.inputMethod : own;
     }
 
     void NgoSenEngine::activate(const InputMethodEntry& /*entry*/, InputContextEvent& event) {
@@ -1080,6 +1145,7 @@ namespace fcitx {
 
         std::string appName = getProgramName(ic);
         NGOSEN_INFO("App name: " + appName);
+        noteApp(appName);
         focusInUs_ = ngosen::monotonicUs();
 
         // Next to other input methods fcitx5 owns the switch, so picking Ngó Sen there means Vietnamese.
@@ -1098,14 +1164,8 @@ namespace fcitx {
         const NgoSenMode targetMode = modeFor(appName);
         NGOSEN_INFO("Target mode: " + ngosen::ModeI18NAnnotation::toString(targetMode));
 
-        updateInputMethodAction(event.inputContext());
-        updateCharsetAction(event.inputContext());
-
         activeContext_ = ic;
-        stateFor(ic)->setVimKeys(vimModeFor(appName));
-        stateFor(ic)->setLatexOn(latexOnFor(appName));
-        stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
-        stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+        applyAppSwitches(ic, appName);
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
@@ -1385,9 +1445,7 @@ namespace fcitx {
         instance_->inputContextManager().foreach ([this](InputContext* ic) {
             auto* state = stateFor(ic);
             state->setEngine();
-            state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
-            state->setLatexOn(latexOnFor(getProgramName(ic)));
-            state->setAppKeptOff(findAppRule(getProgramName(ic)) == NgoSenMode::Off);
+            applyAppSwitches(ic, getProgramName(ic));
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
                 // reset it to the global mode.
@@ -1432,8 +1490,8 @@ namespace fcitx {
     // Kimpanel shows neither check marks nor submenu arrows, so the current choice is spelled out,
     // without a colon: kimpanel splits an entry's fields on it.
     void NgoSenEngine::checkChoice(SimpleAction& parent, const std::string& title, const std::vector<std::unique_ptr<SimpleAction>>& choices, const std::string& actionId,
-                                   const std::string& current, InputContext* ic) {
-        parent.setShortText(stringutils::concat(title, " (", current, ")"));
+                                   const std::string& current, const std::string& own, InputContext* ic) {
+        parent.setShortText(stringutils::concat(title, " (", current, own.empty() || own == current ? "" : ", " + stringutils::replaceAll(_("{} in this app"), "{}", own), ")"));
         if (ic != nullptr)
             parent.update(ic);
         const auto prefix = stringutils::concat(actionId, "-");
@@ -1449,11 +1507,12 @@ namespace fcitx {
     }
 
     void NgoSenEngine::updateCharsetAction(InputContext* ic) {
-        checkChoice(*charsetAction_, _("Charset"), charsetSubAction_, CharsetActionId, *config_.outputCharset, ic);
+        checkChoice(*charsetAction_, _("Charset"), charsetSubAction_, CharsetActionId, *config_.outputCharset, ic != nullptr ? ownCharset(getProgramName(ic)) : "", ic);
     }
 
     void NgoSenEngine::updateInputMethodAction(InputContext* ic) {
-        checkChoice(*inputMethodAction_, _("Input Method"), inputMethodSubAction_, InputMethodActionId, *config_.inputMethod, ic);
+        checkChoice(*inputMethodAction_, _("Input Method"), inputMethodSubAction_, InputMethodActionId, *config_.inputMethod,
+                    ic != nullptr ? ownInputMethod(getProgramName(ic)) : "", ic);
     }
 
     void NgoSenEngine::updateVietnameseAction(InputContext* ic) {
@@ -1851,8 +1910,7 @@ namespace fcitx {
             constexpr int32_t timeoutMs = 6000;
             pinnedOffNotificationId_    = addon->call<INotifications::sendNotification>(
                 "fcitx", pinnedOffNotificationId_, ngosenIconName, _("This app is set to English"),
-                _("To use the toggle key here, go to Settings → Advanced → Modes and the ` menu → Switch Applies To and choose Each app."), std::vector<std::string>{}, timeoutMs,
-                nullptr, nullptr);
+                _("To use the toggle key here, go to Settings → Per app → Switch Applies To and choose Each app."), std::vector<std::string>{}, timeoutMs, nullptr, nullptr);
         }
 #endif
     }
@@ -1948,6 +2006,26 @@ namespace fcitx {
         return std::nullopt;
     }
 
+    // Empty also for a value this version does not know, as a hand-edited file or a newer backup may hold.
+    std::string NgoSenEngine::ownChoice(const ngosenAppChoices& table, const std::string& appName, const std::vector<std::string>& known) {
+        const auto name = savedSpelling(*table.apps, appName, [](const auto& entry) -> const std::string& { return *entry.app; });
+        if (!name)
+            return {};
+        for (const auto& entry : *table.apps) {
+            if (*entry.app == *name)
+                return std::find(known.begin(), known.end(), *entry.value) != known.end() ? *entry.value : std::string();
+        }
+        return {};
+    }
+
+    std::string NgoSenEngine::ownInputMethod(const std::string& appName) const {
+        return ownChoice(inputMethodApps_, appName, imNames_);
+    }
+
+    std::string NgoSenEngine::ownCharset(const std::string& appName) const {
+        return ownChoice(charsetApps_, appName, charsets_);
+    }
+
     void NgoSenEngine::setAppSwitch(const std::string& appName, bool vietnamese) {
         if (isStartsWith(appName, "ctx_")) {
             ctxSwitches_[appName] = vietnamese;
@@ -1998,6 +2076,14 @@ namespace fcitx {
     void NgoSenEngine::saveTeencodeApps() const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
         writeAppList(teencodeAppsPath_, "# Apps where Ngó Sen keeps teencode, one per line", teencodeApps_);
+    }
+
+    std::unordered_set<std::string>* NgoSenEngine::appListAt(const std::string& path) {
+        if (path == "teencode_apps")
+            return &teencodeApps_;
+        if (path == "vim_apps")
+            return &vimApps_;
+        return path == "latex_apps" ? &latexApps_ : nullptr;
     }
 
     void NgoSenEngine::toggleTeencode(InputContext* ic) {
@@ -2212,7 +2298,7 @@ namespace fcitx {
         }
     }
 
-    std::string NgoSenEngine::subModeIconImpl(const InputMethodEntry& /*entry*/, InputContext& /*inputContext*/) {
+    std::string NgoSenEngine::subModeIconImpl(const InputMethodEntry& /*entry*/, InputContext& inputContext) {
         static const bool kTrayWantsIconName = trayWantsIconName(getEnv("XDG_CURRENT_DESKTOP"), getEnv("DESKTOP_SESSION"), getEnv("SWAYSOCK"));
         const auto        kind               = *config_.trayIconKind;
         const bool        vietnamese         = realMode != NgoSenMode::Off;
@@ -2222,8 +2308,9 @@ namespace fcitx {
             if (!custom.empty())
                 return custom;
         }
-        std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
-        if (vietnamese && charsetMarksTray(*config_.outputCharset))
+        std::string       baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        const std::string ownCharset   = this->ownCharset(getProgramName(&inputContext));
+        if (vietnamese && charsetMarksTray(ownCharset.empty() ? *config_.outputCharset : ownCharset))
             baseIconName = trayMarkedIconName(baseIconName);
 
         // Only the colour icon has a tile; V / E is the plain form of the same icon.
@@ -2291,6 +2378,27 @@ namespace fcitx {
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 
+    void NgoSenEngine::noteApp(const std::string& appName) {
+        if (!usableNextSession(appName))
+            return;
+        const auto known = std::find(recentApps_.begin(), recentApps_.end(), appName);
+        if (known == recentApps_.end())
+            recentApps_.insert(recentApps_.begin(), appName);
+        else
+            std::rotate(recentApps_.begin(), known, std::next(known));
+    }
+
+    std::vector<std::string> NgoSenEngine::openApps() const {
+        auto apps = recentApps_;
+        instance_->inputContextManager().foreach ([this, &apps](InputContext* ic) {
+            const auto name = getProgramName(ic);
+            if (usableNextSession(name) && std::find(apps.begin(), apps.end(), name) == apps.end())
+                apps.push_back(name);
+            return true;
+        });
+        return apps;
+    }
+
     void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
         switch (ngosen::shellPressAction(upAtUs, lastKeyPressUs_, lastX11ClickUs_.load(std::memory_order_acquire))) {
             case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report"); return;
@@ -2311,15 +2419,14 @@ namespace fcitx {
         instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
+            noteApp(appName);
             if (programNameWith(ic, previousApp) != appName)
                 stateFor(ic)->leaveApp();
             // The menu's label and items were built for the app it opened in.
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);
             if (ic == activeContext_) {
-                stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
-                stateFor(ic)->setLatexOn(latexOnFor(appName));
-                stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+                applyAppSwitches(ic, appName);
                 // Keys typed in English in the app left behind are no abbreviation here.
                 if (realMode == NgoSenMode::Off && programNameWith(ic, previousApp) != appName)
                     stateFor(ic)->reset();

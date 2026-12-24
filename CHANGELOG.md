@@ -10,6 +10,57 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.21.0-1] — 24/12/2026
+Ngó Sen sửa lỗi gõ nhầm dấu hỏi và dấu ngã khi bấm dấu cách. Các từ và tên tiếng Anh thường gặp giữ nguyên như đã gõ. Cửa sổ cài đặt có chú thích ngắn hơn, đưa **Theo từng app** ra cột trái và tách **Chữ đã học** thành trang riêng. Version này sửa lỗi Gõ Sen trong game chạy qua Wine hoặc Proton và lỗi gõ tiếng Việt trong kitty trên X11.
+Tải ở [ngosen-1.21.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.21.0-1).
+
+### Thêm
+
+- **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)
+
+### Thay đổi
+- Khi bật **Teencode**, `was`, `fair`, `ask` và các từ tiếng Anh khác nay luôn giữ nguyên, không còn thành `wá`, `fải`. Muốn `wá` thì gõ `was`, nhấp `Ctrl` rồi gõ dấu cách. (#1618)
+- Cửa sổ cài đặt nay có chú thích ngắn gọn hơn và dòng riêng cho ví dụ gõ như `xem phmi → xem phim`. Bấm **Tìm hiểu thêm** để xem chi tiết. (#1610)
+- Trên KDE, trang **Gõ nhanh** nay ghi số phím bớt được ngay dưới tiêu đề, giống bản GNOME, IBus và Windows. (#1604)
+- Trong cửa sổ cài đặt GNOME, nút **Quên hết…** ở trang Chữ đã học nay có màu đỏ để cảnh báo thao tác không thể hoàn tác. (#1603)
+- Danh sách chính tả tiếng Việt được làm lại, bỏ nhiều chữ sai như `phầm`. Những chữ sai hay gặp này vẫn giữ nguyên dấu, trừ khi **Sửa chữ gõ sai** đổi thành chữ đúng. Từ điển bạn tự sửa được giữ nguyên. (#1592, #1611, #1616)
+- Trang **Gõ chữ** trên Linux gọn hơn: các mục xem, quên, lưu và nhập chữ đã học chuyển sang trang riêng **Chữ đã học**, ô **Gõ thử** nằm ở cuối trang. (#1599)
+- Gõ tiếng Anh không cần đổi chế độ: từ rất hay gặp như `is`, `of`, `now` nay giữ nguyên thay vì thành `í`, `ò`, `nơ`. Muốn chữ Việt đó thì xoá phím cuối rồi gõ lại. (#1573)
+- Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)
+- Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` nay giữ nguyên thay vì thành `thí`, `há`, `lát`: `I think this`. (#1581, #1601)
+- Tên riêng tiếng Anh có chữ đúp nay giữ đủ chữ: `Russia`, `Larry`, `Mississippi` thay vì `Rusia`, `Lary`, `Misissippi`. (#1587)
+- Khi bật **Teencode**, tên và từ tiếng Anh như `wifi`, `fifa`, `ios` nay giữ nguyên thay vì thành `wìi`, `fìa`, `ió`. Muốn chữ teencode trùng phím (`kos` ra `kó`) thì nhấp `Ctrl` rồi gõ dấu cách. (#1600)
+- Trang **Theo từng app** nay ở cột trái. Bấm **Thêm app…** để chọn app đang mở và chỉnh riêng **Chế độ gõ**, **Teencode**, **Vim mode**, **Ký hiệu LaTeX** mà không cần mở menu ` trong app; tự lưu, có **Hoàn tác**. (#1589)
+- Trang **Nâng cao** gọn hơn, còn 4 nhóm và mục **Khác**; **Phím tắt menu chế độ gõ** và **Phím chuyển áp dụng cho** sang cuối trang **Theo từng app**. Bỏ ba công tắc hiển thị Teencode, Vim mode, Ký hiệu LaTeX; ai đang bật thì menu ` vẫn như cũ. (#1590, #1606)
+- Trang **Có gì mới & mẹo** nay đưa **Mẹo hay** lên ngay sau bản mới nhất. Các bản cũ thu gọn trong **Các bản trước**. (#1593)
+- Trong cửa sổ GTK, trang **Gõ nhanh** nay đưa **Tệp gõ tắt** lên trước **Gõ tắt của bạn**, nơi ô thêm nằm ngay trên danh sách gõ tắt. (#1593)
+- Cửa sổ cài đặt đổi tên một số mục như **Dùng gõ tắt**, **Đoán dấu** và **Phím chốt chữ** cho thống nhất với bản Windows và IBus. Cách gõ và các cài đặt đã lưu vẫn như cũ. (#1594)
+- Cửa sổ cài đặt nay gọi thống nhất **Sơ đồ phím** thay cho Keymap, **Gạch chân** thay cho Preedit và **gõ tắt** thay cho macro. Ô tìm kiếm vẫn nhận tên cũ. (#1605)
+- Mục **Kiểu gõ** trong cửa sổ cài đặt nay chỉ còn Telex, VNI, Telex + VNI và Custom. Ai đang dùng VIQR, Telex + VNI + VIQR, Microsoft layout hoặc VNI Bàn phím tiếng Pháp vẫn giữ kiểu gõ và gõ như cũ. (#1583)
+- Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
+
+### Sửa
+- Từ như `honor`, `virus`, `visa`, `tips`, `reset` nay giữ nguyên thay vì thành `hổn`, `víu`. Tên viết hoa ở giữa câu như `Mary`, `Luis`, `Host` cũng vậy. (#1622)
+- Gõ `honorr` rồi bấm Backspace nay ra `honor` thay vì `hổn`. (#1622)
+- Khi bật **Teencode**, chữ có vần `oy` nay mang dấu trên chữ `o`: gõ `goyf` ra `gòy`, trước đây ra `goỳ`. (#1620)
+- Khi bật **Teencode**, từ không dấu mà văn bản tiếng Việt hay viết như `axit`, `osin`, `maroc` nay giữ nguyên, không còn thành `ãit`. (#1619)
+- Khi bật **Teencode**, từ không dấu anh đã thêm vào **Từ điển tuỳ chỉnh** nay giữ nguyên: thêm `vios` thì gõ `vios` không còn thành `vió`. (#1617)
+- Khi bật **Teencode**, nhấp `Ctrl` nay lấy được cả chữ teencode mà luật chính tả không nhận: `jos` ra `jó`, `ahs` ra `áh`. Từ tiếng Anh như `wifi` vì thế thành `wìi` khi nhấp `Ctrl`. (#1614)
+
+- Trong LibreOffice Writer trên GNOME, bấm Backspace ngay sau dấu cách nay lấy lại đúng chữ đã gõ, ví dụ gõ `chổ` rồi dấu cách ra `chỗ`, Backspace trả lại `chổ`. (#1612)
+- Trong cửa sổ cài đặt, khi chọn VNI, ví dụ ở bốn mục tự viết hoa, chốt chữ, cứu dấu và gõ tắt chat trong terminal nay dùng đúng phím VNI, như `nhanh + 1 → nhánh`. (#1613)
+- Trên KDE, **Tìm hiểu thêm** nay chỉ cần bấm Tab một lần để tới. Ô tìm kiếm cũng tìm ra mục theo chữ trong phần chú thích nằm sau **Tìm hiểu thêm**. (#1613)
+- **Gõ Sen** không còn tự chuyển sang gạch chân ở ô soạn thảo như của voz.vn, nên trang khác trong trình duyệt không bị gạch chân theo. Ai cần gạch chân thì chọn trong menu `` ` ``. (#1585, ngosen/ibus-ngosen#300)
+- **Gõ Sen** trong ô soạn thảo của voz.vn trên Chrome, GNOME nay ít mất đuôi chữ hơn, như `tiviệt` thay vì `tiếng việt`. (#1585)
+- Gõ Sen trong thanh địa chỉ của Helium, Naver Whale và Yandex Browser trên X11 nay ra đúng dấu, như `tiếng` thay vì `tieếng`. (#1580)
+- **Gõ Sen** trong game chạy qua Wine hoặc Proton, như Play Together, nay ra đúng từ có nhiều dấu, như `đồng` thay vì `đônồng`. (#1584)
+- Ô tìm kiếm trong cửa sổ cài đặt nay tìm được theo những tên quen dùng như Telex, VNI, Unicode, TCVN3, macro, chính tả, gạch chân. (#1595)
+- Khi nhập chữ gõ tắt hoặc chữ trong từ điển không hợp lệ, lý do hiện ngay dưới ô nhập. Cửa sổ GTK cũng báo khi phím không hợp lệ. (#1595)
+- Trong cửa sổ GTK, danh sách gõ tắt và danh sách phím có dòng báo khi không có mục nào. (#1595)
+- Trong cửa sổ Qt, bấm vào mẹo ở trang **Gõ chữ** nay cuộn tới đúng phần **Mẹo hay**. (#1595)
+- Trong cửa sổ GTK, phím Tab nay đi qua cột trái trong một lần bấm, phím mũi tên đổi trang. Mục được tô sáng ở cột trái luôn khớp với trang đang mở. (#1598)
+- kitty trên X11 nay gõ được tiếng Việt, không còn ra phím thô như `vieetj`. Cần đăng xuất rồi đăng nhập lại sau khi cập nhật. (#1608)
+
 ## [1.20.2-1] — 23/12/2026
 Sửa lỗi chữ bung thành phím khi bấm dấu cách sau khi đổi dấu ở cuối từ trong app bật **Teencode** (#1568). Gõ tắt có ký hiệu nay bung được sau dấu cách trong Sublime Text và ngay sau một chữ vừa bung trong Excel Online trên Chrome (#1397). **Gõ Sen** trong app Windows chạy qua Wine hoặc Proton trên Wayland nay ít bị sai dấu hơn (ngosen/ibus-ngosen#276). Package kèm giấy phép và nguồn danh sách từ tiếng Việt, tiếng Anh, README ghi rõ nguồn danh sách từ tiếng Việt (#1571).
 Tải ở [ngosen-1.20.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.20.2-1).

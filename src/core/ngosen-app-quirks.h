@@ -28,6 +28,10 @@ namespace ngosen {
     // input queue, and reports nothing once they are applied.
     bool commitCanPassSentKeys(const Field& field);
 
+    // True for Wine, Proton included, over XIM: it runs games that take one Backspace per frame, and nothing
+    // the field reports tells them from other Windows apps.
+    bool mayReadKeysPerFrame(const Field& field);
+
     // True for GTK4 clients, whose IM modules drop forwarded keys; delete through surrounding text there.
     bool ignoresForwardedKeys(const Field& field);
 
@@ -90,6 +94,9 @@ namespace ngosen {
     // A forwarded key whose release is lost when the field loses focus stays down for the app, and
     // Hyprland drops the next press of a key it still holds down.
     bool mayHoldForwardedKeyDown(const Field& field);
+
+    // kitty on X11 handles the release of a forwarded key as a second press.
+    bool takesReleaseAsPress(const Field& field);
 
     // A key passed to the app right after a commit can reach it first: a dbus client gets the commit
     // after the key's reply, and GNOME Shell's IBus bridge relays the two separately.
@@ -155,6 +162,10 @@ namespace ngosen {
 
     // LibreOffice reports a selection as the whole surrounding text, the cursor at its start.
     bool reportsSelectionAlone(const Field& field);
+
+    // Writer reports the sentence around the cursor without the space after it, and a deletion through that
+    // text counts from its end but takes the space too.
+    bool mayHideSpaceAtEnd(const Field& field);
 
     // LibreOffice Calc over Wayland text-input tells the input method nothing when another cell is
     // selected; it reports the field only when a key reaches it, a lone Shift included.

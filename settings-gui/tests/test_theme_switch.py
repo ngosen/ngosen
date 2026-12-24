@@ -43,7 +43,7 @@ class ThemeSwitchTest(unittest.TestCase):
         hint = next(
             label
             for label in self.page.findChildren(QLabel)
-            if label.text() == "Typing windows still gives windows."
+            if label.text().startswith("Tap the key alone to keep the word")
         )
         self.assertGreater(hint.palette().color(QPalette.WindowText).lightness(), 128)
 

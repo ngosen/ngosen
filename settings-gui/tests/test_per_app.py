@@ -86,16 +86,22 @@ class ReadTest(unittest.TestCase):
         found = self.read(app_switches=[switch("foo", True), switch("foo", False)])
         self.assertEqual(found.app("foo").shown(LANGUAGE), [(None, True)])
 
-    def test_vim_mode_comes_from_the_file(self):
-        self.vim("kate", "foo.desktop")
-        found = self.read(teencode_apps=[{"App": "foo"}])
+    def test_vim_mode_comes_from_its_table_and_not_the_file(self):
+        self.vim("kitty")
+        found = self.read(
+            teencode_apps=[{"App": "foo"}], vim_apps=[{"App": "kate"}, {"App": "foo.desktop"}]
+        )
+        self.assertEqual([a.name for a in found.apps], ["foo", "kate"])
         self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
         self.assertEqual(found.app("foo").shown(VIM), [("foo.desktop", True)])
 
-    def test_latex_symbols_come_from_their_file(self):
+    def test_an_older_ngosen_has_vim_mode_and_latex_in_files(self):
+        self.vim("kate")
         self.latex("obsidian", "ctx_0x1")
-        found = self.read()
-        self.assertEqual([a.name for a in found.apps], ["obsidian"])
+        found = per_app.read(FakeDBusHandler(absent_tables=(VIM, LATEX)), self.config)
+        self.assertEqual(found.absent, {VIM, LATEX})
+        self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
+        self.assertEqual([a.name for a in found.apps], ["kate", "obsidian"])
         self.assertEqual(found.app("obsidian").shown(LATEX), [(None, True)])
         self.assertEqual(found.app("obsidian").shown(VIM), [])
 
@@ -204,6 +210,27 @@ class RemoveTest(unittest.TestCase):
         dbus.sub_configs[MODE] = [rule("bar", 2), rule("foo", 2)]
         self.assertEqual(undo(), (True, ["foo"]))
         self.assertEqual(dbus.sub_configs[MODE], [rule("bar", 2), rule("foo", 2)])
+
+    def test_a_name_with_the_ibus_prefix_is_hidden_by_the_plain_one(self):
+        rules = [rule("foo", 2), rule("gtk3-im:foo", 0)]
+        dbus = FakeDBusHandler(sub_configs={MODE: rules})
+        app = per_app.read(dbus, self.config).app("foo")
+        self.assertEqual(app.shown(MODE), [(None, "Sen")])
+
+    def test_the_first_of_two_ibus_prefixes_counts(self):
+        rules = [rule("gtk4-im:foo", 5), rule("gtk3-im:foo", 0)]
+        dbus = FakeDBusHandler(sub_configs={MODE: rules})
+        app = per_app.read(dbus, self.config).app("foo")
+        self.assertEqual([value for _name, value in app.shown(MODE)], ["Off"])
+        self.assertEqual(app.spellings, ["gtk3-im:foo", "gtk4-im:foo"])
+
+    def test_undo_keeps_a_value_the_keyboard_took_off(self):
+        dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 5)]})
+        app = per_app.read(dbus, self.config).app("foo")
+        saved, undo = per_app.replace(dbus, MODE, app, {"Mode": "2"})
+        dbus.sub_configs[MODE] = []
+        self.assertEqual(undo(), (True, ["foo"]))
+        self.assertEqual(dbus.sub_configs[MODE], [])
 
     def test_undo_puts_two_rows_of_one_app_back_in_place(self):
         switches = [switch("foo", True), switch("bar", True), switch("foo", False)]

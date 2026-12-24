@@ -289,11 +289,11 @@ fn space_after_a_swiped_word_is_weighed() {
 
 #[test]
 fn no_rule_rewrites_a_swiped_word() {
-    // Typed, `ips` ends as `íp`; a decoder may give it as a word of the table.
-    assert_eq!(typed(&mut telex(), "ips "), "íp ");
+    // Typed, `aps` ends as `áp`; a decoder may give it as a word of the table.
+    assert_eq!(typed(&mut telex(), "aps "), "áp ");
     let mut t = telex();
-    assert!(t.put_swiped("ips", false));
-    assert_eq!(typed(&mut t, " "), "ips ");
+    assert!(t.put_swiped("aps", false));
+    assert_eq!(typed(&mut t, " "), "aps ");
     // A chosen word reopened stays a swipe.
     let mut t = telex();
     t.set_macros(Some(&Macros::new([("ban", "bạn bè")], true)));
@@ -318,6 +318,6 @@ fn a_swiped_word_is_not_expanded_or_rewritten_at_enter() {
     };
     assert_eq!(enter(None, "ban"), "bạn bè", "typed, it expands");
     assert_eq!(enter(Some("ban"), ""), "ban");
-    assert_eq!(enter(None, "ips"), "íp", "typed, it is rewritten");
-    assert_eq!(enter(Some("ips"), ""), "ips");
+    assert_eq!(enter(None, "aps"), "áp", "typed, it is rewritten");
+    assert_eq!(enter(Some("aps"), ""), "aps");
 }

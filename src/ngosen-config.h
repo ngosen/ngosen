@@ -278,6 +278,12 @@ namespace fcitx {
                         OptionWithAnnotation<std::vector<ngosenAppName>, ListDisplayOptionAnnotation> apps{
                             this, "Apps", _("Apps"), {}, {}, {}, ListDisplayOptionAnnotation("App")};);
 
+    // Apps with an input method or a charset of their own, one table for each.
+    FCITX_CONFIGURATION(ngosenAppChoice, Option<std::string> app{this, "App", _("App"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};);
+    FCITX_CONFIGURATION(ngosenAppChoices,
+                        OptionWithAnnotation<std::vector<ngosenAppChoice>, ListDisplayOptionAnnotation> apps{
+                            this, "Apps", _("Apps"), {}, {}, {}, ListDisplayOptionAnnotation("App")};);
+
     /**
      * @brief Main configuration structure for the Ngó Sen input method.
      */
@@ -338,6 +344,7 @@ namespace fcitx {
         Option<bool>       retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
         HiddenOption<bool> rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
         Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
+        Option<bool>       fixMisspellings{this, "FixMisspellings", _("Fix mixed-up hỏi and ngã"), ngosen::defaultOptions.fixMisspellings};
         Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
         HiddenOption<bool> guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
         Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
@@ -352,11 +359,11 @@ namespace fcitx {
 
         // Settings and Save typing log have no option: without them the menu could not lead back.
 
-        Option<bool> enableDictionary{this, "EnableDictionary", _("Custom Dictionary"), false};
-        Option<bool> enableCustomKeymap{this, "EnableCustomKeymap", _("Custom Keymap"), false};
+        Option<bool>       enableDictionary{this, "EnableDictionary", _("Custom Dictionary"), false};
+        Option<bool>       enableCustomKeymap{this, "EnableCustomKeymap", _("Custom Keymap"), false};
 
-        Option<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
-        Option<bool>                                                                                     showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
+        HiddenOption<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; HiddenOption<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
+        HiddenOption<bool> showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
         HiddenOption<bool> enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{

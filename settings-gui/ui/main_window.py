@@ -11,7 +11,7 @@ from datetime import datetime
 from core.catalog import SUBPAGES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
-from qtpy.QtCore import QEvent, Qt, QTimer
+from qtpy.QtCore import QEvent, QObject, Qt, QTimer
 from qtpy.QtGui import QIcon, QKeySequence
 from qtpy.QtWidgets import (
     QApplication,
@@ -47,6 +47,30 @@ except ImportError:
     __version__ = "dev version"
 
 # Lazy loading pages on demand
+
+
+# How long a page may still be settling its height after a setting was opened on it.
+SETTLE_MS = 300
+
+
+class _InView(QObject):
+    """Scrolls to a widget again each time its page changes height, for a short while.
+
+    A group just opened has no height yet, and hints fit their height to their width over several
+    passes, each of which moves what is below them. It goes with the widget.
+    """
+
+    def __init__(self, scroll, target):
+        super().__init__(target)
+        self._scroll = scroll
+        scroll.ensureWidgetVisible(target)
+        scroll.verticalScrollBar().rangeChanged.connect(self._follow)
+        done = QTimer(self, singleShot=True, interval=SETTLE_MS)
+        done.timeout.connect(self.deleteLater)
+        done.start()
+
+    def _follow(self, _low, _high):
+        self._scroll.ensureWidgetVisible(self.parent())
 
 
 class NgoSenSettingsWindow(QMainWindow):
@@ -239,12 +263,7 @@ class NgoSenSettingsWindow(QMainWindow):
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()
         if parent:
-            parent.ensureWidgetVisible(target)
-            # Again once a group just opened has its height; the timer goes with the target.
-            again = QTimer(target, singleShot=True, interval=0)
-            again.timeout.connect(lambda: parent.ensureWidgetVisible(target))
-            again.timeout.connect(again.deleteLater)
-            again.start()
+            _InView(parent, target)
         target.setFocus(Qt.OtherFocusReason)
 
     def open_setting(self, key):
@@ -263,6 +282,9 @@ class NgoSenSettingsWindow(QMainWindow):
 
     @staticmethod
     def _control_to_open(page, key):
+        # The dictionary and keymap pages hold their switch alone.
+        if not hasattr(page, "control_for"):
+            return None
         # A locked control takes no focus, so the user lands on what unlocks it.
         return page.control_for(locked_by(key, page.value_of) or key)
 
@@ -345,6 +367,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 category=SettingsCategory.TYPING,
                 tip=whats_new_content.random_tip(),
                 on_tip=self.show_tips,
+                open_page=self.show_page,
             )
 
         def create_quick():
@@ -363,15 +386,26 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DictEditorPage(self.dbus_handler)
 
+        def create_learned():
+            from ui.pages.learned_page import LearnedPage
+
+            return LearnedPage(self.dbus_handler)
+
         def create_keymap():
             from ui.pages.keymap_editor import KeymapEditorPage
 
             return KeymapEditorPage(self.dbus_handler)
 
         def create_per_app():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
             from ui.pages.per_app import PerAppPage
 
-            return PerAppPage(self.dbus_handler)
+            per_app = PerAppPage(self.dbus_handler)
+            keys = DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.PER_APP, embedded=True
+            )
+            per_app.add_section(keys)
+            return per_app, keys
 
         def create_convert():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
@@ -416,6 +450,12 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["advanced"],
         )
         self._add_page(
+            _("Per app"),
+            ("view-list-details", "view-list-symbolic"),
+            (None, create_per_app),
+            names=["per-app"],
+        )
+        self._add_page(
             _("Convert"),
             ("view-refresh", "view-refresh-symbolic"),
             (None, create_convert),
@@ -443,7 +483,9 @@ class NgoSenSettingsWindow(QMainWindow):
             (_("Keymap"), create_keymap),
             names=["dictionary", "keymap"],
         )
-        self._add_page(_("Per app"), None, (None, create_per_app), names=["per-app"])
+        self._add_page(
+            _("Learned words"), None, (None, create_learned), names=["learned"], bottom_bar=False
+        )
         self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),
@@ -489,7 +531,7 @@ class NgoSenSettingsWindow(QMainWindow):
         extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload_pages()
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus_handler, before)
         # Undo is the only way back from replacing whole lists, so it stays until closed.
         line = " ".join(filter(None, [done if ok else failed, extra]))
         self._show_message(line, undo=True, error=not ok, keep=True)
@@ -524,7 +566,7 @@ class NgoSenSettingsWindow(QMainWindow):
                     self.reload_pages()
                 self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
                 return False
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus_handler, before)
         text = _("Saved “{}”.").format(label) if label else _("Saved.")
         self._show_message(text, undo=before is not None)
         self._refresh_statuses()
@@ -573,7 +615,8 @@ class NgoSenSettingsWindow(QMainWindow):
             elif result:
                 self._show_message(_("Change undone."))
             else:
-                self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)
+                text = _("Could not undo. Check that fcitx5 is running.")
+                self.show_page_message(text, undo=self._undo_fix, error=True)
             return
         self._save_timer.stop()
         if self._undo_to is None:
@@ -743,6 +786,9 @@ class NgoSenSettingsWindow(QMainWindow):
     def keep_bottom_bar_last(self):
         """Puts the bottom bar back at the end of the Tab order after a page added widgets."""
         last = self.previousInFocusChain()
+        # setTabOrder does nothing after a widget that takes no focus, such as a hint.
+        while last.focusPolicy() == Qt.NoFocus:
+            last = last.previousInFocusChain()
         if last in self._bottom_buttons:
             return
         for button in self._bottom_buttons:

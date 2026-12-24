@@ -233,6 +233,9 @@ namespace fcitx {
         uintptr_t diacritics() const override {
             return options_.opensDiacritics() ? diacritics_.handle() : 0;
         }
+        uintptr_t ownWords() const override {
+            return diacritics_.handle();
+        }
         uintptr_t         shellDiacritics() override;
 
         ngosen::Recorder& recorder() override {
@@ -281,6 +284,9 @@ namespace fcitx {
         // The name an app's rule and switch are kept under; ctx_<address> for a window without one.
         std::string getProgramName(InputContext* ic) const;
         std::string programNameWith(InputContext* ic, const std::string& shellApp) const;
+        // The apps the settings window can offer, as rules name them: those focused, latest first, then others
+        // with a field open. Left out are fields whose name would not find the app again next session.
+        std::vector<std::string> openApps() const;
         // Takes the app GNOME Shell has focused, empty when unknown, and applies that app's mode.
         void shellFocusedAppChanged(const std::string& app);
         // GNOME Shell's extension saw a mouse button go down, so the next key starts a new word. The
@@ -303,10 +309,12 @@ namespace fcitx {
         ngosen::CGoObject                           macroTableObject_;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
-        mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
+        ngosenAppChoices                            inputMethodApps_;
+        ngosenAppChoices                            charsetApps_;
 
         FactoryFor<TypingStateProperty>             factory_;
         std::vector<std::string>                    imNames_;
+        std::vector<std::string>                    charsets_;
 
         std::unique_ptr<SimpleAction>               inputMethodAction_;
         std::vector<std::unique_ptr<SimpleAction>>  inputMethodSubAction_;
@@ -376,6 +384,11 @@ namespace fcitx {
         std::unordered_set<std::string> vimApps_;      ///< Apps whose fields follow Vim's normal-mode keys
         std::unordered_set<std::string> teencodeApps_; ///< Apps where the user turned teencode on
         std::unordered_set<std::string> latexApps_;    ///< Apps where the user turned LaTeX symbols on
+        std::vector<std::string>        recentApps_;   ///< Named apps focused since fcitx5 started, latest first
+
+        // The lists of appListAt as the settings window reads them, by path.
+        mutable std::unordered_map<std::string, ngosenAppNames> appListTables_;
+
         // A Wayland click reaches the IM only as a surrounding text update.
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
@@ -437,7 +450,7 @@ namespace fcitx {
          * @brief Marks the choice named actionId-current and names it in the parent entry.
          */
         static void checkChoice(SimpleAction& parent, const std::string& title, const std::vector<std::unique_ptr<SimpleAction>>& choices, const std::string& actionId,
-                                const std::string& current, InputContext* ic);
+                                const std::string& current, const std::string& own, InputContext* ic);
 
         /**
          * @brief Updates the charset action UI.
@@ -498,7 +511,16 @@ namespace fcitx {
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
         void                       toggleTeencode(InputContext* ic);
-        std::optional<NgoSenMode>  findAppRule(const std::string& appName) const;
+        // The apps a per-app switch is on in, by the path the settings window uses; null for any other path.
+        std::unordered_set<std::string>* appListAt(const std::string& path);
+        void                             applyAppSwitches(InputContext* ic, const std::string& appName);
+        void                             applyAppSwitchesEverywhere();
+        static std::string               ownChoice(const ngosenAppChoices& table, const std::string& appName, const std::vector<std::string>& known);
+        // What the user picked for appName alone; empty when it follows the settings.
+        std::string               ownInputMethod(const std::string& appName) const;
+        std::string               ownCharset(const std::string& appName) const;
+        void                      noteApp(const std::string& appName);
+        std::optional<NgoSenMode> findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
         // The mode Vietnamese typing uses in appName when no rule picks one.

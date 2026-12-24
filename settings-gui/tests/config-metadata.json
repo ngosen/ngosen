@@ -344,6 +344,13 @@
     {}
    ],
    [
+    "FixMisspellings",
+    "Boolean",
+    "Fix mixed-up hỏi and ngã",
+    "True",
+    {}
+   ],
+   [
     "FixTypos",
     "Boolean",
     "Fix mistyped words",
@@ -425,27 +432,6 @@
     "EnableCustomKeymap",
     "Boolean",
     "Custom Keymap",
-    "False",
-    {}
-   ],
-   [
-    "ShowModeTeencode",
-    "Boolean",
-    "Show teencode",
-    "False",
-    {}
-   ],
-   [
-    "ShowModeVim",
-    "Boolean",
-    "Show Vim mode",
-    "False",
-    {}
-   ],
-   [
-    "ShowModeLatex",
-    "Boolean",
-    "Show LaTeX symbols",
     "False",
     {}
    ],

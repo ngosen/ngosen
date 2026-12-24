@@ -10,9 +10,11 @@ use super::*;
 /// Loanwords written as one word (`moto`, `caosu`), which would read as one teencode syllable.
 const TYPED_WORDS: &str = include_str!("teencode-typed-words.txt");
 
-/// English words whose keys type a teencode word people write more often than the English one
-/// (`was` for wá); other English words stay English.
-const OVER_ENGLISH: &str = include_str!("teencode-over-english.txt");
+/// Words Vietnamese text writes without marks (`axit`, `osin`), which stay as typed like English.
+const WRITTEN_WORDS: &str = include_str!("../../../misc/keep-words-written.txt");
+
+/// Words English text uses that the list of English words lacks (`wifi`, `nasa`).
+const ALSO_ENGLISH: &str = include_str!("teencode-also-english.txt");
 
 const VOWELS: &str = "aăâeêioôơuưy";
 
@@ -140,9 +142,35 @@ pub(super) fn spends_every_key(keys: &str, word: &str) -> bool {
         && keys.chars().count() <= plain.chars().count() + marks + tones
 }
 
+/// `oy` stands for ôi (`gòy` for rồi), so its tone belongs on the o, not on the y where a tone
+/// key after an unknown rime lands.
+fn with_tone_on_o_before_y(word: &str) -> String {
+    const TONED_Y: &str = "ỳýỷỹỵỲÝỶỸỴ";
+    const TONED_O: &str = "òóỏõọÒÓỎÕỌ";
+    let mut letters: Vec<char> = word.chars().collect();
+    if let [.., o @ ('o' | 'O'), y] = letters.as_mut_slice()
+        && let Some(tone) = TONED_Y.chars().position(|toned| toned == *y)
+    {
+        let upper_o = usize::from(*o == 'O') * 5;
+        let upper_y = tone / 5 * 5;
+        *o = TONED_O.chars().nth(tone % 5 + upper_o).unwrap_or(*o);
+        *y = ['y', 'Y'][upper_y / 5];
+    }
+    letters.into_iter().collect()
+}
+
 impl BambooEngine {
     /// The teencode word the keys type, when the mode is on and nothing else claims them.
     pub(super) fn teencode_word(&self) -> Option<String> {
+        self.teencode_reading(true)
+    }
+
+    /// The teencode word of keys an English word may share, for a key that asks for it.
+    pub(super) fn teencode_word_over_english(&self) -> Option<String> {
+        self.teencode_reading(false)
+    }
+
+    fn teencode_reading(&self, typed_word_wins: bool) -> Option<String> {
         if !self.teencode || !self.auto_non_vn_restore {
             return None;
         }
@@ -163,7 +191,13 @@ impl BambooEngine {
             return None;
         }
         let keys = raw.to_lowercase();
-        if self.english_words.contains(&keys) && !OVER_ENGLISH.lines().any(|over| over == keys) {
+        let english =
+            self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
+        let written = || WRITTEN_WORDS.lines().any(|word| word == keys);
+        if typed_word_wins && (english || written()) {
+            return None;
+        }
+        if typed_word_wins && self.is_own_word(&keys) {
             return None;
         }
         if let Some(word) = self.stretched_word(&raw) {
@@ -184,7 +218,7 @@ impl BambooEngine {
         if stretched && !self.stands_for_word(&word.to_lowercase()) {
             return None;
         }
-        Some(word)
+        Some(with_tone_on_o_before_y(&word))
     }
 
     /// The teencode-shaped syllable `keys` compose, unless it is a dictionary word.

@@ -25,17 +25,52 @@ License: LGPL-2.1-or-later
 
 Files: misc/check-word-endings.py
        misc/gen-english-words.py
+       misc/gen-english-over-syllables.py
        misc/gen-keep-words.py
 Copyright: 2026 Ngó Sen contributors
 License: LGPL-2.1-or-later
 
 Files: bamboo-rs/src/engine/english-*
-       bamboo-rs/src/engine/teencode-over-english.txt*
        data/english-common.txt
 Copyright: 2000-2026 Kevin Atkinson
 License: SCOWL
 Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
  (https://wordlist.aspell.net), by misc/gen-english-words.py.
+
+Files: bamboo-rs/src/engine/english-after-english.txt*
+       bamboo-rs/src/engine/english-over-syllables.txt*
+       bamboo-rs/src/engine/english-sure.txt*
+       bamboo-rs/src/engine/english-words-doubled.txt*
+       misc/english-word-counts.tsv*
+Copyright: 2000-2026 Kevin Atkinson
+License: SCOWL and ODC-By-1.0
+Comment: Words of data/english-common.txt, picked by misc/gen-english-over-syllables.py by how often
+ FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
+ Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
+
+Files: bamboo-rs/src/engine/teencode-also-english.txt*
+Copyright: 2024 Hugging Face
+License: ODC-By-1.0
+Comment: Words data/english-common.txt lacks, picked by misc/gen-english-over-syllables.py by how
+ often FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
+ Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
+
+Files: bamboo-rs/src/engine/names-over-syllables.txt*
+       misc/capital-shares.tsv*
+Copyright: Vietnamese Wikipedia contributors
+           Hugging Face (FineWeb-2)
+           2026 Ngó Sen contributors
+License: CC-BY-SA-4.0 and ODC-By-1.0
+Comment: Words and how often Vietnamese text capitalizes them, from the counts of Tim Sen
+ (https://github.com/ngosen/timsen), with no running text. Counted in Vietnamese Wikipedia
+ (CC BY-SA 4.0) and FineWeb-2 vie_Latn (ODC-By 1.0).
+
+Files: bamboo-rs/src/engine/english-suggestions.txt*
+Copyright: 2000-2026 Kevin Atkinson
+License: SCOWL and ODC-By-1.0
+Comment: Words of data/english-common.txt, ordered by how many lines use them in FineWeb-2
+ (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under
+ the Open Data Commons Attribution License (ODC-By) v1.0.
 
 Files: bamboo-rs/src/engine/suggest-keep.txt*
 Copyright: 2000-2026 Kevin Atkinson
@@ -44,7 +79,7 @@ License: SCOWL and LGPL-2.1-or-later
 Comment: English words of data/english-common.txt (SCOWL) and words picked by hand
  (LGPL-2.1-or-later).
 
-Files: misc/keep-words-written.txt
+Files: misc/keep-words-written.txt*
 Copyright: 2026 Ngó Sen contributors
 License: GPL-3.0-or-later
 Comment: The words were counted in FineWeb-2 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
@@ -94,17 +129,10 @@ Copyright: 2016 Xuetian Weng <wengxt@gmail.com>
 License: BSD-3-Clause
 
 Files: data/dictionaries/*
-Copyright: 1997-2003 The Free Vietnamese Dictionary Project
-           Ho Ngoc Duc
-           Ngo Quoc Hung
-           Vietnamese Wiktionary contributors
-           ibus-bamboo contributors
-License: GPL-3
-Comment: data/dictionaries/LICENSE.vietnamese.cm.dict lists the sources. The word
- list is part of ibus-bamboo under GPLv3. It draws on Ho Ngoc Duc's GPL dictionary,
- the Vietnamese Wiktionary (CC-BY-SA) and an abbreviation list used with the
- permission of its author, Ngo Quoc Hung. The original source pages are offline;
- the license file links archived copies on web.archive.org.
+Copyright: 2026 Ngó Sen contributors
+License: LGPL-2.1-or-later and ODC-By-1.0
+Comment: Syllables chosen by their counts in FineWeb-2 (ODC-By 1.0) and by the
+ spelling rules; see data/dictionaries/LICENSE.vietnamese.cm.dict.
 
 Files: io.github.ngosen.NgoSen.metainfo.xml.in.in
 Copyright: 2026 Nguyen Hoang Ky <nhktmdzhg@gmail.com>
@@ -168,19 +196,6 @@ License: Expat
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
-
-License: GPL-3
- This program is free software; you can redistribute it and/or modify
- it under the terms of the GNU General Public License as published by
- the Free Software Foundation; version 3 of the License.
- .
- This program is distributed in the hope that it will be useful,
- but WITHOUT ANY WARRANTY; without even the implied warranty of
- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- GNU General Public License for more details.
- .
- On Debian systems, the complete text of the GNU General Public
- License version 3 can be found in "/usr/share/common-licenses/GPL-3".
 
 License: GPL-3.0-or-later
  This program is free software; you can redistribute it and/or modify

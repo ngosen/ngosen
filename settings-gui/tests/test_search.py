@@ -7,7 +7,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtCore import QEvent, QPoint
+from qtpy.QtCore import QEvent, QPoint, Qt
 from qtpy.QtWidgets import QApplication, QCheckBox, QComboBox, QScrollArea, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import GroupHeader
@@ -50,6 +50,21 @@ class SearchTest(unittest.TestCase):
         self.open_result("Built-in chat abbreviations")
         self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
 
+    def test_the_rest_of_a_hint_finds_its_setting(self):
+        self.window.search_field.setText("phone keyboards")
+        self.assertEqual(len(self.results()), 1)
+        self.assertTrue(self.results()[0].startswith("Fix"), self.results())
+        # The setting's own name, not the heading of a group it is alone in.
+        self.window.search_field.setText("tôi thay pin")
+        self.assertFalse(
+            [r for r in self.results() if r.startswith("Fixing words")], self.results()
+        )
+        self.window.search_field.setText("address bars")
+        self.open_result("Capitalize the start of a sentence or line")
+        self.assertEqual(
+            self.window.focusWidget().text(), "Capitalize the start of a sentence or line"
+        )
+
     def test_a_group_name_opens_its_folded_group(self):
         self.window.search_field.setText("fixing words")
         self.open_result("Fixing words")
@@ -67,11 +82,11 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(header.isChecked())
 
     def test_a_group_without_a_control_to_focus_still_opens(self):
-        self.window.search_field.setText("modes and the")
-        self.open_result("Modes and the")
+        self.window.search_field.setText("mode and")
+        self.open_result("Mode and charset")
         page = self.window.show_page("advanced")
         header = next(
-            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Modes")
+            h for h in page.findChildren(GroupHeader) if h.accessibleName().startswith("Mode")
         )
         self.assertTrue(header.isChecked())
 
@@ -127,7 +142,7 @@ class SearchTest(unittest.TestCase):
         for key, widget_type in (
             ("EnableMacro", QCheckBox),
             ("TimeFormat", QComboBox),
-            ("ShowModeVim", QCheckBox),
+            ("ToggleScope", QComboBox),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
@@ -161,10 +176,36 @@ class SearchTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_a_mode_switch_found_by_name_gets_the_focus(self):
-        self.window.search_field.setText("show vim")
-        self.open_result("Show Vim mode")
-        self.assertIsInstance(self.window.focusWidget(), QCheckBox)
+    def test_the_names_of_the_removed_switches_lead_to_the_per_app_page(self):
+        for query in ("show teencode", "show vim mode", "show latex symbols"):
+            self.window.search_field.setText(query)
+            self.open_result("Show Teencode, Vim mode")
+            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", query)
+
+    def test_the_keys_of_the_per_app_page_open_there(self):
+        for key in ("ModeMenuKey", "ToggleScope"):
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", key)
+
+    def test_a_setting_is_found_by_its_choices_and_usual_names(self):
+        for query, key in (
+            ("vni", "InputMethod"),
+            ("tcvn3", "OutputCharset"),
+            ("spelling", "AutoNonVnRestore"),
+            ("preedit", "Mode"),
+        ):
+            with self.subTest(query=query):
+                self.window.search_field.setText(query)
+                box = self.window.search_results
+                found = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
+                self.assertIn(key, [f[2] for f in found if f])
+        self.window.search_field.setText("ctrl+shift")
+        self.assertEqual(self.results(), ["Switch Between English and Vietnamese — Typing"])
+        self.window.search_field.setText("spelling")
+        self.assertIn("Fix mistyped words — Typing", self.results())
+        # Most lists hold it, so it would find nearly every setting.
+        self.window.search_field.setText("disabled")
+        self.assertFalse(any(r.startswith("Type w") for r in self.results()), self.results())
 
     def test_no_match_says_so(self):
         self.window.search_field.setText("zzzz")

@@ -13,7 +13,7 @@ namespace ngosen {
 
     namespace {
         bool isChromiumBrowser(const std::string& program) {
-            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera"}) {
+            for (const char* browser : {"chromium", "chrome", "google-chrome", "microsoft-edge", "msedge", "brave", "opera", "helium", "naver-whale", "yandex-browser"}) {
                 if (isStartsWith(program, browser))
                     return true;
             }
@@ -62,6 +62,12 @@ namespace ngosen {
                 return false;
             const std::string name = appName(field);
             return name == "ptyxis" || name == "kgx";
+        }
+
+        // On X11 kitty talks to IBus itself, under the client name of its GLFW fork and with no input purpose.
+        // GLFW proper has no IBus support, so no other app uses that name.
+        bool isKittyOnX11(const Field& field) {
+            return field.frontend == "ibus" && field.program == "GLFW_Application";
         }
 
         // Behind GNOME Shell the app is known by its app id, and fcitx5's IBus frontend drops the terminal purpose.
@@ -134,7 +140,11 @@ namespace ngosen {
     }
 
     bool commitCanPassSentKeys(const Field& field) {
-        return field.frontend == "xim" && isStartsWith(appName(field), "wine") && takesSentKeyEvents(field);
+        return mayReadKeysPerFrame(field) && takesSentKeyEvents(field);
+    }
+
+    bool mayReadKeysPerFrame(const Field& field) {
+        return field.frontend == "xim" && isStartsWith(appName(field), "wine");
     }
 
     bool ignoresForwardedKeys(const Field& field) {
@@ -162,11 +172,11 @@ namespace ngosen {
         // XIM has no input purpose, so xterm is known only by name.
         if (field.frontend == "xim")
             return appName(field) == "xterm";
-        return !field.surroundingText && (isGtk4VteTerminal(field) || isShellRelayedTerminal(field));
+        return !field.surroundingText && (isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
     }
 
     bool takesDoubleHyphenLiterally(const Field& field) {
-        if (field.terminal || field.url || isGtk4VteTerminal(field) || isShellRelayedTerminal(field))
+        if (field.terminal || field.url || isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
             return true;
         // XIM has no input purpose, so xterm is known only by name.
         return field.frontend == "xim" && appName(field) == "xterm";
@@ -177,7 +187,7 @@ namespace ngosen {
     }
 
     bool runsShellOnPty(const Field& field) {
-        if (isGtk4VteTerminal(field) || isShellRelayedTerminal(field))
+        if (isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
             return true;
         // Konsole and xfce4-terminal set no terminal flag, GNOME Terminal over D-Bus and XIM clients no input
         // purpose; the names are the terminals whose app id was read on a real desktop.
@@ -229,6 +239,10 @@ namespace ngosen {
 
     bool mayHoldForwardedKeyDown(const Field& field) {
         return field.frontend == "wayland_v2";
+    }
+
+    bool takesReleaseAsPress(const Field& field) {
+        return isKittyOnX11(field);
     }
 
     bool keyOvertakesCommit(const Field& field) {
@@ -329,6 +343,11 @@ namespace ngosen {
         // Its text engine does so to let input methods reconvert a selection; no flag shows it.
         const std::string program = appName(field);
         return program == "soffice" || isStartsWith(program, "libreoffice");
+    }
+
+    bool mayHideSpaceAtEnd(const Field& field) {
+        // The name stands for Writer and Calc alike; Calc shows the space once it reports.
+        return appName(field) == "soffice" && field.surroundingText;
     }
 
     bool reportsFieldOnlyOnKey(const Field& field) {

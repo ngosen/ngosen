@@ -53,7 +53,7 @@ def _show(value, kind, enum_labels):
 
 
 def _groups():
-    # One section per name: Advanced and the macro editor both have a Macros group.
+    # One section per name, even when two pages use the same one.
     merged = {}
     for groups in (*SETTINGS_MAP.values(), EDITOR_KEYS):
         for name, keys in groups.items():
@@ -99,14 +99,12 @@ def app_lines(handler, config_dir):
         except sub_tables.ReadFailed:
             rows[table] = []
             failed.add(table)
-    found = per_app.build(
-        rows, per_app.read_vim_apps(config_dir), per_app.read_latex_apps(config_dir)
-    )
+    found = per_app.build(rows, config_dir)
 
     def names(table, show):
         if table in failed:
             return "(cannot be read)"
-        if table in found.absent:
+        if table in found.absent and table not in per_app.APP_FILES:
             return "(not in this version)"
         # Each name as fcitx5 keeps it: the engine does not treat foo and foo.desktop alike.
         values = {s: v for app in found.apps for s, v in app.values.get(table, {}).items()}
@@ -119,6 +117,8 @@ def app_lines(handler, config_dir):
             per_app.LANGUAGE,
             lambda a, v: f"{a}: {'Vietnamese' if v else 'English'}",
         ),
+        ("Input method", per_app.METHOD, lambda a, v: f"{a}: {v}"),
+        ("Charset", per_app.CHARSET, lambda a, v: f"{a}: {v}"),
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
         ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),

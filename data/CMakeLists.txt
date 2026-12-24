@@ -185,6 +185,9 @@ install(FILES dictionaries/vietnamese.cm.dict
               diacritics.names
               diacritics.names.license
         DESTINATION "${FCITX_INSTALL_PKGDATADIR}/ngosen")
+# Sessions that LightDM starts (Cinnamon, Xfce, MATE) take profile.d, not the systemd user environment.
+install(FILES 60-ngosen.conf DESTINATION lib/environment.d)
+install(FILES ngosen.sh DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/profile.d)
 # fcitx5 adds this input method to the first profile it builds on a Vietnamese desktop.
 # Newer fcitx5 ships its own default/vi_VN that leaves Ngó Sen out (fcitx/fcitx5#1736), and
 # two packages cannot own one file (#1120), so ours goes in only while fcitx5 has none. A file

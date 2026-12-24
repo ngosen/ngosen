@@ -298,10 +298,10 @@ namespace {
         check(r.text == "abc s  xyz ", "preedit: the tone key again puts back the key", r.text);
 
         run       = nhanhInPreedit();
-        run.typed = "abc tieengf xyz ";
+        run.typed = "abc luoongf xyz ";
         run.after = {'s', ' '};
         r         = retone(run);
-        check(r.preedit == "tiếng" && r.text == "abc s  xyz ", "preedit: the tone key again puts back the key over a toned word", r.preedit + " | " + r.text);
+        check(r.preedit == "luống" && r.text == "abc s  xyz ", "preedit: the tone key again puts back the key over a toned word", r.preedit + " | " + r.text);
 
         run       = nhanhInPreedit();
         run.after = {'s' | WithCtrl, ' '};
@@ -499,12 +499,12 @@ namespace {
         check(r.text == "abc nhánh xyz", "WPS Presentation", r.text);
 
         run        = wps();
-        run.typed  = "abc trowif";
+        run.typed  = "abc canhf";
         run.anchor = 4;
         run.cursor = 8;
         run.tone   = 's';
         r          = retone(run);
-        check(r.text == "abc trới", "WPS: the last word of a line, selected without a space", r.text);
+        check(r.text == "abc cánh", "WPS: the last word of a line, selected without a space", r.text);
 
         for (const int awayMs : {10, 300}) {
             run            = wps();
@@ -581,11 +581,11 @@ namespace {
         r         = retone(run);
         check(r.text == "abc nhsanh xyz", "the tone key again after a click inside a word puts back the key", r.text);
         run       = nhanh(5, 5);
-        run.typed = "abc cho xyz";
+        run.typed = "abc mo xyz";
         run.tone  = 'j';
-        run.after = {'n'};
+        run.after = {'i'};
         r         = retone(run);
-        check(r.text == "abc chọn xyz", "a letter after a retone inside a word keeps the tone", r.text);
+        check(r.text == "abc mọi xyz", "a letter after a retone inside a word keeps the tone", r.text);
         run       = nhanh(6, 6);
         run.field = makeField("ibus");
         r         = retone(run);
@@ -855,8 +855,8 @@ namespace {
     }
 
     void testClickKeepsText() {
-        const std::string text = toneAfterClickInFirefox("xin tieengf nuwax", 9, 's');
-        check(text == "xin tiếng nữa" || text == "xin tiềngs nữa", "a tone key after a click leaves the text before the cursor alone", text);
+        const std::string text = toneAfterClickInFirefox("xin luoongf nuwax", 9, 's');
+        check(text == "xin luống nữa" || text == "xin luồngs nữa", "a tone key after a click leaves the text before the cursor alone", text);
         // The text before the click ends with the open word's first letter, which a late copy would also show.
         const std::string shortWord = toneAfterClickInFirefox("a an", 1, 's');
         check(shortWord == "á an" || shortWord == "as an", "a click after a word equal to the open word's start leaves the text alone", shortWord);
@@ -1031,7 +1031,7 @@ namespace {
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(Mode::Sen, false);
-        for (const char c : "xin tieengf\r" + secondLine) {
+        for (const char c : "xin luoongf\r" + secondLine) {
             app->type(c == '\r' ? ngosen::key::Return : static_cast<uint32_t>(c));
             loop.pump(150);
         }
@@ -1106,7 +1106,7 @@ namespace {
             for (const auto& [typed, shown] : std::vector<std::pair<std::string, std::string>>{{"nuwax", "nữa"}, {"ban", "ban"}}) {
                 for (const char* report : {"whole", "cursor back", "cut", "commit ahead"}) {
                     const std::string text = toneAfterClickOnAnotherLine(frontend, typed, report);
-                    check(text == "xin tiếng\n" + shown || text == "xin tiềngs\n" + shown,
+                    check(text == "xin luống\n" + shown || text == "xin luồngs\n" + shown,
                           std::string("a tone key after a click on another line leaves both words alone: ") + frontend + ", " + typed + ", edit reported " + report, text);
                 }
             }

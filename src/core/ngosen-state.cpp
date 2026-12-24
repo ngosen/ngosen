@@ -34,7 +34,42 @@ namespace ngosen {
         setEngine();
     }
 
+    void TypingState::setOwnTyping(const OwnTyping& own) {
+        if (own == ownWanted_)
+            return;
+        ownWanted_ = own;
+        // GNOME gives every app one context, so the word left there may be another app's.
+        lastDeactivateTime_ = 0;
+        syncOwnTyping();
+    }
+
+    // Only between words: a word must end in the input method and charset it started with.
+    void TypingState::syncOwnTyping() {
+        if (own_ == ownWanted_ || is_deleting_.load(std::memory_order_acquire) || wordOpen())
+            return;
+        lastWord_.clear();
+        droppedWord_.clear();
+        engineSpellsPrecomposed_ = false;
+        setEngine();
+    }
+
+    const std::string& TypingState::inputMethod() const {
+        return own_.inputMethod.empty() ? engine_->options().inputMethod : own_.inputMethod;
+    }
+
+    const std::string& TypingState::outputCharset() const {
+        return own_.outputCharset.empty() ? engine_->options().outputCharset : own_.outputCharset;
+    }
+
+    bool TypingState::wordOpen() const {
+        if (!oldPreBuffer_.empty())
+            return true;
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit && *preedit.get() != 0;
+    }
+
     void TypingState::setEngine() {
+        own_ = ownWanted_;
         bambooEngine_.reset();
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
@@ -47,7 +82,7 @@ namespace ngosen {
     }
 
     uintptr_t TypingState::newBambooEngine() const {
-        if (engine_->options().inputMethod == "Custom") {
+        if (inputMethod() == "Custom") {
             const auto         keymaps = engine_->customKeymap();
             std::vector<char*> charArray;
             charArray.reserve((keymaps.size() * 2) + 1);
@@ -62,7 +97,7 @@ namespace ngosen {
             EngineSetMovesSlippedKeys(engine, 0);
             return engine;
         }
-        const uintptr_t engine = NewEngine(engine_->options().inputMethod.data(), engine_->dictionary(), engine_->macroTable());
+        const uintptr_t engine = NewEngine(inputMethod().data(), engine_->dictionary(), engine_->macroTable());
         EngineSetEnglishWords(engine, engine_->englishWords());
         EngineSetKeepGuard(engine, engine_->keepWords());
         // Keys move across a Space only where a key just typed is handled, which applies the change.
@@ -77,11 +112,9 @@ namespace ngosen {
     }
 
     void TypingState::syncDiacritics() {
-        const bool                     hidden = host_->field().hidesText() || hiddenInput_;
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        const bool                     wordOpen = !oldPreBuffer_.empty() || (preedit && *preedit.get() != 0);
+        const bool hidden = host_->field().hidesText() || hiddenInput_;
         // The private engine finishes the word it holds; the new one must never get that word back.
-        if (privateField_ && !hidden && !wordOpen) {
+        if (privateField_ && !hidden && !wordOpen()) {
             lastWord_.clear();
             droppedWord_.clear();
             setEngine();
@@ -99,6 +132,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
+        EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
@@ -158,7 +192,7 @@ namespace ngosen {
         EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
         // The table opens even with Đoán dấu off, and learns nothing from a command line.
         // Backspace gives a fix back by rebuilding the word, which Unicode tổ hợp does not allow.
-        const bool      rebuilds = o.outputCharset == "Unicode";
+        const bool      rebuilds = outputCharset() == "Unicode";
         const uintptr_t fixing   = here && !forPeople && rebuilds ? engine_->shellDiacritics() : 0;
         if (fixing != shellFixing_) {
             EngineSetShellFixing(bambooEngine_.handle(), fixing);
@@ -173,7 +207,7 @@ namespace ngosen {
     // An editor deletes exactly through its text, but in a terminal the shell decides what a Backspace
     // erases: bash takes a combining mark with its letter, zsh takes the mark alone.
     bool TypingState::decomposesAtWordEnd() const {
-        if (mode() != ngosen::Mode::Sen || engine_->options().outputCharset != DecomposedCharset)
+        if (mode() != ngosen::Mode::Sen || outputCharset() != DecomposedCharset)
             return false;
         const Field field = host_->field();
         return field.terminal || ngosen::runsShellOnPty(field) || mayShowWebTerminal();
@@ -188,10 +222,7 @@ namespace ngosen {
 
     // Only between words: a word must end in the spelling it started with.
     void TypingState::syncEngineCharset() {
-        if (decomposesAtWordEnd() == engineSpellsPrecomposed_ || !oldPreBuffer_.empty())
-            return;
-        ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        if (preedit && *preedit.get() != 0)
+        if (decomposesAtWordEnd() == engineSpellsPrecomposed_ || wordOpen())
             return;
         engineSpellsPrecomposed_ = !engineSpellsPrecomposed_;
         setOption();
@@ -219,7 +250,7 @@ namespace ngosen {
             .macroEnabled        = engine_->options().enableMacro,
             .autoCapitalizeMacro = engine_->options().capitalizeMacro,
             .spellCheckWithDicts = true,
-            .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : engine_->options().outputCharset.data(),
+            .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : outputCharset().data(),
             .modernStyle         = engine_->options().modernStyle,
             .freeMarking         = engine_->options().freeMarking,
             .w2u                 = static_cast<int>(engine_->options().w2u),
@@ -249,6 +280,8 @@ namespace ngosen {
         // Backspace reopening a word compares against this, so only a key that went on is a word's start.
         if (startsWord)
             wordStartReport_ = beforeKey;
+        if (startsWord)
+            noteTextBeforeWord(beforeKey);
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -526,6 +559,8 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
+        if (startsWord)
+            noteTextBeforeWord(host_->surrounding());
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && movesSpaceSlipAtOnce() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -546,7 +581,7 @@ namespace ngosen {
             ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
             if (!preeditC || (*preeditC.get() == 0)) {
                 hasHistory_ = false;
-                ResetEngine(bambooEngine_.handle());
+                EngineResetBetweenWords(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 keyEvent.passToApp();
             }
@@ -624,7 +659,7 @@ namespace ngosen {
 
     bool TypingState::rebuildable(const std::string& committed) const {
         // The engine rebuilds a word from Unicode, not from a legacy charset's encoding of it.
-        return engine_->options().outputCharset == "Unicode" || isPlainLetters(committed);
+        return outputCharset() == "Unicode" || isPlainLetters(committed);
     }
 
     static std::string trailingWord(const std::string& text) {
@@ -638,7 +673,7 @@ namespace ngosen {
 
     void TypingState::reopenLastWord() {
         // The user may have clicked elsewhere; only an app that reports its text can tell us.
-        if (!typedBeforeCursor(lastWord_, true) || !ngosen::utf8::validate(lastWord_)) {
+        if ((!typedBeforeCursor(lastWord_, true) && !typedBeforeHiddenSpace(lastWord_)) || !ngosen::utf8::validate(lastWord_)) {
             lastWord_.clear();
             return;
         }
@@ -872,6 +907,11 @@ namespace ngosen {
         std::string              deletedPart;
         std::string              addedPart;
         ngosen::utf8::compareAndSplitStrings(inField, commitStr, deletedPart, addedPart);
+        std::optional<std::string> textBefore;
+        if (const Surrounding s = host_->surrounding(); endsBeforeCursor(s, inField, false)) {
+            textBefore = textBeforeCursor(s);
+            textBefore->resize(textBefore->size() - inField.size());
+        }
 
         if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
             if (guess)
@@ -907,13 +947,15 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
+        textBeforeWord_ = std::move(textBefore);
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
         if (!symbolRun_.empty() && !host_->field().hidesText())
             symbolRunShown_ += committed;
-        lastWord_       = rebuildable(committed) ? committed : std::string();
-        droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        lastWord_    = rebuildable(committed) ? committed : std::string();
+        droppedWord_ = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        textBeforeWord_.reset();
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
     }
@@ -936,8 +978,19 @@ namespace ngosen {
         }));
     }
 
+    void TypingState::noteTextBeforeWord(const Surrounding& s) {
+        if (!s.isValid() || host_->field().hidesText())
+            return;
+        // The last word is enough; the engine skips a letter cut in two.
+        constexpr size_t EnoughBytes = 64;
+        // The word replaces a selection, whichever way it was made.
+        const unsigned int start  = std::min(s.cursor(), s.anchor());
+        const std::string  before = textBeforeCursor(Surrounding(s.text(), start, start));
+        EngineNoteTextBefore(bambooEngine_.handle(), before.substr(before.size() - std::min(before.size(), EnoughBytes)).c_str());
+    }
+
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
-        if (engine_->options().outputCharset != "Unicode" || host_->field().password)
+        if (outputCharset() != "Unicode" || host_->field().password)
             return false;
         const bool space = sym == ngosen::key::space;
         // On a command line or in an address bar a dot or a colon goes on a file name or an address.
@@ -965,14 +1018,23 @@ namespace ngosen {
         std::string addedPart;
         // A slow app may not show the fix yet; it still applies the edits in the order sent. Later, the
         // typed word before the cursor is other text: the page's, or where a click put the cursor.
-        constexpr uint64_t FixShownUs  = 250000;
-        const bool         notShownYet = !droppedWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < FixShownUs && typedBeforeCursor(droppedWord_, true);
-        const bool         inPlace     = typedBeforeCursor(lastWord_, true) || notShownYet;
-        const std::string  restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
+        constexpr uint64_t FixShownUs = 250000;
+        const uint64_t     now        = ngosen::monotonicUs();
+        // An edit that waited for the page went out later; a click since then changes the report.
+        const bool waitedEdit  = now - editSentAtUs_ < FixShownUs && editSentOnReport_.isValid() && host_->surrounding() == editSentOnReport_;
+        const bool notShownYet = !droppedWord_.empty() && (now - lastWordAtUs_ < FixShownUs || waitedEdit) && typedBeforeCursor(droppedWord_, true);
+        // One commit brought the changed letters and the space, so a report with those letters alone hides the
+        // space. When only letters were dropped, it may be Calc, which has Writer's name, before that commit.
+        const std::string fixed       = lastWord_.substr(0, lastWord_.find_last_not_of(' ') + 1);
+        const bool        spaceHidden = !droppedWord_.empty() && !isStartsWith(droppedWord_, fixed) && typedBeforeHiddenSpace(lastWord_);
+        const bool        inPlace     = typedBeforeCursor(lastWord_, true) || spaceHidden || notShownYet;
+        const std::string restored    = inPlace ? undoSpaceFix(deletedPart, addedPart) : std::string();
         if (restored.empty()) {
             droppedWord_.clear();
             return false;
         }
+        if (spaceHidden && isEndsWith(deletedPart, " "))
+            deletedPart.pop_back();
         is_deleting_.store(false, std::memory_order_release);
         keyEvent.accept();
         performReplacement(oldPreBuffer_, deletedPart, addedPart);
@@ -1031,6 +1093,11 @@ namespace ngosen {
         }
 
         if (ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, preeditStr, deletedPart, addedPart) != 0) {
+            // The engine took the key and the word shows the same: `is` at its second s.
+            if (deletedPart.empty() && addedPart.empty() && !keyUtf8.empty()) {
+                keyEvent.accept();
+                return;
+            }
             if (deletedPart.empty()) {
                 bool isCommit           = false;
                 bool wasAutoCapitalized = (currentSym != keyEvent.sym());
@@ -1199,17 +1266,7 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        // GNOME Shell's one IBus context serves every app and its address bars, and a switch between them can
-        // look like a bounce, so another app or kind of field ends what one editor showed (#1473).
-        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty()) {
-            sinceFocus_.leavingProgram = field.program;
-            sinceFocus_.leavingUrl     = field.url;
-        } else if (sinceFocus_.leavesPerDeletion && (field.program != sinceFocus_.leavingProgram || field.url != sinceFocus_.leavingUrl)) {
-            sinceFocus_.leavesPerDeletion = false;
-            sinceFocus_.leavingProgram.clear();
-        }
-        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -1220,10 +1277,6 @@ namespace ngosen {
         }
         std::string why;
         bool        toPreedit = sendsNoKeys && !canSendBackspaces();
-        if (!toPreedit && leavesFocus) {
-            toPreedit = true;
-            why       = "the field leaves focus during edits";
-        }
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();
@@ -1278,6 +1331,7 @@ namespace ngosen {
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
+            syncOwnTyping();
             syncDiacritics();
             syncShorthand();
         }
@@ -1425,7 +1479,8 @@ namespace ngosen {
         flushComposedCommit();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKeyPress(key.sym, key.state, key.code, false, time);
-        host_->forwardKeyPress(key.sym, key.state, key.code, true, time);
+        if (!ngosen::takesReleaseAsPress(host_->field()))
+            host_->forwardKeyPress(key.sym, key.state, key.code, true, time);
     }
 
     // Replayed as text these would type a letter or nothing, so they wait for the commit and go out as pressed.
@@ -1442,7 +1497,8 @@ namespace ngosen {
         flushComposedCommit();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKey(key, false, time);
-        host_->forwardKey(key, true, time);
+        if (!ngosen::takesReleaseAsPress(host_->field()))
+            host_->forwardKey(key, true, time);
     }
 
     void TypingState::settleBeforeKey() {
@@ -1722,6 +1778,12 @@ namespace ngosen {
             if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
                 return false;
         }
+        // Every press we sent is back by now, so this key is the user's. A Windows app can take a key let through
+        // before the commit, or after a later one.
+        if (ngosen::mayReadKeysPerFrame(host_->field()) && std::string_view(replace_method_) == "system backspaces" && queueTypedKey(keyEvent, currentSym)) {
+            keyEvent.accept();
+            return true;
+        }
         // XTEST backspaces let through reach the client as XIM forwards too, and IBus's XIM server can get one back.
         const bool letThrough = ngosen::forwardsBackspaces(host_->field()) || std::string_view(replace_method_) == "system backspaces";
         if (ngosen::key::isBackspace(currentSym) && host_->field().frontend == "xim" && letThrough) {
@@ -1742,8 +1804,9 @@ namespace ngosen {
             noteHeldKeyForDoubling(keyEvent, currentSym);
             buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
-            // The wait's own timer commits once the field stays, with this key after it.
-            if (!fieldStillSettling())
+            // The wait's own timer commits once the field is back and stays, with this key after it.
+            const bool awayForNow = !host_->hasFocus() && focusMayReturn();
+            if (!awayForNow && !fieldStillSettling())
                 finishReplacement("key arrived", false);
             return true;
         }
@@ -1802,11 +1865,23 @@ namespace ngosen {
             finishReplacement("backspace arrived", false);
     }
 
+    bool TypingState::queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        const bool fieldKey = actsOnField(keyEvent, currentSym);
+        const bool replays  = fieldKey || !host_->keyText(currentSym).empty() || replayedEditKey(currentSym, keyEvent.states());
+        if (!replays || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
+            return false;
+        if (ngosen::mayReadKeysPerFrame(host_->field()))
+            noteHeldKeyForDoubling(keyEvent, currentSym);
+        buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = fieldKey});
+        return true;
+    }
+
     bool TypingState::handleKeyDuringDeletion(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire))
             return false;
         // A Backspace waits too: it is the user's, and would otherwise reach the app before the commit.
-        if ((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) {
+        const bool betweenPaced = pacing_.active && pacing_.out == 0 && ngosen::key::isBackspace(currentSym);
+        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || betweenPaced) {
             if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
                 buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
@@ -1817,11 +1892,8 @@ namespace ngosen {
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
             handleReplacementBackspace(keyEvent, currentSym, 4);
         } else {
-            const bool fieldKey = actsOnField(keyEvent, currentSym);
-            if ((fieldKey || !host_->keyText(currentSym).empty() || replayedEditKey(currentSym, keyEvent.states())) && buffered_keys_.size() < MAX_BUFFERED_KEYS) {
+            if (queueTypedKey(keyEvent, currentSym))
                 NGOSEN_WARN("Typing so fast, add key to queue");
-                buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = fieldKey});
-            }
             keyEvent.accept();
         }
         return true;

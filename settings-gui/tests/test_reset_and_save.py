@@ -376,7 +376,7 @@ class KeymapTest(unittest.TestCase):
 class HotkeyTest(unittest.TestCase):
     def test_editing_first_hotkey_keeps_the_others(self):
         fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.PER_APP))
         editor = page.findChildren(HotkeyEditorWidget)[0]
         editor.hotkey_capture.textChanged.emit("F12")
         self.assertTrue(page.save_data())

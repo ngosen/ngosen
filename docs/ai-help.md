@@ -91,9 +91,9 @@ wrong, go back to step 3. If it is right, the problem is in one app:
 - **fcitx5 freezes or crashes:** follow "Log fcitx5 hoặc backtrace" in the
   [bug report form](https://github.com/ngosen/ngosen/issues/new?template=bug_report.yml).
 
-### 5. Known problems, then Preedit
+### 5. Known problems, then Gạch chân (Preedit)
 
-Check the known problems below. If none fits, switch only this app to Preedit: in the app, press `` ` `` to
+Check the known problems below. If none fits, switch only this app to Gạch chân (Preedit): in the app, press `` ` `` to
 open the mode menu next to the cursor and choose "Gạch chân (q)" (see
 [the `` ` `` menu](ai-guide.md#mode-menu-) if it does not open). Ngó Sen remembers the choice for that app.
 Warn the user that in Preedit, the word being typed is underlined, and finishing it with Space before clicking
@@ -119,16 +119,19 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
   (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
+- A common misspelling stays as written (`phaafm` gives `phầm`), so that it need not be typed again. With
+  **Sửa chữ gõ sai** on it may become the word the keys were likely meant for (`phần`).
+  For the keys themselves, tap `Ctrl` twice before Space in Gõ Sen mode.
 - `òa`, `úy` instead of `oà`, `uý`: no longer in the settings window; set `ModernStyle=False` in
   `~/.config/fcitx5/conf/ngosen.conf`, then run
   `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,
   or the next English/Vietnamese switch writes over the edit.
-- `--` becomes `—`: "Hai gạch nối thành gạch dài" (Double Hyphen to Em-Dash (--)) under "Gõ tắt" (Macros)
+- `--` becomes `—`: "Hai gạch nối ra gạch dài" (Double Hyphen to Em-Dash (--)) under "Khác" (Other)
   on "Nâng cao" (Advanced).
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
-  it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) under
+  it, turn on "Đoán dấu" (Add marks to words typed without them) under
   "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced). Turning it off only stops marks being added as you type:
   the marks Cứu chữ offers for words typed without them still need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped
   words) or "Học từ chữ bạn gõ" (Learn from what you type) on.
@@ -142,6 +145,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
   thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
   what was learned work as before.
+- `chổ` becomes `chỗ`: "Sửa lỗi hỏi, ngã" (Fix mixed-up hỏi and ngã, `FixMisspellings`) under "Sửa lỗi gõ"
+  (Fixing typos) on "Gõ chữ" (Typing) is on by default and fixes common spellings that are never right.
+  Backspace right after the space gives the word back. A capitalized word inside a sentence and a word the
+  user added to the dictionary stay. Turn the switch off to stop it.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
   Turn it on under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
@@ -154,7 +161,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   erasing a whole slip before Space and retyping the right word the same way twice in a row can teach the correction, for example
   `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
-  stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Xem chữ mới" (View the new words) in Qt
+  stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Chữ đã học" (Learned words), then "Xem chữ mới" (View the new words) in Qt
   or "Chữ mới đã học" (New words it learned) in GTK and press "Quên" (Forget) next to `ápps`.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, off on a new install; people who
   updated from 1.15–1.19 still have them on unless they turned them off. Backspace right after the

@@ -16,7 +16,7 @@ use crate::engine::{
     TriedWord, WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
-use crate::text::{only_adds_marks, only_adds_tone};
+use crate::text::{only_adds_marks, only_adds_tone, without_tone_position};
 use raw_word::{RawWord, Step};
 
 mod expand;
@@ -93,12 +93,14 @@ impl Lists {
     /// those of `remove`, one per line. Each call starts again from the built-in list, so a newer
     /// one still arrives with a release; the other lists are shared, not built again.
     pub fn with_dictionary_edits(&self, add: &str, remove: &str) -> Lists {
-        let removed: HashSet<String> = words_of(remove).collect();
-        let dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
-            .filter(|word| !removed.contains(word))
+        let removed: HashSet<String> = words_of(remove)
+            .map(|word| without_tone_position(&word))
+            .collect();
+        let dictionary: Dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
+            .filter(|word| !removed.contains(&without_tone_position(word)))
             .collect();
         Lists {
-            dictionary: Arc::new(dictionary),
+            dictionary: Arc::new(dictionary.with_removed(removed)),
             english: Arc::clone(&self.english),
             keep: Arc::clone(&self.keep),
             own: Arc::clone(&self.own),
@@ -558,6 +560,13 @@ impl Typing {
         self.engine.set_phrase_words(words);
     }
 
+    /// Lets the box offer English words where it would be empty; off by default. They come for keys
+    /// that compose no Vietnamese word, which the field shows as typed (`goog`).
+    pub fn set_offering_english(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.set_offering_english(on);
+    }
+
     /// Up to six words or phrases the word being typed may grow into, best first; with nothing
     /// typed after a word and a Space, the words likely to come next. Empty with the box off, with
     /// no store, or in a private field.
@@ -889,6 +898,7 @@ impl Typing {
             }
             None => self.engine.remove_diacritics(),
         }
+        self.engine.my_words = store.map(|store| Arc::clone(&store.0.learning));
         self.store = store.cloned();
     }
 
@@ -987,6 +997,23 @@ impl Typing {
     /// can be replaced; a private field never allows it.
     pub fn set_drop_kept_tail(&mut self, on: bool) {
         self.engine.drop_kept_tail = on && !self.engine.private_field;
+    }
+
+    /// Turns a common misspelling of hỏi and ngã (`chổ`) into the word meant (`chỗ`) on the keys
+    /// `set_drop_kept_tail` allows; `take_back_word` gives it back after Space. A capital inside
+    /// a sentence, the user's own words and a private field keep theirs. Off by default.
+    pub fn set_fixing_misspellings(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.fix_misspellings = on;
+    }
+
+    /// Before the first key of a word, tells what the field shows before the cursor, or the end
+    /// of it, which this may not have typed: `set_fixing_misspellings` then knows a capital
+    /// inside a sentence from one that begins it.
+    pub fn note_text_before(&mut self, text: &str) {
+        if !self.engine.private_field {
+            self.engine.note_text_before(text);
+        }
     }
 }
 

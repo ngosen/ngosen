@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "ngosen-clock.h"
 #include "ngosen-key.h"
 #include "ngosen-utf8.h"
 #include "fake-host.h"
@@ -38,6 +39,7 @@ namespace ngosen::test {
         int  refocusWhenEmptiedMs   = 0;     // leaves focus this long when its text becomes empty, as Zed does
         bool resendsKeysWithoutText = false; // sends a key that types no text back once more, marked as repeated, as gnome-text-editor does
         bool takesXTest             = false; // gets backspaces as XTEST presses, which come back to the input method first
+        int  framesMs               = 0;     // with takesXTest, reads those presses once per frame this long and erases once in it, as Unity games do
         int  redrawAfterEditMs      = 0;     // bounces focus this long after each edit and drops commits until then, as TikTok in Chrome does
         int  bounceOnEditMs         = 0;     // bounces focus this long after a forwarded Backspace or a commit arrives, keeping both, as Brave on GNOME 51 does
         int  awayAfterDeletionMs    = 0;     // leaves focus this long, leavesAfterDeletionMs after each Backspace or deletion,
@@ -61,6 +63,7 @@ namespace ngosen::test {
         bool holdsLetters          = false;
         bool hidesCursorMoves      = false; // reports no click and shows the cursor where the last edit left it, as GTK 3 on Plasma does
         bool dropsForwardedKeys    = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
+        bool takesReleaseAsPress   = false; // acts on a forwarded key again when it is released, as kitty on X11 does
         bool erasesOnDel           = false; // erases the character before the cursor for each DEL committed, as a terminal does
         bool erasesMarksWithLetter = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
         bool reportsTextOnceFilled = false; // reports surrounding text only once the field has text, as Qt over IBus does
@@ -170,6 +173,9 @@ namespace ngosen::test {
         int stallsTypedTextNumber = 0;
         // Capitalizes the first word on Space and reports that before the Space, as LibreOffice Writer does.
         bool capitalizesOnSpace = false;
+        // Reports its text without the spaces at the end, and a deletion counted from there takes them too, as
+        // LibreOffice Writer does.
+        bool hidesSpaceAtEnd = false;
     };
 
     // An app field that keeps its own text, so a test can compare what the user would see with what
@@ -378,9 +384,14 @@ namespace ngosen::test {
         void                                completeWord();
         void                                eraseBefore(size_t count);
         size_t                              backspaceSpan() const;
+        void                                atNextFrame(std::function<void()> action);
+        void                                pressKeyInFrame();
+        uint64_t                            lastEraseFrame_ = 0;
+        uint64_t                            openedAt_       = monotonicUs();
         void                                eraseAround(int offset, unsigned int size);
         bool                                leaveIfEmptied();
         size_t                              reportedBytesBefore(unsigned int size) const;
+        size_t                              hiddenSpaces() const;
         unsigned int                        charsForBytesBefore(size_t bytes) const;
         void                                changed();
         void                                bounceAfterEdit();

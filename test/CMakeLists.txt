@@ -121,6 +121,7 @@ target_link_libraries(hidden_input PRIVATE util)
 # Its prompt is seen by every test that types into a terminal, since the engine scans all of the user's ptys.
 set_tests_properties(hidden_input PROPERTIES SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
 add_ngosen_headless_test(app_switch_memory app-switch-memory.cpp "integration;apprule")
+add_ngosen_headless_test(app_typing app-typing.cpp "integration;apprule")
 add_ngosen_headless_test(retype_after_switch retype-after-switch.cpp "integration;retype")
 add_ngosen_headless_test(no_auto_capital no-auto-capital.cpp "integration;config")
 add_ngosen_headless_test(gnome_shared_ibus_context gnome-shared-ibus-context.cpp "integration;apprule;gnome")
@@ -136,6 +137,7 @@ add_ngosen_headless_test(diacritics_names diacritics-names.cpp "integration;conf
 target_compile_definitions(diacritics_names PRIVATE NGOSEN_TEST_DIACRITICS="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/tiny.timsen")
 if (Fcitx5ModuleDBus_FOUND)
     add_ngosen_headless_test(dbus_convert_text dbus-convert-text.cpp "unit;dbus")
+    add_ngosen_headless_test(open_apps open-apps.cpp "integration;apprule;dbus")
     add_ngosen_headless_test(dbus_toggle_vietnamese dbus-toggle-vietnamese.cpp "integration;dbus;apprule")
     find_program(DBUS_RUN_SESSION dbus-run-session)
     if(DBUS_RUN_SESSION)
@@ -323,6 +325,9 @@ set_tests_properties(install_apt_repo PROPERTIES LABELS "unit;packaging" TIMEOUT
 
 add_test(NAME install_distro_package COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-distro-package.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(install_distro_package PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
+
+add_test(NAME install_environment COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/install-environment.sh ${PROJECT_BINARY_DIR})
+set_tests_properties(install_environment PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
 
 add_test(NAME install_profile COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-profile.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(install_profile PROPERTIES LABELS "unit;packaging" TIMEOUT 20)

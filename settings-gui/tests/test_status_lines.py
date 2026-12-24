@@ -10,7 +10,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app, shown, opened
 from fake_fcitx import OlderFcitx
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QCoreApplication, QEvent
 from qtpy.QtWidgets import QLabel
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dict_editor import DictEditorPage
@@ -69,6 +69,27 @@ class LinesTest(unittest.TestCase):
         model = model_of({"EnableCustomKeymap": "False", "InputMethod": "Telex"})
         self.assertIn(model.label("InputMethod"), page_status.keymap_line(model))
         self.assertIn(model.label("EnableCustomKeymap"), page_status.keymap_line(model))
+
+    def test_what_one_app_uses_counts_as_in_use(self):
+        values = {
+            "InputMethod": "Telex + VNI",
+            "OutputCharset": "TCVN3 (ABC)",
+            "RetoneSelection": "True",
+            "EnableCustomKeymap": "True",
+        }
+        fake = FakeDBusHandler(values)
+        model = page_status.read(fake)
+        self.assertTrue(page_status.keymap_line(model))
+        self.assertTrue(page_status.retone_line(model))
+        self.assertIn(model.label("InputMethod"), page_status.short_typing_line(model))
+        fake.sub_configs["input_method_apps"] = [
+            {"App": "kate", "Value": "Custom"},
+            {"App": "zalo", "Value": "VNI"},
+        ]
+        fake.sub_configs["charset_apps"] = [{"App": "kate", "Value": "Unicode"}]
+        self.assertEqual(page_status.keymap_line(model), "")
+        self.assertEqual(page_status.retone_line(model), "")
+        self.assertNotIn(model.label("InputMethod"), page_status.short_typing_line(model))
 
     def test_the_macro_line_follows_its_switch(self):
         self.assertEqual(page_status.macro_line(model_of({"EnableMacro": "True"})), "")
@@ -233,6 +254,34 @@ class TypingPageTest(unittest.TestCase):
         page.refresh_status()
         self.assertTrue(page.control_for(key).isChecked())
         self.assertFalse(page.is_modified())
+
+    def test_the_quick_typing_page_starts_with_the_savings(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(window.close)
+        window.resize(900, 700)
+        window.show()
+        macros = window.show_page("macros")
+        app.processEvents()
+        quick = next(
+            p
+            for p in window._pages
+            if p.findChild(QLabel, "SavingsNote") is None and getattr(p, "_savings_note", None)
+        )
+
+        def notes():
+            return [w for w in macros.findChildren(QLabel, "SavingsNote") if not w.isHidden()]
+
+        def top(widget):
+            return widget.mapTo(macros, widget.rect().topLeft()).y()
+
+        self.assertEqual(len(notes()), 1)
+        self.assertIn("%", notes()[0].text())
+        self.assertLess(top(notes()[0]), top(macros.cb_enable))
+        quick.load_config()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        app.processEvents()
+        self.assertEqual(len(notes()), 1)
+        self.assertLess(top(notes()[0]), top(macros.cb_enable))
 
     def test_savings_follow_the_switches_and_the_input_method(self):
         fake = FakeDBusHandler()
@@ -422,12 +471,10 @@ class OlderFcitxTest(unittest.TestCase):
 
     def test_the_line_names_a_restart_when_fcitx5_has_the_old_mode_keys(self):
         old = page_status.read(OldModeKeys())
-        self.assertIn(
-            "Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.ADVANCED)
-        )
+        self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.PER_APP))
         self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
         current = page_status.read(FakeDBusHandler())
-        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.ADVANCED), "")
+        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.PER_APP), "")
 
     def test_the_convert_page_says_fcitx5_is_older(self):
         page = DynamicSettingsPage(OlderFcitx(), category=SettingsCategory.CONVERT)

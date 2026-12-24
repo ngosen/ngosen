@@ -51,7 +51,8 @@ class SettingsModel:
         """What the engine uses for each setting the user never changed, or None before a load."""
         if not self.metadata:
             return None
-        return {key: item[3] for key, item in self.metadata.items()}
+        # An older fcitx5 still describes the hidden ones, with the defaults they had then.
+        return {key: item[3] for key, item in self.metadata.items()} | HIDDEN_DEFAULTS
 
     def reset_values(self):
         """Every setting as restoring defaults leaves it: the default, or as saved now if kept."""
@@ -61,11 +62,8 @@ class SettingsModel:
         # Another page may have changed a kept setting since this one loaded.
         latest = (self.dbus.get_config() or {}).get("values", self.current)
         return {
-            **HIDDEN_DEFAULTS,
-            **{
-                key: latest.get(key, value) if key in KEPT_ON_RESET else value
-                for key, value in defaults.items()
-            },
+            key: latest.get(key, value) if key in KEPT_ON_RESET else value
+            for key, value in defaults.items()
         }
 
     def default(self, key, fallback=""):
@@ -88,8 +86,12 @@ class SettingsModel:
         return _(item[2]) if item else None
 
     def set(self, key, value):
-        self.modified[key] = value
         self.current[key] = value
+        if key in self.saved and self.saved[key] == value:
+            # Kept, it would undo a change made elsewhere at the next save.
+            self.modified.pop(key, None)
+        else:
+            self.modified[key] = value
 
     def is_modified(self):
         return self.current != self.saved
@@ -100,12 +102,12 @@ class SettingsModel:
         for key, val in self.current.items():
             meta = self.metadata.get(key)
             # Restoring defaults would not change it.
-            if not meta or key in KEPT_ON_RESET:
+            if not meta or key in KEPT_ON_RESET or key in HIDDEN_DEFAULTS:
                 continue
             default_val = meta[3]
             # A hotkey list arrives as {"0": key}.
             if isinstance(default_val, dict) and isinstance(val, dict):
-                if str(val.get("0")) != str(default_val.get("0")):
+                if val != default_val:
                     return True
             elif str(val) != str(default_val):
                 return True
@@ -135,6 +137,12 @@ class SettingsModel:
         # The keys after the first still work and must survive an edit.
         keys = ([text] if text else []) + self.hotkeys(key, fallback={})[1:]
         self.set(key, {str(i): k for i, k in enumerate(keys)})
+
+    def shown_hotkey(self, key):
+        """The key the window shows for a hotkey setting, or "" when it has none."""
+        if key == "ToggleKey":
+            return self.shown_toggle_key(key)
+        return next(iter(self.hotkeys(key)), "")
 
     def toggle_is_ctrl_shift(self, key="ToggleKey"):
         # The default is Ctrl+Shift: either Ctrl with either Shift, in either order, as in UniKey.

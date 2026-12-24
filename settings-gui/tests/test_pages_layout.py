@@ -16,7 +16,6 @@ from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
 from ui.pages.dynamic_settings import TipLine
 from ui.pages.keymap_editor import KeymapEditorPage
-from ui.pages.per_app import PerAppPage
 
 
 class LayoutTest(unittest.TestCase):
@@ -38,6 +37,7 @@ class LayoutTest(unittest.TestCase):
                 "Typing",
                 "Quick typing",
                 "Advanced",
+                "Per app",
                 "Convert",
                 "What's new & tips",
                 "Check my machine",
@@ -162,8 +162,7 @@ class SubpageTest(unittest.TestCase):
         )
 
     def test_a_row_of_advanced_opens_its_page_and_back_returns(self):
-        self.link("per-app").click()
-        self.assertIsInstance(self.window.content_stack.currentWidget(), PerAppPage)
+        self.link("keymap").click()
         self.assertFalse(self.window.back_button.isHidden())
         self.assertEqual(self.window.back_button.text(), "Advanced")
         self.window.back_button.click()
@@ -227,6 +226,31 @@ class RunningLineTest(unittest.TestCase):
         page.save_data()
         page.refresh_status()
         self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing VNI."])
+
+    def offered(self, page):
+        combo = page.control_for("InputMethod")
+        return [combo.itemData(i) for i in range(combo.count())]
+
+    def test_a_retired_input_method_shows_only_to_who_uses_it(self):
+        offered = ["Telex", "VNI", "Telex + VNI", "Custom"]
+        self.assertEqual(self.offered(self.typing_page(FakeDBusHandler())), offered)
+        fake = FakeDBusHandler({"InputMethod": "VIQR"})
+        page = self.typing_page(fake)
+        self.assertEqual(page.control_for("InputMethod").currentData(), "VIQR")
+        self.assertEqual(len(self.offered(page)), len(offered) + 1)
+        self.assertEqual(fake.values["InputMethod"], "VIQR")
+
+    def test_a_retired_input_method_set_elsewhere_is_shown(self):
+        fake = FakeDBusHandler()
+        page = self.typing_page(fake)
+        page.window().show()
+        combo = page.control_for("InputMethod")
+        width = combo.sizeHint().width()
+        fake.values["InputMethod"] = "VNI Bàn phím tiếng Pháp"
+        page.refresh_status()
+        self.assertEqual(combo.currentData(), "VNI Bàn phím tiếng Pháp")
+        self.assertGreater(combo.sizeHint().width(), width)
+        self.assertEqual(fake.values["InputMethod"], "VNI Bàn phím tiếng Pháp")
 
     def test_a_reload_leaves_one_tip(self):
         page = self.typing_page(FakeDBusHandler())

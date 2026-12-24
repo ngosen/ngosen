@@ -542,9 +542,6 @@ fn test_tone_typed_after_a_final_the_rules_reject() {
         ("PEKS", "PÉK"),
         ("ngokj", "ngọk"),
         ("puchs", "púch"),
-        ("tehr", "tẻh"),
-        ("tringj", "trịng"),
-        ("eengf", "ềng"),
     ] {
         assert_eq!(
             committed_with("Telex", keys, KEY_SPACE),
@@ -562,9 +559,9 @@ fn test_tone_typed_after_a_final_the_rules_reject() {
         let text = committed_with("Telex", keys, KEY_SPACE);
         assert_eq!(without_tones(&text.to_lowercase()).1, 0, "{keys}: {text}");
     }
-    assert_eq!(committed_with("Telex", "tehr", '.' as u32), "tẻh.");
+    assert_eq!(committed_with("Telex", "puchs", '.' as u32), "púch.");
     assert_eq!(committed_with("Telex", "peks", KEY_RETURN), "pék");
-    // EHR is an English abbreviation as well as the keys of ẻh.
+    // EHR is an English abbreviation.
     for keys in ["ehr", "EHR"] {
         assert_eq!(committed_with("Telex", keys, KEY_SPACE), format!("{keys} "));
     }
@@ -626,6 +623,23 @@ fn test_tone_change_keeps_other_words() {
 }
 
 // Misspelt dictionary entries made these keys commit the misspelling instead of the keys typed.
+#[test]
+fn test_common_misspellings_stay_as_written() {
+    for (im, keys, want) in [
+        ("Telex", "phaafm", "phầm"),
+        ("Telex", "PHAAFM", "PHẦM"),
+        ("Telex", "mooij", "mội"),
+        ("Telex", "phaamf", "phầm"),
+        ("VNI", "pha62m", "phầm"),
+    ] {
+        assert_eq!(
+            committed_with(im, keys, KEY_SPACE),
+            format!("{want} "),
+            "{keys}"
+        );
+    }
+}
+
 #[test]
 fn test_misspelt_words_commit_the_keys() {
     let wrong: Vec<String> = [
@@ -731,6 +745,10 @@ fn test_retone_lookalikes_are_listed_once_in_order() {
             "{word}"
         );
         let mut e = engine_with_default_settings("Telex");
+        if word == "ehr" {
+            // Listed for users who keep a copy of the older spelling list.
+            e.dictionary = Arc::new(["ẻh".to_string()].into_iter().collect());
+        }
         type_keys(&mut e, word);
         assert!(
             e.retoned_word_of(word).is_some() || e.late_tone_word_of(word).is_some(),
@@ -1164,6 +1182,24 @@ fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
 }
 
 #[test]
+fn a_command_line_fixes_a_slip_that_composes_a_kept_misspelling() {
+    let dictionary = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
+    let mut e = shell_fixing_engine(true);
+    e.dictionary = Arc::new(dictionary.lines().map(str::to_string).collect());
+    e.spell_check_with_dicts = true;
+    e.auto_non_vn_restore = true;
+    let mut unrestored = e.clone();
+    type_keys(&mut e, "cos thueer ");
+    assert_eq!(e.commit_text, "thể ");
+    unrestored.auto_non_vn_restore = false;
+    type_keys(&mut unrestored, "cos thueer ");
+    assert_eq!(
+        unrestored.commit_text, "thuể ",
+        "it never goes back to its keys"
+    );
+}
+
+#[test]
 fn backspace_right_after_a_slip_fixed_on_a_command_line_gives_the_keys_back() {
     let mut e = shell_fixing_engine(true);
     type_keys(&mut e, "xin hcaof ");
@@ -1336,7 +1372,7 @@ fn test_backspace_keeps_non_dictionary_prefix_as_typed() {
     for (method, keys, backspaces, shown, spaced, typed_on, then) in [
         ("Telex", "Sose", 1, "Sos", "Sos ", "t", "Sót"),
         ("Telex", "Sose", 2, "So", "So ", "s", "Só"),
-        ("VNI", "ro1e", 1, "ro1", "ro1 ", "t", "rót"),
+        ("VNI", "so1e", 1, "so1", "so1 ", "t", "sót"),
     ] {
         let label = format!("{method} {keys} + {backspaces} Backspace");
         let mut e = engine_with_default_settings(method);
@@ -1491,9 +1527,7 @@ fn test_shipped_lists_keep_doubled_keys_and_names() {
         ("draw", "draw"),
         ("drawng", "drăng"),
         ("ploong", "plông"),
-        ("grats", "grát"),
-        ("slinf", "slìn"),
-        ("sreepoocs", "srêpốc"),
+        ("phnoom", "phnôm"),
     ] {
         let mut e = engine_with_default_settings("Telex");
         e.english_words = shipped_english_words();
@@ -1537,6 +1571,7 @@ fn test_english_keys_keep_a_doubled_tone_key_after_a_name() {
 fn test_backspace_into_a_name_keeps_what_the_app_shows() {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.dictionary = Arc::new(["grát".to_string()].into_iter().collect());
     type_keys(&mut e, "grats");
     e.process_key_event(KEY_BACKSPACE, 0);
     assert_eq!(e.preedit_text, "grá");
@@ -1579,6 +1614,7 @@ fn test_enter_keeps_english_keys_that_spell_no_name() {
 fn test_z_still_removes_the_tone_of_a_name() {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.dictionary = Arc::new(["grát".to_string()].into_iter().collect());
     type_keys(&mut e, "grasz");
     assert_eq!(e.preedit_text, "gra");
 }
@@ -1712,7 +1748,7 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
         "iss",
         "orff",
         "bas",
-        "soms",
+        "toms",
     ];
     let mut e = engine_keeping_words("Telex", &kept);
     for keys in [
@@ -1727,7 +1763,7 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
     }
     // A tone the keys type is Vietnamese typing, kept word or not.
     assert_eq!(commit_of(&mut e, "bas"), "bá ");
-    assert_eq!(commit_of(&mut e, "soms"), "sóm ");
+    assert_eq!(commit_of(&mut e, "toms"), "tóm ");
 }
 
 #[test]
@@ -1778,7 +1814,7 @@ fn test_kept_word_left_alone_where_today_it_is_not() {
         assert_eq!(commit_of(&mut e, keys), typed, "{guard:?} {keys}");
     }
     let mut e = engine_keeping_words("Telex", &["bank"]);
-    assert_eq!(commit_of(&mut e, "axit"), "ãit ");
+    assert_eq!(commit_of(&mut e, "laxit"), "lãit ");
 }
 
 #[test]
@@ -2087,7 +2123,7 @@ fn test_space_drops_keys_after_a_kept_word() {
         ("axit", "axit ", ""),
         // Several keys are the rest of a mistyped word, not stray ones.
         ("khoodng", "khôdng ", ""),
-        ("choodngf", "chôdngf ", ""),
+        ("coodngf", "côdngf ", ""),
     ] {
         assert_eq!(
             commit_dropping(&mut e, keys),
@@ -2223,12 +2259,35 @@ fn teencode_engine(on: bool) -> BambooEngine {
 }
 
 #[test]
+fn test_lock_key_gets_the_teencode_word_english_keys_hide() {
+    for (keys, word) in [
+        ("kos", "kó"),
+        ("jos", "jó"),
+        ("fas", "fá"),
+        ("wes", "wé"),
+        ("ahs", "áh"),
+        ("ook", "ôk"),
+        ("tgif", "tgì"),
+        ("wifi", "wìi"),
+        ("was", "wá"),
+        ("fair", "fải"),
+    ] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        assert_eq!(e.composed_text(), word, "{keys}");
+    }
+    let mut e = teencode_engine(false);
+    type_keys(&mut e, "jos");
+    assert_eq!(e.composed_text(), "");
+}
+
+#[test]
 fn test_teencode_keeps_words_typed_online() {
     let mut e = teencode_engine(true);
     for (keys, word) in [
         ("zaayj", "zậy"),
-        ("fair", "fải"),
-        ("was", "wá"),
+        ("faif", "fài"),
+        ("wej", "wẹ"),
         ("ddag", "đag"),
         ("nhuwg", "nhưg"),
         ("nhuwgx", "nhữg"),
@@ -2243,10 +2302,45 @@ fn test_teencode_keeps_words_typed_online() {
 }
 
 #[test]
+fn test_teencode_puts_the_tone_of_oy_on_the_o() {
+    for (keys, word) in [
+        ("goyf", "gòy"),
+        ("gofy", "gòy"),
+        ("choyf", "chòy"),
+        ("moyj", "mọy"),
+        ("Goyf", "Gòy"),
+        ("GOYF", "GÒY"),
+        ("thuyr", "thuỷ"),
+    ] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        assert_eq!(e.preedit_text, word, "{keys}");
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+    let mut e = teencode_engine(true);
+    type_keys(&mut e, "goyf");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    assert_eq!(e.preedit_text, "gò");
+}
+
+#[test]
 fn test_teencode_leaves_english_loanwords_and_tangles() {
     let mut e = teencode_engine(true);
-    for keys in ["tons", "her", "moto", "caras", "cerfs"] {
+    for keys in [
+        "tons", "her", "was", "fair", "ask", "moto", "caras", "cerfs",
+    ] {
         assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
+    }
+}
+
+#[test]
+fn test_teencode_leaves_english_names_the_word_list_lacks() {
+    for keys in ["wifi", "Fifa", "IOS", "nasa", "bayern"] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{keys} "));
     }
 }
 
@@ -2297,7 +2391,8 @@ fn test_backspace_keeps_the_tone_of_a_stretched_or_teencode_word() {
         (false, "chaiiif", "chàii"),
         (false, "aaaf", "àa"),
         (true, "chaiiif", "chàii"),
-        (true, "fair", "fả"),
+        (true, "faif", "fà"),
+        (true, "fair", "fai"),
         (true, "nhuwgx", "nhữ"),
     ] {
         let mut e = teencode_engine(teencode);
@@ -5085,8 +5180,8 @@ fn the_marks_of_a_first_word_need_the_box_on() {
 #[test]
 fn the_marks_of_a_first_word_are_only_words_the_box_offers() {
     let mut e = suggesting_on(&real_dictionary());
-    type_keys(&mut e, "roet");
-    assert!(!e.suggestions().contains(&"roẹt".to_string()));
+    type_keys(&mut e, "hoet");
+    assert!(!e.suggestions().contains(&"hoẹt".to_string()));
 }
 
 #[test]
@@ -5482,7 +5577,7 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("gi", "giếng"),
         ("ho", "hoán"),
         ("ho", "hoà"),
-        ("nho", "nhoé"),
+        ("kho", "khoẻ"),
         ("kh", "khươu"),
         ("ca", "café"),
         ("ph", "phan"),
@@ -6282,11 +6377,9 @@ fn keys_show_as_typed_once_the_words_before_make_them_sure() {
 #[test]
 fn keys_compose_where_the_words_before_do_not_make_them_sure() {
     let dictionary = real_dictionary();
-    for before in [&[][..], &[("banhs", ' ')]] {
-        let mut e = engine_on(&dictionary);
-        let shown = shown_per_key(&mut e, before, "test");
-        assert_eq!(shown, ["t", "te", "té", "tét"], "after {before:?}");
-    }
+    let mut e = engine_on(&dictionary);
+    let shown = shown_per_key(&mut e, &[("banhs", ' ')], "test");
+    assert_eq!(shown, ["t", "te", "té", "tét"]);
 }
 
 /// With teencode on and the lists the apps load.
@@ -6307,7 +6400,7 @@ fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) ->
 #[test]
 fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("kos", "kó"), ("kuwng", "kưng")] {
+    for (keys, word) in [("zos", "zó"), ("kuwng", "kưng")] {
         for before in [&[][..], &[("nos", ' ')]] {
             let mut e = teencode_engine_on(&dictionary);
             let mut field = Vec::new();
@@ -6321,7 +6414,7 @@ fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
 #[test]
 fn a_teencode_word_ended_by_enter_keeps_its_marks() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("kos", "kó")] {
+    for (keys, word) in [("zos", "zó"), ("kuwng", "kưng")] {
         let mut e = teencode_engine_on(&dictionary);
         type_keys(&mut e, keys);
         e.process_key_event(KEY_RETURN, 0);
@@ -6334,10 +6427,10 @@ fn a_teencode_word_ended_by_enter_keeps_its_marks() {
 fn a_capital_word_whose_keys_are_a_macro_is_still_teencode() {
     for end in [' ' as u32, KEY_RETURN] {
         let mut e = teencode_engine_on(&real_dictionary());
-        e.macro_table = macro_table(&[("baw", "nghĩa")]);
-        type_keys(&mut e, "BAW");
+        e.macro_table = macro_table(&[("zow", "nghĩa")]);
+        type_keys(&mut e, "ZOW");
         e.process_key_event(end, 0);
-        assert_eq!(e.pull_commit().trim_end(), "BĂ", "{end}");
+        assert_eq!(e.pull_commit().trim_end(), "ZƠ", "{end}");
     }
 }
 
@@ -6388,8 +6481,8 @@ fn a_stretched_word_shows_where_its_keys_are_sure() {
 fn a_macro_expands_where_its_keys_type_a_teencode_word() {
     for end in [' ', '.'] {
         let mut e = teencode_engine_on(&real_dictionary());
-        e.macro_table = macro_table(&[("was", "nghĩa")]);
-        type_keys(&mut e, "was");
+        e.macro_table = macro_table(&[("wej", "nghĩa")]);
+        type_keys(&mut e, "wej");
         e.process_key_event(end as u32, 0);
         assert_eq!(e.pull_commit(), format!("nghĩa{end}"));
     }
@@ -6446,9 +6539,9 @@ fn a_reopened_teencode_word_may_change_its_tone() {
 }
 
 #[test]
-fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
+fn an_english_word_shows_as_typed_with_teencode_on() {
     let mut e = teencode_engine_on(&real_dictionary());
-    assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");
+    assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "was");
 }
 
 #[test]
@@ -6464,8 +6557,8 @@ fn keys_shown_as_typed_stay_so_through_a_backspace() {
 #[test]
 fn keys_compose_while_typed_without_guessing() {
     let mut e = new_test_engine(&[], false);
-    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "test");
-    assert_eq!(shown, ["t", "te", "té", "tét"]);
+    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "rest");
+    assert_eq!(shown, ["r", "re", "ré", "rét"]);
 }
 
 #[test]
@@ -6492,6 +6585,8 @@ fn the_word_after_keys_shown_as_typed_composes_again() {
 #[test]
 fn a_field_turned_private_composes_the_word_being_typed() {
     let mut e = engine_on(&real_dictionary());
+    // `test` is English on its own list, whatever the words before.
+    e.auto_non_vn_restore = false;
     shown_per_key(&mut e, &[("vieets", ' ')], "tes");
     assert_eq!(e.preedit_text, "tes");
     e.set_private(true);
@@ -7171,6 +7266,20 @@ fn shell_learning(words: &[&str], learning: Arc<Learning>) -> BambooEngine {
 }
 
 #[test]
+fn a_shell_correction_of_the_keys_beats_a_kept_misspelling() {
+    let taught = learning_on();
+    for _ in 0..2 {
+        taught.count_typed_over("gaij", "gài");
+    }
+    for (learning, text) in [(taught, "gài "), (learning_on(), "gại ")] {
+        let mut e = shell_learning(&["gài"], learning);
+        e.spell_check_with_dicts = true;
+        e.auto_non_vn_restore = true;
+        assert_eq!(commit_of(&mut e, "gaij"), text);
+    }
+}
+
+#[test]
 fn a_command_line_learns_a_word_typed_over_only_with_marks() {
     let learning = learning_on();
     let mut e = shell_learning(&["cái", "main"], Arc::clone(&learning));
@@ -7608,4 +7717,44 @@ fn a_fix_held_back_for_lacking_only_a_tone_offers_no_undo() {
     type_into(&mut e, &mut field, &[("vuaw", ' '), ("roi", ' ')]);
     assert_eq!(field, ["vưa", "roi"]);
     assert_eq!(e.earlier_fix_shown(), None);
+}
+
+#[test]
+fn test_rare_words_and_names_pass_the_spelling_check() {
+    for (keys, word) in [
+        ("ko6ng", "kông"),
+        ("pa1c", "pác"),
+        ("chie65n", "chiện"),
+        ("de63", "dể"),
+        ("bi3u", "bỉu"),
+        ("tu4m", "tũm"),
+        ("the2n", "thèn"),
+        ("da63n", "dẩn"),
+        ("xu3ng", "xủng"),
+        ("qua82m", "quằm"),
+        ("huye6nh", "huyênh"),
+        ("la61u", "lấu"),
+        ("xo72", "xờ"),
+        ("qua8m", "quăm"),
+        ("mu75", "mự"),
+        ("choach1", "choách"),
+        ("do7n", "dơn"),
+        ("na83ng", "nẳng"),
+        ("thu73ng", "thửng"),
+        ("khe3", "khẻ"),
+        ("ro63i", "rổi"),
+        ("di3a", "dỉa"),
+        ("tra4", "trã"),
+        ("pha81p", "phắp"),
+        ("tri1a", "tría"),
+        ("hu72a", "hừa"),
+        ("ba63u", "bẩu"),
+        // The end of a word whose first letter is already in the field.
+        ("u7o75c", "ược"),
+    ] {
+        let mut e = engine_with_default_settings("VNI");
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.commit_text, format!("{word} "), "keys {keys}");
+    }
 }

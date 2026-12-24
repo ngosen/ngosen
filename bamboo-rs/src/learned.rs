@@ -402,6 +402,7 @@ impl DiacriticsStore {
             counts.save(&mut saved).map_err(|e| e.to_string())?;
         }
         lock(&self.dictionary).set_pinned(phrases.iter().flatten());
+        self.learning.set_own_words(phrases.iter().flatten());
         *lock(&self.mine) = saved.clone();
         if saved.is_empty() || self.holds_already(&counts) {
             return Ok(());

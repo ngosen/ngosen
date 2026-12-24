@@ -21,9 +21,11 @@ def emphasize(widget, scale=1.0):
 def _fade_text(label):
     # Some themes leave the placeholder colour unset, so fade the theme's own text colour.
     palette = label.palette()
-    color = QApplication.palette(label).color(QPalette.WindowText)
-    color.setAlphaF(0.65)
-    palette.setColor(QPalette.WindowText, color)
+    # A label in a framed list draws with Text, the pair of the list's Base background.
+    for role in (QPalette.WindowText, QPalette.Text):
+        color = QApplication.palette(label).color(role)
+        color.setAlphaF(0.65)
+        palette.setColor(role, color)
     label.setPalette(palette)
 
 

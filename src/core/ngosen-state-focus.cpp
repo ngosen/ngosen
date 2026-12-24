@@ -132,6 +132,8 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
+        // The words typed before Vietnamese was turned on are offered before any key.
+        syncOwnTyping();
     }
 
     void TypingState::deactivate(bool isFocusOut) {
@@ -139,6 +141,9 @@ namespace ngosen {
         slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
+        // The next input method would not swallow the presses still to come.
+        if (pacing_.active && !isFocusOut)
+            dropTextAfterFocusLoss();
         flushPendingReplacement(); // commit pending text into the field we are leaving
         // Keys typed with another input method, which may move the cursor, never reach us.
         forgetTypedBreak(isFocusOut);
@@ -205,12 +210,14 @@ namespace ngosen {
     }
 
     void TypingState::keepLastWordAtFocusOut() {
+        editSentOnReport_ = {};
         // The reset that comes with focus out may run before or after deactivate().
         if (lastWord_.empty())
             return;
         lastWordAtFocusOut_    = lastWord_;
         droppedWordAtFocusOut_ = droppedWord_;
-        lastWordAtFocusOutUs_  = lastWordAtUs_;
+        textBeforeWord_.reset();
+        lastWordAtFocusOutUs_ = lastWordAtUs_;
     }
 
     void TypingState::takeLastWordAtFocusIn(bool bounce) {
@@ -233,12 +240,6 @@ namespace ngosen {
             NGOSEN_INFO("Replacement interrupted by focus out");
             ++editFocusOuts_;
             engine_->recorder().add("edit", "interrupted (" + std::to_string(editFocusOuts_) + " for " + std::to_string(deletedChars_) + " deleted)");
-            // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
-            if (editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {
-                sinceFocus_.leavesPerDeletion = true;
-                NGOSEN_INFO("Field leaves focus twice per deleted character");
-                engine_->recorder().add("focus", "leaves twice per deleted character");
-            }
         } else {
             is_deleting_.store(false);
         }

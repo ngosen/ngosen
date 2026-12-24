@@ -71,8 +71,9 @@ int main() {
             reportFailure("write app rules file", "file open", rulesFile.string(), "the test needs the app rules on disk");
             return 1;
         }
-        file << "firefox=0\nkitty=0\nkitty.desktop=5\n";
+        file << "firefox=0\nkitty=0\nkitty.desktop=5\nneovide=5\n";
     }
+    std::ofstream(rulesFile.parent_path() / "ngosen-vim-apps.conf", std::ios::trunc) << "neovide\n";
 
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
@@ -141,6 +142,25 @@ int main() {
         engine.keyEvent(entry, key);
         if (context->surroundingText().isValid()) {
             reportFailure("drop stale surrounding on key", "invalid", "valid", "the key path must not read another window's text");
+            return 1;
+        }
+        context->focusOut();
+    }
+
+    // The app's name comes after its field was focused; Vim mode must follow it.
+    {
+        auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+        context->setCapabilityFlags(fcitx::CapabilityFlag::Preedit);
+        context->focusIn();
+        fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
+        engine.activate(entry, focus);
+        engine.shellFocusedAppChanged("neovide.desktop");
+        fcitx::KeyEvent escape(context.get(), fcitx::Key(FcitxKey_Escape), false);
+        engine.keyEvent(entry, escape);
+        fcitx::KeyEvent key(context.get(), fcitx::Key(FcitxKey_a), false);
+        engine.keyEvent(entry, key);
+        if (key.accepted()) {
+            reportFailure("Vim mode after a late app name", "key left to Vim", "key typed", "the app named late has Vim mode on");
             return 1;
         }
         context->focusOut();

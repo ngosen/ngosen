@@ -30,6 +30,10 @@ namespace fcitx {
         return engine_->gnomePortalAnswered();
     }
 
+    std::vector<std::string> NgoSenDBusObject::openApps() {
+        return engine_->openApps();
+    }
+
     bool NgoSenDBusObject::toggleVietnamese() {
         const auto on = engine_->toggleFromShortcut();
         if (!on) {

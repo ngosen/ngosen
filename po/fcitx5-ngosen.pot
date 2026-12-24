@@ -143,7 +143,7 @@ msgid "This app is set to English"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "To use the toggle key here, go to Settings → Advanced → Modes and the ` menu → Switch Applies To and choose Each app."
+msgid "To use the toggle key here, go to Settings → Per app → Switch Applies To and choose Each app."
 msgstr ""
 
 #: src/ngosen-config.h
@@ -309,6 +309,38 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Hỏi and ngã put right"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Words with hỏi written for ngã, or ngã for hỏi, are fixed at the space. Backspace right after gives back what you typed. It is on for everyone; words you added to the dictionary stay."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "English without switching"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Common English words and names whose keys also make a Vietnamese word stay as typed, such as is, now, virus, or Mary inside a sentence. For the Vietnamese word, delete the last key and type it again."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "A page for your apps"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Per app, now in the left column, sets the typing mode, input method, charset, Teencode, Vim mode and LaTeX symbols of one app. Pick the app from those that are open."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Learned words on their own page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "See, forget, save and import the words Ngó Sen learned from your typing. The settings that were on the Typing page work as before."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "A simpler settings window"
 msgstr ""
 
@@ -329,10 +361,6 @@ msgid "Fixed tray and ` menus"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras you show on the Advanced page."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "Backups from Windows"
 msgstr ""
 
@@ -341,7 +369,7 @@ msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, ma
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. See What's new for more."
+msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -1058,14 +1086,6 @@ msgid "Type here to test"
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Typing windows still gives windows."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Language"
 msgstr ""
 
@@ -1093,8 +1113,8 @@ msgstr ""
 msgid "Keys"
 msgstr ""
 
-#: settings-gui/ui/main_window.py
-msgid "More"
+#: settings-gui/core/catalog.py
+msgid "Other"
 msgstr ""
 
 #: settings-gui/ui/main_window.py
@@ -1366,39 +1386,11 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "a--b → a—b."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học. It also changes words meant without marks, such as mac, so it is off by default."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1515,7 +1507,7 @@ msgid "Menu"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
+msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app are cleared too. You can undo this right after."
 msgstr ""
 
 #: settings-gui/core/defaults.py
@@ -1615,18 +1607,6 @@ msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a smal
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Modes in Advanced"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "A space slipped by one key"
 msgstr ""
 
@@ -1703,10 +1683,6 @@ msgid "Teencode for chosen apps"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "A command for your own shortcut"
 msgstr ""
 
@@ -1776,10 +1752,6 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Names such as plông, Mnông and Đakrông now type instead of turning back into the keys you typed."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1993,18 +1965,6 @@ msgstr ""
 msgid "2. Press 2"
 msgstr ""
 
-#: settings-gui/core/teencode_apps.py
-msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Advanced page."
-msgstr ""
-
-#: settings-gui/core/teencode_apps.py
-msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then t to turn it on or off for that app."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Not on in any app."
-msgstr ""
-
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py settings-gui/ui/pages/emoji_page.py
 #: settings-gui/ui_gtk/emoji.py
 msgid "Turn off"
@@ -2016,10 +1976,6 @@ msgstr ""
 
 #: settings-gui/core/system_check.py
 msgid "Output charset is {charset}, not Unicode"
-msgstr ""
-
-#: settings-gui/core/system_check.py
-msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Output Charset."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2146,18 +2102,6 @@ msgstr ""
 msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Typing page clears it."
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim. Backspace right after a fixed word puts it back as typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
-msgstr ""
-
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"
 msgstr ""
@@ -2211,39 +2155,11 @@ msgid "English"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Remove own mode"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "Forget"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
 msgid "Forget the language of {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "{} has no mode of its own now."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "The switch key forgot the language of {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Teencode is off in {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Not put back in {}: it was set again from the keyboard."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "An app without its own mode still gets the language the switch key remembered for it."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2264,34 +2180,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/per_app.py
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Remove own mode of {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Turn off teencode in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Teencode on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "On in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "On in {} apps"
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "View on the Per app page"
 msgstr ""
 
 #: settings-gui/core/corrections.py
@@ -2723,6 +2611,34 @@ msgid "Use the File's Text"
 msgstr ""
 
 #: settings-gui/ui_gtk/macros.py
+msgid "Your macros"
+msgstr ""
+
+#: settings-gui/ui/pages/whats_new.py settings-gui/ui_gtk/whats_new.py
+msgid "Earlier versions"
+msgstr ""
+
+#: settings-gui/core/search_words.py
+msgid "Spelling"
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
+msgid "No macros found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys found."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "No keys yet."
+msgstr ""
+
+#: settings-gui/ui_gtk/keymap.py
+msgid "A key is one character, not a space."
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
 msgid "Macro Files"
 msgstr ""
 
@@ -2744,10 +2660,6 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Per-app switches"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Auto Restore Invalid Words is off."
 msgstr ""
 
 #: settings-gui/core/windows_backup.py
@@ -2782,18 +2694,6 @@ msgstr ""
 msgid "the chat abbreviations in the file are damaged"
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
-msgstr ""
-
 #: settings-gui/core/page_status.py
 msgid "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
 msgstr ""
@@ -2816,10 +2716,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typing goes wrong in an app?"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Modes and the ` menu"
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2883,19 +2779,7 @@ msgid "Settings you seldom need. Search finds every one of them."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Apps set apart"
-msgstr ""
-
-#: settings-gui/core/catalog.py
 msgid "Dictionary and keymap"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Open the app list…"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "What each app keeps of its own, such as its mode or language."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2936,4 +2820,272 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Learn more"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Apps not listed here use the common settings. A change takes effect at once."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "The Ngó Sen running is older than this window. Restart the computer to add apps here; until then, use the mode menu in each app."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Keeps words like zậy, đag and nhữg."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Commands after Esc go through as typed."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "\\alpha gives α."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "App not here? Open it, click where you type, then come back."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…” to set one up."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Start in English"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No Vietnamese"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Nothing to do while the app types no Vietnamese."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "GNOME has not told Ngó Sen which app you type in. Check my machine says how to turn that on."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Choose “Add app…”, or press {} in an app while typing Vietnamese."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Not needed while Auto Restore Invalid Words is off."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "The switch key can still turn Vietnamese on there."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Works only with the Unicode charset."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "{} is like other apps now."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Saved for {app}: {summary}."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Remembered: {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Not all put back in {}: it was set again from the keyboard."
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Open settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Close settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Add app…"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "The app calls itself {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py settings-gui/ui_gtk/per_app.py
+msgid "Remove own settings of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/per_app.py
+msgid "{} (already here)"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Apps with own settings"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Choose an open app"
+msgstr ""
+
+#: settings-gui/ui_gtk/per_app.py
+msgid "Already here, choose to change it"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Mode and charset"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Show Teencode, Vim mode, LaTeX symbols"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Mode and charset."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Settings for each app"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open Per app in Settings to give an app its own mode, or to set the key that opens the ` menu in the app itself."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on LaTeX symbols for an app on the Per app page. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "New installs start in Vietnamese, and the switch key now changes all apps at once, as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies To on the Per app page."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Teencode for an app on the Per app page. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Learned words…"
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "Learned words"
+msgstr ""
+
+#: settings-gui/ui_gtk/pages.py
+msgid "Try it"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Like other apps ({})"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "{} in this app"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Adds marks to words typed without them. It also changes words meant without marks, such as mac, so it is off by default."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words and codes change too: log gives long, log2 gives lòng."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch. A few English words change too: log gives long."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fair gives phải."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu. zalo and facebook stay as typed, but fan1 gives phán."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Commands get them too. Two keys swapped or one too many are fixed when sure."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Fixes a word whose keys slipped, keeping the marks you typed. Backspace right after a fixed word puts it back as typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start leaves a bracket at the start of a word: [[ stays [[."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "OFF keeps the app in English even when other apps type Vietnamese."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press s again to get s back, or use Tab or Esc in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Tap the key alone to keep the word as shown, with no restore or macro."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field or on a new line too."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "To keep one as typed, turn off Expand for it in the macro list."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing google still gives google, not gôgle."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing iphone17 still gives iphone17, not iphoné7."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
 msgstr ""

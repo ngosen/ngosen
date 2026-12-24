@@ -37,6 +37,8 @@ MORE_SUFFIXES = SUFFIXES + [
 WORD_LIST = Path("/usr/share/dict/words")
 # Typed on purpose: `sus` takes a tone, so `suss` is how people get it.
 LEFT_OUT = {"suss"}
+# An older spelling list, kept by users who edited the dictionary, still has the `ẻh` it composes.
+OLDER_LISTS = {"ehr"}
 # `pas` is in the dictionary, but nobody types `pass` to get it.
 ALWAYS_IN = {"pass"}
 
@@ -106,7 +108,8 @@ def retone_lookalikes():
     # Typing each word several times over is slow without optimizations.
     found = printed_by_test("print_retone_lookalikes", "LOOKALIKE", words, release=True)
     path = ROOT / "bamboo-rs/src/engine/english-retone-lookalikes.txt"
-    path.write_text("".join(f"{word}\n" for word, _ in found))
+    listed = sorted(OLDER_LISTS.union(word for word, _ in found))
+    path.write_text("".join(f"{word}\n" for word in listed))
     for word, retoned in found:
         print(f"  {word}\t{retoned}")
     print(f"{len(found)} words typed like a retoned Vietnamese word")

@@ -34,6 +34,300 @@ fn telex() -> Typing {
     typing(Settings::default())
 }
 
+/// Syllables of the older spelling list, which users who edited the dictionary keep a copy of.
+const OLDER_SYLLABLES: &str = "pẻ\ntẻm\nỏe\nzô\nẻh";
+
+/// What `word` and a Space commit when its keys are not read as a listed English word.
+fn composed(lists: &Lists, word: &str) -> String {
+    composed_before(lists, word, ' ')
+}
+
+/// Enter keeps the start of a listed syllable, such as the `dổ` of `door`, which Space gives back
+/// as typed.
+fn composed_before(lists: &Lists, word: &str, end: char) -> String {
+    let mut t = Typing::new(&Settings::default(), lists);
+    t.engine.syllable_meant = true;
+    let committed = typed(&mut t, &format!("{word}{end}"));
+    (committed + t.preedit()).trim_end().to_string()
+}
+
+/// What `word` and a Space commit with teencode mode on or off.
+fn shown_in_teencode(lists: &Lists, word: &str, teencode: bool) -> String {
+    let settings = Settings {
+        teencode,
+        ..Settings::default()
+    };
+    typed(&mut Typing::new(&settings, lists), &format!("{word} "))
+}
+
+#[test]
+fn english_over_syllables_lists_words_that_would_get_marks() {
+    let list = include_str!("../engine/english-over-syllables.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    let older = lists.with_dictionary_edits(OLDER_SYLLABLES, "");
+    for word in words {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+        assert!(
+            !composed_before(&older, word, '⏎').is_ascii(),
+            "{word} gets no marks anyway"
+        );
+    }
+}
+
+#[test]
+fn english_after_english_lists_other_words_that_would_get_marks() {
+    let over = include_str!("../engine/english-over-syllables.txt");
+    let list = include_str!("../engine/english-after-english.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in words {
+        assert!(!over.lines().any(|listed| listed == word), "{word}");
+        assert!(
+            !composed_before(&lists, word, '⏎').is_ascii(),
+            "{word} gets no marks anyway"
+        );
+    }
+    let sure: Vec<&str> = include_str!("../engine/english-sure.txt").lines().collect();
+    assert!(sure.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let doubled = include_str!("../engine/english-words-doubled.txt");
+    let doubled: Vec<&str> = doubled.lines().collect();
+    assert!(doubled.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    for word in doubled {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+    }
+}
+
+#[test]
+fn names_over_syllables_stay_with_a_capital_inside_a_sentence() {
+    let over = include_str!("../engine/english-over-syllables.txt");
+    let names: Vec<&str> = include_str!("../engine/names-over-syllables.txt")
+        .lines()
+        .collect();
+    assert!(names.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for name in names {
+        assert!(!over.lines().any(|listed| listed == name), "{name}");
+        assert!(
+            !composed_before(&lists, name, '⏎').is_ascii(),
+            "{name} gets no marks anyway"
+        );
+        let capitalized = name[..1].to_uppercase() + &name[1..];
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let keys = format!("anh {capitalized} ");
+        assert_eq!(typed(&mut t, &keys), keys);
+    }
+}
+
+#[test]
+fn a_capital_marks_a_name_only_where_the_keyboard_adds_none() {
+    for (keys, text) in [
+        ("gawpj Mary ", "gặp Mary "),
+        ("gawpj mary ", "gặp mảy "),
+        ("Mary ", "Mảy "),
+        ("xong. Bar ", "xong. Bả "),
+        ("xong, Bar ", "xong, Bar "),
+        ("sao Mars ", "sao Má "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn backspace_in_a_kept_name_deletes_only_its_last_letter() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for name in include_str!("../engine/names-over-syllables.txt").lines() {
+        let capitalized = name[..1].to_uppercase() + &name[1..];
+        let mut t = Typing::new(&Settings::default(), &lists);
+        typed(&mut t, &format!("anh {capitalized}"));
+        for left in (1..name.len()).rev() {
+            t.key(Key::Backspace);
+            assert_eq!(t.preedit(), &capitalized[..left], "{capitalized}");
+        }
+    }
+}
+
+#[test]
+fn a_name_typed_after_erasing_needs_its_sentence_still_open() {
+    for (keys, text) in [
+        // Only the word being typed was erased.
+        ("anh Mray⌫⌫⌫⌫Mary ", "anh Mary "),
+        ("xong. a ⌫⌫Bar ", "xong. a Bả "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+    // The field may still show the text from before the full stop.
+    let mut t = telex();
+    typed(&mut t, "xong. ");
+    t.note_text_before("xong");
+    assert_eq!(typed(&mut t, "Bar "), "Bả ");
+    let mut t = telex();
+    typed(&mut t, "xong. anh a ⌫⌫");
+    t.note_text_before("xong. anh ");
+    assert_eq!(typed(&mut t, "Mary "), "Mary ");
+}
+
+#[test]
+fn backspace_after_a_doubled_key_shows_what_is_committed() {
+    for keys in [
+        "viruss⌫",
+        "honorr⌫",
+        "resett⌫",
+        "tipss⌫",
+        "visaa⌫",
+        "listt⌫",
+        "iss⌫",
+        "doort⌫",
+    ] {
+        let mut t = telex();
+        typed(&mut t, keys);
+        let shown = t.preedit().to_string();
+        assert_eq!(typed(&mut t, " "), shown + " ", "{keys}");
+    }
+}
+
+#[test]
+fn words_vietnamese_text_borrows_stay_in_lower_case() {
+    for keys in ["honor ", "Honor ", "con virus ", "reset ", "tips ", "visa "] {
+        assert_eq!(typed(&mut telex(), keys), keys);
+    }
+    assert_eq!(typed(&mut telex(), "hoonr heenr "), "hổn hển ");
+}
+
+#[test]
+fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
+    for (keys, text) in [
+        ("honorr⌫ ", "honor "),
+        ("honorr⌫s ", "honors "),
+        ("Honorr⌫ ", "Honor "),
+        // The t is no mark key, so it was one too many after hót.
+        ("hostt⌫ ", "hót "),
+        ("listt⌫ ", "lít "),
+        // A word kept before the key too many is kept again.
+        ("testt⌫ ", "test "),
+        ("doort⌫ ", "door "),
+        ("anh Maryt⌫ ", "anh Mary "),
+        ("hosst ", "host "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+// Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
+// it and the word as spelled, then the same for the syllable Enter keeps, for misc/gen-english-over-syllables.py.
+#[test]
+#[ignore = "generator input, not a check"]
+fn print_syllable_counts() {
+    let table = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let table = timsen::Table::open(table).unwrap();
+    let lists = Lists::new(ENGLISH, KEEP);
+    let path = std::env::var("NGOSEN_WORDS").unwrap();
+    for word in std::fs::read_to_string(path).unwrap().lines() {
+        let syllable = composed(&lists, word);
+        let at_enter = composed_before(&lists, word, '⏎');
+        let count = |w: &str| table.count(w);
+        println!(
+            "SYLLABLE\t{word}\t{syllable}\t{}\t{}\t{at_enter}\t{}",
+            count(&syllable),
+            count(word),
+            count(&at_enter)
+        );
+    }
+}
+
+// Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
+// misc/gen-english-over-syllables.py.
+#[test]
+#[ignore = "generator input, not a check"]
+fn print_teencode_changes() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let path = std::env::var("NGOSEN_WORDS").unwrap();
+    for word in std::fs::read_to_string(path).unwrap().lines() {
+        let as_typed = format!("{word} ");
+        if shown_in_teencode(&lists, word, false) == as_typed
+            && shown_in_teencode(&lists, word, true) != as_typed
+        {
+            println!("TEENCODE\t{word}");
+        }
+    }
+}
+
+#[test]
+fn teencode_also_english_lists_words_teencode_would_change() {
+    let list = include_str!("../engine/teencode-also-english.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in words {
+        assert!(!ENGLISH.lines().any(|listed| listed == word), "{word}");
+        let as_typed = format!("{word} ");
+        assert_eq!(shown_in_teencode(&lists, word, false), as_typed);
+        assert_eq!(shown_in_teencode(&lists, word, true), as_typed);
+    }
+}
+
+#[test]
+fn a_lock_key_gets_the_teencode_word_of_each_listed_name() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    for word in include_str!("../engine/teencode-also-english.txt").lines() {
+        let mut t = Typing::new(&settings, &lists);
+        typed(&mut t, word);
+        let composed = t.composed_text();
+        assert!(
+            !composed.is_empty() && composed != word,
+            "{word}: {composed}"
+        );
+    }
+}
+
+#[test]
+fn teencode_leaves_plain_words_vietnamese_text_writes() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in ["axit", "osin", "maroc", "virut", "Axit"] {
+        let as_typed = format!("{word} ");
+        assert_eq!(shown_in_teencode(&lists, word, true), as_typed);
+        assert_eq!(shown_in_teencode(&lists, word, false), as_typed);
+    }
+    for (keys, end) in [("axit", "."), ("osin", ","), ("virut", "\n")] {
+        let settings = Settings {
+            teencode: true,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &lists);
+        assert!(
+            typed(&mut t, &format!("{keys}{end}")).starts_with(keys),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
+fn teencode_leaves_a_word_the_user_added() {
+    let shipped = Lists::new(ENGLISH, KEEP);
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    let shown = |lists: &Lists, keys: &str| typed(&mut Typing::new(&settings, lists), keys);
+    assert_eq!(shown(&shipped, "vios "), "vió ");
+    for lists in [
+        shipped.with_dictionary_edits("vios", ""),
+        shipped.with_kept_words("vios"),
+    ] {
+        assert_eq!(shown(&lists, "vios "), "vios ");
+        assert_eq!(shown(&lists, "Vios "), "Vios ");
+        assert_eq!(shown(&lists, "zos "), "zó ");
+    }
+}
+
 #[test]
 fn telex_keys_compose_and_space_commits() {
     let mut t = telex();
@@ -711,11 +1005,13 @@ mod peek {
 mod chat_slip;
 mod choices;
 mod corrections;
+mod english_offers;
 mod expand;
 mod fixing;
 mod hand_typed;
 mod kept_tail;
 mod marks;
+mod misspellings;
 mod raw_word;
 mod runs;
 mod shared;
@@ -878,10 +1174,38 @@ fn dictionary_edits_add_and_remove_words() {
     let removed = lists.with_dictionary_edits("", "tôi");
     assert_eq!(typed_with(&lists, "tooi "), "tôi ");
     assert_eq!(typed_with(&removed, "tooi "), "tooi ");
+    // Either way of placing the tone removes the word.
+    for remove in ["loá", "lóa"] {
+        let removed = lists.with_dictionary_edits("", remove);
+        assert_eq!(typed_with(&removed, "loas "), "loas ", "{remove}");
+    }
     // Edits start again from the built-in list and share the other lists.
     assert_eq!(
         typed_with(&added.with_dictionary_edits("", ""), "rose "),
         "rose "
     );
     assert!(Arc::ptr_eq(&lists.english, &added.english) && Arc::ptr_eq(&lists.keep, &added.keep));
+}
+
+#[test]
+fn english_words_stay_with_the_syllables_of_an_older_list() {
+    let older = Lists::new(ENGLISH, KEEP).with_dictionary_edits(OLDER_SYLLABLES, "");
+    for word in ["per", "term", "ore", "zoo", "ehr", "perry"] {
+        let mut t = Typing::new(&Settings::default(), &older);
+        assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
+    }
+}
+
+#[test]
+fn a_key_too_many_in_a_rebuilt_word_costs_it_no_mark() {
+    for (shown, keys, text) in [
+        ("tệp", "e⌫ ", "tệp "),
+        ("lề", "e⌫ ", "lề "),
+        ("tườ", "ngf ", "tường "),
+        ("sướ", "ngs ", "sướng "),
+    ] {
+        let mut t = telex();
+        t.engine.rebuild_from_text(shown);
+        assert_eq!(typed(&mut t, keys), text, "{shown} {keys}");
+    }
 }

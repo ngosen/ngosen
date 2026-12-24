@@ -36,7 +36,8 @@ class GtkLearnedTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.present()
         settle_until()
-        self.page = self.window.typing
+        self.typing = self.window.typing
+        self.page = self.window.learned
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
 
@@ -56,7 +57,7 @@ class GtkLearnedTest(unittest.TestCase):
         )
 
     def test_buttons_work_with_guessing_off(self):
-        self.assertTrue(self.page.rows["LearnDiacritics"].get_visible())
+        self.assertTrue(self.typing.rows["LearnDiacritics"].get_visible())
         self.assertTrue(self.page.learned_row.get_visible())
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 
@@ -97,6 +98,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertFalse(self.page.learned_view.get_visible())
 
     def test_forget_asks_first(self):
+        self.assertTrue(self.page.forget_button.has_css_class("destructive-action"))
         dialog = self.page.confirm_forget()
         dialog.emit("response", "cancel")
         self.assertTrue(os.path.exists(self.file))
@@ -122,10 +124,22 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertEqual([label.get_label() for label in lines], learned.how_it_learns())
 
     def test_missing_table_note(self):
-        self.assertFalse(self.page.table_note.get_visible())
+        self.assertFalse(self.typing.table_note.get_visible())
         self.dbus.ngosen_answers = {"DiacriticsStatus": ("missing", "")}
-        self.page.refresh_status()
-        self.assertTrue(self.page.table_note.get_visible())
+        self.typing.refresh_status()
+        self.assertTrue(self.typing.table_note.get_visible())
+
+    def test_typing_sums_it_up_and_opens_the_page(self):
+        row = self.typing.learned_row
+        self.assertTrue(row.get_visible())
+        self.assertTrue(row.get_activatable())
+        self.assertEqual(
+            row.get_subtitle(), "Phrases learned: 4. It changes no word you typed over yet."
+        )
+        row.emit("activated")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "learned")
+        self.assertTrue(self.window.back.get_visible())
+        self.assertEqual(self.window.back.page_name, "typing")
 
 
 if __name__ == "__main__":
@@ -149,7 +163,8 @@ class GtkLearnedWordsTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.present()
         settle_until()
-        self.page = self.window.typing
+        self.typing = self.window.typing
+        self.page = self.window.learned
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
         self.words = self.page.learned_words

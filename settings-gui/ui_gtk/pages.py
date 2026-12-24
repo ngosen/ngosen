@@ -6,7 +6,6 @@
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     DEPENDS,
-    FOLDED,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -15,40 +14,51 @@ from core.catalog import (
     ON_OFF_ENUMS,
     PAGE_LINES,
     PAGE_LINKS,
+    RETIRED_INPUT_METHODS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
+    VNI_EXAMPLES,
+    VNI_HINTS,
     SettingsCategory,
     group_size,
+    offered_values,
     on_off_label,
     shown_mode,
+    starts_folded,
 )
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
-from core.learned import Learned, how_it_learns
+from core.learned import Learned
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import key_savings, mode_page, page_status, per_app_page
+from core import key_savings, page_status
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
 from ui_gtk.hotkey_button import HotkeyButton
-from ui_gtk.learned_words import LearnedWords
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
 
 
-def _hinted(row, key):
+def hinted(row, key, model=None):
     row.set_use_markup(False)
-    if key in HINTS:
-        row.set_subtitle(_(HINTS[key]))
+    show_hint(row, key, page_status.hint(model, key), page_status.example(model, key))
     if key in MORE:
-        _offer_more(row, _(HINTS[key]), _(MORE[key]))
+        _offer_more(row, key)
     return row
 
 
-def _offer_more(row, short, more):
+def show_hint(row, key, hint, shown=""):
+    """Sets a row's hint and keys to try, keeping the rest of the hint once it was asked for."""
+    row.hint_parts = (hint, shown)
+    if getattr(row, "rest_shown", False):
+        hint = f"{hint} {_(MORE[key])}"
+    row.set_subtitle(page_status.with_example(hint, shown))
+
+
+def _offer_more(row, key):
     """A button that shows the rest of a hint in place."""
     button = Gtk.Button(
         icon_name="help-about-symbolic",
@@ -59,7 +69,8 @@ def _offer_more(row, short, more):
     button.update_property([Gtk.AccessibleProperty.LABEL], [_("Learn more")])
 
     def show_all(_button):
-        row.set_subtitle(f"{short} {more}")
+        row.rest_shown = True
+        show_hint(row, key, *row.hint_parts)
         button.set_visible(False)
 
     button.connect("clicked", show_all)
@@ -112,7 +123,7 @@ class SettingsPage:
                 self.short_typing_group = group
                 group.set_visible(any(key in model.metadata for key in keys))
             holder = group
-            if category in FOLDED:
+            if starts_folded(category, title):
                 group.set_title("")
                 shown = sum(key in model.metadata for key in keys) + len(PAGE_LINKS.get(title, []))
                 fold = self.folds[title] = Adw.ExpanderRow(
@@ -152,18 +163,13 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
-        self._show_switch_hints()
+        self._show_method_hints()
 
-    def _show_switch_hints(self):
-        """Says which apps have each mode menu switch on, and why one is missing from the menu."""
-        switches = mode_page.SWITCH_TABLES.keys() & self.rows.keys()
-        if not switches:
-            return
-        # A change that failed to save is still in the model, but not in the engine's menu.
-        values = (self.model.dbus.get_config() or {}).get("values") or self.model.current
-        hints = mode_page.switch_hints(self.model.dbus, values)
-        for key in switches:
-            self.rows[key].set_subtitle(hints[key])
+    def _show_method_hints(self):
+        for key in (VNI_HINTS.keys() | VNI_EXAMPLES.keys()) & self.rows.keys():
+            if key not in key_savings.KEYS:
+                hint = page_status.hint(self.model, key)
+                show_hint(self.rows[key], key, hint, page_status.example(self.model, key))
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
@@ -176,11 +182,17 @@ class SettingsPage:
             return
         self.on_change(key, value)
         self._apply_locks()
+        if key == "InputMethod":
+            self._show_method_hints()
 
     def _show_values(self):
         """Moves the rows to the model's values, as nothing the user changed."""
         self._following = True
         for key, row in self.rows.items():
+            if key == "InputMethod" and self.value(key) in RETIRED_INPUT_METHODS:
+                if self.value(key) not in row.values:
+                    row.values.append(self.value(key))
+                    row.get_model().append(self._shown(key, self.value(key)))
             if key in ON_OFF_ENUMS:
                 row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
                 row.set_title(on_off_label(key, self.value(key)))
@@ -188,6 +200,12 @@ class SettingsPage:
                 row.set_active(self.value(key).lower() == "true")
             elif isinstance(row, Adw.ComboRow) and self.value(key) in row.values:
                 row.set_selected(row.values.index(self.value(key)))
+        for key, button in self.hotkeys.items():
+            # A recording goes on, and Escape shows this key.
+            if button.key != self.model.shown_hotkey(key):
+                button.set_key(self.model.shown_hotkey(key))
+        if self.offer is not None:
+            self.offer.set_visible(not self.model.toggle_is_ctrl_shift())
         if "Mode" in self.rows and shown_mode(self.value("Mode")) in self.mode_buttons:
             self.mode_buttons[shown_mode(self.value("Mode"))].set_active(True)
         self._following = False
@@ -226,7 +244,9 @@ class SettingsPage:
             lines.append(
                 _("fcitx5 has other input methods too; its own key still switches to them.")
             )
-        row.set_subtitle(" ".join(lines))
+        show_hint(row, key, " ".join(lines))
+        if key in MORE:
+            _offer_more(row, key)
         button = HotkeyButton(shown)
         button.connect("recorded", lambda _b, text: self._record(key, text))
         clear = Gtk.Button(
@@ -271,7 +291,7 @@ class SettingsPage:
         self._record(key, "")
 
     def _mode_row(self, key, label, annotations):
-        row = _hinted(Adw.ActionRow(title=_(label)), key)
+        row = hinted(Adw.ActionRow(title=_(label)), key, self.model)
         box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
         modes = set(annotations.get("Enum", {}).values())
         first = None
@@ -300,10 +320,8 @@ class SettingsPage:
             self._changed(key, mode)
 
     def _combo_row(self, key, label, enum):
-        values = [
-            str(enum[k]) for k in sorted(enum, key=lambda k: int(k) if str(k).isdigit() else k)
-        ]
-        row = _hinted(Adw.ComboRow(title=_(label)), key)
+        values = offered_values(key, enum, self.value(key))
+        row = hinted(Adw.ComboRow(title=_(label)), key, self.model)
         _show_value_whole(row)
         row.set_model(Gtk.StringList.new([self._shown(key, v) for v in values]))
         if self.value(key) in values:
@@ -327,7 +345,7 @@ class SettingsPage:
         combo.add_suffix(self.example)
 
     def _switch_row(self, key, label):
-        row = _hinted(Adw.SwitchRow(title=_(label)), key)
+        row = hinted(Adw.SwitchRow(title=_(label)), key, self.model)
         row.set_active(self.value(key).lower() == "true")
         row.connect("notify::active", self._on_switch, key)
         self.rows[key] = row
@@ -337,7 +355,7 @@ class SettingsPage:
         self._changed(key, "True" if row.get_active() else "False")
 
     def _on_off_row(self, key):
-        row = _hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key)
+        row = hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key, self.model)
         row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
         row.connect("notify::active", self._on_off, key)
         self.rows[key] = row
@@ -355,51 +373,6 @@ def _try_it_row():
     entry = Adw.EntryRow(title=_("Type here to test"))
     entry.add_css_class("typed")
     return entry
-
-
-class AppsOnGroup:
-    """Which apps a mode menu key turned something on in, as a row under a group's settings.
-
-    read_apps() gives the apps and hint() describes them; the row opens the Per app page.
-    """
-
-    def __init__(self, read_apps, hint, group):
-        self._read_apps = read_apps
-        self._hint = hint
-        self.group = group
-        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        # libadwaita leaves no gap between the group's rows and other widgets.
-        self.list.set_margin_top(12)
-        # App names are the user's own entries, not settings to find.
-        self.list.searchable = False
-        self.row = Adw.ActionRow(use_markup=False)
-        self.arrow = Gtk.Image(icon_name="go-next-symbolic")
-        self.row.add_suffix(self.arrow)
-        self.row.connect("activated", self._open)
-        self.list.append(self.row)
-        self.group.add(self.list)
-
-    def refresh(self):
-        # The keyboard may have turned it on in an app since the page was built.
-        self.show(self._read_apps())
-
-    def show(self, apps):
-        self.row.set_subtitle(self._hint())
-        self.row.set_title(per_app_page.apps_on_text(apps))
-        # With no app there is nothing to open, so the row is no Tab stop either.
-        self.row.set_activatable(bool(apps))
-        self.row.set_focusable(bool(apps))
-        self.row.set_tooltip_text(_("View on the Per app page") if apps else None)
-        self.arrow.set_visible(bool(apps))
-        if apps:
-            self.row.remove_css_class("dim-label")
-        else:
-            self.row.add_css_class("dim-label")
-
-    def _open(self, _row):
-        # AdwActionRow says it was activated even when it is not activatable.
-        if self.row.get_activatable():
-            getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
 
 
 class QuickPage(SettingsPage):
@@ -440,14 +413,19 @@ class QuickPage(SettingsPage):
         self.short_typing_group.set_description(page_status.short_typing_line(self.model))
         for key in key_savings.KEYS:
             if key in self.rows:
-                self.rows[key].set_subtitle(page_status.hint_with_saving(self.model, key))
+                show_hint(
+                    self.rows[key],
+                    key,
+                    page_status.hint_with_saving(self.model, key),
+                    page_status.example(self.model, key),
+                )
 
 
 class TypingPage(SettingsPage):
     """The first page: how to type, switch and test, and what Ngó Sen fixes and learns.
 
     tip, if given, shows above the settings and on_tip() runs when it is clicked; open_check()
-    shows Check my machine; show_message(text, undo) shows a toast.
+    shows Check my machine and open_learned() the page of what was learned.
     """
 
     def __init__(
@@ -456,14 +434,14 @@ class TypingPage(SettingsPage):
         on_change,
         tip=None,
         on_tip=None,
-        show_message=None,
         open_check=None,
+        open_learned=None,
         other_methods=False,
     ):
         self.tip = tip
+        self.open_learned = open_learned
         self.on_tip = on_tip
         self.open_check = open_check
-        self.show_message = show_message
         self.learned = Learned(model.dbus)
         self.corrections = Corrections(model.dbus)
         self.custom_note = status_row()
@@ -475,6 +453,9 @@ class TypingPage(SettingsPage):
             "input-keyboard-symbolic",
             other_methods,
         )
+        try_it = Adw.PreferencesGroup(title=_("Try it"))
+        try_it.add(_try_it_row())
+        self.page.add(try_it)
         # Text typed in this window since, such as in the test field, is learned too.
         self.page.connect("map", lambda _page: self._show_learned())
         self.refresh_status()
@@ -505,61 +486,14 @@ class TypingPage(SettingsPage):
         self.page.add(group)
 
     def _add_extras(self, title, group):
-        if title == TYPING_GROUP:
-            group.add(_try_it_row())
         if title != LEARNING_GROUP:
             return
-        # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
-        self.learned_row = Adw.ActionRow(title=_("Learned"), use_markup=False)
-        self.view_button = Gtk.Button(label=_("View"), valign=Gtk.Align.CENTER)
-        self.view_button.connect("clicked", lambda _b: self.toggle_view())
-        forget = Gtk.Button(label=_("Forget all…"), valign=Gtk.Align.CENTER)
-        forget.connect("clicked", lambda _b: self.confirm_forget())
-        self.learned_row.add_suffix(self.view_button)
-        self.learned_row.add_suffix(forget)
+        self.learned_row = Adw.ActionRow(
+            title=_("Learned words"), use_markup=False, activatable=True
+        )
+        self.learned_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.learned_row.connect("activated", lambda _r: self.open_learned and self.open_learned())
         group.add(self.learned_row)
-        self.learned_text = Gtk.TextView(
-            editable=False,
-            cursor_visible=False,
-            monospace=True,
-            top_margin=8,
-            bottom_margin=8,
-            left_margin=8,
-            right_margin=8,
-        )
-        self.learned_text.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("What Đoán dấu learned")]
-        )
-        self.learned_view = Gtk.ScrolledWindow(
-            child=self.learned_text,
-            min_content_height=160,
-            max_content_height=320,
-            propagate_natural_height=True,
-            css_classes=["card"],
-            margin_top=12,
-            visible=False,
-        )
-        self.learned_view.searchable = False
-        group.add(self.learned_view)
-        self.corrections_list = Adw.ExpanderRow(title=_("Words it changes"), use_markup=False)
-        self.corrections_list.searchable = False
-        self.correction_entries = None
-        self.correction_rows = []
-        group.add(self.corrections_list)
-        self.learned_words = LearnedWords(self.model.dbus, group, self._message)
-        self.how_it_learns = Adw.ExpanderRow(
-            title=_("How it learns and where it is kept"), use_markup=False
-        )
-        self.how_it_learns_lines = []
-        for text in how_it_learns():
-            label = Gtk.Label(
-                label=text, wrap=True, xalign=0, selectable=True, margin_top=8, margin_bottom=8
-            )
-            label.set_margin_start(12)
-            label.set_margin_end(12)
-            self.how_it_learns.add_row(label)
-            self.how_it_learns_lines.append(label)
-        group.add(self.how_it_learns)
 
     def _rows_for(self, item):
         rows = super()._rows_for(item)
@@ -581,94 +515,17 @@ class TypingPage(SettingsPage):
         self.running_row.set_title(page_status.running_line(model))
         self._show_learned()
 
-    def _show_corrections(self):
-        entries, why = self.corrections.entries()
-        self.corrections_list.set_subtitle(why or corrections_line(entries))
-        self.corrections_list.set_enable_expansion(bool(entries))
-        if entries == self.correction_entries:
-            return
-        self.correction_entries = entries
-        for row in self.correction_rows:
-            self.corrections_list.remove(row)
-        self.correction_rows = [self._correction_row(entry) for entry in entries or []]
-        for row in self.correction_rows:
-            self.corrections_list.add_row(row)
-
-    def _correction_row(self, entry):
-        row = Adw.ActionRow(title=entry.typed, subtitle=entry.meant, use_markup=False)
-        button = Gtk.Button(label=_("Stop changing"), valign=Gtk.Align.CENTER)
-        button.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("Stop changing {}").format(entry.typed)]
-        )
-        button.connect("clicked", lambda _b: self.drop_correction(entry.typed))
-        row.add_suffix(button)
-        return row
-
-    def drop_correction(self, typed):
-        _done, line = self.corrections.drop(typed)
-        self._message(line)
-        self._show_corrections()
-
     def _show_learned(self):
         status = self.learned.status()
-        self.learned_row.set_subtitle(status.line)
-        self._show_corrections()
-        self.learned_words.refresh()
+        entries, why = self.corrections.entries()
+        # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
+        self.learned_row.set_subtitle(f"{status.line} {why or corrections_line(entries)}")
         show_status(
             self.table_note,
             _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")
             if status.table_missing
             else "",
         )
-        if self.learned_view.get_visible():
-            self._fill_view()
-
-    def _fill_view(self):
-        text, failed = self.learned.view()
-        if failed:
-            self._hide_view()
-            self._message(failed)
-            return
-        self.learned_text.get_buffer().set_text(text)
-        self.learned_view.set_visible(True)
-        self.view_button.set_label(_("Hide"))
-
-    def _hide_view(self):
-        self.learned_view.set_visible(False)
-        self.learned_text.get_buffer().set_text("")
-        self.view_button.set_label(_("View"))
-
-    def toggle_view(self):
-        if self.learned_view.get_visible():
-            self._hide_view()
-        else:
-            self._fill_view()
-
-    def confirm_forget(self):
-        dialog = Adw.AlertDialog(
-            heading=_("Forget what Đoán dấu learned?"),
-            body=_(
-                "Đoán dấu will guess from its table alone, as on a new machine, and keep only"
-                " your own words. This cannot be undone."
-            ),
-        )
-        dialog.add_response("cancel", _("&Cancel").replace("&", "_"))
-        dialog.add_response("forget", _("Forget all"))
-        dialog.set_response_appearance("forget", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _d, response: response == "forget" and self.forget())
-        dialog.present(self.page.get_root())
-        return dialog
-
-    def forget(self):
-        _forgot, line = self.learned.forget()
-        self._message(line)
-        self._show_learned()
-
-    def _message(self, text):
-        if self.show_message:
-            self.show_message(text, None)
 
 
 def _label(text, *css, markup=False):

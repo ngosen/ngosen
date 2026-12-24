@@ -15,6 +15,21 @@ SUB_CONFIGS = (
     ("ngosen-macro", "Macro"),
     ("custom_keymap", "CustomKeymap"),
     ("teencode_apps", "Apps"),
+    ("vim_apps", "Apps"),
+    ("latex_apps", "Apps"),
+    ("input_method_apps", "Apps"),
+    ("charset_apps", "Apps"),
+)
+
+# What changes outside Save: the mode menu and the switch key write some, the per-app page all.
+PER_APP_TABLES = (
+    "app_rules",
+    "app_switches",
+    "teencode_apps",
+    "vim_apps",
+    "latex_apps",
+    "input_method_apps",
+    "charset_apps",
 )
 
 # fcitx5 sets these once it told the user something; putting back an older value would tell again.
@@ -60,6 +75,23 @@ def take(dbus, with_kept=False):
     except OSError:
         return None
     return snapshot
+
+
+def without_untouched_apps(dbus, before):
+    """before, less the per-app tables the write since then left alone.
+
+    The mode menu changes those while the window is open, and undoing the write must not undo that.
+    """
+    if before is None:
+        return None
+    kept = dict(before)
+    for path in PER_APP_TABLES:
+        try:
+            if path in kept and sub_tables.read(dbus, path, dict(SUB_CONFIGS)[path]) == kept[path]:
+                del kept[path]
+        except sub_tables.ReadFailed:
+            pass
+    return kept
 
 
 def restore(dbus, snapshot):

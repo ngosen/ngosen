@@ -31,6 +31,8 @@ from ui_gtk.dictionary import DictionaryPage  # noqa: E402
 from ui_gtk.entries import without_auto_capitals  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
+from ui_gtk.learned_page import LearnedPage  # noqa: E402
+from ui_gtk.lists import PageList  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
@@ -46,6 +48,7 @@ WRAPPED_TOAST_CHARS = 60
 MIN_TOAST_CHARS = 16
 # Room the toast's margins, Undo and close buttons take, in pixels.
 TOAST_BUTTONS_WIDTH = 240
+CHECK_DELAY_MS = 200
 
 
 def _focus_when_opened(row):
@@ -131,7 +134,7 @@ class Window(Adw.ApplicationWindow):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.quick = self.advanced = self.convert = None
-        self.macros = self.dictionary = self.keymap = self.per_app = None
+        self.macros = self.dictionary = self.keymap = self.per_app = self.learned = None
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
@@ -142,10 +145,11 @@ class Window(Adw.ApplicationWindow):
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
-                show_message=self.show_check_message,
                 open_check=lambda: self.show_page("check"),
+                open_learned=lambda: self.show_page("learned"),
                 other_methods=bool(others),
             )
+            self.learned = LearnedPage(self.dbus, self.show_check_message)
             table = MacroTable(self.dbus)
             table.load()
             self.quick = pages.QuickPage(
@@ -162,7 +166,13 @@ class Window(Adw.ApplicationWindow):
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
-            self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
+            self.per_app = PerAppPage(
+                self.model,
+                self.save,
+                self.show_check_message,
+                self._refresh_statuses,
+                open_check=lambda: self.show_page("check"),
+            )
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
             (
@@ -179,6 +189,7 @@ class Window(Adw.ApplicationWindow):
                 _widget(self.advanced),
                 True,
             ),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
             ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "lists",
@@ -187,7 +198,7 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
-            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
+            ("learned", _("Learned words"), None, _widget(self.learned), True),
         ]
 
     def reload(self):
@@ -230,6 +241,7 @@ class Window(Adw.ApplicationWindow):
             self.dictionary,
             self.keymap,
             self.per_app,
+            self.learned,
         ):
             if page:
                 page.refresh_status()
@@ -343,7 +355,7 @@ class Window(Adw.ApplicationWindow):
         extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload()
-        self._undo_to = before
+        self._undo_to = settings_snapshot.without_untouched_apps(self.dbus, before)
         # Undo is the only way back from replacing whole lists, so it stays until closed.
         line = " ".join(filter(None, [done if ok else failed, extra]))
         toast = Adw.Toast(title=line, timeout=0)
@@ -434,7 +446,8 @@ class Window(Adw.ApplicationWindow):
         mark.append(Gtk.Image(icon_name=brand.LOGO, pixel_size=28))
         mark.append(Gtk.Label(label="Ngó Sen", css_classes=["wordmark"]))
         header.pack_start(mark)
-        self.sidebar = Gtk.ListBox(css_classes=["navigation-sidebar"])
+        self.sidebar = PageList()
+        self.check_timer = 0
         for name, title, icon in self.pages:
             row = Gtk.Box(spacing=12)
             row.append(Gtk.Image(icon_name=icon))
@@ -442,8 +455,9 @@ class Window(Adw.ApplicationWindow):
             if name == "check":
                 row.append(self.badge)
             self.sidebar.append(row)
-        self.sidebar.connect("row-activated", self._on_row)
         self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+        self.sidebar.connect("row-selected", self._on_selected)
+        self.sidebar.connect("row-activated", self._on_row)
         self.results = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self.results.connect("row-activated", lambda _l, row: self.open_result(row))
         self.side_stack = Gtk.Stack()
@@ -512,19 +526,44 @@ class Window(Adw.ApplicationWindow):
             self.show_page(name)
             _focus_when_opened(row)
 
+    def _on_selected(self, _listbox, row):
+        if row is None:
+            return
+        name, title, _icon = self.pages[row.get_index()]
+        shown = self.stack.get_visible_child_name()
+        # Tab back into the sidebar selects the row again, also while a page opened from it shows.
+        if name not in (shown, self._parent_of(shown)):
+            self._switch_to(name, title)
+            if name == "check":
+                # The check can take a while, too long for a key that only passes this page.
+                self.check_timer = GLib.timeout_add(CHECK_DELAY_MS, self._check_if_shown)
+
+    def _check_if_shown(self):
+        self.check_timer = 0
+        if self.stack.get_visible_child_name() == "check":
+            self.check.run()
+        return GLib.SOURCE_REMOVE
+
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
         self._show_content(name, title)
 
     def _show_content(self, name, title, parent=None):
+        self._switch_to(name, title, parent)
+        if name == "check":
+            self.check.run()
+        self.split.set_show_content(True)
+
+    def _switch_to(self, name, title, parent=None):
+        """Changes the page; a narrow window goes on showing the sidebar."""
+        if self.check_timer:
+            GLib.source_remove(self.check_timer)
+            self.check_timer = 0
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
         self.back.set_visible(parent is not None)
         self.back.page_name = parent
         self._refresh_statuses()
-        if name == "check":
-            self.check.run()
-        self.split.set_show_content(True)
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
@@ -540,11 +579,10 @@ class Window(Adw.ApplicationWindow):
             self.show_page(parent)
             self._show_content(name, self.subpage_titles[name], parent)
             return
-        for index, (page, _title, _icon) in enumerate(self.pages):
+        for index, (page, title, _icon) in enumerate(self.pages):
             if page == name:
-                row = self.sidebar.get_row_at_index(index)
-                self.sidebar.select_row(row)
-                self._on_row(self.sidebar, row)
+                self._show_content(name, title)
+                self.sidebar.select_row(self.sidebar.get_row_at_index(index))
 
     def open_setting(self, key):
         """Shows and focuses the row of a setting; False for a key no page shows."""
@@ -552,6 +590,7 @@ class Window(Adw.ApplicationWindow):
             ("typing", self.typing),
             ("quick", self.quick),
             ("advanced", self.advanced),
+            ("per-app", self.per_app),
             ("convert", self.convert),
             ("quick", self.macros),
         ):
@@ -589,6 +628,8 @@ class Window(Adw.ApplicationWindow):
     def show_check_message(self, text, undo):
         """A toast from a page, with Undo when what it did can be taken back."""
         toast = Adw.Toast(title=text, timeout=0 if undo is not None else 5)
+        # App names may hold & or <.
+        toast.set_use_markup(False)
         if undo is not None:
             _undo_button(toast, lambda: self._undo_fix(undo))
         self._show(toast)
@@ -597,11 +638,9 @@ class Window(Adw.ApplicationWindow):
         result = undo()
         # A text says what the undo could not put back.
         if isinstance(result, str):
-            self._show(Adw.Toast(title=result))
+            self._show(Adw.Toast(title=result, use_markup=False))
         elif not result:
-            self._show(
-                Adw.Toast(title=_("Could not undo. Check that fcitx5 is running."), timeout=0)
-            )
+            self.show_check_message(_("Could not undo. Check that fcitx5 is running."), undo)
 
     def show_tips(self):
         self.show_page("whats-new")
@@ -628,7 +667,7 @@ class Window(Adw.ApplicationWindow):
 
     def _report(self, ok, label, before):
         if ok:
-            self._undo_to = before
+            self._undo_to = settings_snapshot.without_untouched_apps(self.dbus, before)
             self._show(self._with_undo(Adw.Toast(title=_("Saved “{}”.").format(label))))
         else:
             self._show(

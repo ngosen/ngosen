@@ -9,6 +9,7 @@
 //! the typed keys for English words, macros and the output charset.
 
 use std::cell::OnceCell;
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use bamboo_core::advanced::encode;
@@ -106,9 +107,16 @@ pub struct Dictionary {
     // Each word without marks or tones, sorted, and beside it the word in lower case.
     bare: Packed,
     lower: Packed,
+    // Words the user took out, with the tone placed one way.
+    removed: HashSet<String>,
 }
 
 impl Dictionary {
+    /// The same words, noting those the user took out, placed by `without_tone_position`.
+    pub(crate) fn with_removed(self, removed: HashSet<String>) -> Self {
+        Self { removed, ..self }
+    }
+
     pub fn contains(&self, word: &str) -> bool {
         self.words.contains(&without_tone_position(word))
     }
@@ -151,6 +159,7 @@ impl FromIterator<String> for Dictionary {
             words: placed.iter().map(String::as_str).collect(),
             bare: prefixes.iter().map(|(b, _)| b.as_str()).collect(),
             lower: prefixes.iter().map(|(_, w)| w.as_str()).collect(),
+            removed: HashSet::new(),
         }
     }
 }
@@ -1034,6 +1043,7 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
+            && !self.starts_kept_misspelling(vn_seq)
             && !self.learned().is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
     }
@@ -1045,20 +1055,22 @@ impl BambooEngine {
             || self.learned().is_some_and(|d| d.learned_new(syllable))
     }
 
-    /// What typing taught, kept out of a private field, so a password is typed as its keys.
-    /// Keys that spell a listed English word or the user's own macro stay as typed whatever
-    /// typing taught.
+    /// What typing taught, where it counts.
     fn learned(&self) -> Option<&Diacritics> {
+        (self.diacritics.as_deref()).filter(|_| !self.keys_win())
+    }
+
+    /// Whether only a dictionary word may change the keys: in a private field, so a password is
+    /// typed as its keys, and for keys that spell a listed English word or the user's own macro.
+    fn keys_win(&self) -> bool {
         let raw = self.raw_text();
         // Digits the input method types no mark with sit outside the word, as in `2pins2`.
         let method = self.preeditor.input_method();
         let mark_keys = method.keys();
         let keys = raw.trim_matches(|c: char| c.is_ascii_digit() && !mark_keys.contains(&c));
-        let as_typed =
-            || self.english_words.contains(&keys.to_lowercase()) || self.is_own_macro(&raw);
-        self.diacritics
-            .as_deref()
-            .filter(|_| !self.private_field && !as_typed())
+        self.private_field
+            || self.english_words.contains(&keys.to_lowercase())
+            || self.is_own_macro(&raw)
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {
@@ -1279,7 +1291,7 @@ impl BambooEngine {
             return false;
         }
         if self.spell_check_with_dicts {
-            return !self.knows_syllable(&vn_seq);
+            return !self.knows_syllable(&vn_seq) && !self.is_kept_misspelling(&vn_seq);
         }
         !syllable.is_vietnamese_word()
     }
@@ -2033,8 +2045,29 @@ impl BambooEngine {
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
+                // Đoán dấu takes in the words between digits apart.
+                let words = diacritics::words_of(word);
+                let misspelt: Vec<String> = (words.iter())
+                    .filter(|word| typed && self.shown_only_as_misspelling(word, letters))
+                    .filter(|word| !d.means(&word.to_lowercase()))
+                    .map(|word| word.to_string())
+                    .collect();
+                // Mark keys that are no letters, as in VNI and VIQR, make no word to weigh.
+                let mark_keys = self.preeditor.input_method().keys();
+                let letters_only = letters.chars().all(|c| c.is_ascii_alphabetic())
+                    && !keys[letters.len()..].contains(mark_keys);
+                let weighable = words.len() == 1 && letters_only;
+                let weighed = weighable && !misspelt.is_empty() && d.fixes_next_word();
+                d.set_misspelt_keys(weighed.then(|| letters.to_string()));
+                // Without its mark key, `chat.` would be weighed as chat.
+                let keys = if misspelt.is_empty() || weighable {
+                    &keys
+                } else {
+                    ""
+                };
+                d.set_unweighed_misspelt(if weighed { Vec::new() } else { misspelt });
                 d.set_split_word(typed && self.kept.is_some());
-                d.committed(&s, &keys, typed, &near, marks);
+                d.committed(&s, keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
         }

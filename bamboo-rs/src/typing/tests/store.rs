@@ -1019,14 +1019,14 @@ fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
     store.set_learning(true);
     let mut t = suggesting(&store);
     let mut text = String::new();
-    // chạt shows while typed, but Space would put back the keys, as the dictionary lacks it.
-    for c in "chatj".chars() {
+    // chìn shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "chinf".chars() {
         t.key(key_of(c));
     }
-    assert_eq!(t.preedit(), "chạt");
-    assert_eq!(t.suggestions().first().map(String::as_str), Some("chạt"));
-    pick_into(&mut t, &mut text, "chạt");
-    assert_eq!(text, "chạt ");
+    assert_eq!(t.preedit(), "chìn");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("chìn"));
+    pick_into(&mut t, &mut text, "chìn");
+    assert_eq!(text, "chìn ");
     // A syllable the dictionary holds is not offered as the word already shown.
     let mut t = suggesting(&store);
     for c in "cuar".chars() {
@@ -1131,12 +1131,12 @@ fn a_learned_syllable_leaves_a_macro_to_expand() {
     let store = open(&dir.learned());
     store.set_learning(true);
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "choops");
-    pick_into(&mut t, &mut text, "chốp");
+    let mut text = field(&mut t, "khoops");
+    pick_into(&mut t, &mut text, "khốp");
     field(&mut t, "ddaay. ");
     let mut t = suggesting(&store);
-    t.set_macros(Some(&Macros::new([("choops", "chói lọi")], true)));
-    assert_eq!(field(&mut t, "ddaay. choops "), "đây. chói lọi ");
+    t.set_macros(Some(&Macros::new([("khoops", "chói lọi")], true)));
+    assert_eq!(field(&mut t, "ddaay. khoops "), "đây. chói lọi ");
 }
 
 #[test]
@@ -1145,12 +1145,12 @@ fn a_picked_syllable_the_table_knows_is_learned_too() {
     let store = open(&dir.learned());
     store.set_learning(true);
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "choops");
-    pick_into(&mut t, &mut text, "chốp");
+    let mut text = field(&mut t, "khoops");
+    pick_into(&mut t, &mut text, "khốp");
     field(&mut t, "ddaay. ");
     assert_eq!(
-        field(&mut suggesting(&store), "ddaay. choops "),
-        "đây. chốp "
+        field(&mut suggesting(&store), "ddaay. khoops "),
+        "đây. khốp "
     );
 }
 

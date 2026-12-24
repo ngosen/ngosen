@@ -19,7 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Cửa sổ cài đặt nay có chú thích ngắn gọn hơn và dòng riêng cho ví dụ gõ như `xem phmi → xem phim`. Bấm **Tìm hiểu thêm** để xem chi tiết. (#1610)
 - Trên KDE, trang **Gõ nhanh** nay ghi số phím bớt được ngay dưới tiêu đề, giống bản GNOME, IBus và Windows. (#1604)
 - Trong cửa sổ cài đặt GNOME, nút **Quên hết…** ở trang Chữ đã học nay có màu đỏ để cảnh báo thao tác không thể hoàn tác. (#1603)
-- Danh sách chính tả tiếng Việt được làm lại: nhiều chữ sai như `phầm` không còn được coi là đúng, nên gõ xong sẽ hiện lại phím đã gõ. Từ điển bạn tự sửa được giữ nguyên. (#1592, #1611)
+- Danh sách chính tả tiếng Việt được làm lại, bỏ nhiều chữ sai như `phầm`. Những chữ sai hay gặp này vẫn giữ nguyên dấu, trừ khi **Sửa chữ gõ sai** đổi thành chữ đúng. Từ điển bạn tự sửa được giữ nguyên. (#1592, #1611, #1616)
 - Trang **Gõ chữ** trên Linux gọn hơn: các mục xem, quên, lưu và nhập chữ đã học chuyển sang trang riêng **Chữ đã học**, ô **Gõ thử** nằm ở cuối trang. (#1599)
 - Gõ tiếng Anh không cần đổi chế độ: từ rất hay gặp như `is`, `of`, `now` nay giữ nguyên thay vì thành `í`, `ò`, `nơ`. Muốn chữ Việt đó thì xoá phím cuối rồi gõ lại. (#1573)
 - Thiết lập **Vim mode** và **Ký hiệu LaTeX** riêng cho từng app nay được sao lưu, khôi phục và xoá khi chọn **Đưa về mặc định…**. Có thể tắt ngay tại trang **Theo từng app**, có **Hoàn tác**. (#1586)

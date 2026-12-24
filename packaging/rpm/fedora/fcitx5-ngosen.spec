@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.20.2
+Version:        1.21.0
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -54,7 +54,7 @@ rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/licenses/%{name}/LGPL-2.1-or-later.txt
 %{_datadir}/licenses/%{name}/CC-BY-SA-4.0.txt
 %{_datadir}/licenses/%{name}/ODC-By-1.0.txt
-%{_datadir}/licenses/%{name}/suggest-keep.txt.license
+%{_datadir}/licenses/%{name}/*.license
 
 %dir %{_datadir}/licenses/%{name}
 %{_bindir}/fcitx5-ngosen-settings
@@ -111,6 +111,9 @@ else
 fi
 
 %changelog
+* Thu Dec 24 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.21.0-1
+- Mixed-up hỏi and ngã are fixed at the space and Backspace gives the typed word back (#1602). Common English words and names stay as typed (#1573, #1581, #1587, #1622), and Teencode leaves English and plain words alone (#1600, #1614, #1617–#1620). The spelling list was rebuilt (#1592, #1611, #1616). The settings window has a Per app page with an input method and charset for each app (#1586, #1589, #1597), a Learned words page (#1599), shorter notes and a better search (#1583, #1590, #1593–#1595, #1598, #1603–#1606, #1610, #1613). Gõ Sen types words with several marks right in games run through Wine or Proton (#1584), in the address bar of Helium, Naver Whale and Yandex Browser on X11 (#1580), and on voz.vn (#1585). Vietnamese works in kitty on X11 after logging in again (#1608). Backspace after a fixed word works in LibreOffice Writer on GNOME (#1612).
+
 * Wed Dec 23 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.20.2-1
 - Fix words turning back into keys on Space after a tone change at the end of a word in apps with Teencode on (#1568). Abbreviations with symbols now expand after Space in Sublime Text and right after another expansion in Excel Online on Chrome (#1397). Gõ Sen gets tone marks wrong less often in Windows apps run through Wine or Proton on Wayland (ngosen/ibus-ngosen#276). Packages now include the licenses and sources of the Vietnamese and English word lists (#1571).
 

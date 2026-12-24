@@ -309,6 +309,38 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Hỏi and ngã put right"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Words with hỏi written for ngã, or ngã for hỏi, are fixed at the space. Backspace right after gives back what you typed. It is on for everyone; words you added to the dictionary stay."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "English without switching"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Common English words and names whose keys also make a Vietnamese word stay as typed, such as is, now, virus, or Mary inside a sentence. For the Vietnamese word, delete the last key and type it again."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "A page for your apps"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Per app, now in the left column, sets the typing mode, input method, charset, Teencode, Vim mode and LaTeX symbols of one app. Pick the app from those that are open."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Learned words on their own page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "See, forget, save and import the words Ngó Sen learned from your typing. The settings that were on the Typing page work as before."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "A simpler settings window"
 msgstr ""
 
@@ -337,7 +369,7 @@ msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, ma
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. See What's new for more."
+msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp

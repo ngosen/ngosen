@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.21.0-1] — 24/12/2026
+Ngó Sen sửa lỗi gõ nhầm dấu hỏi và dấu ngã khi bấm dấu cách. Các từ và tên tiếng Anh thường gặp giữ nguyên như đã gõ. Cửa sổ cài đặt có chú thích ngắn hơn, đưa **Theo từng app** ra cột trái và tách **Chữ đã học** thành trang riêng. Version này sửa lỗi Gõ Sen trong game chạy qua Wine hoặc Proton và lỗi gõ tiếng Việt trong kitty trên X11.
+Tải ở [ngosen-1.21.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.21.0-1).
+
 ### Thêm
 
 - **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)

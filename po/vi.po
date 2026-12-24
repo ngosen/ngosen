@@ -398,8 +398,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. See What's new for more."
-msgstr "Version 1.20: cửa sổ cài đặt gọn hơn, bỏ gợi ý emoji và gợi ý chữ. Xem thêm ở trang Có gì mới & mẹo."
+msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
+msgstr "Version 1.21: sửa lỗi gõ nhầm dấu hỏi và dấu ngã, giữ nguyên từ và tên tiếng Anh thường gặp. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1175,6 +1175,38 @@ msgstr "Đang bớt khoảng {} số phím so với gõ đủ chữ."
 #: settings-gui/core/page_status.py
 msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Hỏi and ngã put right"
+msgstr "Sửa lỗi hỏi, ngã"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Words with hỏi written for ngã, or ngã for hỏi, are fixed at the space. Backspace right after gives back what you typed. It is on for everyone; words you added to the dictionary stay."
+msgstr "Ngó Sen sửa dấu hỏi và dấu ngã gõ nhầm khi bạn bấm dấu cách. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Mục này bật sẵn cho mọi người. Những từ bạn đã thêm vào từ điển vẫn được giữ nguyên."
+
+#: settings-gui/core/whats_new_content.py
+msgid "English without switching"
+msgstr "Gõ tiếng Anh không cần đổi chế độ"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Common English words and names whose keys also make a Vietnamese word stay as typed, such as is, now, virus, or Mary inside a sentence. For the Vietnamese word, delete the last key and type it again."
+msgstr "Từ tiếng Anh hay gặp như is, now, virus và tên viết hoa ở giữa câu như Mary nay giữ nguyên, dù cùng phím đó cũng ra một từ tiếng Việt. Muốn ra từ tiếng Việt, xoá phím cuối rồi gõ lại."
+
+#: settings-gui/core/whats_new_content.py
+msgid "A page for your apps"
+msgstr "Cài đặt cho từng app"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Per app, now in the left column, sets the typing mode, input method, charset, Teencode, Vim mode and LaTeX symbols of one app. Pick the app from those that are open."
+msgstr "Trang Theo từng app nay nằm ở cột trái. Chọn một app đang mở để chỉnh riêng Chế độ gõ, Kiểu gõ, Bảng mã, Teencode, Vim mode và Ký hiệu LaTeX."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Learned words on their own page"
+msgstr "Chữ đã học có trang riêng"
+
+#: settings-gui/core/whats_new_content.py
+msgid "See, forget, save and import the words Ngó Sen learned from your typing. The settings that were on the Typing page work as before."
+msgstr "Ở trang Chữ đã học, bạn có thể xem, quên, lưu và nhập những chữ Ngó Sen học được khi bạn gõ. Các mục chuyển từ trang Gõ chữ vẫn dùng như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A simpler settings window"

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(fcitx5-ngosen VERSION 1.20.2)
+project(fcitx5-ngosen VERSION 1.21.0)
 # The typing log names the version it came from.
 add_definitions(-DNGOSEN_VERSION=\"${PROJECT_VERSION}\")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -124,12 +124,20 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.ngosen.NgoSen.metainfo.xml"
 # Names the focused app for fcitx5 before 5.1.22 and delivers forwarded keys on GNOME 50.0-50.3.
 install(DIRECTORY gnome-shell/forward-keys@ngosen.github.io DESTINATION ${CMAKE_INSTALL_DATADIR}/gnome-shell/extensions)
 
+# The engine holds these word lists itself, so only their notices are installed.
+file(GLOB NGOSEN_BUILT_IN_LIST_LICENSES CONFIGURE_DEPENDS bamboo-rs/src/engine/*.license)
+list(APPEND NGOSEN_BUILT_IN_LIST_LICENSES
+        data/chat-words.txt.license
+        data/kept-misspellings.txt.license
+        data/misspellings.tsv.license
+        misc/keep-words-written.txt.license
+)
 install(FILES 
         LICENSES/GPL-3.0-or-later.txt
         LICENSES/LGPL-2.1-or-later.txt
         LICENSES/CC-BY-SA-4.0.txt
         LICENSES/ODC-By-1.0.txt
-        bamboo-rs/src/engine/suggest-keep.txt.license
+        ${NGOSEN_BUILT_IN_LIST_LICENSES}
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}
 )
 

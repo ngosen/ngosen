@@ -152,7 +152,7 @@ impl BambooEngine {
     }
 
     /// Whether the word typed so far is a macro of the user's, which Space expands.
-    fn types_macro(&self) -> bool {
+    pub(super) fn types_macro(&self) -> bool {
         self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()
     }
 

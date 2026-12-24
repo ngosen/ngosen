@@ -251,7 +251,7 @@ impl BambooEngine {
         let marks = self.preeditor.input_method().keys();
         let at = keys
             .iter()
-            .rposition(|key| !in_key_list(marks, key.to_ascii_lowercase()))?;
+            .rposition(|key| !marks.contains(&key.to_ascii_lowercase()))?;
         let full = match keys[at].to_ascii_lowercase() {
             'g' => ('n', 'g'),
             'h' => ('n', 'h'),

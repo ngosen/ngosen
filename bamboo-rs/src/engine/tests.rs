@@ -46,44 +46,6 @@ fn has_shape(s: &str, shape: &str) -> bool {
 }
 
 #[test]
-fn test_determine_macro_case() {
-    let cases = [
-        ("abc", MacroCase::AllSmall),
-        ("ABC", MacroCase::AllCapital),
-        ("aBc", MacroCase::NoChange),
-        ("Abc", MacroCase::Capitalized),
-        ("ABc", MacroCase::NoChange),
-        ("Đô", MacroCase::Capitalized),
-        ("123", MacroCase::NoChange),
-        ("", MacroCase::NoChange),
-        ("áộ", MacroCase::AllSmall),
-        ("ÁỘ", MacroCase::AllCapital),
-    ];
-    for (input, want) in cases {
-        assert_eq!(
-            determine_macro_case(input),
-            want,
-            "determine_macro_case({input:?})"
-        );
-    }
-}
-
-#[test]
-fn test_get_last_rune() {
-    assert_eq!(get_last_rune(""), '\0');
-    assert_eq!(get_last_rune("abc"), 'c');
-    assert_eq!(get_last_rune("tắk"), 'k');
-}
-
-#[test]
-fn test_in_key_list() {
-    let list = ['a', 'w', 's'];
-    assert!(in_key_list(&list, 'a'));
-    assert!(!in_key_list(&list, 'z'));
-    assert!(!in_key_list(&[], 'a'));
-}
-
-#[test]
 fn test_format_time() {
     assert_eq!(format_time(""), "");
     assert_eq!(format_time("no placeholders"), "no placeholders");

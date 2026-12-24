@@ -197,7 +197,8 @@ impl BambooEngine {
         if typed_word_wins && (english || written()) {
             return None;
         }
-        if typed_word_wins && self.is_own_word(&keys) {
+        let learned = || (self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&keys));
+        if typed_word_wins && (self.is_own_word(&keys) || learned()) {
             return None;
         }
         if let Some(word) = self.stretched_word(&raw) {

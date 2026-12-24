@@ -36,6 +36,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
+- Khi bật **Teencode**, từ không dấu anh đã thêm ở trang **Chữ đã học** nay cũng giữ nguyên: thêm `vios` thì gõ `vios` không còn thành `vió`. (#PRNUM)
 - Từ như `honor`, `virus`, `visa`, `tips`, `reset` nay giữ nguyên thay vì thành `hổn`, `víu`. Tên viết hoa ở giữa câu như `Mary`, `Luis`, `Host` cũng vậy. (#1622)
 - Gõ `honorr` rồi bấm Backspace nay ra `honor` thay vì `hổn`. (#1622)
 - Khi bật **Teencode**, chữ có vần `oy` nay mang dấu trên chữ `o`: gõ `goyf` ra `gòy`, trước đây ra `goỳ`. (#1620)

@@ -1619,6 +1619,17 @@ impl Diacritics {
         self.fix_margin.is_some() && !self.changes_nothing
     }
 
+    /// Whether the run the next word joins fixes mistyped syllables: one going on keeps the
+    /// level it began with.
+    pub(crate) fn fixes_next_word(&self) -> bool {
+        let going_on = |run: &&Run| !self.over && !run.is_full();
+        let margin = match self.run.as_ref().filter(going_on) {
+            Some(_) => self.run_margin,
+            None => self.margin(),
+        };
+        margin.is_some() && !self.changes_nothing
+    }
+
     /// Whether committing `word`, typed as the plain letters `keys`, may search the slips of the
     /// keys: only a word the table knows by neither reading can be a slip.
     pub(crate) fn may_search_slips(&self, word: &str, keys: &str) -> bool {
@@ -1637,7 +1648,7 @@ impl Diacritics {
 
     /// The next `words` committed are not learned: the field may still keep what was typed.
     pub(crate) fn not_sure_of_next(&mut self, words: usize) {
-        self.unsure_next = words;
+        self.unsure_next = self.unsure_next.max(words);
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field

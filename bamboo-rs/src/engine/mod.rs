@@ -2033,10 +2033,15 @@ impl BambooEngine {
                 }
                 d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
                 let misspelt = typed
-                    && d.fixes()
+                    && d.fixes_next_word()
                     && self.shown_only_as_misspelling(word, letters)
                     && !d.means(&word.to_lowercase());
-                d.set_misspelt_keys(misspelt.then(|| letters.to_string()));
+                // Digit keys, as VNI has, make no word a slip could be weighed against.
+                let weighed = misspelt && letters.chars().all(|c| c.is_ascii_alphabetic());
+                if misspelt && !weighed {
+                    d.not_sure_of_next(1);
+                }
+                d.set_misspelt_keys(weighed.then(|| letters.to_string()));
                 d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }

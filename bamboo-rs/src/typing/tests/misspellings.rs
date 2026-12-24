@@ -481,3 +481,43 @@ fn a_misspelling_left_alone_is_not_learned_while_typos_are_fixed() {
     let mut t = fixing_typos(Settings::default(), &store);
     assert_eq!(field(&mut t, "ddi trowis "), "đi trới ");
 }
+
+#[test]
+fn a_misspelling_typed_with_digits_is_not_learned_either() {
+    let dir = TempDir::new("vni-misspellings");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = || Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    for _ in 0..4 {
+        let mut t = fixing_typos(vni(), &store);
+        assert_eq!(field(&mut t, "tro7i1. "), "trới. ");
+    }
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "ddi trowis "), "đi tới ");
+}
+
+#[test]
+fn a_sentence_keeps_its_fixing_level_for_misspellings() {
+    let dir = TempDir::new("level-misspellings");
+    let store = open(&dir.learned());
+    let level = |fixing| Guessing {
+        adds_marks: true,
+        fixing,
+        ..Guessing::default()
+    };
+    for (first, then, want) in [
+        (Fixing::Cautious, Fixing::Off, "đi tới "),
+        (Fixing::Off, Fixing::Cautious, "đi trới "),
+    ] {
+        let mut t = fixing_typos(Settings::default(), &store);
+        t.set_guessing(level(first));
+        let mut shown = String::new();
+        type_into(&mut t, &mut shown, "ddi ");
+        t.set_guessing(level(then));
+        type_into(&mut t, &mut shown, "trowis ");
+        assert_eq!(shown, want, "{first:?} then {then:?}");
+    }
+}

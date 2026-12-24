@@ -6,15 +6,18 @@
 //! interface in `include/bamboo-core.h` and as Rust in [`typing`].
 
 // The C interface is for fcitx5 and IBus on Linux; other platforms take the crate as Rust.
-#![cfg_attr(not(unix), allow(dead_code, unused_imports))]
+#![cfg_attr(
+    any(not(unix), target_os = "android"),
+    allow(dead_code, unused_imports)
+)]
 
 mod chat_words;
 mod convert;
 mod dry;
 mod engine;
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 mod ffi;
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 mod handles;
 mod latex;
 mod learned;
@@ -26,7 +29,7 @@ mod text;
 mod time_format;
 pub mod typing;
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 pub use ffi::*;
 
 /// The engine this crate is built on, at the version it was built with, for programs that take

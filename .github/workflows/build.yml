@@ -301,6 +301,18 @@ jobs:
         env:
           RUSTFLAGS: -D warnings
         run: cargo check --lib --tests --offline --locked --target ${{ matrix.target }}
+      # The C interface is only for fcitx5 and IBus.
+      - name: No C interface on Android
+        if: matrix.target == 'aarch64-linux-android'
+        run: |
+          # bamboo-core also builds a shared library, which needs the NDK's linker.
+          bin=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$bin/aarch64-linux-android26-clang
+          cargo rustc --lib --crate-type staticlib --offline --locked --target ${{ matrix.target }}
+          nm --defined-only target/${{ matrix.target }}/debug/libngosen_bamboo.a > symbols.txt
+          # A list without bamboo-core's own functions was not read properly.
+          grep -q ' T bamboo_engine_new$' symbols.txt
+          ! grep -E ' T (Engine|New)' symbols.txt
 
   # Cargo.lock pins bamboo-core; distros build with their own release, anywhere in the range in
   # Cargo.toml, so test both ends of it, typing tests included.

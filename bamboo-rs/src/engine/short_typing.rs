@@ -407,6 +407,10 @@ impl BambooEngine {
     }
 
     fn type_in_full(&mut self, word: ShortWord) {
+        // The app shows the marks of a horned word that is none, such as cựng, and deletes one letter.
+        if word.short.is_empty() && !word.whole {
+            self.keep_marks_until_next_key = true;
+        }
         self.preeditor = word.composed;
         self.spell_taps_out(&word.short);
         // A horn typed twice leaves one, which would be read as a horn again.

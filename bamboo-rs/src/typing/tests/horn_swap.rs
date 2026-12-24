@@ -85,6 +85,10 @@ fn the_horn_goes_with_the_other_keys() {
         ("coongww", "coongw"),
         ("coongjww", "coongjw"),
         ("coongw⌫", "cưn"),
+        // cựng is no word, yet loses only the letter the app deletes.
+        ("coongjw⌫", "cựn"),
+        ("coongjw⌫⌫", "cự"),
+        ("coongjw⌫⌫⌫", "c"),
         ("Loongwriter⌫⌫⌫", "Loongwri"),
         ("Loongwriter⌫⌫⌫⌫⌫⌫", "Loong"),
         // More letters make another word of the keys.

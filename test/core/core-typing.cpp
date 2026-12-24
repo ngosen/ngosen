@@ -555,11 +555,19 @@ namespace {
                 // Preedit takes a word back only from a field that shows it.
                 if (mode == ngosen::Mode::Preedit && !field.surroundingText)
                     continue;
-                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                         {"ddaay \bs ", "đấy "}, {"nguoif \bw ", "người "}, {"mungj \bwf ", "mừng "}, {"down \bs ", "downs "}, {"coongj \bws ", "cứng "}, {"ddee \bs ", "đế "}}) {
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"ddaay \bs ", "đấy "},
+                                                                                                 {"nguoif \bw ", "người "},
+                                                                                                 {"mungj \bwf ", "mừng "},
+                                                                                                 {"down \bs ", "downs "},
+                                                                                                 {"coongj \bws ", "cứng "},
+                                                                                                 {"coongj \bw\b\b\ban ", "can "},
+                                                                                                 {"ddee \bs ", "đế "}}) {
                     for (const int keyMs : {3, 20, 200}) {
                         // A field that still shows the text from before the Space gives no word back.
                         if (lagMs > keyMs)
+                            continue;
+                        // Backspaces this fast overtake the replacement in a field that reports nothing.
+                        if (keyMs == 3 && !field.surroundingText && keys.find("\b\b") != std::string::npos)
                             continue;
                         const std::string text = typeGuessingInApp(field, mode, keys, {.quirks = {.lagMs = lagMs}, .guess = false, .learn = false, .keyMs = keyMs});
                         check(text == want,

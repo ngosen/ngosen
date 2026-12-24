@@ -63,6 +63,17 @@ class MacroTableTest(unittest.TestCase):
             ],
         )
 
+    def test_a_switch_is_not_saved_while_the_settings_cannot_be_read(self):
+        class Unreadable(FakeDBusHandler):
+            def get_config(self):
+                return {}
+
+        table = macros.MacroTable(Unreadable())
+        table.load()
+        table.options["EnableMacro"] = not table.options["EnableMacro"]
+        self.assertFalse(table.save())
+        self.assertTrue(table.is_modified())
+
     def test_a_switch_saved_alone_leaves_the_table_as_another_window_set_it(self):
         fake = FakeDBusHandler({}, {"ngosen-macro": [{"Key": "who", "Value": "WHO"}]})
         table = macros.MacroTable(fake)

@@ -545,7 +545,11 @@ class MacroPage:
             if index is None:
                 self.table.entries.append({"Key": key, "Value": value})
             else:
-                self.table.entries[index] = {"Key": key, "Value": value}
+                self.table.entries[index] = {
+                    **self.table.entries[index],
+                    "Key": key,
+                    "Value": value,
+                }
 
         if self._change(put, _("Macros")):
             self.editor_group.set_description(None)

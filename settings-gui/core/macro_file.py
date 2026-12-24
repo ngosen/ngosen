@@ -17,6 +17,10 @@ FILTER = N_("Macro Lists (*.txt);;All Files (*)")
 FILTER_NAME = N_("Macro Lists (*.txt)")
 HINT = N_("Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer.")
 EMPTY_HINT = N_("Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file.")
+# A line that limits the keys after its scope word to one kind of typing. It holds no colon, so
+# Unikey skips it, as it skips every line without one.
+SCOPE_LINE = ";ngosen"
+SCOPE_WORDS = {"vietnamese": "Vietnamese", "english": "English"}
 # A message names this many keys or line numbers, then says how many more there are.
 MOST_NAMED = 5
 
@@ -48,11 +52,16 @@ def _decode(data, name):
 
 
 def parse(text):
-    entries, skipped = [], []
+    entries, skipped, scopes = [], [], {}
     # splitlines() would also break at U+2028 and other separators a macro's text may hold.
     for number, line in enumerate(text.split("\n"), 1):
         line = line.strip()
         header = number == 1 and "DO NOT DELETE THIS LINE" in line
+        if not header and ":" not in line and line.split(" ")[0] == SCOPE_LINE:
+            word, *keys = line.split()[1:] or [""]
+            if word in SCOPE_WORDS:
+                scopes.update({key.lower(): SCOPE_WORDS[word] for key in keys})
+            continue
         if not line or header or line.startswith((";", "#")):
             continue
         key, colon, value = line.partition(":")
@@ -63,7 +72,10 @@ def parse(text):
             skipped.append(number)
             continue
         entries.append({"Key": key, "Value": value})
-    return Read(macros.merge_keys(entries), skipped)
+    merged = macros.merge_keys(entries)
+    return Read(
+        [macros.row(e["Key"], e["Value"], scopes.get(e["Key"].lower())) for e in merged], skipped
+    )
 
 
 def read(path):
@@ -100,11 +112,22 @@ def merge(own, found):
 def take_from_file(entries, differing):
     """The user's macros with the file's text for the keys that differed."""
     theirs = {entry["Key"].lower(): entry["Value"] for entry in differing}
-    return [{"Key": e["Key"], "Value": theirs.get(e["Key"].lower(), e["Value"])} for e in entries]
+    return [{**e, "Value": theirs.get(e["Key"].lower(), e["Value"])} for e in entries]
+
+
+def _scope_lines(entries):
+    words = {scope: word for word, scope in SCOPE_WORDS.items()}
+    for scope, word in words.items():
+        keys = [entry["Key"] for entry in entries if macros.scope_of(entry) == scope]
+        # A colon would make the line a macro to Unikey, and a space would split the key in two.
+        keys = [key for key in keys if ":" not in key and not any(c.isspace() for c in key)]
+        if keys:
+            yield " ".join([SCOPE_LINE, word, *keys])
 
 
 def write(path, entries):
-    lines = [HEADER] + [f"{entry['Key']}:{entry['Value']}" for entry in entries]
+    lines = [HEADER, *_scope_lines(entries)]
+    lines += [f"{entry['Key']}:{entry['Value']}" for entry in entries]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 

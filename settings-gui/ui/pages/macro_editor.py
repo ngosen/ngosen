@@ -43,6 +43,8 @@ from ui.typography import mute, page_title
 
 # The macro table's columns; Expand is ticked only on the built-in rows.
 EXPAND, KEY, VALUE, SOURCE = range(4)
+# The key cell of a row holds the macro's scope, so moving or editing the row keeps it.
+SCOPE_ROLE = Qt.UserRole + 1
 
 
 class MacroEditorPage(BaseEditorPage):
@@ -350,7 +352,9 @@ class MacroEditorPage(BaseEditorPage):
             for row in reversed(range(self._own_rows())):
                 self.table.removeRow(row)
             for entry in entries:
-                self.upsert_row(entry["Key"], entry["Value"], sort=False)
+                self.upsert_row(
+                    entry["Key"], entry["Value"], sort=False, scope=macros.scope_of(entry)
+                )
         finally:
             self._filling = False
         self.on_search_changed()
@@ -757,7 +761,7 @@ class MacroEditorPage(BaseEditorPage):
             # The built-in rows are filled again after the user's.
             self.chat_entries = None
             for item in self.macros.entries:
-                self.upsert_row(item["Key"], item["Value"], sort=False)
+                self.upsert_row(item["Key"], item["Value"], sort=False, scope=macros.scope_of(item))
             self.on_search_changed()
             self._on_item_changed()
             self._update_add_button_icon()
@@ -796,9 +800,8 @@ class MacroEditorPage(BaseEditorPage):
             key_item = self.table.item(row, KEY)
             val_item = self.table.item(row, VALUE)
             if key_item and key_item.text():
-                entries.append(
-                    {"Key": key_item.text(), "Value": val_item.text() if val_item else ""}
-                )
+                value = val_item.text() if val_item else ""
+                entries.append(macros.row(key_item.text(), value, key_item.data(SCOPE_ROLE)))
         return options, entries
 
     def restore_defaults(self):
@@ -850,10 +853,12 @@ class MacroEditorPage(BaseEditorPage):
                 return r
         return None
 
-    def upsert_row(self, key: str, value: str, sort: bool = True):
-        # Update existing
+    def upsert_row(self, key: str, value: str, sort: bool = True, scope: str | None = None):
+        """Sets the text of a macro, adding its row if new. Without a scope a row keeps its own."""
         row = self._find_row_by_key(key)
         if row is not None:
+            if scope is not None:
+                self.table.item(row, KEY).setData(SCOPE_ROLE, scope)
             self.table.item(row, VALUE).setText(value)
             self._apply_row_highlight(row, key)
             if sort:
@@ -868,7 +873,9 @@ class MacroEditorPage(BaseEditorPage):
         blank = QTableWidgetItem()
         blank.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled)
         self.table.setItem(row, EXPAND, blank)
-        self.table.setItem(row, KEY, QTableWidgetItem(key))
+        key_item = QTableWidgetItem(key)
+        key_item.setData(SCOPE_ROLE, scope)
+        self.table.setItem(row, KEY, key_item)
         self.table.setItem(row, VALUE, QTableWidgetItem(value))
         self.table.setItem(row, SOURCE, QTableWidgetItem())
         self._apply_row_highlight(row, key)

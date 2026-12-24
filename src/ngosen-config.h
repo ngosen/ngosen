@@ -115,6 +115,15 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(TrayIconSize, N_("Normal"), N_("Large"));
 
+    // The typing a macro expands in.
+    enum class MacroScope : std::uint8_t {
+        Both,
+        Vietnamese,
+        English,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(MacroScope, N_("Both"), N_("Vietnamese"), N_("English"));
+
     enum class TrayIconKind : std::uint8_t {
         ColourIcon,
         Letter,
@@ -254,8 +263,11 @@ namespace fcitx {
 
     FCITX_CONFIGURATION(ngosenKeymap, Option<std::string> key{this, "Key", _("Key"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};);
 
+    FCITX_CONFIGURATION(ngosenMacro, Option<std::string> key{this, "Key", _("Key"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};
+                        OptionWithAnnotation<MacroScope, MacroScopeI18NAnnotation> scope{this, "Scope", _("Used When Typing"), MacroScope::Both};);
+
     FCITX_CONFIGURATION(ngosenMacroTable,
-                        OptionWithAnnotation<std::vector<ngosenKeymap>, ListDisplayOptionAnnotation> macros{
+                        OptionWithAnnotation<std::vector<ngosenMacro>, ListDisplayOptionAnnotation> macros{
                             this, "Macro", _("Macro"), {}, {}, {}, ListDisplayOptionAnnotation("Key")};);
 
     FCITX_CONFIGURATION(ngosenCustomKeymap,

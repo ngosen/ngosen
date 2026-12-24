@@ -33,6 +33,57 @@ class MacroTableTest(unittest.TestCase):
         table.load()
         self.assertEqual(table.entries, [{"Key": "vn", "Value": "VN"}])
 
+    def test_the_last_of_two_cases_gives_its_text_and_scope_together(self):
+        rows = [
+            {"Key": "who", "Value": "a", "Scope": "English"},
+            {"Key": "WHO", "Value": "b", "Scope": "Vietnamese"},
+        ]
+        table = macros.MacroTable(FakeDBusHandler({}, {"ngosen-macro": rows}))
+        table.load()
+        self.assertEqual(table.entries, [{"Key": "who", "Value": "b", "Scope": "Vietnamese"}])
+
+    def test_a_scope_survives_loading_and_saving(self):
+        rows = [
+            {"Key": "who", "Value": "World Health Organization", "Scope": "English"},
+            {"Key": "hn", "Value": "Hà Nội", "Scope": "Both"},
+            {"Key": "kg", "Value": "khô gà", "Scope": "Sometimes"},
+        ]
+        fake = FakeDBusHandler({}, {"ngosen-macro": rows})
+        table = macros.MacroTable(fake)
+        table.load()
+        table.entries.append({"Key": "vn", "Value": "Việt Nam"})
+        self.assertTrue(table.save())
+        self.assertEqual(
+            fake.sub_configs["ngosen-macro"],
+            [
+                {"Key": "who", "Value": "World Health Organization", "Scope": "English"},
+                {"Key": "hn", "Value": "Hà Nội"},
+                {"Key": "kg", "Value": "khô gà"},
+                {"Key": "vn", "Value": "Việt Nam"},
+            ],
+        )
+
+    def test_a_switch_is_not_saved_while_the_settings_cannot_be_read(self):
+        class Unreadable(FakeDBusHandler):
+            def get_config(self):
+                return {}
+
+        table = macros.MacroTable(Unreadable())
+        table.load()
+        table.options["EnableMacro"] = not table.options["EnableMacro"]
+        self.assertFalse(table.save())
+        self.assertTrue(table.is_modified())
+
+    def test_a_switch_saved_alone_leaves_the_table_as_another_window_set_it(self):
+        fake = FakeDBusHandler({}, {"ngosen-macro": [{"Key": "who", "Value": "WHO"}]})
+        table = macros.MacroTable(fake)
+        table.load()
+        elsewhere = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        fake.sub_configs["ngosen-macro"] = elsewhere
+        table.options["EnableMacro"] = False
+        self.assertTrue(table.save())
+        self.assertEqual(fake.sub_configs["ngosen-macro"], elsewhere)
+
     def test_an_unknown_format_falls_back_to_the_default(self):
         table = macros.MacroTable(FakeDBusHandler({"TimeFormat": "%k:%M"}))
         table.load()

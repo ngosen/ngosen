@@ -9,7 +9,7 @@ from datetime import datetime
 
 from i18n import _
 
-from core import dictionary, learned, sub_tables, windows_backup
+from core import dictionary, learned, macros, sub_tables, windows_backup
 from core.chat_shorthand import ChatShorthand
 from core.ngosen_call import CallError
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
@@ -117,6 +117,9 @@ def load(path):
         items = backup.get(name, [])
         if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
             raise ValueError(f"the {name} in the file are damaged")
+    scopes = [item["Scope"] for item in backup.get("macros", []) if "Scope" in item]
+    if not all(scope in macros.SCOPES for scope in scopes):
+        raise ValueError("the macros in the file are damaged")
     for name in APP_LISTS:
         apps = [item.get("App") for item in backup.get(name, [])]
         if not all(isinstance(app, str) and app.strip() and "\n" not in app for app in apps):

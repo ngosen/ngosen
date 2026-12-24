@@ -1009,6 +1009,7 @@ mod english_offers;
 mod expand;
 mod fixing;
 mod hand_typed;
+mod horn_swap;
 mod kept_tail;
 mod marks;
 mod misspellings;

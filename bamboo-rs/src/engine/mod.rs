@@ -31,6 +31,7 @@ use packed::Packed;
 
 mod diacritics;
 mod elongated;
+mod horn_swap;
 mod learned_lists;
 mod misspellings;
 mod nearby;
@@ -499,6 +500,7 @@ pub struct BambooEngine {
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
     keys_guessed: bool,
+    horn_swap: Option<horn_swap::HornSwap>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -713,6 +715,7 @@ impl BambooEngine {
             type_again: None,
             short_word_spelled_out: false,
             keys_guessed: false,
+            horn_swap: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -1648,12 +1651,15 @@ impl BambooEngine {
         // A doubled key that undid a mark, as the third o of booo does, left fewer letters than
         // keys; showing all the keys again would bring the dropped letter back.
         let undid_mark = shown_before != self.raw_text() && !has_any_vietnamese_rune(&shown_before);
-        self.preeditor.process_key(key, mode);
+        let swapped = self.swap_horn(key, mode, &shown_before);
+        if !swapped {
+            self.preeditor.process_key(key, mode);
+        }
         // Undoing the tone can reach a macro, as it does for a Vietnamese word.
         let undid_tone = repeated && self.tone_count() < tones && self.get_macro_text().is_none();
         let shows_dropped_letter =
             undid_mark && self.kept.is_none() && self.get_preedit_string() == self.raw_text();
-        if undid_tone || shows_dropped_letter {
+        if !swapped && (undid_tone || shows_dropped_letter) {
             self.drop_last_key(false);
             self.preeditor.process_key(key, Mode::English);
         }
@@ -2684,6 +2690,7 @@ impl BambooEngine {
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
             && !self.goes_on_past_short_final(old_text, old_keys)
+            && !self.took_horn_back()
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`

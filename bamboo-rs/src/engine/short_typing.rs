@@ -59,7 +59,7 @@ impl BambooEngine {
         self.is_tone_key(key) && matches!(key, 'z' | 'Z' | '0')
     }
 
-    fn is_tone_key(&self, key: char) -> bool {
+    pub(super) fn is_tone_key(&self, key: char) -> bool {
         let tones = self.preeditor.input_method().tone_keys();
         tones.contains(&key.to_ascii_lowercase())
     }

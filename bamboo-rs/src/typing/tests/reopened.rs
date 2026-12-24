@@ -18,7 +18,7 @@ const VOWELS: [(&str, &str); 6] = [
 ];
 
 /// Ways to type `word`: the mark after its letter or at the end, `ươ` as two marks or one.
-fn ways(word: &str, vni: bool) -> Vec<String> {
+pub(super) fn ways(word: &str, vni: bool) -> Vec<String> {
     let mut tone = String::new();
     let mut letters = Vec::new();
     for c in word.chars() {
@@ -338,7 +338,7 @@ fn count_vni_apart() {
 
 /// Types `before`, then `keys` with a Space and a Backspace at each `␣`, reopening the word typed
 /// last as the front end does. Gives the text in the field and the word left open.
-fn reopening(t: &mut Typing, keys: &str) -> String {
+pub(super) fn reopening(t: &mut Typing, keys: &str) -> String {
     let mut field = String::new();
     for c in keys.chars() {
         if c != '␣' {

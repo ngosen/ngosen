@@ -14,6 +14,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
 
+### Sửa
+
+- Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)
+
 ## [1.21.0-1] — 24/12/2026
 Ngó Sen sửa lỗi gõ nhầm dấu hỏi và dấu ngã khi bấm dấu cách. Các từ và tên tiếng Anh thường gặp giữ nguyên như đã gõ. Cửa sổ cài đặt có chú thích ngắn hơn, đưa **Theo từng app** ra cột trái và tách **Chữ đã học** thành trang riêng. Version này sửa lỗi Gõ Sen trong game chạy qua Wine hoặc Proton và lỗi gõ tiếng Việt trong kitty trên X11.
 Tải ở [ngosen-1.21.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.21.0-1).

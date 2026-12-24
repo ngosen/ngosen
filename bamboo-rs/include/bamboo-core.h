@@ -37,6 +37,7 @@ typedef struct {
     bool        teencode;
     bool        shortFinals;
     bool        shortOnsets;
+    bool        fieldHoldsKeys;
 } FcitxBambooEngineOption;
 
 extern void      Init(void);

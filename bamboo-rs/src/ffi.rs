@@ -44,6 +44,7 @@ pub struct EngineOption {
     pub teencode: bool,
     pub short_finals: bool,
     pub short_onsets: bool,
+    pub field_holds_keys: bool,
 }
 
 /// # Safety
@@ -227,6 +228,7 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.teencode = o.teencode;
         e.short_finals = o.short_finals;
         e.short_onsets = o.short_onsets;
+        e.field_holds_keys = o.field_holds_keys;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;

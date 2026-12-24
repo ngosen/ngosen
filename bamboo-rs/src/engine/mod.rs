@@ -479,6 +479,8 @@ pub struct BambooEngine {
     pub(crate) short_finals: bool,
     /// One key for an onset that takes two, in Telex only.
     pub(crate) short_onsets: bool,
+    /// The field shows the keys as typed, so a macro key made of those keys comes first.
+    pub(crate) field_holds_keys: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
     /// The word as it was then.
@@ -675,6 +677,7 @@ impl BambooEngine {
             teencode: false,
             short_finals: false,
             short_onsets: false,
+            field_holds_keys: false,
             settled_keys: 0,
             settled_word: String::new(),
             broken_short_word: None,
@@ -1049,6 +1052,16 @@ impl BambooEngine {
             return word.text;
         }
         self.last_spaced_word()
+    }
+
+    /// The keys of the word, where the field shows them and they are a macro key of the user's.
+    fn typed_macro_key(&self) -> Option<String> {
+        if !self.field_holds_keys {
+            return None;
+        }
+        let keys = self.raw_text();
+        let typed = keys.rsplit(' ').next().unwrap_or_default();
+        self.is_own_macro(typed).then(|| typed.to_string())
     }
 
     fn last_spaced_word(&self) -> String {
@@ -1641,7 +1654,9 @@ impl BambooEngine {
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
         };
-        let expansion = self.expansion_of(old_text, Some(key)).or(correction);
+        let typed_key = self.typed_macro_key();
+        let looked_up = typed_key.as_deref().unwrap_or(old_text);
+        let expansion = self.expansion_of(looked_up, Some(key)).or(correction);
         let misspelt = match expansion {
             None => self.fixed_misspelling(Some(key)),
             Some(_) => None,

@@ -230,7 +230,14 @@ namespace ngosen {
         if (!engine_->options().retoneSelection && withoutToneMark(shown) == withoutToneMark(word))
             return false;
         const size_t length = utf8::length(word);
-        return length == word.size() || (shown != word && utf8::length(shown) == length);
+        if (length == word.size())
+            return true;
+        if (shown == word || utf8::length(shown) != length)
+            return false;
+        // The end of the word restores one that is not Vietnamese, without the marks it had.
+        EngineProcessKeyEvent(engine.handle(), key::space, 0);
+        const UniqueCPtr<char> committed(EnginePullCommit(engine.handle()));
+        return committed && shown + " " == committed.get();
     }
 
     void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {

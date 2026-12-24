@@ -274,9 +274,14 @@ namespace ngosen {
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         if (!shownBefore || *shownBefore.get() == 0) {
             if (const std::string word = wordErasedBackTo(currentSym, keyEvent.states()); !word.empty()) {
-                deleteBeforeCursor(static_cast<int>(ngosen::utf8::length(word)));
                 EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
                 shownBefore.reset(EnginePullPreedit(bambooEngine_.handle()));
+                if (shownBefore && word == shownBefore.get())
+                    deleteBeforeCursor(static_cast<int>(ngosen::utf8::length(word)));
+                else {
+                    EngineResetBetweenWords(bambooEngine_.handle());
+                    shownBefore.reset();
+                }
             }
         }
         const bool startsWord = !shownBefore || *shownBefore.get() == 0;

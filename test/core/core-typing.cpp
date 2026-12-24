@@ -18,6 +18,7 @@
 #include "ngosen-utf8.h"
 #include "ngosen-xtest.h"
 
+#include <array>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -634,12 +635,14 @@ namespace {
 
     // Backspaces after initial, then what happens in between, then keys.
     std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
-                                 const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2) {
+                                 const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2,
+                                 const char* charset = "Unicode") {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().retoneSelection = retone;
+        resources.mutableOptions().outputCharset   = charset;
         auto                owned                  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), quirks);
         auto*               app                    = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
@@ -707,6 +710,15 @@ namespace {
                 showedPreedit = app.sent().preedits;
             });
             check(text == "toi cung" && showedPreedit == 0, "a shortcut is not a letter of the word" + where, text + ", preedits " + std::to_string(showedPreedit));
+            for (const auto& [word, key, left] :
+                 std::vector<std::array<std::string, 3>>{{"bà", "a", "bàa"}, {"bá", "w", "báw"}, {"chó", "o", "chóo"}, {"cũng", "w", "cũngw"}, {"chòi", "w", "chời"}}) {
+                text = goOnAfterErasing(mode, word + "  ", key + " ");
+                check(text == left + " ", word + " then " + key + " keeps its marks" + where, text);
+            }
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.textAfterCursor = "abc"});
+            check(text == "toi cungw abc", "letters right after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {}, {}, true, 2, "VIQR");
+            check(text == "toi cungw ", "a charset the field does not hold as Unicode" + where, text);
             text = goOnAfterErasing(mode, "café  ", "n ");
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);

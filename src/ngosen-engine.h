@@ -220,6 +220,7 @@ namespace fcitx {
          * @return CGo handle for the macro table.
          */
         uintptr_t macroTable() const override;
+        uintptr_t englishMacroTable() const override;
 
         uintptr_t englishWords() const override {
             return englishWords_.handle();
@@ -307,6 +308,8 @@ namespace fcitx {
 
         ngosenMacroTable                            macroTables_;
         ngosen::CGoObject                           macroTableObject_;
+        ngosen::CGoObject                           englishMacroTableObject_;
+        bool                                        hasEnglishMacro_ = false;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
         ngosenAppChoices                            inputMethodApps_;
@@ -477,6 +480,8 @@ namespace fcitx {
 
         // Copies config_ into options_; call after every change to config_.
         void syncOptions();
+        // Builds the macro tables for each typing from the saved macros.
+        void loadMacroTables();
 
         /**
          * @brief Loads application-specific mode rules.

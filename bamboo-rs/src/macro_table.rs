@@ -16,16 +16,25 @@ pub struct MacroTable {
 impl MacroTable {
     /// Among keys that differ only in case, the last one written in lower case wins, else the first.
     pub fn new(entries: impl IntoIterator<Item = (String, String)>) -> Self {
-        let mut texts = HashMap::new();
-        for (key, text) in entries {
+        Self::kept(entries.into_iter().map(|(key, text)| (key, text, true)))
+    }
+
+    /// The entries marked to keep, picked as `new` picks them: a key whose winning entry is not
+    /// kept is left out, even when another entry of that key is.
+    pub fn kept(entries: impl IntoIterator<Item = (String, String, bool)>) -> Self {
+        let mut winners = HashMap::new();
+        for (key, text, keep) in entries {
             let lower = key.to_lowercase();
             if lower == key {
-                texts.insert(lower, text);
+                winners.insert(lower, (text, keep));
             } else {
-                texts.entry(lower).or_insert(text);
+                winners.entry(lower).or_insert((text, keep));
             }
         }
-        Self { texts }
+        let texts = winners.into_iter().filter(|(_, (_, keep))| *keep);
+        Self {
+            texts: texts.map(|(key, (text, _))| (key, text)).collect(),
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -67,6 +76,14 @@ mod tests {
         let table = table(&[("VN", "1"), ("vn", "2"), ("vn", "3"), ("Vn", "4")]);
         assert_eq!(table.get("Vn"), Some("3"));
         assert_eq!(table.entries().collect::<Vec<_>>(), [("vn", "3")]);
+    }
+
+    #[test]
+    fn a_key_whose_winner_is_left_out_is_not_in_the_table() {
+        let entries = [("WHO", "1", true), ("who", "2", false), ("hn", "3", true)];
+        let table = MacroTable::kept(entries.map(|(k, t, keep)| (k.into(), t.into(), keep)));
+        assert_eq!(table.get("who"), None);
+        assert_eq!(table.get("hn"), Some("3"));
     }
 
     #[test]

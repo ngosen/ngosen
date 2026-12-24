@@ -94,6 +94,7 @@ namespace ngosen {
         // Gives this field's engine Đoán dấu while it is on, typing Vietnamese, in a field that shows its text.
         void syncDiacritics();
         void syncShorthand();
+        void syncMacros();
 
         /**
          * @brief Main key event handler.
@@ -291,6 +292,7 @@ namespace ngosen {
         bool                     hiddenInput_           = false; ///< the terminal hid input at the last key
         uintptr_t                diacritics_            = 0;     ///< Đoán dấu handle the engine has, 0 for none
         uintptr_t                shorthand_             = 0;     ///< chat abbreviations the engine has, 0 for none
+        uintptr_t                macros_                = 0;     ///< macro table the engine has
         uintptr_t                shellFixing_           = 0;     ///< table fixing slips on a command line, 0 for none
         bool                     privateField_          = false; ///< the engine saw a field that hides its text
         bool                     hiddenInputSettled_    = true;  ///< what was open before the last change has been put down

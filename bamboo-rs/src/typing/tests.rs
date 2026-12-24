@@ -174,6 +174,27 @@ fn a_lock_key_gets_the_teencode_word_of_each_listed_name() {
 }
 
 #[test]
+fn teencode_leaves_plain_words_vietnamese_text_writes() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for word in ["axit", "osin", "maroc", "virut", "Axit"] {
+        let as_typed = format!("{word} ");
+        assert_eq!(shown_in_teencode(&lists, word, true), as_typed);
+        assert_eq!(shown_in_teencode(&lists, word, false), as_typed);
+    }
+    for (keys, end) in [("axit", "."), ("osin", ","), ("virut", "\n")] {
+        let settings = Settings {
+            teencode: true,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &lists);
+        assert!(
+            typed(&mut t, &format!("{keys}{end}")).starts_with(keys),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
 fn teencode_leaves_a_word_the_user_added() {
     let shipped = Lists::new(ENGLISH, KEEP);
     let settings = Settings {

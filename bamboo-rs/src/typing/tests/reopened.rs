@@ -303,6 +303,25 @@ fn a_reopened_word_still_follows_the_word_before_it() {
 }
 
 #[test]
+fn a_word_reopened_after_a_reset_forgets_the_text_before_it() {
+    let mut t = telex();
+    typed(&mut t, "the thi ");
+    t.reset();
+    t.reopen_committed("thi");
+    typed(&mut t, "s");
+    assert_eq!(t.preedit(), "thí");
+}
+
+#[test]
+fn a_word_typed_short_reopens_as_shown() {
+    let short = Settings {
+        short_finals: true,
+        ..Settings::default()
+    };
+    assert_eq!(reopening(&mut typing(short), "cuwowg␣w"), "cươngw");
+}
+
+#[test]
 fn a_private_field_keeps_no_keys_to_reopen_a_word_by() {
     let mut t = telex();
     typed(&mut t, "ddaay ");

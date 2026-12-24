@@ -56,6 +56,16 @@ impl BambooEngine {
             .filter(|word| word.shown == text && !self.english_words.contains(&text.to_lowercase()))
     }
 
+    /// The word may be reopened in another field that ends with it, after other text.
+    pub(super) fn forget_text_before_typed(&mut self) {
+        if let Some(word) = self.last_typed.as_mut() {
+            word.word_before = None;
+            word.inside_sentence = false;
+            word.erased_words = false;
+            word.may_start_sentence = false;
+        }
+    }
+
     /// Types the word just reopened again by its keys when `key_val` goes on with it. Until then
     /// it stays as rebuilt from its letters, so Backspace erases the letters shown.
     pub(super) fn type_reopened_before(&mut self, key_val: u32, state: u32) {

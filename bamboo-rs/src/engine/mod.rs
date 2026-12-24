@@ -495,6 +495,8 @@ pub struct BambooEngine {
     last_typed: Option<reopened::TypedWord>,
     /// The word just reopened, to type again by its keys once a key goes on with it.
     type_again: Option<reopened::TypedWord>,
+    /// The keys of the word being committed are no longer the short ones typed.
+    short_word_spelled_out: bool,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -707,6 +709,7 @@ impl BambooEngine {
             space_slip: space_slip::SpaceSlip::default(),
             last_typed: None,
             type_again: None,
+            short_word_spelled_out: false,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -1955,7 +1958,14 @@ impl BambooEngine {
                 learning.uncount_typed_over(&reopened.to_lowercase());
             }
         }
-        let as_keys = typed && !written && !picked && !swiped && !correction && kept.is_none();
+        let spelled_out = std::mem::take(&mut self.short_word_spelled_out);
+        let as_keys = typed
+            && !written
+            && !picked
+            && !swiped
+            && !correction
+            && !spelled_out
+            && kept.is_none();
         self.note_typed_word(&s, as_keys);
         self.note_sentence(&s);
         if !s.is_empty() {
@@ -3137,8 +3147,10 @@ impl BambooEngine {
     /// comes before the next one.
     pub fn reset_after_word(&mut self) {
         let before = self.word_before.take();
+        let typed = self.last_typed.clone();
         self.reset_between_words();
         self.word_before = before;
+        self.last_typed = typed;
     }
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
@@ -3194,6 +3206,7 @@ impl BambooEngine {
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
         self.word_before = None;
+        self.forget_text_before_typed();
         self.forget_slips();
         if let Some(d) = self.diacritics_mut() {
             d.reset();

@@ -347,6 +347,7 @@ namespace {
         bool*                                            learned      = nullptr; // set to whether Đoán dấu learned anything
         ngosen::LockWordKey                              lockKey      = ngosen::LockWordKey::Ctrl;
         bool                                             shippedTable = false; // the table users get, which knows chat words
+        bool                                             shortFinals  = false; // g, h, k end a word for ng, nh, ch
     };
 
     std::string learnedFile();
@@ -373,6 +374,7 @@ namespace {
         resources.terminalHidesInput                              = run.hidesInput;
         resources.mutableOptions().enableMacroInOffMode           = run.macrosWhileOff;
         resources.mutableOptions().lockWordKey                    = run.lockKey;
+        resources.mutableOptions().shortFinals                    = run.shortFinals;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = run.capitals;
         resources.mutableOptions().capitalizeStartOfText          = run.capitals;
         if (!run.charset.empty())
@@ -582,8 +584,10 @@ namespace {
 
     void testHornTakenBackIsNotFixed() {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
-            const std::string text = typeGuessingInApp(makeField("wayland", true), mode, "cuwng coongww ", {.guess = false, .fix = true, .shippedTable = true});
+            std::string text = typeGuessingInApp(makeField("wayland", true), mode, "cuwng coongww ", {.guess = false, .fix = true, .shippedTable = true});
             check(text == "cưng coongw ", "the second w keeps the letters, whatever was typed before", text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "vui log1\b cho ", {.shippedTable = true, .shortFinals = true});
+            check(text == "vui lòng cho ", "a word that kept its keys for a digit is still guessed", text);
         }
     }
 

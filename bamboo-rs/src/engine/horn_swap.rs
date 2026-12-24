@@ -76,7 +76,15 @@ impl BambooEngine {
 
     /// Whether `word`, being committed, is one whose horn the same key took back.
     pub(super) fn horn_was_taken_back(&self, word: &str) -> bool {
-        self.settled_keys > 0 && self.settled_word == word && !has_any_vietnamese_rune(word)
+        let Some((at, horn)) = word.char_indices().next_back() else {
+            return false;
+        };
+        if self.settled_keys == 0 || self.settled_word != word || self.horns_with(horn).is_none() {
+            return false;
+        }
+        let composed = self.typed_alone(word[..at].chars());
+        self.with_horn(&composed.get_processed_str(OutputOptions::NONE))
+            .is_some()
     }
 
     /// Whether the keys may go on to a macro's, as `coongw` to `coongw1`.

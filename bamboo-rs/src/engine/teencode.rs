@@ -10,6 +10,9 @@ use super::*;
 /// Loanwords written as one word (`moto`, `caosu`), which would read as one teencode syllable.
 const TYPED_WORDS: &str = include_str!("teencode-typed-words.txt");
 
+/// Words Vietnamese text writes without marks (`axit`, `osin`), which stay as typed like English.
+const WRITTEN_WORDS: &str = include_str!("../../../misc/keep-words-written.txt");
+
 /// Words English text uses that the list of English words lacks (`wifi`, `nasa`).
 const ALSO_ENGLISH: &str = include_str!("teencode-also-english.txt");
 
@@ -173,7 +176,8 @@ impl BambooEngine {
         let keys = raw.to_lowercase();
         let english =
             self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
-        if typed_word_wins && english {
+        let written = || WRITTEN_WORDS.lines().any(|word| word == keys);
+        if typed_word_wins && (english || written()) {
             return None;
         }
         if typed_word_wins && self.is_own_word(&keys) {

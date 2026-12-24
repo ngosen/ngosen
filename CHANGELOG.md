@@ -36,6 +36,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
+- Khi bật **Teencode**, từ không dấu mà văn bản tiếng Việt hay viết như `axit`, `osin`, `maroc` nay giữ nguyên, không còn thành `ãit`. (#1619)
 - Khi bật **Teencode**, từ không dấu anh đã thêm vào **Từ điển tuỳ chỉnh** nay giữ nguyên: thêm `vios` thì gõ `vios` không còn thành `vió`. (#1617)
 - Khi bật **Teencode**, nhấp `Ctrl` nay lấy được cả chữ teencode mà luật chính tả không nhận: `jos` ra `jó`, `ahs` ra `áh`. Từ tiếng Anh như `wifi` vì thế thành `wìi` khi nhấp `Ctrl`. (#1614)
 

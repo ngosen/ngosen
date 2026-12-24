@@ -51,6 +51,7 @@ class MacroTableTest(unittest.TestCase):
         fake = FakeDBusHandler({}, {"ngosen-macro": rows})
         table = macros.MacroTable(fake)
         table.load()
+        table.entries.append({"Key": "vn", "Value": "Việt Nam"})
         self.assertTrue(table.save())
         self.assertEqual(
             fake.sub_configs["ngosen-macro"],
@@ -58,8 +59,19 @@ class MacroTableTest(unittest.TestCase):
                 {"Key": "who", "Value": "World Health Organization", "Scope": "English"},
                 {"Key": "hn", "Value": "Hà Nội"},
                 {"Key": "kg", "Value": "khô gà"},
+                {"Key": "vn", "Value": "Việt Nam"},
             ],
         )
+
+    def test_a_switch_saved_alone_leaves_the_table_as_another_window_set_it(self):
+        fake = FakeDBusHandler({}, {"ngosen-macro": [{"Key": "who", "Value": "WHO"}]})
+        table = macros.MacroTable(fake)
+        table.load()
+        elsewhere = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        fake.sub_configs["ngosen-macro"] = elsewhere
+        table.options["EnableMacro"] = False
+        self.assertTrue(table.save())
+        self.assertEqual(fake.sub_configs["ngosen-macro"], elsewhere)
 
     def test_an_unknown_format_falls_back_to_the_default(self):
         table = macros.MacroTable(FakeDBusHandler({"TimeFormat": "%k:%M"}))

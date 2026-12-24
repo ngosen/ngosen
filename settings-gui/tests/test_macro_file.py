@@ -127,8 +127,13 @@ class ScopeTest(unittest.TestCase):
         lines, _found = self.written([{"Key": "kg", "Value": "kính gửi"}])
         self.assertEqual(lines[1:], ["kg:kính gửi"])
 
+    def test_a_key_the_line_cannot_hold_is_left_out_of_it(self):
+        entries = [{"Key": "a:b", "Value": "x", "Scope": "English"}, *self.SCOPED]
+        lines, _found = self.written(entries)
+        self.assertEqual(lines[1:3], [";ngosen vietnamese hn", ";ngosen english who >="])
+
     def test_an_unknown_scope_word_limits_nothing(self):
-        found = macro_file.parse(";ngosen french who\n;ngosen english WHO\nwho:x\nhn:y\n")
+        found = macro_file.parse(";ngosen french hn\n;ngosen english WHO\nwho:x\nhn:y\n")
         self.assertEqual(
             found.entries,
             [{"Key": "who", "Value": "x", "Scope": "English"}, {"Key": "hn", "Value": "y"}],

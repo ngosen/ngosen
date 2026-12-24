@@ -4,16 +4,24 @@
 #include "ngosen-engine.h"
 #include "test-input-context.h"
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
 namespace {
 
-    std::string scopeOf(const fcitx::NgoSenEngine& engine, const std::string& row) {
+    // Key, text and scope of a row, as "who|World Health Organization|English".
+    std::string rowOf(const fcitx::NgoSenEngine& engine, const std::string& row) {
         fcitx::RawConfig raw;
         engine.getSubConfig("ngosen-macro")->save(raw);
-        const auto* scope = raw.valueByPath("Macro/" + row + "/Scope");
-        return scope ? *scope : "";
+        std::string shown;
+        for (const char* field : {"Key", "Value", "Scope"}) {
+            const auto* value = raw.valueByPath("Macro/" + row + "/" + field);
+            shown += (shown.empty() ? "" : "|") + (value ? *value : std::string("(none)"));
+        }
+        return shown;
     }
 
 } // namespace
@@ -28,9 +36,13 @@ int main() {
             ++failures;
         }
     };
+    // A table saved before macros had a scope.
+    const auto file = std::filesystem::path(getenv("XDG_CONFIG_HOME")) / "fcitx5/conf/ngosen-macro-table.conf";
+    std::ofstream(file) << "[Macro/0]\nKey=vn\nValue=\"Việt Nam\"\n";
     {
         fcitx::NgoSenEngine engine(&testInstance.instance);
-        fcitx::RawConfig    macros;
+        check(rowOf(engine, "0") == "vn|Việt Nam|Both", "a macro saved without a scope expands in both", rowOf(engine, "0"));
+        fcitx::RawConfig macros;
         macros.setValueByPath("Macro/0/Key", "who");
         macros.setValueByPath("Macro/0/Value", "World Health Organization");
         macros.setValueByPath("Macro/0/Scope", "English");
@@ -40,12 +52,12 @@ int main() {
         macros.setValueByPath("Macro/2/Value", "kính gửi");
         macros.setValueByPath("Macro/2/Scope", "Vietnamese");
         engine.setSubConfig("ngosen-macro", macros);
-        check(scopeOf(engine, "0") == "English", "a scope set with a macro is kept", scopeOf(engine, "0"));
-        check(scopeOf(engine, "1") == "Both", "a macro set without a scope expands in both", scopeOf(engine, "1"));
+        check(rowOf(engine, "0") == "who|World Health Organization|English", "a scope set with a macro is kept", rowOf(engine, "0"));
+        check(rowOf(engine, "1") == "hn|Hà Nội|Both", "a macro set without a scope expands in both", rowOf(engine, "1"));
     }
     fcitx::NgoSenEngine later(&testInstance.instance);
-    check(scopeOf(later, "0") == "English", "the next Ngó Sen reads the scope from the file", scopeOf(later, "0"));
-    check(scopeOf(later, "1") == "Both", "the next Ngó Sen reads a macro without a scope as both", scopeOf(later, "1"));
-    check(scopeOf(later, "2") == "Vietnamese", "the next Ngó Sen reads each macro's own scope", scopeOf(later, "2"));
+    check(rowOf(later, "0") == "who|World Health Organization|English", "the next Ngó Sen reads the first macro as saved", rowOf(later, "0"));
+    check(rowOf(later, "1") == "hn|Hà Nội|Both", "the next Ngó Sen reads a macro without a scope as both", rowOf(later, "1"));
+    check(rowOf(later, "2") == "kg|kính gửi|Vietnamese", "the next Ngó Sen reads each macro's own scope", rowOf(later, "2"));
     return failures;
 }

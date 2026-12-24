@@ -167,9 +167,9 @@ class MacroTable:
         elif not self.dbus.iface:
             return False
 
-        if not self.read_failed and not self.dbus.set_sub_config_list(
-            "ngosen-macro", "Macro", self.entries
-        ):
+        # Another window may have changed the table since this one read it.
+        changed = self.entries != self.saved_state["data"]
+        if changed and not self.dbus.set_sub_config_list("ngosen-macro", "Macro", self.entries):
             return False
         self.saved_state = self.state()
         return True

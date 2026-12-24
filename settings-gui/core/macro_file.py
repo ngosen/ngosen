@@ -119,6 +119,8 @@ def _scope_lines(entries):
     words = {scope: word for word, scope in SCOPE_WORDS.items()}
     for scope, word in words.items():
         keys = [entry["Key"] for entry in entries if macros.scope_of(entry) == scope]
+        # A colon would make the line a macro to Unikey, and a space would split the key in two.
+        keys = [key for key in keys if ":" not in key and not any(c.isspace() for c in key)]
         if keys:
             yield " ".join([SCOPE_LINE, word, *keys])
 

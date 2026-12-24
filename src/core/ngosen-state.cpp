@@ -2141,9 +2141,12 @@ namespace ngosen {
         // A Firefox that just opened resets well after our commit; Backspace still checks the field first.
         constexpr uint64_t SpaceFixResetUs = 250000;
         const bool         ownWordEnd      = ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
-        const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
-        std::string        committed       = ownCommit ? lastWord_ : std::string();
-        std::string        dropped         = ownCommit ? droppedWord_ : std::string();
+        // Some apps reset after each Backspace; a reset well after one may be a click.
+        if (backspaceRun_ && ngosen::monotonicUs() - backspaceRun_->lastUs >= SpaceFixResetUs)
+            backspaceRun_.reset();
+        const bool  ownCommit = ownWordEnd && !lastWord_.empty();
+        std::string committed = ownCommit ? lastWord_ : std::string();
+        std::string dropped   = ownCommit ? droppedWord_ : std::string();
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);

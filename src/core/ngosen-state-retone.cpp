@@ -178,8 +178,9 @@ namespace ngosen {
             return;
         }
         if (!backspaceRun_)
-            backspaceRun_ = BackspaceRun{utf8::decode(before.text()), before.cursor(), 0};
+            backspaceRun_ = BackspaceRun{utf8::decode(before.text()), before.cursor(), 0, 0};
         ++backspaceRun_->count;
+        backspaceRun_->lastUs = monotonicUs();
     }
 
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
@@ -199,9 +200,10 @@ namespace ngosen {
         const std::u32string text = utf8::decode(s.text());
         if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
             return {};
-        // One Backspace may erase a letter with its combining marks, so the count tells nothing there.
-        const auto isCombining = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
-        if (std::any_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isCombining))
+        // One Backspace may erase an emoji or a letter with all its marks, so the count tells nothing there.
+        const auto isCombining    = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
+        const auto isOneKeystroke = [](char32_t c) { return c < 0x300 || (c >= 0x1E00 && c <= 0x1EFF) || (c >= 0x2010 && c <= 0x2027); };
+        if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isOneKeystroke))
             return {};
         size_t start = s.cursor();
         while (start > 0 && isWordChar(text[start - 1]))

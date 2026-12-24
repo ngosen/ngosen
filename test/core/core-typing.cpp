@@ -632,9 +632,9 @@ namespace {
         check(text == "cungw ", "a field that reports nothing keeps the key", text);
     }
 
-    // Two Backspaces after initial, then what happens in between, then keys.
+    // Backspaces after initial, then what happens in between, then keys.
     std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
-                                 const std::function<void(ngosen::test::FakeApp&)>& between = {}, bool retone = true) {
+                                 const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2) {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
@@ -651,11 +651,15 @@ namespace {
             app->type(sym);
             loop.pump(55);
         };
-        type(ngosen::key::BackSpace);
-        type(ngosen::key::BackSpace);
+        // Fast enough for the next key to come before a late report.
+        for (int i = 0; i < backspaces; ++i) {
+            app->type(ngosen::key::BackSpace);
+            loop.pump(quirks.reportDelayMs > 0 ? 30 : 55);
+        }
         if (between)
-            between(*app);
-        loop.pump(80);
+            between(*app, state, loop);
+        if (quirks.reportDelayMs == 0)
+            loop.pump(80);
         for (const char c : keys)
             type(static_cast<unsigned char>(c));
         loop.pump(300);
@@ -668,18 +672,34 @@ namespace {
             const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
             std::string       text  = goOnAfterErasing(mode, "toi cung  ", "w ");
             check(text == "toi cưng ", "control: the word goes on" + where, text);
-            text = goOnAfterErasing(mode, "hola  ", "w ", {}, [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("cung", 15); });
+            text = goOnAfterErasing(mode, "hola  ", "w ", {}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.focusNewFieldWith("cung", 15); });
             check(text == "cungw ", "a word in another field is left alone" + where, text);
-            text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.hidesCursorMoves = true}, [](ngosen::test::FakeApp& app) {
+            text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.hidesCursorMoves = true}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) {
                 app.moveCursor(5);
                 g_mouse_clicked.store(true);
             });
             check(text == "nhanhw  cung", "a click the app does not report" + where, text);
-            text =
-                goOnAfterErasing(mode, "toi cung  ", "w ", {.hidesSelectionEnd = true, .erasesOnPreedit = true}, [](ngosen::test::FakeApp& app) { app.suggest("!canada", true); });
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.hidesSelectionEnd = true, .erasesOnPreedit = true},
+                                    [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.suggest("!canada", true); });
             check(text == "toi cungw ", "text the app suggests after the cursor" + where, text);
             text = goOnAfterErasing(mode, "toi cu\u0300ng  ", "w ");
             check(text == "toi cu\u0300ngw ", "a word with combining marks" + where, text);
+            for (const int afterMs : {0, 300}) {
+                text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.erasesOnPreedit = true, .reportsTextAtChange = true},
+                                        [afterMs](ngosen::test::FakeApp& app, ngosen::TypingState& state, FakeLoop& loop) {
+                                            loop.pump(afterMs);
+                                            if (afterMs > 0) {
+                                                app.setReportDelay(200);
+                                                app.moveCursor(5);
+                                            }
+                                            state.appReset();
+                                        });
+                check(text == (afterMs > 0 ? "nhanhw  cung" : "nhanh cưng "), "an app reset " + std::to_string(afterMs) + " ms after a Backspace" + where, text);
+            }
+            for (const std::string erased : {"\u2764\ufe0f", "\U0001f44d\U0001f3fd", "e\u1ab0"}) {
+                text = goOnAfterErasing(mode, "toi cung " + erased, "w ", {.reportDelayMs = 45, .erasesMarksWithLetter = true, .reportsTextAtChange = true}, {}, true, 3);
+                check(text == "toi cunw ", "one Backspace erases " + erased + where, text);
+            }
             text = goOnAfterErasing(mode, "café  ", "n ");
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);

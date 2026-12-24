@@ -428,6 +428,7 @@ namespace ngosen {
             std::u32string text; // the field as reported before the first of them
             size_t         cursor = 0;
             size_t         count  = 0;
+            uint64_t       lastUs = 0;
         };
         std::optional<BackspaceRun> backspaceRun_; // Backspaces the app took one after another, nothing else between
         void                        noteBackspaceRun(const ngosen::KeyPress& keyEvent, const Surrounding& before);

@@ -326,6 +326,9 @@ set_tests_properties(install_apt_repo PROPERTIES LABELS "unit;packaging" TIMEOUT
 add_test(NAME install_distro_package COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-distro-package.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(install_distro_package PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
 
+add_test(NAME install_environment COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/install-environment.sh ${PROJECT_BINARY_DIR})
+set_tests_properties(install_environment PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
+
 add_test(NAME install_profile COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/install-profile.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(install_profile PROPERTIES LABELS "unit;packaging" TIMEOUT 20)
 

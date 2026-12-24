@@ -1966,6 +1966,29 @@ fn test_backspace_into_a_reopened_kept_word() {
 }
 
 #[test]
+fn a_rebuilt_word_shown_as_typed_keeps_its_marks() {
+    for (text, keys, shown) in [
+        ("tườ", "ngf", "tươngf"),
+        ("TRƯỜ", "NGF", "TRƯƠNGF"),
+        ("nướ", "cs", "nươcs"),
+        ("rượ", "uj", "rươuj"),
+        ("tiế", "ngs", "tiêngs"),
+        ("thuở", "r", "thuơr"),
+    ] {
+        let mut e = engine_keeping_words("Telex", &[]);
+        e.rebuild_from_text(text);
+        type_keys(&mut e, keys);
+        assert_eq!(e.preedit_text, shown, "{text} {keys}");
+        e.backspace();
+        let left: String = shown.chars().take(shown.chars().count() - 1).collect();
+        assert_eq!(e.preedit_text, left, "{text} {keys} and Backspace");
+        type_keys(&mut e, &keys[keys.len() - 1..]);
+        e.process_key_event(KEY_SPACE, 0);
+        assert!(!e.pull_commit().is_empty());
+    }
+}
+
+#[test]
 fn test_reopened_word_in_another_tone_style_is_not_kept() {
     for (im, text, key) in [
         ("Telex", "hòa", "s"),

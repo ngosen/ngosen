@@ -790,12 +790,17 @@ impl BambooEngine {
         let text = self
             .macro_table
             .get(key)
-            .filter(|_| self.macro_enabled && symbols)?;
+            .filter(|_| self.expands_macros() && symbols)?;
         Some(self.encode_text(&self.expand_macro(key, text)))
     }
 
+    /// A password is typed as it is, whatever it spells.
+    pub(crate) fn expands_macros(&self) -> bool {
+        self.macro_enabled && !self.private_field
+    }
+
     fn is_own_macro(&self, word: &str) -> bool {
-        self.macro_enabled && self.macro_table.get(word).is_some()
+        self.expands_macros() && self.macro_table.get(word).is_some()
     }
 
     /// What the chat abbreviation `word` stands for. One in capitals is a name of its own, as KO is.
@@ -886,7 +891,7 @@ impl BambooEngine {
     /// What `word` expands to when `end` ends it: the key typed after it, or None for Enter or
     /// Tab.
     fn expansion_of(&self, word: &str, end: Option<char>) -> Option<(String, Expansion)> {
-        if self.macro_enabled
+        if self.expands_macros()
             && let Some(text) = self.macro_table.get(word)
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));

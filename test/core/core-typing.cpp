@@ -4361,6 +4361,16 @@ namespace {
         const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
         text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
         check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
+        Field password    = makeField("wayland", true, "org.kde.kwrite");
+        password.password = true;
+        text              = typedWhileOff(resources, password, {}, "ko ");
+        check(text == "ko ", "English mode: a password field gets an abbreviation as typed", text);
+        const std::string           typed = "ko ko ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, password, {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "ko ko ", "Vietnamese typing: a password field gets an abbreviation as typed", text);
+        text = ngosen::test::typeInApp(resources, makeField("wayland", true, "org.kde.kwrite"), {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "không không ", "Vietnamese typing: a field after a password field expands an abbreviation", text);
 
         for (const bool terminal : {true, false}) {
             text = typedWhileOff(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = terminal}, "ko ");

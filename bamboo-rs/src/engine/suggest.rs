@@ -153,7 +153,7 @@ impl BambooEngine {
 
     /// Whether the word typed so far is a macro of the user's, which Space expands.
     fn types_macro(&self) -> bool {
-        self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()
+        self.expands_macros() && self.macro_table.get(&self.macro_word()).is_some()
     }
 
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:

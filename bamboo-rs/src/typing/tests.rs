@@ -160,10 +160,33 @@ fn a_name_typed_after_erasing_needs_its_sentence_still_open() {
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");
     }
+    // The field may still show the text from before the full stop.
+    let mut t = telex();
+    typed(&mut t, "xong. ");
+    t.note_text_before("xong");
+    assert_eq!(typed(&mut t, "Bar "), "Bả ");
     let mut t = telex();
     typed(&mut t, "xong. anh a ⌫⌫");
     t.note_text_before("xong. anh ");
     assert_eq!(typed(&mut t, "Mary "), "Mary ");
+}
+
+#[test]
+fn backspace_after_a_doubled_key_shows_what_is_committed() {
+    for keys in [
+        "viruss⌫",
+        "honorr⌫",
+        "resett⌫",
+        "tipss⌫",
+        "visaa⌫",
+        "listt⌫",
+        "iss⌫",
+    ] {
+        let mut t = telex();
+        typed(&mut t, keys);
+        let shown = t.preedit().to_string();
+        assert_eq!(typed(&mut t, " "), shown + " ", "{keys}");
+    }
 }
 
 #[test]
@@ -179,10 +202,10 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
     for (keys, text) in [
         ("honorr⌫ ", "honor "),
         ("honorr⌫s ", "honors "),
-        ("heroo⌫ ", "hero "),
-        ("Heroo⌫ ", "Hero "),
+        ("Honorr⌫ ", "Honor "),
         // The t is no mark key, so it was one too many after hót.
         ("hostt⌫ ", "hót "),
+        ("listt⌫ ", "lít "),
         ("hosst ", "host "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");

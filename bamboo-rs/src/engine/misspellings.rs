@@ -97,7 +97,7 @@ impl BambooEngine {
         if let Some(inside) = leaves_sentence_open(text) {
             self.inside_sentence = inside;
             self.erased_words = false;
-            self.sentence_unsure = false;
+            self.may_start_sentence = !inside;
         }
     }
 
@@ -107,7 +107,10 @@ impl BambooEngine {
     /// terminals never give another.
     pub(crate) fn note_text_before(&mut self, text: &str) {
         let open = leaves_sentence_open(text) == Some(true);
-        self.sentence_unsure &= !open;
+        // A report from before the full stop was typed still shows the sentence open.
+        if self.erased_words {
+            self.may_start_sentence &= !open;
+        }
         self.inside_sentence =
             open || self.inside_sentence && (!self.erased_words || text.is_empty());
     }

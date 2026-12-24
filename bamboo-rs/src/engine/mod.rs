@@ -474,9 +474,9 @@ pub struct BambooEngine {
     inside_sentence: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
-    /// Backspace took away text already in the field, so whether the sentence is still open is
-    /// not known until the field shows it.
-    sentence_unsure: bool,
+    /// The next word may start a sentence: one was ended, or Backspace took away text already in
+    /// the field and the field has not shown yet what is left.
+    may_start_sentence: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
@@ -687,7 +687,7 @@ impl BambooEngine {
             my_words: None,
             inside_sentence: false,
             erased_words: false,
-            sentence_unsure: false,
+            may_start_sentence: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
@@ -969,7 +969,7 @@ impl BambooEngine {
         let listed = |list: &str| list.lines().any(|english| english == keys);
         // Keyboards capitalize the first word of a sentence themselves.
         let capital_marks_name = self.inside_sentence
-            && !self.sentence_unsure
+            && !self.may_start_sentence
             && determine_macro_case(&typed) == MacroCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
@@ -2144,12 +2144,22 @@ impl BambooEngine {
             == left
     }
 
-    /// Doubling the last key is the way to an English word whose keys compose a syllable: `honorr`,
-    /// Backspace leaves honor, not the hổn of `honor`.
-    fn last_key_doubles_english_word(&self) -> bool {
-        let mut keys = self.raw_text().to_lowercase();
-        let last = keys.pop();
-        last.is_some() && keys.chars().last() == last && self.english_words.contains(&keys)
+    /// Doubling the key that marked a syllable is the way to the English word of the same keys:
+    /// `honorr`, Backspace leaves honor, not the hổn of `honor`. The t of `listt` is one too many
+    /// after lít.
+    fn last_key_undoes_mark_of_english_word(&self) -> bool {
+        let keys: Vec<char> = self.raw_text().to_lowercase().chars().collect();
+        let [before @ .., mark, last] = &keys[..] else {
+            return false;
+        };
+        let composed = |keys: &[char]| {
+            self.typed_alone(keys.iter().copied())
+                .get_processed_str(OutputOptions::NONE)
+        };
+        let word = &keys[..keys.len() - 1];
+        mark == last
+            && self.english_words.contains(&String::from_iter(word))
+            && composed(word) != composed(before) + &mark.to_string()
     }
 
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
@@ -2269,7 +2279,7 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
-        let doubled_english = shown_as_typed && self.last_key_doubles_english_word();
+        let doubled_english = shown_as_typed && self.last_key_undoes_mark_of_english_word();
         // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
         // an earlier Backspace shortened (`Meus` of Meuse).
         let english = shown_as_typed
@@ -2280,6 +2290,8 @@ impl BambooEngine {
                 || self
                     .english_words
                     .starts_word(&self.raw_text().to_lowercase()));
+        // What is left shows as it will be committed.
+        self.syllable_meant = true;
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
@@ -2383,7 +2395,7 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();
             // With Ctrl it takes the whole word, which has just been committed.
-            self.sentence_unsure |= between_words || !Self::is_valid_state(state);
+            self.may_start_sentence |= between_words || !Self::is_valid_state(state);
             self.word_shown_again(opens);
         } else {
             self.word_may_start(opens);
@@ -2492,7 +2504,8 @@ impl BambooEngine {
             match after_word_or_alone {
                 Some(key) => self.note_sentence(&key.to_string()),
                 None if matches!(key_val, KEY_RETURN | KEY_KP_ENTER) => {
-                    self.inside_sentence = false
+                    self.inside_sentence = false;
+                    self.may_start_sentence = true;
                 }
                 None => {}
             }
@@ -3081,13 +3094,13 @@ impl BambooEngine {
         let sentence = (
             self.inside_sentence,
             self.erased_words,
-            self.sentence_unsure,
+            self.may_start_sentence,
         );
         self.reset();
         (
             self.inside_sentence,
             self.erased_words,
-            self.sentence_unsure,
+            self.may_start_sentence,
         ) = sentence;
     }
 
@@ -3115,7 +3128,7 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.inside_sentence = false;
         self.erased_words = false;
-        self.sentence_unsure = false;
+        self.may_start_sentence = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

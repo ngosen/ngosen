@@ -14,10 +14,10 @@ int main() {
     configureTestPaths("fcitx5-ngosen-macro-scope-typing");
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
-    const auto          configure = [&engine](const char* macrosWhileOff) {
+    const auto          configure = [&engine](const char* macrosWhileOff, const char* vietnamese = "False") {
         fcitx::RawConfig config;
         config.setValueByPath("Mode", "Preedit");
-        config.setValueByPath("VietnameseOn", "False");
+        config.setValueByPath("VietnameseOn", vietnamese);
         config.setValueByPath("InputMethod", "Telex");
         config.setValueByPath("EnableMacro", "True");
         config.setValueByPath("EnableMacroInOffMode", macrosWhileOff);
@@ -68,5 +68,9 @@ int main() {
     check(expands(FcitxKey_o, FcitxKey_k, "okay"), "a macro for English expands in English");
     check(expands(FcitxKey_h, FcitxKey_n, "Hanoi"), "a macro for both expands in English");
     check(!expands(FcitxKey_k, FcitxKey_g, "kilogram"), "a macro for Vietnamese stays as typed in English, with macros allowed there");
+    configure("True", "True");
+    check(!expands(FcitxKey_o, FcitxKey_k, "okay"), "a macro for English stays as typed in Vietnamese");
+    check(expands(FcitxKey_h, FcitxKey_n, "Hanoi"), "a macro for both expands in Vietnamese");
+    check(expands(FcitxKey_k, FcitxKey_g, "kilogram"), "a macro for Vietnamese expands in Vietnamese");
     return failures;
 }

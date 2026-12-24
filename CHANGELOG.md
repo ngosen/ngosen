@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thay đổi
 
 - Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
+- Ví dụ của **Phím chốt chữ** nay chỉ thêm cách lấy chữ Việt trùng phím với từ tiếng Anh: gõ `is` rồi nhấp `Ctrl` ra `í`, `now` ra `nơ`. (#1646)
 
 ### Sửa
 

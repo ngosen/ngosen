@@ -65,7 +65,7 @@ namespace ngosen::test {
         bool dropsForwardedKeys    = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
         bool takesReleaseAsPress   = false; // acts on a forwarded key again when it is released, as kitty on X11 does
         bool erasesOnDel           = false; // erases the character before the cursor for each DEL committed, as a terminal does
-        bool erasesMarksWithLetter = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
+        bool erasesMarksWithLetter = false; // a Backspace erases a letter or emoji together with the marks after it, as bash's readline and GTK 4 do
         bool reportsTextOnceFilled = false; // reports surrounding text only once the field has text, as Qt over IBus does
         bool announcesSelection    = false; // makes a selection the X11 primary selection, as Chromium on X11 does
         bool ignoresSurroundingDel = false; // takes no deletion through its surrounding text, as WPS over D-Bus does

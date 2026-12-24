@@ -18,6 +18,7 @@
 #include "ngosen-utf8.h"
 #include "ngosen-xtest.h"
 
+#include <array>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -588,6 +589,140 @@ namespace {
             check(text == "cưng coongw ", "the second w keeps the letters, whatever was typed before", text);
             text = typeGuessingInApp(makeField("wayland", true), mode, "vui log1\b cho ", {.shippedTable = true, .shortFinals = true});
             check(text == "vui lòng cho ", "a word that kept its keys for a digit is still guessed", text);
+        }
+    }
+
+    // Backspaces past more than one Space go back to a word whose keys are no longer known.
+    void testWordErasedBackToGoesOn() {
+        const auto type = [](const Field& field, ngosen::Mode mode, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, int keyMs = 50) {
+            return typeGuessingInApp(field, mode, keys, {.quirks = quirks, .guess = false, .learn = false, .keyMs = keyMs});
+        };
+        const Field app   = makeField("wayland", true);
+        const Field gnome = makeField("ibus", true);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"cung  \b\bw ", "cưng "},
+                                                                                             {"dan  \b\bd ", "đan "},
+                                                                                             {"cung  \b\bws ", "cứng "},
+                                                                                             {"cung, \b\bw ", "cưng "},
+                                                                                             {"tan ban\b\b\b\baf ", "tần "},
+                                                                                             {"khacs oke\b\b\b\bj ", "khạc "},
+                                                                                             {"cung  \b\bs ", "cúng "},
+                                                                                             {"cung  \b\ban ", "cungan "},
+                                                                                             {"hello  \b\bs ", "hellos "}}) {
+                const std::string text = type(app, mode, keys);
+                check(text == want, "word erased back to: " + keys + where, text);
+            }
+            // Keys faster than the reports must not delete by what the field showed before.
+            for (const Field& field : {app, gnome}) {
+                for (const int lagMs : {40, 60, 100}) {
+                    const std::string text = type(field, mode, "toi cung an\b\b\b\bw ", {.lagMs = lagMs}, 20);
+                    check(text == "toi cunw ", field.frontend + ": word erased back to, lag " + std::to_string(lagMs) + where, text);
+                }
+            }
+            for (const std::string keys : {"cung  \b\bw ", "cung ban\b\b\b\bw "}) {
+                const std::string text = type(gnome, mode, keys);
+                check(text == "cưng ", "behind the IBus bridge, word erased back to: " + keys + where, text);
+            }
+            Field password    = app;
+            password.password = true;
+            std::string text  = type(password, mode, "cung  \b\bw ");
+            check(text == "cungw ", "a password is left alone" + where, text);
+        }
+        const std::string text = type(makeField("wayland", false), ngosen::Mode::Sen, "cung  \b\bw ");
+        check(text == "cungw ", "a field that reports nothing keeps the key", text);
+    }
+
+    // Backspaces after initial, then what happens in between, then keys.
+    std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
+                                 const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2,
+                                 const char* charset = "Unicode") {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().retoneSelection = retone;
+        resources.mutableOptions().outputCharset   = charset;
+        auto                owned                  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), quirks);
+        auto*               app                    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        app->pageInserts(initial, "");
+        loop.pump(150);
+        const auto type = [&](uint32_t sym) {
+            app->type(sym);
+            loop.pump(55);
+        };
+        // Fast enough for the next key to come before a late report.
+        for (int i = 0; i < backspaces; ++i) {
+            app->type(ngosen::key::BackSpace);
+            loop.pump(quirks.reportDelayMs > 0 ? 30 : 55);
+        }
+        if (between)
+            between(*app, state, loop);
+        if (quirks.reportDelayMs == 0)
+            loop.pump(80);
+        for (const char c : keys)
+            type(static_cast<unsigned char>(c));
+        loop.pump(300);
+        g_mouse_clicked.store(false);
+        return app->text();
+    }
+
+    void testOnlyTheWordErasedBackToGoesOn() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            std::string       text  = goOnAfterErasing(mode, "toi cung  ", "w ");
+            check(text == "toi cưng ", "control: the word goes on" + where, text);
+            text = goOnAfterErasing(mode, "hola  ", "w ", {}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.focusNewFieldWith("cung", 15); });
+            check(text == "cungw ", "a word in another field is left alone" + where, text);
+            text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.hidesCursorMoves = true}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) {
+                app.moveCursor(5);
+                g_mouse_clicked.store(true);
+            });
+            check(text == "nhanhw  cung", "a click the app does not report" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.hidesSelectionEnd = true, .erasesOnPreedit = true},
+                                    [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.suggest("!canada", true); });
+            check(text == "toi cungw ", "text the app suggests after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cu\u0300ng  ", "w ");
+            check(text == "toi cu\u0300ngw ", "a word with combining marks" + where, text);
+            for (const int afterMs : {0, 300}) {
+                text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.erasesOnPreedit = true, .reportsTextAtChange = true},
+                                        [afterMs](ngosen::test::FakeApp& app, ngosen::TypingState& state, FakeLoop& loop) {
+                                            loop.pump(afterMs);
+                                            if (afterMs > 0) {
+                                                app.setReportDelay(200);
+                                                app.moveCursor(5);
+                                            }
+                                            state.appReset();
+                                        });
+                check(text == (afterMs > 0 ? "nhanhw  cung" : "nhanh cưng "), "an app reset " + std::to_string(afterMs) + " ms after a Backspace" + where, text);
+            }
+            for (const std::string erased : {"\u2764\ufe0f", "\U0001f44d\U0001f3fd", "e\u1ab0"}) {
+                text = goOnAfterErasing(mode, "toi cung " + erased, "w ", {.reportDelayMs = 45, .erasesMarksWithLetter = true, .reportsTextAtChange = true}, {}, true, 3);
+                check(text == "toi cunw ", "one Backspace erases " + erased + where, text);
+            }
+            int showedPreedit = 0;
+            text              = goOnAfterErasing(mode, "toi cung  ", "", {.ignoresSurroundingDel = true}, [&](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop& loop) {
+                app.type(ngosen::test::WithCtrl | 'c');
+                loop.pump(100);
+                showedPreedit = app.sent().preedits;
+            });
+            check(text == "toi cung" && showedPreedit == 0, "a shortcut is not a letter of the word" + where, text + ", preedits " + std::to_string(showedPreedit));
+            for (const auto& [word, key, left] :
+                 std::vector<std::array<std::string, 3>>{{"bà", "a", "bàa"}, {"bá", "w", "báw"}, {"chó", "o", "chóo"}, {"cũng", "w", "cũngw"}, {"chòi", "w", "chời"}}) {
+                text = goOnAfterErasing(mode, word + "  ", key + " ");
+                check(text == left + " ", word + " then " + key + " keeps its marks" + where, text);
+            }
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.textAfterCursor = "abc"});
+            check(text == "toi cungw abc", "letters right after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {}, {}, true, 2, "VIQR");
+            check(text == "toi cungw ", "a charset the field does not hold as Unicode" + where, text);
+            text = goOnAfterErasing(mode, "café  ", "n ");
+            check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
+            check(text == "toi cungs ", "a tone key with retoning off" + where, text);
         }
     }
 
@@ -11100,6 +11235,8 @@ int main() {
     testSpaceFixGivenBackInWriter();
     testReopenedWordGoesOnFromItsKeys();
     testHornTakenBackIsNotFixed();
+    testWordErasedBackToGoesOn();
+    testOnlyTheWordErasedBackToGoesOn();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

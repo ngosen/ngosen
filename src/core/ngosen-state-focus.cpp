@@ -108,6 +108,7 @@ namespace ngosen {
         // A click into another field of the same page looks like a bounce, and that field may keep its own text.
         if (isFocusIn) {
             sinceFocus_.showedBackspace = false;
+            backspaceRun_.reset();
             sinceFocus_.lastPath.clear();
             keysAtFocusIn_ = keyCount_;
             // The release of a cell's first key comes after the cell editor gets focus.

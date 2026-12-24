@@ -282,7 +282,19 @@ namespace ngosen {
         if (putBackPreeditKey(keyEvent, currentSym))
             return;
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
-        const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
+        if (!shownBefore || *shownBefore.get() == 0) {
+            if (const std::string word = wordErasedBackTo(currentSym, keyEvent.states()); !word.empty()) {
+                EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+                shownBefore.reset(EnginePullPreedit(bambooEngine_.handle()));
+                if (shownBefore && word == shownBefore.get())
+                    deleteBeforeCursor(static_cast<int>(ngosen::utf8::length(word)));
+                else {
+                    EngineResetBetweenWords(bambooEngine_.handle());
+                    shownBefore.reset();
+                }
+            }
+        }
+        const bool startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
@@ -565,6 +577,8 @@ namespace ngosen {
             takeLetterCellShows();
         if (!leftFields_.empty())
             takeLetterTypedWhileAway();
+        if (oldPreBuffer_.empty() && canSendBackspaces())
+            reopenWordErasedBackTo(currentSym, keyEvent.states());
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
@@ -1221,7 +1235,10 @@ namespace ngosen {
         const uint64_t    commitsBefore = commitCount_;
         if (typedKey)
             fixStrayBeforeKey();
+        const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
         handleKey(keyEvent);
+        if (typedKey)
+            noteBackspaceRun(keyEvent, beforeBackspace);
         if (std::exchange(retypeAtRelease_, false))
             retypeStrayKey();
         if (typedKey)
@@ -1554,6 +1571,7 @@ namespace ngosen {
         if (g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire)) {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
+            backspaceRun_.reset();
             symbolRun_.clear();
             typedWordBreak_   = false;
             const Field field = host_->field();
@@ -2139,9 +2157,12 @@ namespace ngosen {
         // A Firefox that just opened resets well after our commit; Backspace still checks the field first.
         constexpr uint64_t SpaceFixResetUs = 250000;
         const bool         ownWordEnd      = ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
-        const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
-        std::string        committed       = ownCommit ? lastWord_ : std::string();
-        std::string        dropped         = ownCommit ? droppedWord_ : std::string();
+        // Some apps reset after each Backspace; a reset well after one may be a click.
+        if (backspaceRun_ && ngosen::monotonicUs() - backspaceRun_->lastUs >= SpaceFixResetUs)
+            backspaceRun_.reset();
+        const bool  ownCommit = ownWordEnd && !lastWord_.empty();
+        std::string committed = ownCommit ? lastWord_ : std::string();
+        std::string dropped   = ownCommit ? droppedWord_ : std::string();
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);

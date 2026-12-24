@@ -324,6 +324,7 @@ fn a_reopened_word_goes_on_from_its_keys() {
         // A word shown with marks keeps them.
         ("kee␣n", "kên"),
         ("kee␣n⌫ ", "kê "),
+        ("bois␣t⌫.", "bói."),
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
     }

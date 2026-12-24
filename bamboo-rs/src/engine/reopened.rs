@@ -98,7 +98,7 @@ impl BambooEngine {
                 // Đoán dấu knows when the word began.
                 self.diacritics.clone_from(&rebuilt.diacritics);
                 self.next_tap.clone_from(&rebuilt.next_tap);
-                if self.loses_marks_to(&rebuilt, key_val, state) {
+                if has_any_vietnamese_rune(&word.shown) && self.loses_marks_to(key_val, state) {
                     *self = rebuilt;
                 }
                 return;
@@ -112,17 +112,12 @@ impl BambooEngine {
         }
     }
 
-    /// Whether the key turns a word shown with marks into plain letters here, as n does `kê` to
-    /// `keen`, but not in `rebuilt`: the field showed the marks, so they are meant.
-    fn loses_marks_to(&self, rebuilt: &BambooEngine, key_val: u32, state: u32) -> bool {
-        let marked_after = |engine: &BambooEngine| {
-            let mut tried = engine.clone();
-            tried.process_key_event(key_val, state);
-            has_any_vietnamese_rune(&tried.get_preedit_string())
-        };
-        has_any_vietnamese_rune(&rebuilt.get_preedit_string())
-            && !marked_after(self)
-            && marked_after(rebuilt)
+    /// Whether the key turns the word shown with marks into plain letters, as n does `kê` to
+    /// `keen`: the field showed the marks, so they are meant.
+    fn loses_marks_to(&self, key_val: u32, state: u32) -> bool {
+        let mut tried = self.clone();
+        tried.process_key_event(key_val, state);
+        !has_any_vietnamese_rune(&tried.get_preedit_string())
     }
 
     fn type_from_start(&mut self, word: &TypedWord, keys: &str) {

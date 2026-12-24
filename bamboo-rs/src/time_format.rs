@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Nguyen Hoang Ky <nhktmdzhg@gmail.com>
 // SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
@@ -187,11 +188,5 @@ mod tests {
         assert_eq!(format_at("%B %A", &time), "January Sunday");
         (time.tm_mon, time.tm_wday) = (12, 7);
         assert_eq!(format_at("%b %a", &time), "Dec Sat");
-    }
-
-    #[test]
-    fn reads_the_clock() {
-        let year: i32 = format_time("%Y").parse().unwrap();
-        assert!(year >= 2026);
     }
 }

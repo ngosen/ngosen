@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2022 CSSlayer <wengxt@gmail.com>
 // SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later

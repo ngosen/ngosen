@@ -133,6 +133,7 @@ fn the_word_before_asks_for_the_syllable_of_a_borrowed_word() {
     for (keys, text) in [
         ("thowr honor heenr ", "thở hổn hển "),
         ("mua honor ", "mua honor "),
+        ("banhs testt⌫ ", "bánh tét "),
         ("honor heenr ", "honor hển "),
     ] {
         assert_eq!(typed_with(&store, nothing, keys), text, "{keys}");

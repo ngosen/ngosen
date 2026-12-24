@@ -973,20 +973,24 @@ impl BambooEngine {
     }
 
     fn keys_spell_english_over_syllable(&self) -> bool {
-        let typed = self.raw_text();
+        self.english_over_syllable(&self.raw_text(), &self.shown_as_composed())
+    }
+
+    /// Whether the keys `typed`, which compose `composed`, are kept as English.
+    fn english_over_syllable(&self, typed: &str, composed: &str) -> bool {
         let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
         // Keyboards capitalize the first word of a sentence themselves.
         let capital_marks_name = self.inside_sentence
             && !self.may_start_sentence
-            && determine_macro_case(&typed) == MacroCase::Capitalized;
+            && determine_macro_case(typed) == MacroCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
             && (listed(ENGLISH_OVER_SYLLABLES)
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
                 || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
-            && !self.is_own_macro(&self.shown_as_composed())
-            && !self.words_before_ask_for_syllable(&keys)
+            && !self.is_own_macro(composed)
+            && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
     fn follows_english_word(&self) -> bool {
@@ -996,12 +1000,11 @@ impl BambooEngine {
         })
     }
 
-    fn words_before_ask_for_syllable(&self, keys: &str) -> bool {
+    fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {
         // The table counts Vietnamese text, so it knows nothing of what follows an English word.
         !self.private_field
             && !self.follows_english_word()
-            && (self.diacritics.as_ref())
-                .is_some_and(|d| d.syllable_follows(&self.shown_as_composed(), keys))
+            && (self.diacritics.as_ref()).is_some_and(|d| d.syllable_follows(composed, keys))
     }
 
     /// Names such as plông and xtiêng start with letters no Vietnamese rule allows, so only the
@@ -2177,11 +2180,12 @@ impl BambooEngine {
             == left
     }
 
-    /// Doubling the key that marked a syllable is the way to the English word of the same keys:
-    /// `honorr`, Backspace leaves honor, not the hổn of `honor`. The t of `listt` is one too many
-    /// after lít.
-    fn last_key_doubles_english_word(&self) -> bool {
-        let keys: Vec<char> = self.raw_text().to_lowercase().chars().collect();
+    /// Whether the word without its last key is English: one kept as typed before that key
+    /// (`doort`), or one whose mark key was doubled to undo the mark (`honorr`, where honor alone
+    /// may give hổn). The t of `listt` marks nothing, so lít comes back.
+    fn last_key_follows_english_word(&self) -> bool {
+        let typed = self.raw_text();
+        let keys: Vec<char> = typed.chars().collect();
         let [before @ .., mark, last] = &keys[..] else {
             return false;
         };
@@ -2189,13 +2193,12 @@ impl BambooEngine {
             self.typed_alone(keys.iter().copied())
                 .get_processed_str(OutputOptions::NONE)
         };
-        let keys = &keys[..keys.len() - 1];
-        let word = String::from_iter(keys);
-        // A word kept without the key too many (`testt`) stays kept.
-        mark == last
-            && self.english_words.contains(&word)
-            && (ENGLISH_OVER_SYLLABLES.lines().any(|kept| kept == word)
-                || composed(keys) != composed(before) + &mark.to_string())
+        let word = &typed[..typed.len() - last.len_utf8()];
+        let shown = composed(&keys[..keys.len() - 1]);
+        self.english_over_syllable(word, &shown)
+            || mark.eq_ignore_ascii_case(last)
+                && self.english_words.contains(&word.to_lowercase())
+                && shown != composed(before) + &mark.to_string()
     }
 
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
@@ -2315,11 +2318,11 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
-        let doubled_english = shown_as_typed && self.last_key_doubles_english_word();
+        let leaves_english = shown_as_typed && self.last_key_follows_english_word();
         // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
         // an earlier Backspace shortened (`Meus` of Meuse).
         let english = shown_as_typed
-            && (doubled_english
+            && (leaves_english
                 || self.keep_keys_until_next_key
                 || self.keys_spell_english_over_syllable()
                 || self.starts_no_dictionary_word(&self.word_facts())
@@ -2341,7 +2344,7 @@ impl BambooEngine {
             let kept_as_typed =
                 composed != keys && self.get_processed_string(OutputOptions::NONE) == keys;
             keys.pop();
-            self.drop_last_key(composed == keys || kept_as_typed || doubled_english);
+            self.drop_last_key(composed == keys || kept_as_typed || leaves_english);
         } else {
             let mut keys = self.raw_text();
             keys.pop();

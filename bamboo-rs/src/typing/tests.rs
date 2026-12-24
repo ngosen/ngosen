@@ -181,6 +181,7 @@ fn backspace_after_a_doubled_key_shows_what_is_committed() {
         "visaa⌫",
         "listt⌫",
         "iss⌫",
+        "doort⌫",
     ] {
         let mut t = telex();
         typed(&mut t, keys);
@@ -206,7 +207,10 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
         // The t is no mark key, so it was one too many after hót.
         ("hostt⌫ ", "hót "),
         ("listt⌫ ", "lít "),
+        // A word kept before the key too many is kept again.
         ("testt⌫ ", "test "),
+        ("doort⌫ ", "door "),
+        ("anh Maryt⌫ ", "anh Mary "),
         ("hosst ", "host "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");

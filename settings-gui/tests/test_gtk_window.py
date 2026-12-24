@@ -369,6 +369,36 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page.add_button.emit("clicked")
         self.assertEqual(self.saved(), [{"Key": "KG", "Value": "khô gà"}])
 
+    def scoped_page(self):
+        rows = [
+            {"Key": "kg", "Value": "khô", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+        ]
+        self.dbus = FakeDBusHandler(sub_configs={"ngosen-macro": rows})
+        page = window.Window(None, self.dbus).macros
+        page.show_message = lambda text, undo: None
+        return page
+
+    def test_updating_the_text_keeps_the_scope(self):
+        page = self.scoped_page()
+        page.key_row.set_text("KG")
+        page.value_row.set_text("khô gà")
+        page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[0], {"Key": "KG", "Value": "khô gà", "Scope": "Vietnamese"})
+
+    def test_the_files_text_keeps_every_scope(self):
+        page = self.scoped_page()
+        page.import_from(self.macro_file("kg:khô gà\nhn:Hà Nội\n"))
+        page.use_file_button.emit("clicked")
+        self.assertEqual(
+            self.saved(),
+            [
+                {"Key": "kg", "Value": "khô gà", "Scope": "Vietnamese"},
+                {"Key": "who", "Value": "WHO", "Scope": "English"},
+                {"Key": "hn", "Value": "Hà Nội"},
+            ],
+        )
+
     def test_a_key_the_engine_cannot_match_is_refused(self):
         self.page.key_row.set_text("k g")
         self.page.value_row.set_text("x")

@@ -154,6 +154,56 @@ class FileTest(unittest.TestCase):
         self.assertTrue(self.messages[-1][1]["undo"]())
         self.assertEqual(self.saved()["bt"], "bít")
 
+    def scoped_page(self):
+        rows = [
+            {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+        ]
+        self.fake = FakeDBusHandler({}, {"ngosen-macro": rows})
+        page = MacroEditorPage(self.fake)
+        page.show_page_message = lambda text, **kw: self.messages.append((text, kw))
+        return page
+
+    def test_a_file_and_its_text_keep_every_scope(self):
+        page = self.scoped_page()
+        page.import_from(self.file(";ngosen english kq\nbt:biết\nkq:kết quả\n"))
+        wanted = [
+            {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+            {"Key": "kq", "Value": "kết quả", "Scope": "English"},
+        ]
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+        self.messages[-1][1]["action"][1]()
+        wanted[0] = {"Key": "bt", "Value": "biết", "Scope": "Vietnamese"}
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+        self.assertTrue(self.messages[-1][1]["undo"]())
+        wanted[0] = {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"}
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+
+    def test_editing_and_moving_a_row_keep_its_scope(self):
+        page = self.scoped_page()
+        page.upsert_row("BT", "biết")
+        page.table.selectRow(1)
+        page.on_move_up()
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            self.fake.sub_configs["ngosen-macro"],
+            [
+                {"Key": "who", "Value": "WHO", "Scope": "English"},
+                {"Key": "bt", "Value": "biết", "Scope": "Vietnamese"},
+            ],
+        )
+
+    def test_a_scoped_file_is_written_for_unikey(self):
+        page = self.scoped_page()
+        path = os.path.join(self.folder, "out.txt")
+        page.export_to(path)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(
+                f.read().splitlines()[1:],
+                [";ngosen vietnamese bt", ";ngosen english who", "bt:bít", "who:WHO"],
+            )
+
     def test_undo_takes_back_the_whole_file(self):
         self.page.import_from(self.file("kq:kết quả\nsk:sức khỏe\n"))
         self.assertIsNone(self.messages[-1][1]["action"])

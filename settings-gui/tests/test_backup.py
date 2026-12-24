@@ -69,10 +69,15 @@ class LoadTest(unittest.TestCase):
         loaded = self.load({"macros": [{"Key": "vn", "Value": None}]})
         self.assertEqual(loaded["macros"], [{"Key": "vn", "Value": ""}])
 
+    def test_a_macro_scope_is_kept(self):
+        rows = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        self.assertEqual(self.load({"macros": rows})["macros"], rows)
+
     def test_lists_fcitx5_cannot_hold_are_refused(self):
         for data in (
             {"config": {"ToggleKey": ["Control+space"]}},
             {"macros": [{"Key": "vn", "Value": ["Việt Nam"]}]},
+            {"macros": [{"Key": "vn", "Value": "Việt Nam", "Scope": "Vietnames"}]},
         ):
             with self.subTest(data):
                 with self.assertRaises(ValueError):

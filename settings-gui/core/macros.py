@@ -56,15 +56,31 @@ def is_invalid_key(key):
     return not (typed and any(c in KEY_SYMBOLS for c in key))
 
 
+# The typing a macro expands in; a row without a scope has the first.
+SCOPES = ("Both", "Vietnamese", "English")
+
+
+def scope_of(entry):
+    scope = entry.get("Scope")
+    return scope if scope in SCOPES else SCOPES[0]
+
+
+def row(key, value, scope=None):
+    """A macro row; the scope is written only when it limits the macro."""
+    entry = {"Key": key, "Value": value}
+    if scope in SCOPES[1:]:
+        entry["Scope"] = scope
+    return entry
+
+
 def merge_keys(entries):
-    """Keeps one entry per key, ignoring case as the engine does; the last value wins."""
+    """Keeps one entry per key, ignoring case as the engine does; the last value and scope win."""
     merged = {}
     for entry in entries:
         key = entry["Key"].lower()
         if key in merged:
-            merged[key]["Value"] = entry["Value"]
-        else:
-            merged[key] = dict(entry)
+            entry = row(merged[key]["Key"], entry["Value"], scope_of(entry))
+        merged[key] = dict(entry)
     return list(merged.values())
 
 
@@ -102,7 +118,7 @@ class MacroTable:
         except sub_tables.ReadFailed:
             rows, self.read_failed = [], True
         self.entries = merge_keys(
-            {"Key": item.get("Key", ""), "Value": item.get("Value", "")}
+            row(item.get("Key", ""), item.get("Value", ""), item.get("Scope"))
             for item in rows
             if item.get("Key")
         )

@@ -42,6 +42,10 @@ jobs:
         run: misc/check-changelog.py --self-test
       - name: Short changelog entries
         run: misc/check-changelog.py
+      - name: Release notes self-test
+        run: misc/check-release-notes.py --self-test
+      - name: Release notes cover one version
+        run: misc/check-release-notes.py
 
   license-records:
     name: Check license records

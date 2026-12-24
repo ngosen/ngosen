@@ -203,6 +203,7 @@ fn typing_through_the_c_interface() {
         teencode: false,
         short_finals: false,
         short_onsets: false,
+        field_holds_keys: false,
     };
     // SAFETY: a valid option struct.
     unsafe { EngineSetOption(engine, &option) };
@@ -242,6 +243,7 @@ fn set_option_applies_settings_and_charset() {
         teencode: false,
         short_finals: false,
         short_onsets: false,
+        field_holds_keys: false,
     };
     // SAFETY: a valid option struct.
     unsafe { EngineSetOption(engine, &option) };

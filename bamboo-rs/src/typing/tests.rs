@@ -680,6 +680,7 @@ mod same_as_c {
                 teencode: settings.teencode,
                 short_finals: settings.short_finals,
                 short_onsets: settings.short_onsets,
+                field_holds_keys: false,
             };
             // SAFETY: the option and its strings outlive the call.
             unsafe { EngineSetOption(engine, &option) };

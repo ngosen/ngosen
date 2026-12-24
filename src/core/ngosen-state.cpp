@@ -260,6 +260,7 @@ namespace ngosen {
             .teencode            = teencodeOn_,
             .shortFinals         = shortTyping && engine_->options().shortFinals,
             .shortOnsets         = shortTyping && engine_->options().shortOnsets,
+            .fieldHoldsKeys      = !shortTyping,
         };
 
         EngineSetOption(engine, &option);

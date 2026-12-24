@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 namespace {
@@ -34,17 +35,27 @@ int main() {
             ++failures;
         }
     };
-    const auto file = std::filesystem::path(getenv("XDG_CONFIG_HOME")) / "fcitx5/conf/ngosen-macro-table.conf";
+    const auto config = std::filesystem::path(getenv("XDG_CONFIG_HOME")) / "fcitx5/conf";
+    const auto file   = config / "ngosen-macro-table.conf";
+    const auto saved  = [&file] {
+        std::ifstream in(file);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const auto holds = [&saved](const std::string& text) { return saved().find(text) != std::string::npos; };
+    // fcitx5 stops reading at the missing row 4, so row 5 is in the file only.
     std::ofstream(file) << "[Macro/0]\nKey=>=\nValue=≥\n"
                            "[Macro/1]\nKey=g.h\nValue=\"giờ học\"\nScope=Both\n"
                            "[Macro/2]\nKey=hn\nValue=\"Hà Nội\"\n"
-                           "[Macro/3]\nKey=c/o\nValue=\"care of\"\nScope=English\n";
+                           "[Macro/3]\nKey=c/o\nValue=\"care of\"\nScope=English\n"
+                           "[Macro/5]\nKey=<=\nValue=≤\n";
     {
         fcitx::NgoSenEngine engine(&testInstance.instance);
         check(rowOf(engine, "0") == ">=|Vietnamese", "a saved macro of symbols stays in Vietnamese typing", rowOf(engine, "0"));
         check(rowOf(engine, "1") == "g.h|Vietnamese", "a saved macro with a symbol in it stays in Vietnamese typing", rowOf(engine, "1"));
         check(rowOf(engine, "2") == "hn|Both", "a saved macro of letters expands in both", rowOf(engine, "2"));
         check(rowOf(engine, "3") == "c/o|English", "a scope someone chose is kept", rowOf(engine, "3"));
+        check(holds("SymbolMacrosScoped=True") && holds("Scope=Vietnamese"), "the scopes are saved at once", saved());
+        check(holds("Key=<=") && holds("Value=≤") && holds("Value=\"giờ học\"") && holds("Value=\"Hà Nội\""), "every saved row is still in the file", saved());
     }
     {
         fcitx::NgoSenEngine engine(&testInstance.instance);
@@ -55,7 +66,15 @@ int main() {
         engine.setSubConfig("ngosen-macro", macros);
         check(rowOf(engine, "0") == "->|Both", "a macro of symbols added later expands in both", rowOf(engine, "0"));
     }
-    fcitx::NgoSenEngine later(&testInstance.instance);
-    check(rowOf(later, "0") == "->|Both", "a macro of symbols added later still expands in both after a restart", rowOf(later, "0"));
+    {
+        fcitx::NgoSenEngine later(&testInstance.instance);
+        check(rowOf(later, "0") == "->|Both", "a macro of symbols added later still expands in both after a restart", rowOf(later, "0"));
+    }
+    // VIQR takes ^ as a key, so a^ is one word to it and already expanded in English typing.
+    std::ofstream(config / "ngosen.conf") << "InputMethod=VIQR\n";
+    std::ofstream(file) << "[Macro/0]\nKey=a^\nValue=â\n[Macro/1]\nKey=>=\nValue=≥\n";
+    fcitx::NgoSenEngine viqr(&testInstance.instance);
+    check(rowOf(viqr, "0") == "a^|Both", "a key the input method holds as one word keeps expanding in both", rowOf(viqr, "0"));
+    check(rowOf(viqr, "1") == ">=|Vietnamese", "a key of other symbols stays in Vietnamese typing", rowOf(viqr, "1"));
     return failures;
 }

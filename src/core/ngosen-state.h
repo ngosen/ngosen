@@ -534,6 +534,10 @@ namespace ngosen {
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;
         }
+        // With Vietnamese off no word is in the preedit, whatever the field did before the switch.
+        bool wordInPreedit() const {
+            return mode() != ngosen::Mode::Off && opensInPreedit();
+        }
         // The word being typed when it is in the preedit, which the field does not report.
         std::string preeditShown();
         void        dropLetterForBackspace();

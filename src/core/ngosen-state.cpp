@@ -1995,12 +1995,14 @@ namespace ngosen {
                 return false;
             keyEvent.accept();
             dropGuessRun();
+            // The field now holds the expansion, not the keys noted for a retype.
+            forgetKeysWhileOff();
             if (!open.empty()) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 lastWord_.clear();
                 hasHistory_ = false;
-                if (opensInPreedit()) {
+                if (wordInPreedit()) {
                     host_->clearPreedit();
                     host_->refreshPreedit();
                     typed.resize(typed.size() - open.size());
@@ -2105,11 +2107,14 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         // Deleting one character per key is right only if the words before each symbol went in as typed,
         // and if the first key was not a closing mark the editor may only have stepped over.
-        if (!field.surroundingText || showsNothingTyped(s))
-            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(symbolRunShown_ + open);
+        if (!field.surroundingText || showsNothingTyped(s)) {
+            // With Vietnamese off every key of the run went to the field as typed.
+            const std::string shown = typing ? symbolRunShown_ + open : run;
+            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(shown);
+        }
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
-        const std::string before = textBeforeCursor(s) + (opensInPreedit() ? open : "");
+        const std::string before = textBeforeCursor(s) + (wordInPreedit() ? open : "");
         if (!isEndsWith(before, run))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());

@@ -269,7 +269,7 @@ namespace fcitx {
     FCITX_CONFIGURATION(ngosenMacroTable,
                         OptionWithAnnotation<std::vector<ngosenMacro>, ListDisplayOptionAnnotation> macros{
                             this, "Macro", _("Macro"), {}, {}, {}, ListDisplayOptionAnnotation("Key")};
-                        // Macros with a symbol in the key expanded only in Vietnamese typing before they had a scope.
+                        // Set once the saved macros with a symbol in the key have their scope.
                         HiddenOption<bool> symbolMacrosScoped{this, "SymbolMacrosScoped", _("Symbol Macros Scoped"), false};);
 
     FCITX_CONFIGURATION(ngosenCustomKeymap,

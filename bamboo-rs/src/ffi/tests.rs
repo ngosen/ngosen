@@ -404,3 +404,18 @@ fn the_dictionary_every_field_shares_fades_new_words_past_the_cap() {
     DeleteObject(diacritics);
     assert!(weight <= crate::engine::NEW_WORDS_CAP, "{weight}");
 }
+
+#[test]
+fn only_an_input_method_with_symbol_keys_takes_symbols() {
+    // SAFETY: valid C strings.
+    let takes =
+        |name: &CStr, keys: &CStr| unsafe { InputMethodTakesSymbols(name.as_ptr(), keys.as_ptr()) };
+    assert!(takes(c"VIQR", c"a^"));
+    assert!(takes(c"VIQR", c"a.b"));
+    assert!(!takes(c"VIQR", c"=>"));
+    for method in [c"Telex", c"VNI"] {
+        assert!(!takes(method, c"a^"), "{method:?}");
+        assert!(!takes(method, c">="), "{method:?}");
+        assert!(!takes(method, c"g.h"), "{method:?}");
+    }
+}

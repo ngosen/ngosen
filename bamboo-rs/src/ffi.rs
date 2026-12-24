@@ -402,6 +402,21 @@ pub extern "C" fn GetCharsetNames() -> *mut *mut c_char {
     c_string_array(&crate::typing::charset_names())
 }
 
+/// Whether the input method takes every symbol of `keys` as a key of its own, as VIQR takes `^`,
+/// so the engine holds `keys` as one word.
+///
+/// # Safety
+/// `name` and `keys` are null or NUL-terminated strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn InputMethodTakesSymbols(name: *const c_char, keys: *const c_char) -> bool {
+    // SAFETY: the caller passes valid C strings or null.
+    let (name, keys) = unsafe { (string_from_c(name), string_from_c(keys)) };
+    let engine = BambooEngine::new(input_method_by_name(&name), Arc::default(), Arc::default());
+    keys.chars()
+        .filter(char::is_ascii_punctuation)
+        .all(|key| engine.preeditor.can_process_key(key))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn GetInputMethodNames() -> *mut *mut c_char {
     c_string_array(&INPUT_METHOD_NAMES)

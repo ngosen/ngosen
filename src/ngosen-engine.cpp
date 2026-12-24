@@ -272,22 +272,29 @@ namespace fcitx {
         return NewMacroTableOf(charArray.data(), keep.data());
     }
 
-    void NgoSenEngine::keepSavedSymbolMacrosVietnamese() {
-        if (*macroTables_.symbolMacrosScoped)
-            return;
-        auto macros  = *macroTables_.macros;
-        bool changed = false;
-        for (auto& macro : macros) {
-            const auto& key = *macro.key;
-            if (*macro.scope != MacroScope::Both || std::none_of(key.begin(), key.end(), [](unsigned char c) { return std::ispunct(c) != 0; }))
+    bool NgoSenEngine::scopeSavedSymbolMacros(RawConfig& table) const {
+        const auto* scoped = table.valueByPath("SymbolMacrosScoped");
+        if (scoped != nullptr && *scoped == "True")
+            return false;
+        table.setValueByPath("SymbolMacrosScoped", "True");
+        const auto rows = table.get("Macro");
+        if (!rows)
+            return false;
+        const std::string method  = config_.inputMethod.value();
+        bool              changed = false;
+        for (const auto& name : rows->subItems()) {
+            const auto  row   = rows->get(name);
+            const auto* key   = row->valueByPath("Key");
+            const auto* scope = row->valueByPath("Scope");
+            if (key == nullptr || (scope != nullptr && *scope != "Both") || std::none_of(key->begin(), key->end(), [](unsigned char c) { return std::ispunct(c) != 0; }))
                 continue;
-            macro.scope.setValue(MacroScope::Vietnamese);
+            // A key the input method holds as one word, as VIQR holds a^, expands in English typing like a key of letters.
+            if (method == "Custom" || InputMethodTakesSymbols(method.c_str(), key->c_str()))
+                continue;
+            row->setValueByPath("Scope", "Vietnamese");
             changed = true;
         }
-        macroTables_.macros.setValue(std::move(macros));
-        macroTables_.symbolMacrosScoped.setValue(true);
-        if (changed)
-            safeSaveAsIni(macroTables_, MacroTableFile);
+        return changed;
     }
 
     void NgoSenEngine::loadMacroTables() {
@@ -725,8 +732,12 @@ namespace fcitx {
         if (!release.empty())
             announceRelease(release);
         readAsIni(customKeymap_, CustomKeymapFile);
-        readAsIni(macroTables_, MacroTableFile);
-        keepSavedSymbolMacrosVietnamese();
+        // The file is changed as read: rows fcitx5 does not load stay in it.
+        RawConfig macros;
+        readAsIni(macros, MacroTableFile);
+        if (scopeSavedSymbolMacros(macros) && !safeSaveAsIni(macros, MacroTableFile))
+            NGOSEN_WARN("could not save the macro table");
+        macroTables_.load(macros);
         loadMacroTables();
         readAsIni(appSwitchesTables_, AppSwitchFile);
         readAsIni(inputMethodApps_, InputMethodAppsFile);

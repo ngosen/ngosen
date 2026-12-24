@@ -4342,6 +4342,15 @@ namespace {
         password.password = true;
         text              = typedWhileOff(resources, password, {}, ">= ");
         check(text == ">= ", "English mode: a password field keeps a macro of symbols as typed", text);
+        const Field blind = makeField("ibus", false, "org.kde.kwrite");
+        text              = typedWhileOff(resources, blind, {}, "x >= g.h ");
+        check(text == "x ≥ giờ học ", "English mode: a field that reports no text expands a macro of symbols", text);
+        const auto click = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(0);
+        };
+        text = typedWhileOff(resources, blind, {}, "x >=", click, " ");
+        check(text == " x >=", "English mode: a click away from the symbols leaves the text alone", text);
 
         resources.setEnglishMacros({{"ok", "okay"}});
         text = typedWhileOff(resources, editor, {}, ">= ok ");

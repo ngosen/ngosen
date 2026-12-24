@@ -3121,9 +3121,14 @@ impl BambooEngine {
         }
     }
 
+    /// The keys typed after a kept word.
+    fn keys_after(&self, kept: &KeptWord) -> Vec<char> {
+        self.raw_text().chars().skip(kept.keys).collect()
+    }
+
     /// The keys after a kept word typed as a word of their own, when that is a dictionary word.
     fn tail_word(&self, kept: &KeptWord) -> Option<String> {
-        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        let tail = self.keys_after(kept);
         self.word_of_keys(&tail)
     }
 
@@ -3151,23 +3156,6 @@ impl BambooEngine {
             (whole && typed.is_vietnamese_word() && self.dictionary.contains(&text.to_lowercase()))
                 .then_some(text)
         })
-    }
-
-    /// Whether the word is stretched by repeating a letter (`ừaaa`, `ờaaa`, `trờiii`), rather
-    /// than followed by stray keys or a second word (`cáioo`). One key is enough when the kept
-    /// word already ends stretched, as after Backspace in `chàiii`.
-    fn has_stretched_tail(&self, kept: &KeptWord, shown: &str) -> bool {
-        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
-        let Some(&first) = tail.first().filter(|c| c.is_ascii_alphabetic()) else {
-            return false;
-        };
-        tail.iter().all(|c| c.eq_ignore_ascii_case(&first))
-            && without_diacritics(shown)
-                .chars()
-                .rev()
-                .take_while(|c| c.eq_ignore_ascii_case(&first))
-                .count()
-                >= 3
     }
 
     /// Whether the keys after the kept word only repeat the key that ended it, a key pressed
@@ -3312,12 +3300,12 @@ impl BambooEngine {
             || self.keep_guard.contains(&shown.to_lowercase())
             || crate::chat_words::holds(shown)
             || self.kept_spelling(shown)
-            || self.has_stretched_tail(kept, shown)
+            || elongated::is_stretched(shown, &self.keys_after(kept))
     }
 
     /// The kept word, when only one key pressed once or more follows it.
     fn word_without_stray_key(&self, kept: &KeptWord) -> Option<String> {
-        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        let tail = self.keys_after(kept);
         // Several keys hold more of the word than a stray one: the typo fix reads them all.
         if !has_one_key(&tail) {
             return None;

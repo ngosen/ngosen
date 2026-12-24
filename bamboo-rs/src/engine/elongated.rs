@@ -67,3 +67,59 @@ impl BambooEngine {
         })
     }
 }
+
+/// Whether `shown` is a word stretched for feeling by holding its last letter (trờiii), given the
+/// keys typed after the finished word, `tail`, which `shown` ends in as well.
+pub(super) fn is_stretched(shown: &str, tail: &[char]) -> bool {
+    let Some(letter) = tail.first().map(char::to_ascii_lowercase) else {
+        return false;
+    };
+    if !letter.is_ascii_alphabetic() || !tail.iter().all(|key| key.eq_ignore_ascii_case(&letter)) {
+        return false;
+    }
+    // Two in a row is an ordinary slip or double key; three is held on purpose.
+    let plain = without_diacritics(&shown.to_lowercase());
+    plain.chars().rev().take_while(|&c| c == letter).count() >= 3
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(shown: &str, tail: &str) -> bool {
+        is_stretched(shown, &tail.chars().collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn a_held_last_letter_is_stretched() {
+        for (shown, tail) in [
+            ("ừaaa", "aaa"),
+            ("ờaaa", "aaa"),
+            ("trờiii", "ii"),
+            ("chàiii", "i"),
+            ("ơoo", "oo"),
+            ("àaa", "aa"),
+            ("TRỜIii", "ii"),
+            ("trờiIi", "Ii"),
+            ("ỜOo", "Oo"),
+        ] {
+            assert!(check(shown, tail), "{shown} + {tail}");
+        }
+    }
+
+    #[test]
+    fn other_tails_are_not_stretched() {
+        for (shown, tail) in [
+            ("", ""),
+            ("chàiii", ""),
+            ("thấyy", "y"),
+            ("đượcd", "d"),
+            ("cáioo", "oo"),
+            ("trờiiia", "iia"),
+            ("trời111", "111"),
+            ("ơơơ", "ơơ"),
+        ] {
+            assert!(!check(shown, tail), "{shown} + {tail}");
+        }
+    }
+}

@@ -16,7 +16,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#PRNUM)
+- Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
 
 ### Sửa
 

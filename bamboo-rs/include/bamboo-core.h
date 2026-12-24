@@ -53,6 +53,8 @@ extern void      EngineSetOption(uintptr_t engine, FcitxBambooEngineOption* opti
 extern uintptr_t NewEngine(cchar* name, uintptr_t dictHandle, uintptr_t tableHandle);
 extern uintptr_t NewCustomEngine(char** definition, uintptr_t dictHandle, uintptr_t tableHandle);
 extern uintptr_t NewMacroTable(char** definition);
+extern uintptr_t NewMacroTableOf(char** definition, const uint8_t* keep);
+extern void      EngineSetMacroTable(uintptr_t engine, uintptr_t table);
 extern void      DeleteObject(uintptr_t handle);
 extern void      ResetEngine(uintptr_t engine);
 extern void      EngineRebuildFromText(uintptr_t engine, cchar* text);

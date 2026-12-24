@@ -4240,6 +4240,21 @@ namespace {
         realMode = ngosen::Mode::Sen;
     }
 
+    void testEachTypingHasItsOwnMacros() {
+        FakeResources resources;
+        resources.setMacros({{"hn", "Hà Nội"}, {"kg", "kính gửi"}});
+        resources.setEnglishMacros({{"ok", "okay"}, {"kg", "kính gửi"}});
+        std::string text = typedWhileOff(resources, makeField("wayland", true), {}, "ok hn kg ");
+        check(text == "okay hn kính gửi ", "English mode: only the macros for English expand", text);
+        const auto reload = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setEngine(); };
+        text              = typedWhileOff(resources, makeField("wayland", true), {}, "", reload, "ok hn ");
+        check(text == "okay hn ", "English mode: an engine made again expands the macros for English", text);
+        const std::string           typed = "ok hn kg ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 20));
+        check(text == "ok Hà Nội kính gửi ", "Vietnamese typing: only the macros for Vietnamese expand", text);
+    }
+
     // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
     void testMacroInOffThroughFirefoxResets() {
         const auto typed = [](const std::string& keys, int reportDelayMs, bool password = false) {
@@ -11093,6 +11108,7 @@ int main() {
     testFcitx4FirefoxBackspaceErasesWholeCommit();
     testMacroInOffTakesTheKeysTyped();
     testMacroInOffMatchesKeysThatWouldCompose();
+    testEachTypingHasItsOwnMacros();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();

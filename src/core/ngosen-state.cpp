@@ -74,6 +74,7 @@ namespace ngosen {
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
         shorthand_    = 0;
+        macros_       = engine_->macroTable();
         shellFixing_  = 0;
         privateField_ = false;
         setOption();
@@ -175,6 +176,15 @@ namespace ngosen {
 
     // Abbreviations and corrections of words typed over belong to text written for people: a command, an
     // address or a password keeps its letters.
+    // A new engine starts with the macros for Vietnamese, so this runs before each key, not on a mode change.
+    void TypingState::syncMacros() {
+        const uintptr_t wanted = mode() == ngosen::Mode::Off ? engine_->englishMacroTable() : engine_->macroTable();
+        if (wanted == macros_)
+            return;
+        EngineSetMacroTable(bambooEngine_.handle(), wanted);
+        macros_ = wanted;
+    }
+
     void TypingState::syncShorthand() {
         const Field field = host_->field();
         // Backspace gives the typed key back by deleting the expansion, which a preedit needs the field's text for.
@@ -1335,6 +1345,7 @@ namespace ngosen {
             syncOwnTyping();
             syncDiacritics();
             syncShorthand();
+            syncMacros();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && oldPreBuffer_.empty())
             noteTailAtWordStart();

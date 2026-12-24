@@ -290,6 +290,34 @@ pub unsafe extern "C" fn NewMacroTable(definition: *const *const c_char) -> usiz
     handles::new_handle(Object::MacroTable(Arc::new(MacroTable::new(pairs))))
 }
 
+/// The table of the entries of `definition` that `keep` marks, one byte for each entry: nonzero
+/// keeps it. Keys that differ only in case are one entry, chosen before any is left out.
+///
+/// # Safety
+/// `definition` is null or a null-terminated array of key, value strings, and `keep` holds a
+/// byte for each pair.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn NewMacroTableOf(
+    definition: *const *const c_char,
+    keep: *const u8,
+) -> usize {
+    // SAFETY: the caller passes a valid array or null.
+    let pairs = unsafe { read_pairs(definition) };
+    let entries = pairs.into_iter().enumerate().map(|(i, (key, text))| {
+        // SAFETY: `keep` holds a byte for each pair.
+        (key, text, keep.is_null() || unsafe { *keep.add(i) } != 0)
+    });
+    handles::new_handle(Object::MacroTable(Arc::new(MacroTable::kept(entries))))
+}
+
+/// Expands the macros of `table`, from `NewMacroTable`, in this engine from the next word on.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetMacroTable(engine: usize, table: usize) {
+    if let Some(table) = handles::macro_table(table) {
+        handles::with_engine(engine, |e| e.macro_table = table);
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn DeleteObject(handle: usize) {
     handles::delete_handle(handle);

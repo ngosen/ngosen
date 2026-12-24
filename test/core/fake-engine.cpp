@@ -101,15 +101,26 @@ namespace ngosen::test {
         diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", "");
     }
 
-    void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
-        std::vector<char*> pairs;
-        for (const auto& [key, value] : macros) {
-            pairs.push_back(const_cast<char*>(key.c_str()));   //NOLINT
-            pairs.push_back(const_cast<char*>(value.c_str())); //NOLINT
+    namespace {
+        uintptr_t tableOf(const std::vector<std::pair<std::string, std::string>>& macros) {
+            std::vector<char*> pairs;
+            for (const auto& [key, value] : macros) {
+                pairs.push_back(const_cast<char*>(key.c_str()));   //NOLINT
+                pairs.push_back(const_cast<char*>(value.c_str())); //NOLINT
+            }
+            pairs.push_back(nullptr);
+            return NewMacroTable(pairs.data());
         }
-        pairs.push_back(nullptr);
+    } // namespace
+
+    void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
         DeleteObject(macroTable_);
-        macroTable_ = NewMacroTable(pairs.data());
+        macroTable_ = tableOf(macros);
+    }
+
+    void FakeResources::setEnglishMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
+        DeleteObject(englishMacroTable_);
+        englishMacroTable_ = tableOf(macros);
     }
 
     void FakeResources::learnDiacriticsInto(const std::string& path) {
@@ -137,6 +148,7 @@ namespace ngosen::test {
 
     FakeResources::~FakeResources() {
         DeleteObject(macroTable_);
+        DeleteObject(englishMacroTable_);
         DeleteObject(dictionary_);
         DeleteObject(diacritics_);
         DeleteObject(ownShorthand_);

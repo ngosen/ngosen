@@ -36,6 +36,10 @@ namespace ngosen {
         // Handles passed to the Vietnamese engine.
         virtual uintptr_t dictionary() const = 0;
         virtual uintptr_t macroTable() const = 0;
+        // The macros for typing with Vietnamese off: the same, unless some macros are for one typing only.
+        virtual uintptr_t englishMacroTable() const {
+            return macroTable();
+        }
         // English words a Backspace leaves as typed; 0 for none.
         virtual uintptr_t englishWords() const {
             return 0;

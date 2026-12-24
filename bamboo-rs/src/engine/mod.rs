@@ -2058,8 +2058,9 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             return true;
         }
-        if key_val == KEY_TAB && !self.preedit_text.is_empty() && self.types_macro() {
-            return true;
+        // Its value is also that of `）`, which a custom input method may use as a key.
+        if key_val == KEY_TAB {
+            return !self.preedit_text.is_empty() && self.types_macro();
         }
         let key = key_char(key_val);
         is_word_break_symbol(key) || self.preeditor.can_process_key(key)

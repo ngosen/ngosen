@@ -45,6 +45,19 @@ fn has_shape(s: &str, shape: &str) -> bool {
             .all(|(c, p)| if p == 'd' { c.is_ascii_digit() } else { c == p })
 }
 
+/// The key value of Tab is U+FF09, which such an input method composes with.
+#[test]
+fn tab_goes_to_the_app_when_the_input_method_uses_its_character() {
+    let rules = std::collections::HashMap::from([("）", "DauSac")]);
+    let method = InputMethod::from_definition("Custom", &rules);
+    let mut e = BambooEngine::new(method, Arc::default(), Arc::default());
+    e.spell_check_with_dicts = false;
+    type_keys(&mut e, "a");
+    assert!(!e.process_key_event(KEY_TAB, 0));
+    assert_eq!(e.pull_commit(), "a");
+    assert_eq!(e.preedit_text, "");
+}
+
 #[test]
 fn test_format_time() {
     assert_eq!(format_time(""), "");

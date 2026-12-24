@@ -51,10 +51,14 @@ The release is `X.Y.Z-N` (`N` is the packaging revision) with epoch 1, tagged `n
 
 2. `CHANGELOG.md`: turn `## [Chưa phát hành]` into `## [X.Y.Z-N] — DD/MM/YYYY` with a one-line summary and a
    link to the release, and start a new empty `## [Chưa phát hành]`.
-3. `packaging/release-notes.md`: the first paragraph says what this version fixes or adds (the CHANGELOG
-   summary), and "Đã test những gì" lists only what was typed on this version. Systems not tested this time
-   stay under "đã được gõ thử ở các version trước" or "chỉ được build".
+3. `packaging/release-notes.md` becomes the release page and covers this version only: replace the
+   previous version's text, do not add above it. Older versions stay in the CHANGELOG and on their own
+   release pages. The first paragraph says in one sentence what this version fixes or adds (the CHANGELOG
+   summary), followed by at most six list items, one change each. "Đã test những gì" lists only what was
+   typed on this version, one list item per system, then what is still wrong and what was not tested.
+   Systems not tested this time stay under "đã được gõ thử ở các version trước" or "chỉ được build".
    Keep each paragraph on one line: GitHub breaks lines on the release page where the file does.
+   `misc/check-release-notes.py` fails CI when the file holds a second version or grows past its limits.
 4. Merge the PR once CI passes, then tag the merge commit on `main` through the API, not from a local
    checkout, where a stale local tag can point at the wrong commit:
 

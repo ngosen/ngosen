@@ -484,7 +484,7 @@ fn a_misspelling_left_alone_is_not_learned_while_typos_are_fixed() {
 
 #[test]
 fn a_misspelling_beside_a_digit_is_not_learned_either() {
-    for keys in ["trowis1. ", "1trowis. "] {
+    for keys in ["trowis1. ", "1trowis. ", "abc1trowis. "] {
         let dir = TempDir::new("digit-misspellings");
         let store = open(&dir.learned());
         store.set_learning(true);

@@ -2032,19 +2032,22 @@ impl BambooEngine {
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
-                // Đoán dấu learns the word without the digits beside it.
-                let syllable = word.trim_matches(|c: char| !c.is_alphabetic());
+                // Đoán dấu learns the words between digits apart.
+                let words = diacritics::words_of(word);
                 let misspelt = typed
                     && d.fixes_next_word()
-                    && self.shown_only_as_misspelling(syllable, letters)
-                    && !d.means(&syllable.to_lowercase());
+                    && words.iter().any(|word| {
+                        self.shown_only_as_misspelling(word, letters)
+                            && !d.means(&word.to_lowercase())
+                    });
                 // Mark keys that are no letters, as in VNI and VIQR, make no word to weigh.
                 let mark_keys = self.preeditor.input_method().keys();
                 let weighed = misspelt
+                    && words.len() == 1
                     && letters.chars().all(|c| c.is_ascii_alphabetic())
                     && !keys[letters.len()..].contains(mark_keys);
                 if misspelt && !weighed {
-                    d.not_sure_of_next(1);
+                    d.not_sure_of_next(words.len());
                 }
                 d.set_misspelt_keys(weighed.then(|| letters.to_string()));
                 d.set_split_word(typed && self.kept.is_some());

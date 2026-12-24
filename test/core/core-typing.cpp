@@ -1687,7 +1687,8 @@ namespace {
     // In Sen the app deletes the letter itself, so the engine has to keep the tone it shows (#898).
     void testBackspaceInStretchedWordSen() {
         const std::vector<std::tuple<bool, std::string, std::string>> cases = {
-            {false, "chaiiif\b ", "chàii "}, {false, "chaiiif\bi ", "chàiii "}, {false, "aaaf\b ", "àa "}, {true, "fair\b ", "fả "}, {true, "nhuwgx\b ", "nhữ "},
+            {false, "chaiiif\b ", "chàii "}, {false, "chaiiif\bi ", "chàiii "}, {false, "aaaf\b ", "àa "},
+            {true, "faif\b ", "fà "},        {true, "fair\b ", "fai "},         {true, "nhuwgx\b ", "nhữ "},
         };
         for (const auto& [teencode, typed, want] : cases) {
             std::string printable = typed;
@@ -1706,13 +1707,19 @@ namespace {
         check(text == "zuwowngf ", "teencode off restores the keys", text);
         // English wins the keys teencode shares with it; the lock key still gets the teencode word.
         for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
-            text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos ");
-            check(text == "wifi kos ", std::string("teencode leaves English names (") + frontend + ")", text);
+            text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos was ");
+            check(text == "wifi kos was ", std::string("teencode leaves English names (") + frontend + ")", text);
             text = typedWithTeencode(true, makeField(frontend, surroundingText), "kos^ ");
             check(text == "kó ", std::string("teencode: Ctrl keeps the word as shown (") + frontend + ")", text);
             // The spelling rules reject these words, and teencode writes them anyway.
-            for (const auto& [typed, word] :
-                 {std::pair<const char*, const char*>{"jos^ ", "jó "}, {"fas^ ", "fá "}, {"wes^ ", "wé "}, {"ahs^ ", "áh "}, {"ook^ ", "ôk "}, {"tgif^ ", "tgì "}}) {
+            for (const auto& [typed, word] : {std::pair<const char*, const char*>{"jos^ ", "jó "},
+                                              {"fas^ ", "fá "},
+                                              {"wes^ ", "wé "},
+                                              {"ahs^ ", "áh "},
+                                              {"ook^ ", "ôk "},
+                                              {"tgif^ ", "tgì "},
+                                              {"was^ ", "wá "},
+                                              {"fair^ ", "fải "}}) {
                 text = typedWithTeencode(true, makeField(frontend, surroundingText), typed);
                 check(text == word, std::string("teencode: Ctrl gets the teencode word (") + frontend + ")", text);
             }

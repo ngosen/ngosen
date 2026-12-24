@@ -2269,6 +2269,8 @@ fn test_lock_key_gets_the_teencode_word_english_keys_hide() {
         ("ook", "ôk"),
         ("tgif", "tgì"),
         ("wifi", "wìi"),
+        ("was", "wá"),
+        ("fair", "fải"),
     ] {
         let mut e = teencode_engine(true);
         type_keys(&mut e, keys);
@@ -2284,8 +2286,8 @@ fn test_teencode_keeps_words_typed_online() {
     let mut e = teencode_engine(true);
     for (keys, word) in [
         ("zaayj", "zậy"),
-        ("fair", "fải"),
-        ("was", "wá"),
+        ("faif", "fài"),
+        ("wej", "wẹ"),
         ("ddag", "đag"),
         ("nhuwg", "nhưg"),
         ("nhuwgx", "nhữg"),
@@ -2302,7 +2304,9 @@ fn test_teencode_keeps_words_typed_online() {
 #[test]
 fn test_teencode_leaves_english_loanwords_and_tangles() {
     let mut e = teencode_engine(true);
-    for keys in ["tons", "her", "moto", "caras", "cerfs"] {
+    for keys in [
+        "tons", "her", "was", "fair", "ask", "moto", "caras", "cerfs",
+    ] {
         assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
     }
 }
@@ -2364,7 +2368,8 @@ fn test_backspace_keeps_the_tone_of_a_stretched_or_teencode_word() {
         (false, "chaiiif", "chàii"),
         (false, "aaaf", "àa"),
         (true, "chaiiif", "chàii"),
-        (true, "fair", "fả"),
+        (true, "faif", "fà"),
+        (true, "fair", "fai"),
         (true, "nhuwgx", "nhữ"),
     ] {
         let mut e = teencode_engine(teencode);
@@ -6372,7 +6377,7 @@ fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) ->
 #[test]
 fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("zos", "zó"), ("kuwng", "kưng")] {
+    for (keys, word) in [("zos", "zó"), ("kuwng", "kưng")] {
         for before in [&[][..], &[("nos", ' ')]] {
             let mut e = teencode_engine_on(&dictionary);
             let mut field = Vec::new();
@@ -6386,7 +6391,7 @@ fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
 #[test]
 fn a_teencode_word_ended_by_enter_keeps_its_marks() {
     let dictionary = real_dictionary();
-    for (keys, word) in [("was", "wá"), ("zos", "zó")] {
+    for (keys, word) in [("zos", "zó"), ("kuwng", "kưng")] {
         let mut e = teencode_engine_on(&dictionary);
         type_keys(&mut e, keys);
         e.process_key_event(KEY_RETURN, 0);
@@ -6453,8 +6458,8 @@ fn a_stretched_word_shows_where_its_keys_are_sure() {
 fn a_macro_expands_where_its_keys_type_a_teencode_word() {
     for end in [' ', '.'] {
         let mut e = teencode_engine_on(&real_dictionary());
-        e.macro_table = macro_table(&[("was", "nghĩa")]);
-        type_keys(&mut e, "was");
+        e.macro_table = macro_table(&[("wej", "nghĩa")]);
+        type_keys(&mut e, "wej");
         e.process_key_event(end as u32, 0);
         assert_eq!(e.pull_commit(), format!("nghĩa{end}"));
     }
@@ -6511,9 +6516,9 @@ fn a_reopened_teencode_word_may_change_its_tone() {
 }
 
 #[test]
-fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
+fn an_english_word_shows_as_typed_with_teencode_on() {
     let mut e = teencode_engine_on(&real_dictionary());
-    assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");
+    assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "was");
 }
 
 #[test]

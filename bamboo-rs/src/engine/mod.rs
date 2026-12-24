@@ -1999,7 +1999,11 @@ impl BambooEngine {
             d.set_leaving_words(own_words);
             if picked {
                 d.committed_as_picked(&s);
-            } else if written || swiped || self.shorthand.keeps(word) {
+            } else if written
+                || swiped
+                || self.shorthand.keeps(word)
+                || spelled_out && self.horn_was_taken_back(word)
+            {
                 d.committed_as_written(&s);
             } else if self.keys_by_context
                 && typed

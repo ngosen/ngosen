@@ -74,6 +74,11 @@ impl BambooEngine {
         })
     }
 
+    /// Whether `word`, being committed, is one whose horn the same key took back.
+    pub(super) fn horn_was_taken_back(&self, word: &str) -> bool {
+        self.settled_keys > 0 && self.settled_word == word && !has_any_vietnamese_rune(word)
+    }
+
     /// Whether the keys may go on to a macro's, as `coongw` to `coongw1`.
     fn starts_own_macro(&self, keys: &str) -> bool {
         self.macro_enabled && (self.macro_table.entries()).any(|(key, _)| key.starts_with(keys))

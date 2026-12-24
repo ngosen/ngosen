@@ -580,6 +580,13 @@ namespace {
         }
     }
 
+    void testHornTakenBackIsNotFixed() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string text = typeGuessingInApp(makeField("wayland", true), mode, "cuwng coongww ", {.guess = false, .fix = true, .shippedTable = true});
+            check(text == "cưng coongw ", "the second w keeps the letters, whatever was typed before", text);
+        }
+    }
+
     void testReopenedWordAfterFocusBounce() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -11057,6 +11064,7 @@ int main() {
     testMisspellingLeavesOwnWordsWithoutGuessing();
     testSpaceFixGivenBackInWriter();
     testReopenedWordGoesOnFromItsKeys();
+    testHornTakenBackIsNotFixed();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

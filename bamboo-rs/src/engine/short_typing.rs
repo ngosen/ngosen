@@ -274,7 +274,7 @@ impl BambooEngine {
 
     /// Whether the user gave these keys a meaning: a macro, a chat abbreviation, or a word added
     /// to the dictionary.
-    fn keys_are_own(&self, raw: &str) -> bool {
+    pub(super) fn keys_are_own(&self, raw: &str) -> bool {
         let lower = raw.to_lowercase();
         self.is_own_macro(raw)
             || self.abbreviation_text(raw).is_some()

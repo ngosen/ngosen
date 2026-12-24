@@ -10,26 +10,36 @@ use super::*;
 const CIRCUMFLEX: [char; 6] = ['ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ'];
 const HORN: [char; 6] = ['ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự'];
 
-/// A word whose ô a key made ư.
+/// A word whose ô a key made ư, composed from keys other than those typed.
 #[derive(Clone)]
 pub(super) struct HornSwap {
-    keys: String,
-    /// The keys it was typed by, with the one that swapped the mark.
-    keys_before: String,
+    /// The keys that compose the word as it shows.
+    composing: String,
+    typed: String,
+    /// The key that swapped the mark, in lowercase.
+    key: char,
+    /// The key typed again took the horn back.
+    undone: bool,
+}
+
+impl HornSwap {
+    /// The keys typed for a word composed from `keys`, or None when it is another word.
+    pub(super) fn typed_for(&self, keys: &str) -> Option<String> {
+        let rest = keys.strip_prefix(self.composing.as_str())?;
+        Some(format!("{}{rest}", self.typed))
+    }
 }
 
 impl BambooEngine {
-    /// Makes the ô of `shown` ư when `key` asks for it and a word has it with some tone, or takes
-    /// that back when `key` is typed again. Returns whether it did.
-    pub(super) fn swap_horn(&mut self, key: char, mode: Mode, shown: &str) -> bool {
-        if self.preedit_text.is_empty() {
-            self.horn_swap = None;
-        }
+    /// Makes the ô of the word ư when `key` asks for it and a word has it with some tone, or takes
+    /// that back when `key` is typed again. `shown` is the word as it shows before `key`, when the
+    /// caller already has it. Returns whether it did.
+    pub(super) fn swap_horn(&mut self, key: char, mode: Mode, shown: Option<&str>) -> bool {
         if self.is_tone_key(key) {
             // The swapped word may still be waiting for the tone that makes it a word.
-            let keys = self.raw_text();
-            self.keep_marks_until_next_key = (self.horn_swap.as_ref())
-                .is_some_and(|swap| !swap.keys.is_empty() && keys.starts_with(&swap.keys));
+            if self.swaps_horn() && !self.took_horn_back() {
+                self.keep_marks_until_next_key = true;
+            }
             return false;
         }
         let Some(telex) = self.horns_with(key) else {
@@ -38,43 +48,62 @@ impl BambooEngine {
         if self.kept.is_some() {
             return false;
         }
-        if let Some(swap) = self.horn_swap.take()
-            && swap.keys == self.raw_text()
+        let low = key.to_ascii_lowercase();
+        let keys = self.composing_keys();
+        if let Some(swap) = (self.horn_swap.as_mut())
+            .filter(|swap| !swap.undone && swap.key == low && swap.composing == keys)
         {
+            swap.undone = true;
+            swap.composing.clone_from(&swap.typed);
+            let typed = swap.typed.clone();
             self.preeditor.reset();
-            for key in swap.keys_before.chars() {
+            for key in typed.chars() {
                 self.preeditor.process_key(key, Mode::English);
             }
-            self.horn_swap = Some(HornSwap {
-                keys: String::new(),
-                keys_before: swap.keys_before,
-            });
             return true;
         }
         if mode != Mode::Vietnamese {
             return false;
         }
-        let Some(swapped) = self.with_horn(shown) else {
+        let shown = shown.map_or_else(|| self.get_preedit_string(), str::to_owned);
+        let Some(swapped) = self.with_horn(&shown) else {
             return false;
         };
-        let keys = keys_of(&swapped, telex);
-        let word = self.typed_alone(keys.chars());
+        let typed = format!("{}{key}", self.raw_text());
+        if self.keys_are_own(&typed) || self.keep_guard.contains(&typed.to_lowercase()) {
+            return false;
+        }
+        let composing = keys_of(&swapped, telex);
+        let word = self.typed_alone(composing.chars());
         if word.get_processed_str(OutputOptions::NONE) != swapped {
             return false;
         }
-        let keys_before = format!("{}{key}", self.raw_text());
         self.preeditor = word;
         self.settled_keys = 0;
         self.settled_word.clear();
         // cựng is no word, but a tone may still make it cứng.
         self.keep_marks_until_next_key = true;
-        self.horn_swap = Some(HornSwap { keys, keys_before });
+        self.horn_swap = Some(HornSwap {
+            composing,
+            typed,
+            key: low,
+            undone: false,
+        });
         true
     }
 
-    /// Whether the word shows the keys it had before its horn was taken back.
+    fn composing_keys(&self) -> String {
+        (self.preeditor).get_processed_str(OutputOptions::RAW | OutputOptions::FULL_TEXT)
+    }
+
+    /// Whether the word being typed is one whose ô a key made ư, its horn taken back or not.
+    pub(super) fn swaps_horn(&self) -> bool {
+        (self.horn_swap.as_ref())
+            .is_some_and(|swap| swap.typed_for(&self.composing_keys()).is_some())
+    }
+
     pub(super) fn took_horn_back(&self) -> bool {
-        (self.horn_swap.as_ref()).is_some_and(|swap| swap.keys_before == self.raw_text())
+        self.horn_swap.as_ref().is_some_and(|swap| swap.undone)
     }
 
     /// Whether `key` types a horn, and then whether as Telex does.
@@ -102,10 +131,8 @@ impl BambooEngine {
         if !matches!(last, "ng" | "c") || onset.ends_with('u') {
             return None;
         }
-        let known = !self.spell_check_with_dicts
-            || HORN
-                .iter()
-                .any(|horn| self.knows_syllable(&format!("{onset}{horn}{last}")));
+        let known =
+            (HORN.iter()).any(|horn| self.dictionary.contains(&format!("{onset}{horn}{last}")));
         let swap = |c: char| match c.to_lowercase().next() {
             Some(low) if low == CIRCUMFLEX[tone] && c != low => {
                 HORN[tone].to_uppercase().next().unwrap_or(c)

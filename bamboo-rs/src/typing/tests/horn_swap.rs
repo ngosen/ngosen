@@ -85,6 +85,8 @@ fn the_horn_goes_with_the_other_keys() {
         ("coongww", "coongw"),
         ("coongjww", "coongjw"),
         ("coongw⌫", "cưn"),
+        ("Loongwriter⌫⌫⌫", "Loongwri"),
+        ("Loongwriter⌫⌫⌫⌫⌫⌫", "Loong"),
         // The other vowels keep what they have.
         ("luoongw", "lương"),
         ("quoocsw", "quoocsw"),
@@ -105,4 +107,59 @@ fn reopening_with_erasing(t: &mut Typing, keys: &str) -> String {
         t.key(key_of(c));
     }
     t.preedit().to_string()
+}
+
+#[test]
+fn the_keys_typed_are_kept() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut t = with("Telex", &lists);
+    reopening(&mut t, "coongw");
+    assert_eq!((t.preedit(), t.raw_text().as_str()), ("cưng", "coongw"));
+    // A word that is none after all shows the keys typed, not those that compose it.
+    assert_eq!(
+        reopening(&mut with("Telex", &lists), "coongjw "),
+        "coongjw "
+    );
+    assert_eq!(
+        reopening(&mut with("Telex", &lists), "Loongwriter "),
+        "Loongwriter "
+    );
+    let mut shell = with("Telex", &lists);
+    shell.engine.in_shell = true;
+    assert_eq!(
+        reopening(&mut shell, "git checkout Loongwriter "),
+        "git checkout Loongwriter "
+    );
+}
+
+#[test]
+fn keys_of_the_users_own_stay() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut t = with("Telex", &lists);
+    let macros = Macros::new([("coongw", "[text]")], false);
+    t.set_macros(Some(&macros));
+    assert_eq!(reopening(&mut t, "coongw "), "[text] ");
+    let own = lists.with_kept_words("coongw");
+    assert_eq!(reopening(&mut with("Telex", &own), "coongw "), "coongw ");
+}
+
+#[test]
+fn only_the_same_key_right_after_takes_the_horn_back() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut t = with("Telex + VNI", &lists);
+    reopening(&mut t, "coongw7");
+    assert_eq!(t.raw_text(), "coongw7");
+    let mut t = with("Telex", &lists);
+    reopening(&mut t, "coongw");
+    t.reset();
+    t.reopen_committed("cuwng");
+    t.key(Key::Char('w'));
+    assert_eq!(t.preedit(), "cuwngw");
+}
+
+#[test]
+fn a_word_without_a_match_stays_with_the_dictionary_check_off() {
+    let mut t = with("Telex", &Lists::new(ENGLISH, KEEP));
+    t.engine.spell_check_with_dicts = false;
+    assert_eq!(reopening(&mut t, "poongw"), "pơng");
 }

@@ -1013,6 +1013,7 @@ mod kept_tail;
 mod marks;
 mod misspellings;
 mod raw_word;
+mod reopened;
 mod runs;
 mod shared;
 mod short_typing;

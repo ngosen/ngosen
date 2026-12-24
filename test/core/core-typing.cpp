@@ -545,6 +545,57 @@ namespace {
         }
     }
 
+    // Space and Backspace leave the word as if neither was typed, however fast they come.
+    void testReopenedWordGoesOnFromItsKeys() {
+        Field silent                                  = makeField("dbus", false);
+        silent.keyEventOrderFix                       = true;
+        const std::vector<std::pair<Field, int>> apps = {{makeField("wayland", true), 0}, {makeField("wayland", true), 40}, {silent, 0}};
+        for (const auto& [field, lagMs] : apps) {
+            for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+                // Preedit takes a word back only from a field that shows it.
+                if (mode == ngosen::Mode::Preedit && !field.surroundingText)
+                    continue;
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                         {"ddaay \bs ", "đấy "}, {"nguoif \bw ", "người "}, {"mungj \bwf ", "mừng "}, {"down \bs ", "downs "}, {"ddee \bs ", "đế "}}) {
+                    for (const int keyMs : {3, 20, 200}) {
+                        // A field that still shows the text from before the Space gives no word back.
+                        if (lagMs > keyMs)
+                            continue;
+                        const std::string text = typeGuessingInApp(field, mode, keys, {.quirks = {.lagMs = lagMs}, .guess = false, .learn = false, .keyMs = keyMs});
+                        check(text == want,
+                              "reopened word: " + keys + (mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit") + (field.surroundingText ? ", reports" : "") + ", lag " +
+                                  std::to_string(lagMs) + ", a key each " + std::to_string(keyMs) + " ms",
+                              text);
+                    }
+                }
+            }
+        }
+    }
+
+    void testReopenedWordAfterFocusBounce() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto type = [&](const std::string& keys) {
+            for (const char key : keys) {
+                app->type(key == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(key));
+                loop.pump(50);
+            }
+        };
+        type("ddaay ");
+        app->leaveFocus(10);
+        state.reset(true);
+        loop.pump(50);
+        type("\bs");
+        loop.pump(1000);
+        check(app->text() == "đấy", "reopened word: focus bounced after Space", app->text());
+    }
+
     // The tone key changes the word at once, before the report that shows the key.
     void testWordReopenedInWriter() {
         realMode = ngosen::Mode::Sen;
@@ -10997,6 +11048,8 @@ int main() {
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();
     testSpaceFixGivenBackInWriter();
+    testReopenedWordGoesOnFromItsKeys();
+    testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();
     testClickAfterSlowPageGivesNothingBack();

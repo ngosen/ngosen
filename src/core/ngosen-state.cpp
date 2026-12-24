@@ -273,7 +273,7 @@ namespace ngosen {
             return;
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         if (!shownBefore || *shownBefore.get() == 0) {
-            if (const std::string word = wordErasedBackTo(currentSym); !word.empty()) {
+            if (const std::string word = wordErasedBackTo(currentSym, keyEvent.states()); !word.empty()) {
                 deleteBeforeCursor(static_cast<int>(ngosen::utf8::length(word)));
                 EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
                 shownBefore.reset(EnginePullPreedit(bambooEngine_.handle()));
@@ -1555,6 +1555,7 @@ namespace ngosen {
         if (g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire)) {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
+            backspaceRun_.reset();
             symbolRun_.clear();
             typedWordBreak_   = false;
             const Field field = host_->field();

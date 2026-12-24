@@ -632,6 +632,61 @@ namespace {
         check(text == "cungw ", "a field that reports nothing keeps the key", text);
     }
 
+    // Two Backspaces after initial, then what happens in between, then keys.
+    std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
+                                 const std::function<void(ngosen::test::FakeApp&)>& between = {}, bool retone = true) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().retoneSelection = retone;
+        auto                owned                  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), quirks);
+        auto*               app                    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        app->pageInserts(initial, "");
+        loop.pump(150);
+        const auto type = [&](uint32_t sym) {
+            app->type(sym);
+            loop.pump(55);
+        };
+        type(ngosen::key::BackSpace);
+        type(ngosen::key::BackSpace);
+        if (between)
+            between(*app);
+        loop.pump(80);
+        for (const char c : keys)
+            type(static_cast<unsigned char>(c));
+        loop.pump(300);
+        g_mouse_clicked.store(false);
+        return app->text();
+    }
+
+    void testOnlyTheWordErasedBackToGoesOn() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            std::string       text  = goOnAfterErasing(mode, "toi cung  ", "w ");
+            check(text == "toi cưng ", "control: the word goes on" + where, text);
+            text = goOnAfterErasing(mode, "hola  ", "w ", {}, [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("cung", 15); });
+            check(text == "cungw ", "a word in another field is left alone" + where, text);
+            text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.hidesCursorMoves = true}, [](ngosen::test::FakeApp& app) {
+                app.moveCursor(5);
+                g_mouse_clicked.store(true);
+            });
+            check(text == "nhanhw  cung", "a click the app does not report" + where, text);
+            text =
+                goOnAfterErasing(mode, "toi cung  ", "w ", {.hidesSelectionEnd = true, .erasesOnPreedit = true}, [](ngosen::test::FakeApp& app) { app.suggest("!canada", true); });
+            check(text == "toi cungw ", "text the app suggests after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cu\u0300ng  ", "w ");
+            check(text == "toi cu\u0300ngw ", "a word with combining marks" + where, text);
+            text = goOnAfterErasing(mode, "café  ", "n ");
+            check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
+            check(text == "toi cungs ", "a tone key with retoning off" + where, text);
+        }
+    }
+
     void testReopenedWordAfterFocusBounce() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -11127,6 +11182,7 @@ int main() {
     testReopenedWordGoesOnFromItsKeys();
     testHornTakenBackIsNotFixed();
     testWordErasedBackToGoesOn();
+    testOnlyTheWordErasedBackToGoesOn();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

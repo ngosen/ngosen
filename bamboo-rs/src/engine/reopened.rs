@@ -33,12 +33,15 @@ impl BambooEngine {
         if text.is_empty() {
             return;
         }
-        self.last_typed = (as_keys && !self.private_field).then(|| {
-            // Ended again with no key typed on, the word still has the keys it was first typed by.
-            if let Some(word) = reopened.filter(|word| word.shown == word_of(text)) {
-                return word;
-            }
-            TypedWord {
+        let guessed = std::mem::take(&mut self.keys_guessed);
+        self.last_typed = None;
+        if !as_keys || self.private_field {
+            return;
+        }
+        // Ended again with no key typed on, the word still has the keys it was first typed by.
+        self.last_typed = reopened.filter(|word| word.shown == word_of(text));
+        if self.last_typed.is_none() && !guessed {
+            self.last_typed = Some(TypedWord {
                 shown: word_of(text).to_string(),
                 keys: self.raw_text(),
                 word_before: self.word_before.clone(),
@@ -46,8 +49,8 @@ impl BambooEngine {
                 erased_words: self.erased_words,
                 may_start_sentence: self.may_start_sentence,
                 syllable_meant: self.syllable_meant,
-            }
-        });
+            });
+        }
     }
 
     /// The last commit, when it shows `text` and its keys are what the next one goes on from. An
@@ -73,6 +76,9 @@ impl BambooEngine {
     /// Types the word just reopened again by its keys when `key_val` goes on with it. Until then
     /// it stays as rebuilt from its letters, so Backspace erases the letters shown.
     pub(super) fn type_reopened_before(&mut self, key_val: u32, state: u32) {
+        if self.keys_guessed && self.get_preedit_string().is_empty() {
+            self.keys_guessed = false;
+        }
         if self.type_again.is_none()
             || !Self::is_valid_state(state)
             || matches!(key_val, KEY_BACKSPACE | KEY_SPACE)
@@ -122,6 +128,7 @@ impl BambooEngine {
 
     fn type_from_start(&mut self, word: &TypedWord, keys: &str) {
         self.drop_word_being_typed();
+        self.keys_guessed = false;
         self.forget_taps();
         self.next_tap = None;
         self.word_before.clone_from(&word.word_before);

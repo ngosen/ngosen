@@ -274,6 +274,62 @@ fn count_marks_lost() {
     });
 }
 
+/// A word reopened twice, a letter typed on each time: the results that neither typing the keys at
+/// once nor typing on from the letters shown gives.
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_twice_apart() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.is_ascii() && !w.contains(' '))
+        .step_by(5)
+        .collect();
+    let part = |part| {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let (mut tried, mut apart) = (0, Vec::new());
+        for word in words.iter().skip(part).step_by(PARTS) {
+            for keys in ways(word, false) {
+                for (first, second) in ("sfrxjzawoedtn".chars())
+                    .flat_map(|a| "sfrxjzawoedtn".chars().map(move |b| (a, b)))
+                {
+                    t.reset();
+                    let once = typed(&mut t, &format!("{keys} ")).trim_end().to_string();
+                    t.reopen_committed(&once);
+                    let twice = typed(&mut t, &format!("{first} ")).trim_end().to_string();
+                    t.reopen_committed(&twice);
+                    let reopened = typed(&mut t, &format!("{second} "));
+                    t.reset();
+                    t.rebuild(&twice);
+                    let from_letters = typed(&mut t, &format!("{second} "));
+                    t.reset();
+                    let at_once = typed(&mut t, &format!("{keys}{first}{second} "));
+                    tried += 1;
+                    if reopened != from_letters && reopened != at_once {
+                        apart.push(format!(
+                            "{keys}␣{first}␣{second} ({once}, {twice}): {reopened}, letters {from_letters}, at once {at_once}"
+                        ));
+                    }
+                }
+            }
+        }
+        (tried, apart)
+    };
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..PARTS).map(|at| s.spawn(move || part(at))).collect();
+        let (mut tried, mut apart) = (0, Vec::new());
+        for done in parts {
+            let (more, found) = done.join().unwrap();
+            tried += more;
+            apart.extend(found);
+        }
+        println!(
+            "twice: tried {tried}, apart from both {}\n{}",
+            apart.len(),
+            apart.join("\n")
+        );
+    });
+}
+
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_vni_apart() {
@@ -325,6 +381,8 @@ fn a_reopened_word_goes_on_from_its_keys() {
         ("kee␣n", "kên"),
         ("kee␣n⌫ ", "kê "),
         ("bois␣t⌫.", "bói."),
+        // Reopened once more, a letter that took its mark back stays a letter.
+        ("baos␣s␣r.", "baosr."),
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
     }

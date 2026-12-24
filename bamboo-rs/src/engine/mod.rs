@@ -497,6 +497,8 @@ pub struct BambooEngine {
     type_again: Option<reopened::TypedWord>,
     /// The keys of the word being committed are no longer the short ones typed.
     short_word_spelled_out: bool,
+    /// The word was rebuilt from its letters, so its keys are a guess.
+    keys_guessed: bool,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -710,6 +712,7 @@ impl BambooEngine {
             last_typed: None,
             type_again: None,
             short_word_spelled_out: false,
+            keys_guessed: false,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -3530,6 +3533,7 @@ impl BambooEngine {
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
         self.type_again = None;
+        self.keys_guessed = true;
         self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.

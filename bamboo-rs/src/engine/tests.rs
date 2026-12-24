@@ -1188,8 +1188,15 @@ fn a_command_line_fixes_a_slip_that_composes_a_kept_misspelling() {
     e.dictionary = Arc::new(dictionary.lines().map(str::to_string).collect());
     e.spell_check_with_dicts = true;
     e.auto_non_vn_restore = true;
+    let mut unrestored = e.clone();
     type_keys(&mut e, "cos thueer ");
     assert_eq!(e.commit_text, "thể ");
+    unrestored.auto_non_vn_restore = false;
+    type_keys(&mut unrestored, "cos thueer ");
+    assert_eq!(
+        unrestored.commit_text, "thuể ",
+        "it never goes back to its keys"
+    );
 }
 
 #[test]

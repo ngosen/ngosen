@@ -5,13 +5,13 @@
 //! Words commonly written with the tone hỏi for ngã or the other way round, and what they stand for.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use crate::text::without_tone_position;
 
 use super::offered::is_built_in;
 use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
-use super::{Diacritics, Dictionary};
+use super::{Diacritics, Dictionary, Learning};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
 const KEPT_MISSPELLINGS: &str = include_str!("../../../data/kept-misspellings.txt");
@@ -64,7 +64,11 @@ impl BambooEngine {
     /// to leave as written.
     pub(super) fn shown_only_as_misspelling(&self, word: &str, keys: &str) -> bool {
         let lower = word.to_lowercase();
-        word != keys
+        let listed = |words: &Arc<Learning>| words.has_own_word(&lower);
+        self.auto_non_vn_restore
+            && self.spell_check_with_dicts
+            && word != keys
+            && !self.my_words.as_ref().is_some_and(listed)
             && !keys.is_empty()
             && keys.chars().all(|c| c.is_ascii_alphabetic())
             && self.is_kept_misspelling(&lower)

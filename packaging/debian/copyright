@@ -79,7 +79,7 @@ License: SCOWL and LGPL-2.1-or-later
 Comment: English words of data/english-common.txt (SCOWL) and words picked by hand
  (LGPL-2.1-or-later).
 
-Files: misc/keep-words-written.txt
+Files: misc/keep-words-written.txt*
 Copyright: 2026 Ngó Sen contributors
 License: GPL-3.0-or-later
 Comment: The words were counted in FineWeb-2 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),

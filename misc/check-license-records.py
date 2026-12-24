@@ -19,7 +19,7 @@ from debian.copyright import Copyright
 
 ROOT = Path(__file__).resolve().parent.parent
 WORD_LISTS = re.compile(
-    r"(data/(?!CMakeLists\.txt)[^/]+\.(txt|tsv)|bamboo-rs/src/engine/[^/]+\.txt)"
+    r"((data|misc)/(?!CMakeLists\.txt)[^/]+\.(txt|tsv)|bamboo-rs/src/engine/[^/]+\.txt)"
 )
 SKIP = ("bamboo-rs/vendor/", "LICENSES/")
 DEBIAN_TO_SPDX = {"Expat": "MIT", "GPL-3": "GPL-3.0-only", "SCOWL": "LicenseRef-SCOWL"}

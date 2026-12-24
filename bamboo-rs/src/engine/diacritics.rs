@@ -771,6 +771,10 @@ pub struct Diacritics {
     next_toneless: Option<String>,
     /// Where in `typed` the words to leave as typed are: begun by a key Backspace put back.
     left_typed: Vec<usize>,
+    /// The words of the run shown as a misspelling, each with the keys the run weighs instead.
+    misspelt: Vec<(usize, String)>,
+    /// The keys of the word about to be committed, when it is such a misspelling.
+    misspelt_keys: Option<String>,
     /// The next word pushed is left as typed.
     leave_next_typed: bool,
     /// The words of the commit being taken in that are left as typed, in lowercase.
@@ -1081,9 +1085,11 @@ fn adds_only_a_tone(toneless: &[(usize, String)], k: usize, new: &str) -> bool {
 
 /// `change` without the marks typing did not give: a word whose letters stay keeps what the field
 /// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`), as
-/// does one whose tone is none of those its tone keys make.
+/// does one whose tone is none of those its tone keys make. The letters of a word shown as a
+/// misspelling are its keys.
 fn with_typed_marks(
     change: Change,
+    misspelt: impl Fn(usize) -> bool,
     marked: impl Fn(usize, &str) -> bool,
     lacks_tone: impl Fn(usize, &str) -> bool,
 ) -> Option<Change> {
@@ -1091,9 +1097,9 @@ fn with_typed_marks(
     let new: Vec<String> = (old.iter().zip(new).enumerate())
         .map(|(k, (old, new))| {
             let plain = without_diacritics(&new);
-            if without_diacritics(old).to_lowercase() == plain.to_lowercase()
-                || lacks_tone(first + k, &new)
-            {
+            let letters_stay = !misspelt(first + k)
+                && without_diacritics(old).to_lowercase() == plain.to_lowercase();
+            if letters_stay || lacks_tone(first + k, &new) {
                 old.clone()
             } else if marked(first + k, &new) {
                 new
@@ -1171,6 +1177,8 @@ impl Diacritics {
             toneless: Vec::new(),
             next_toneless: None,
             left_typed: Vec::new(),
+            misspelt: Vec::new(),
+            misspelt_keys: None,
             leave_next_typed: false,
             leave_words: Vec::new(),
             own_ends: 0,
@@ -1339,6 +1347,18 @@ impl Diacritics {
     /// The next word committed without the stray key that ends it.
     pub(crate) fn set_without_stray_key(&mut self, word: Option<String>) {
         self.without_stray_key = word;
+    }
+
+    /// Whether the user means `word` as it is: listed, kept as typed or learned.
+    pub(crate) fn means(&self, word: &str) -> bool {
+        self.learning.has_own_word(word)
+            || self.learning.keeps_as_typed(word)
+            || self.learned_new(word)
+    }
+
+    /// The keys of the next word, if it is a misspelling shown as written.
+    pub(crate) fn set_misspelt_keys(&mut self, keys: Option<String>) {
+        self.misspelt_keys = keys;
     }
 
     /// Whether the next word's keys start no Vietnamese word and are no word of another list.
@@ -1599,6 +1619,17 @@ impl Diacritics {
         self.fix_margin.is_some() && !self.changes_nothing
     }
 
+    /// Whether the run the next word joins fixes mistyped syllables: one going on keeps the
+    /// level it began with.
+    pub(crate) fn fixes_next_word(&self) -> bool {
+        let going_on = |run: &&Run| !self.over && !run.is_full();
+        let margin = match self.run.as_ref().filter(going_on) {
+            Some(_) => self.run_margin,
+            None => self.margin(),
+        };
+        margin.is_some() && !self.changes_nothing
+    }
+
     /// Whether committing `word`, typed as the plain letters `keys`, may search the slips of the
     /// keys: only a word the table knows by neither reading can be a slip.
     pub(crate) fn may_search_slips(&self, word: &str, keys: &str) -> bool {
@@ -1617,7 +1648,7 @@ impl Diacritics {
 
     /// The next `words` committed are not learned: the field may still keep what was typed.
     pub(crate) fn not_sure_of_next(&mut self, words: usize) {
-        self.unsure_next = words;
+        self.unsure_next = self.unsure_next.max(words);
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field
@@ -1654,6 +1685,7 @@ impl Diacritics {
         self.unmade_tones.retain(|(k, _)| *k < self.typed.len());
         self.toneless.retain(|&(k, _)| k < self.typed.len());
         self.left_typed.retain(|&k| k < self.typed.len());
+        self.misspelt.retain(|(k, _)| *k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
         self.words -= 1;
         self.field.pop();
@@ -2225,7 +2257,7 @@ impl Diacritics {
         self.later_fix = false;
         let run = self.run.as_mut()?;
         let at = run.len() - 2;
-        run.undo_fix();
+        run.keep(at, &self.typed[at]);
         // Only this word, which is what `earlier_fix_shown` had checked: what the run now reads
         // otherwise around it changes with the next word, as any guess does.
         let change = Change {
@@ -2468,6 +2500,7 @@ impl Diacritics {
         // The keys end with the one that ended the word, and read one word only.
         let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
         let keys = (words_of(text).len() == 1).then_some(keys);
+        let misspelt = self.misspelt_keys.take().filter(|_| keys.is_some());
         self.settle_revert();
         self.drop_forgotten_run();
         if !text.is_empty() {
@@ -2494,7 +2527,10 @@ impl Diacritics {
                 // With no keys of its own to show a slip, it was meant as it is.
                 let english = self.split_word && keys.is_none() && self.is_only_english(word);
                 let as_typed = written || taken_back || english;
-                self.push(word, keys, as_typed, on_keys, near);
+                match misspelt.as_deref().filter(|_| !as_typed) {
+                    Some(misspelt) => self.push_misspelt(word, misspelt, near),
+                    None => self.push(word, keys, as_typed, on_keys, near),
+                }
                 if near.is_none() || taken_back && reopened.as_ref().is_some_and(|(_, m)| *m) {
                     self.from_macro.push(self.typed.len() - 1);
                 }
@@ -2680,8 +2716,18 @@ impl Diacritics {
             return;
         };
         let mut change = run.change(ended, self.reach, self.style);
+        if !self.misspelt.is_empty() {
+            let unfixed = |k, new: &str| self.misspelt.iter().any(|(at, w)| *at == k && w == new);
+            change = change.and_then(|c| {
+                let new = c.new.clone();
+                let first = c.first;
+                keeping(c, |k| unfixed(k, &new[k - first]))
+            });
+        }
         // A listed name or saying is no guess, so it keeps its marks there too.
-        if self.starts_bare && run.listed(ended).first() != Some(&true) {
+        // A misspelling differs from the word meant in its marks alone, yet is a slip.
+        let slip_first = self.misspelt.iter().any(|(at, _)| *at == 0);
+        if self.starts_bare && !slip_first && run.listed(ended).first() != Some(&true) {
             let typed = self.typed.first().map_or("", String::as_str);
             if self.reach == Reach::Run {
                 change = with_first(run.shown(), change, typed);
@@ -2694,11 +2740,12 @@ impl Diacritics {
         let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
             let lacks_tone = |k, new: &str| adds_only_a_tone(&self.toneless, k, new);
+            let misspelt = |k| self.misspelt.iter().any(|(at, _)| *at == k);
             let its_marks = |k, new: &str| {
                 let unmade = self.unmade_tones.iter().find(|(at, _)| *at == k);
                 marked(k) && unmade.is_none_or(|(_, tones)| tones.contains(&tone_of(new)))
             };
-            change = change.and_then(|c| with_typed_marks(c, its_marks, lacks_tone));
+            change = change.and_then(|c| with_typed_marks(c, misspelt, its_marks, lacks_tone));
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.
         // A listed name or saying is no guess, so its first words still take their marks once
@@ -2775,6 +2822,7 @@ impl Diacritics {
             self.unmade_tones.clear();
             self.toneless.clear();
             self.left_typed.clear();
+            self.misspelt.clear();
             self.own_ends = 0;
             self.undone.clear();
             self.held.clear();
@@ -3092,6 +3140,33 @@ impl Diacritics {
         }
     }
 
+    /// Pushes `keys` in place of the misspelling `word` they typed. The table knows many such
+    /// words, and a word it knows is never fixed as a typo: `ninhf` before yên is bình.
+    fn push_misspelt(
+        &mut self,
+        word: &str,
+        keys: &str,
+        near: Option<(WordsNear, Option<MarksNear>)>,
+    ) {
+        self.push(keys, Some(keys), false, None, near);
+        let (Some(run), Some(typed)) = (self.run.as_mut(), self.typed.last_mut()) else {
+            return;
+        };
+        let at = run.len() - 1;
+        *typed = word.to_string();
+        let shown = Change {
+            first: at,
+            old: vec![keys.to_string()],
+            new: vec![word.to_string()],
+        };
+        if run.apply(&shown) {
+            self.misspelt.push((self.typed.len() - 1, keys.to_string()));
+        } else {
+            run.pop();
+            run.push_as_typed(word);
+        }
+    }
+
     /// Puts word `at` of the run back as typed when it was fixed to a chat word and the word typed
     /// after it, `next`, goes with it as typed (`om sòm`). A word the user chose stays.
     fn undo_chat_fix(&mut self, at: usize, next: &str) {
@@ -3207,7 +3282,10 @@ impl Diacritics {
                     && !self.slip_close.contains(&k)
                     && !self.from_macro.contains(&k)
                     && !self.begun_before.contains(&k);
-                let right = right && !pick_unsure;
+                // Left as it is, a misspelling may be a slip no word around it told.
+                let unsure = !self.undone.contains(&k)
+                    && self.misspelt.iter().any(|(misspelt, _)| *misspelt == k);
+                let right = right && !pick_unsure && !unsure;
                 (k >= self.learned && right && w == s && !self.held.contains(&k))
                     .then_some(w.as_str())
             })
@@ -3301,6 +3379,7 @@ impl Diacritics {
         self.typed_marks.clear();
         self.unmade_tones.clear();
         self.toneless.clear();
+        self.misspelt.clear();
         self.left_typed.clear();
         self.own_ends = 0;
         self.undone.clear();

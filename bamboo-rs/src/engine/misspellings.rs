@@ -5,15 +5,16 @@
 //! Words commonly written with the tone hỏi for ngã or the other way round, and what they stand for.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use crate::text::without_tone_position;
 
-use super::Dictionary;
 use super::offered::is_built_in;
 use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
+use super::{Diacritics, Dictionary, Learning};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
+const KEPT_MISSPELLINGS: &str = include_str!("../../../data/kept-misspellings.txt");
 
 /// The words meant, by misspelling, each with whether an older spelling list had the misspelling.
 fn table() -> &'static HashMap<&'static str, (&'static str, bool)> {
@@ -36,16 +37,75 @@ fn meant_by(word: &str) -> Option<&'static str> {
 /// Whether the user added the misspelling `word` to `dictionary`. Changing the list on Linux
 /// copies it whole, and a copy of an older one has some of them that the user did not add.
 fn added_to(dictionary: &Dictionary, word: &str) -> bool {
-    let older = |word: &str| table().get(word).is_some_and(|(_, older)| *older);
-    let copy_of_older = || {
-        let words = table().keys().filter(|word| older(word));
-        let (listed, missing): (Vec<&str>, Vec<&str>) = words.partition(|w| dictionary.contains(w));
-        listed.len() > missing.len()
-    };
-    dictionary.contains(word) && !is_built_in(word) && !(older(word) && copy_of_older())
+    let older = table().get(word).is_some_and(|(_, older)| *older);
+    dictionary.contains(word) && !is_built_in(word) && !(older && is_copy_of_older(dictionary))
 }
 
+/// Whether `dictionary` is a user's copy of the spelling list of earlier versions.
+fn is_copy_of_older(dictionary: &Dictionary) -> bool {
+    let words = table().iter().filter(|(_, (_, older))| *older);
+    let (listed, missing): (Vec<&str>, Vec<&str>) =
+        (words.map(|(word, _)| *word)).partition(|word| dictionary.contains(word));
+    listed.len() > missing.len()
+}
+
+/// Common misspellings (`phầm`) that stay as written: going back to the keys would make the user
+/// type the word again.
+static KEPT: LazyLock<Dictionary> =
+    LazyLock::new(|| KEPT_MISSPELLINGS.lines().map(str::to_string).collect());
+
 impl BambooEngine {
+    /// Whether `syllable` is a misspelling to leave as written.
+    pub(super) fn is_kept_misspelling(&self, syllable: &str) -> bool {
+        KEPT.contains(syllable) && self.keeps_misspellings(syllable)
+    }
+
+    /// Whether `word`, in lowercase, is spelt right by no list and would go back to its keys.
+    pub(super) fn is_only_misspelling(&self, word: &str) -> bool {
+        self.auto_non_vn_restore
+            && self.spell_check_with_dicts
+            && KEPT.contains(word)
+            && !self.dictionary.contains(word)
+    }
+
+    /// Whether `word` would show as `keys`, which typed it, were it not a misspelling to leave as
+    /// written.
+    pub(super) fn shown_only_as_misspelling(&self, word: &str, keys: &str) -> bool {
+        let lower = word.to_lowercase();
+        let listed = |words: &Arc<Learning>| words.has_own_word(&lower);
+        self.is_only_misspelling(&lower)
+            && word != keys
+            && !self.my_words.as_ref().is_some_and(listed)
+            && !keys.is_empty()
+            && self.is_kept_misspelling(&lower)
+            && !(self.dd_free_style && lower.contains('đ'))
+    }
+
+    pub(super) fn starts_kept_misspelling(&self, typed: &str) -> bool {
+        KEPT.starts_word(typed) && self.keeps_misspellings(typed)
+    }
+
+    /// Whether the user's own words let `shown` be kept. A copy of the older list has every
+    /// misspelling, so one it lacks was removed by the user.
+    fn keeps_misspellings(&self, shown: &str) -> bool {
+        !self.keys_win()
+            && !self.user_taught(&self.raw_text().to_lowercase())
+            && !(self.dictionary.removed).contains(&without_tone_position(shown))
+            && !is_copy_of_older(&self.dictionary)
+    }
+
+    /// Whether the user added `keys` as a word, kept them as typed or had them corrected.
+    fn user_taught(&self, keys: &str) -> bool {
+        let corrected = |d: &Diacritics| d.correction(keys).is_some();
+        self.is_own_word(keys)
+            || self
+                .my_words
+                .as_ref()
+                .is_some_and(|words| words.has_own_word(keys) || words.keeps_as_typed(keys))
+            || self.corrects && self.learned().is_some_and(corrected)
+            || self.shell_correction_text(keys).is_some()
+    }
+
     /// The misspelt word the keys compose and the word meant, when the key ending it, None for
     /// Enter, may replace it.
     pub(super) fn fixed_misspelling(&self, end: Option<char>) -> Option<(String, String)> {

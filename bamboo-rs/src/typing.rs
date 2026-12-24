@@ -96,11 +96,11 @@ impl Lists {
         let removed: HashSet<String> = words_of(remove)
             .map(|word| without_tone_position(&word))
             .collect();
-        let dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
+        let dictionary: Dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
             .filter(|word| !removed.contains(&without_tone_position(word)))
             .collect();
         Lists {
-            dictionary: Arc::new(dictionary),
+            dictionary: Arc::new(dictionary.with_removed(removed)),
             english: Arc::clone(&self.english),
             keep: Arc::clone(&self.keep),
             own: Arc::clone(&self.own),

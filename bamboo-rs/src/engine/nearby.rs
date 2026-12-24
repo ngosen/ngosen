@@ -294,7 +294,9 @@ fn type_slip(alone: &mut BambooEngine, words: &mut BTreeMap<String, Slip>, keys:
     let bare = |word: &String| {
         without_diacritics(word) == *word && *word != keys && word.len() <= keys.len()
     };
-    if let Some(word) = alone.word_typed(keys).filter(|w| !bare(w)) {
+    if let Some(word) =
+        (alone.word_typed(keys)).filter(|w| !bare(w) && !alone.is_only_misspelling(w))
+    {
         let least = words.entry(word).or_insert(slip);
         *least = least.cheaper(slip);
     }
@@ -693,7 +695,8 @@ impl BambooEngine {
             for word in before {
                 typing.push(word);
             }
-            typing.push(shown);
+            let misspelt = self.shown_only_as_misspelling(shown, &keys);
+            typing.push(if misspelt { &keys } else { shown });
             typing.fix_nearby(before.len(), false, &nearby)?
         };
         let made = near

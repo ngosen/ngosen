@@ -624,6 +624,23 @@ fn test_tone_change_keeps_other_words() {
 
 // Misspelt dictionary entries made these keys commit the misspelling instead of the keys typed.
 #[test]
+fn test_common_misspellings_stay_as_written() {
+    for (im, keys, want) in [
+        ("Telex", "phaafm", "phầm"),
+        ("Telex", "PHAAFM", "PHẦM"),
+        ("Telex", "mooij", "mội"),
+        ("Telex", "phaamf", "phầm"),
+        ("VNI", "pha62m", "phầm"),
+    ] {
+        assert_eq!(
+            committed_with(im, keys, KEY_SPACE),
+            format!("{want} "),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
 fn test_misspelt_words_commit_the_keys() {
     let wrong: Vec<String> = [
         "moot",
@@ -1161,6 +1178,24 @@ fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
         committed(true, "xin hcaof."),
         committed(false, "xin hcaof."),
         "only at Space"
+    );
+}
+
+#[test]
+fn a_command_line_fixes_a_slip_that_composes_a_kept_misspelling() {
+    let dictionary = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
+    let mut e = shell_fixing_engine(true);
+    e.dictionary = Arc::new(dictionary.lines().map(str::to_string).collect());
+    e.spell_check_with_dicts = true;
+    e.auto_non_vn_restore = true;
+    let mut unrestored = e.clone();
+    type_keys(&mut e, "cos thueer ");
+    assert_eq!(e.commit_text, "thể ");
+    unrestored.auto_non_vn_restore = false;
+    type_keys(&mut unrestored, "cos thueer ");
+    assert_eq!(
+        unrestored.commit_text, "thuể ",
+        "it never goes back to its keys"
     );
 }
 
@@ -7228,6 +7263,20 @@ fn shell_learning(words: &[&str], learning: Arc<Learning>) -> BambooEngine {
     e.in_shell = true;
     e.shell_learning = Some(learning);
     e
+}
+
+#[test]
+fn a_shell_correction_of_the_keys_beats_a_kept_misspelling() {
+    let taught = learning_on();
+    for _ in 0..2 {
+        taught.count_typed_over("gaij", "gài");
+    }
+    for (learning, text) in [(taught, "gài "), (learning_on(), "gại ")] {
+        let mut e = shell_learning(&["gài"], learning);
+        e.spell_check_with_dicts = true;
+        e.auto_non_vn_restore = true;
+        assert_eq!(commit_of(&mut e, "gaij"), text);
+    }
 }
 
 #[test]

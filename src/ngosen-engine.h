@@ -482,6 +482,8 @@ namespace fcitx {
         void syncOptions();
         // Builds the macro tables for each typing from the saved macros.
         void loadMacroTables();
+        // Gives macros with a symbol in the key, saved before macros had a scope, the scope they had: once.
+        void keepSavedSymbolMacrosVietnamese();
 
         /**
          * @brief Loads application-specific mode rules.

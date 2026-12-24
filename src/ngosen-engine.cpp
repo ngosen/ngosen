@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -269,6 +270,24 @@ namespace fcitx {
         }
         charArray.push_back(nullptr);
         return NewMacroTableOf(charArray.data(), keep.data());
+    }
+
+    void NgoSenEngine::keepSavedSymbolMacrosVietnamese() {
+        if (*macroTables_.symbolMacrosScoped)
+            return;
+        auto macros  = *macroTables_.macros;
+        bool changed = false;
+        for (auto& macro : macros) {
+            const auto& key = *macro.key;
+            if (*macro.scope != MacroScope::Both || std::none_of(key.begin(), key.end(), [](unsigned char c) { return std::ispunct(c) != 0; }))
+                continue;
+            macro.scope.setValue(MacroScope::Vietnamese);
+            changed = true;
+        }
+        macroTables_.macros.setValue(std::move(macros));
+        macroTables_.symbolMacrosScoped.setValue(true);
+        if (changed)
+            safeSaveAsIni(macroTables_, MacroTableFile);
     }
 
     void NgoSenEngine::loadMacroTables() {
@@ -707,6 +726,7 @@ namespace fcitx {
             announceRelease(release);
         readAsIni(customKeymap_, CustomKeymapFile);
         readAsIni(macroTables_, MacroTableFile);
+        keepSavedSymbolMacrosVietnamese();
         loadMacroTables();
         readAsIni(appSwitchesTables_, AppSwitchFile);
         readAsIni(inputMethodApps_, InputMethodAppsFile);

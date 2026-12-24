@@ -527,6 +527,7 @@ namespace ngosen {
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        bool expandsMacrosWhileOff();
         bool showsNothingTyped(const Surrounding& s) const;
         bool isPlainLetter(const KeyEntry& key) const;
         // The word being typed shows in the preedit, not in the field.

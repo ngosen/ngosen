@@ -193,7 +193,7 @@ sudo pacman-key --lsign-key 6D4A2075F9853BE8F6B6FE7E75501858158B36CD
 printf '\n[ngosen]\nServer = https://ngosen.github.io/ngosen/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu fcitx5-ngosen
 ```
-*(Hoặc qua AUR: `yay -S fcitx5-ngosen-bin` / `yay -S ibus-ngosen-bin` tải gói dựng sẵn; bỏ `-bin` để tự build trên máy. Đổi `-bin` thành `-git` để build mã mới nhất trên nhánh `next`, có thể còn lỗi; cập nhật bằng `yay -Syu --devel`.)*
+*(Hoặc qua AUR: `yay -S fcitx5-ngosen-bin` / `yay -S ibus-ngosen-bin` tải gói dựng sẵn; bỏ `-bin` để tự build trên máy. `fcitx5-ngosen-git` / `ibus-ngosen-git` build mã mới nhất trên nhánh `next`, có thể còn lỗi; cập nhật bằng `yay -Syu --devel`.)*
 
 **openSUSE Tumbleweed (zypper):**
 ```bash

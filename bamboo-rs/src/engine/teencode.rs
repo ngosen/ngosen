@@ -10,10 +10,6 @@ use super::*;
 /// Loanwords written as one word (`moto`, `caosu`), which would read as one teencode syllable.
 const TYPED_WORDS: &str = include_str!("teencode-typed-words.txt");
 
-/// English words whose keys type a teencode word people write more often than the English one
-/// (`was` for wá); other English words stay English.
-const OVER_ENGLISH: &str = include_str!("teencode-over-english.txt");
-
 /// Words English text uses that the list of English words lacks (`wifi`, `nasa`).
 const ALSO_ENGLISH: &str = include_str!("teencode-also-english.txt");
 
@@ -177,7 +173,7 @@ impl BambooEngine {
         let keys = raw.to_lowercase();
         let english =
             self.english_words.contains(&keys) || ALSO_ENGLISH.lines().any(|also| also == keys);
-        if typed_word_wins && english && !OVER_ENGLISH.lines().any(|over| over == keys) {
+        if typed_word_wins && english {
             return None;
         }
         if typed_word_wins && self.is_own_word(&keys) {

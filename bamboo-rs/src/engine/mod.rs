@@ -474,6 +474,9 @@ pub struct BambooEngine {
     inside_sentence: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
+    /// Backspace took away text already in the field, so whether the sentence is still open is
+    /// not known until the field shows it.
+    sentence_unsure: bool,
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
@@ -684,6 +687,7 @@ impl BambooEngine {
             my_words: None,
             inside_sentence: false,
             erased_words: false,
+            sentence_unsure: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
@@ -964,8 +968,9 @@ impl BambooEngine {
         let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
         // Keyboards capitalize the first word of a sentence themselves.
-        let capital_marks_name =
-            self.inside_sentence && determine_macro_case(&typed) == MacroCase::Capitalized;
+        let capital_marks_name = self.inside_sentence
+            && !self.sentence_unsure
+            && determine_macro_case(&typed) == MacroCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
             && (listed(ENGLISH_OVER_SYLLABLES)
@@ -2265,13 +2270,16 @@ impl BambooEngine {
         });
         let shown_as_typed = self.shown_as_typed();
         let doubled_english = shown_as_typed && self.last_key_doubles_english_word();
-        // A prefix no dictionary word starts with goes the same way.
-        let english = doubled_english
-            || shown_as_typed
-                && (self.starts_no_dictionary_word(&self.word_facts())
-                    || self
-                        .english_words
-                        .starts_word(&self.raw_text().to_lowercase()));
+        // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
+        // an earlier Backspace shortened (`Meus` of Meuse).
+        let english = shown_as_typed
+            && (doubled_english
+                || self.keep_keys_until_next_key
+                || self.keys_spell_english_over_syllable()
+                || self.starts_no_dictionary_word(&self.word_facts())
+                || self
+                    .english_words
+                    .starts_word(&self.raw_text().to_lowercase()));
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
@@ -2374,6 +2382,8 @@ impl BambooEngine {
         }
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();
+            // With Ctrl it takes the whole word, which has just been committed.
+            self.sentence_unsure |= between_words || !Self::is_valid_state(state);
             self.word_shown_again(opens);
         } else {
             self.word_may_start(opens);
@@ -3068,9 +3078,17 @@ impl BambooEngine {
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
     pub fn reset_between_words(&mut self) {
-        let sentence = (self.inside_sentence, self.erased_words);
+        let sentence = (
+            self.inside_sentence,
+            self.erased_words,
+            self.sentence_unsure,
+        );
         self.reset();
-        (self.inside_sentence, self.erased_words) = sentence;
+        (
+            self.inside_sentence,
+            self.erased_words,
+            self.sentence_unsure,
+        ) = sentence;
     }
 
     pub fn pull_commit(&mut self) -> String {
@@ -3097,6 +3115,7 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.inside_sentence = false;
         self.erased_words = false;
+        self.sentence_unsure = false;
         self.next_tap = None;
         self.reopened_word = None;
         self.erased_word = None;

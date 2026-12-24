@@ -138,6 +138,35 @@ fn a_capital_marks_a_name_only_where_the_keyboard_adds_none() {
 }
 
 #[test]
+fn backspace_in_a_kept_name_deletes_only_its_last_letter() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for name in include_str!("../engine/names-over-syllables.txt").lines() {
+        let capitalized = name[..1].to_uppercase() + &name[1..];
+        let mut t = Typing::new(&Settings::default(), &lists);
+        typed(&mut t, &format!("anh {capitalized}"));
+        for left in (1..name.len()).rev() {
+            t.key(Key::Backspace);
+            assert_eq!(t.preedit(), &capitalized[..left], "{capitalized}");
+        }
+    }
+}
+
+#[test]
+fn a_name_typed_after_erasing_needs_its_sentence_still_open() {
+    for (keys, text) in [
+        // Only the word being typed was erased.
+        ("anh Mray⌫⌫⌫⌫Mary ", "anh Mary "),
+        ("xong. a ⌫⌫Bar ", "xong. a Bả "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+    let mut t = telex();
+    typed(&mut t, "xong. anh a ⌫⌫");
+    t.note_text_before("xong. anh ");
+    assert_eq!(typed(&mut t, "Mary "), "Mary ");
+}
+
+#[test]
 fn words_vietnamese_text_borrows_stay_in_lower_case() {
     for keys in ["honor ", "Honor ", "con virus ", "reset ", "tips ", "visa "] {
         assert_eq!(typed(&mut telex(), keys), keys);

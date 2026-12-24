@@ -221,6 +221,59 @@ fn count_telex_apart_while_guessing() {
     count_apart("Telex guessing after nha", "Telex", "nha ", true);
 }
 
+/// Any letter after a word with marks: those that leave plain letters where typing on from the
+/// letters shown keeps the marks.
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_marks_lost() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.is_ascii() && !w.contains(' '))
+        .collect();
+    let part = |part| {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let (mut tried, mut lost) = (0, Vec::new());
+        for word in words.iter().skip(part).step_by(PARTS) {
+            for (keys, next) in
+                (ways(word, false).iter()).flat_map(|w| ('a'..='z').map(move |n| (w, n)))
+            {
+                t.reset();
+                if typed(&mut t, &format!("{keys} ")).trim_end() != *word {
+                    continue;
+                }
+                t.reopen_committed(word);
+                typed(&mut t, &next.to_string());
+                let reopened = t.preedit().to_string();
+                t.reset();
+                t.rebuild(word);
+                typed(&mut t, &next.to_string());
+                tried += 1;
+                if reopened.is_ascii() && !t.preedit().is_ascii() {
+                    lost.push(format!(
+                        "{word} ({keys}) + {next}: {reopened}, not {}",
+                        t.preedit()
+                    ));
+                }
+            }
+        }
+        (tried, lost)
+    };
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..PARTS).map(|at| s.spawn(move || part(at))).collect();
+        let (mut tried, mut lost) = (0, Vec::new());
+        for done in parts {
+            let (more, found) = done.join().unwrap();
+            tried += more;
+            lost.extend(found);
+        }
+        println!(
+            "marks: tried {tried}, lost {}\n{}",
+            lost.len(),
+            lost.join("\n")
+        );
+    });
+}
+
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_vni_apart() {
@@ -267,6 +320,10 @@ fn a_reopened_word_goes_on_from_its_keys() {
         // English words take the letter.
         ("down␣s", "downs"),
         ("her␣s", "hers"),
+        ("Mirza␣s ", "Mirzas "),
+        // A word shown with marks keeps them.
+        ("kee␣n", "kên"),
+        ("kee␣n⌫ ", "kê "),
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
     }

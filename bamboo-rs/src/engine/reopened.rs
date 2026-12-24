@@ -8,6 +8,7 @@
 
 use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, key_char};
 use crate::dry::Dry;
+use crate::text::has_any_vietnamese_rune;
 
 /// The word committed last as it was typed, with what came before it.
 #[derive(Clone)]
@@ -50,10 +51,13 @@ impl BambooEngine {
     }
 
     /// The last commit, when it shows `text` and its keys are what the next one goes on from. An
-    /// English word takes letters instead, as `down` does to give `downs`.
+    /// English word or one kept as typed takes letters instead, as `down` does to give `downs`.
     pub(super) fn typed_word_shown_as(&self, text: &str) -> Option<TypedWord> {
-        (self.last_typed.clone())
-            .filter(|word| word.shown == text && !self.english_words.contains(&text.to_lowercase()))
+        let lower = text.to_lowercase();
+        let takes_letters = self.english_words.contains(&lower)
+            || self.keep_guard.contains(&lower)
+            || self.is_own_word(&lower);
+        (self.last_typed.clone()).filter(|word| word.shown == text && !takes_letters)
     }
 
     /// The word may be reopened in another field that ends with it, after other text.
@@ -92,8 +96,11 @@ impl BambooEngine {
             let same = self.get_preedit_string() == word.shown || keys == word.shown;
             if self.commit_text.is_empty() && same {
                 // Đoán dấu knows when the word began.
-                self.diacritics = rebuilt.diacritics;
-                self.next_tap = rebuilt.next_tap;
+                self.diacritics.clone_from(&rebuilt.diacritics);
+                self.next_tap.clone_from(&rebuilt.next_tap);
+                if self.loses_marks_to(&rebuilt, key_val, state) {
+                    *self = rebuilt;
+                }
                 return;
             }
             *self = rebuilt.clone();
@@ -103,6 +110,19 @@ impl BambooEngine {
                 _ => return,
             }
         }
+    }
+
+    /// Whether the key turns a word shown with marks into plain letters here, as n does `kê` to
+    /// `keen`, but not in `rebuilt`: the field showed the marks, so they are meant.
+    fn loses_marks_to(&self, rebuilt: &BambooEngine, key_val: u32, state: u32) -> bool {
+        let marked_after = |engine: &BambooEngine| {
+            let mut tried = engine.clone();
+            tried.process_key_event(key_val, state);
+            has_any_vietnamese_rune(&tried.get_preedit_string())
+        };
+        has_any_vietnamese_rune(&rebuilt.get_preedit_string())
+            && !marked_after(self)
+            && marked_after(rebuilt)
     }
 
     fn type_from_start(&mut self, word: &TypedWord, keys: &str) {

@@ -455,6 +455,7 @@ impl BambooEngine {
             .is_some_and(|word| word.whole || !has_any_vietnamese_rune(&word.text))
         {
             self.spell_short_word_out();
+            self.short_word_spelled_out = true;
         }
     }
 

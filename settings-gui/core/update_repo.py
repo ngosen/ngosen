@@ -19,8 +19,11 @@ APT_URL = "https://ngosen.github.io/ngosen/apt"
 COPR_URL = "copr.fedorainfracloud.org/results/nguyenphi/ngosen"
 ZYPPER_URL = "ngosen.github.io/ngosen/opensuse"
 PACMAN_SECTION = "ngosen"
-# The AUR's prebuilt package, which pacman never replaces with the repository's fcitx5-ngosen.
-AUR_PACKAGE = "var/lib/pacman/local/fcitx5-ngosen-bin-[0-9]*"
+# The AUR packages that pacman never replaces with the repository's fcitx5-ngosen.
+AUR_PACKAGES = (
+    "var/lib/pacman/local/fcitx5-ngosen-bin-[0-9]*",
+    "var/lib/pacman/local/fcitx5-ngosen-git-[0-9]*",
+)
 
 _APT_DISABLED = re.compile(r"(no|false|off|without|disable|0)$")
 # apt skips files with other characters in their names.
@@ -181,7 +184,7 @@ def state(root="/", program=__file__, distro=None):
         distro = _distro_package()
     if distro or os.path.realpath(program).startswith("/nix/store/"):
         return NONE
-    if glob.glob(os.path.join(root, AUR_PACKAGE)):
+    if any(glob.glob(os.path.join(root, package)) for package in AUR_PACKAGES):
         return NONE
     found = _pacman_state(root)
     if found == ON:

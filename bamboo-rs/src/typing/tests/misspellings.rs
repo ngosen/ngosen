@@ -458,3 +458,26 @@ fn a_misspelling_the_user_added_or_kept_is_not_fixed() {
     let mut t = fixing_typos(Settings::default(), &store);
     assert_eq!(field(&mut t, "ddi trowis "), "đi trới ");
 }
+
+#[test]
+fn a_misspelling_left_alone_is_not_learned_while_typos_are_fixed() {
+    let dir = TempDir::new("left-misspellings");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..4 {
+        let mut t = fixing_typos(Settings::default(), &store);
+        assert_eq!(field(&mut t, "trowis. "), "trới. ");
+    }
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "ddi trowis "), "đi tới ");
+    // With no fixing on, what is typed is what is meant.
+    let mut t = with(Settings::default(), &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(&store));
+    t.set_guessing(Guessing {
+        fixing: Fixing::Off,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "trowis. "), "trới. ");
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "ddi trowis "), "đi trới ");
+}

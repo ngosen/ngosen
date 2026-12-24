@@ -1182,6 +1182,17 @@ fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
 }
 
 #[test]
+fn a_command_line_fixes_a_slip_that_composes_a_kept_misspelling() {
+    let dictionary = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
+    let mut e = shell_fixing_engine(true);
+    e.dictionary = Arc::new(dictionary.lines().map(str::to_string).collect());
+    e.spell_check_with_dicts = true;
+    e.auto_non_vn_restore = true;
+    type_keys(&mut e, "cos thueer ");
+    assert_eq!(e.commit_text, "thể ");
+}
+
+#[test]
 fn backspace_right_after_a_slip_fixed_on_a_command_line_gives_the_keys_back() {
     let mut e = shell_fixing_engine(true);
     type_keys(&mut e, "xin hcaof ");

@@ -693,7 +693,8 @@ impl BambooEngine {
             for word in before {
                 typing.push(word);
             }
-            typing.push(shown);
+            let misspelt = self.shown_only_as_misspelling(shown, &keys);
+            typing.push(if misspelt { &keys } else { shown });
             typing.fix_nearby(before.len(), false, &nearby)?
         };
         let made = near

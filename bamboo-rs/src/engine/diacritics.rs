@@ -1349,11 +1349,11 @@ impl Diacritics {
         self.without_stray_key = word;
     }
 
-    /// Whether the user means `word` as it is: listed, kept as typed or typed often.
+    /// Whether the user means `word` as it is: listed, kept as typed or learned.
     pub(crate) fn means(&self, word: &str) -> bool {
         self.learning.has_own_word(word)
             || self.learning.keeps_as_typed(word)
-            || lock(&self.dictionary).snapshot().learned_count(word) >= timsen::MIN_LEARNED_COUNT
+            || self.learned_new(word)
     }
 
     /// The keys of the next word, if it is a misspelling shown as written.
@@ -3269,7 +3269,10 @@ impl Diacritics {
                     && !self.slip_close.contains(&k)
                     && !self.from_macro.contains(&k)
                     && !self.begun_before.contains(&k);
-                let right = right && !pick_unsure;
+                // Left as it is, a misspelling may be a slip no word around it told.
+                let unsure = !self.undone.contains(&k)
+                    && self.misspelt.iter().any(|(misspelt, _)| *misspelt == k);
+                let right = right && !pick_unsure && !unsure;
                 (k >= self.learned && right && w == s && !self.held.contains(&k))
                     .then_some(w.as_str())
             })

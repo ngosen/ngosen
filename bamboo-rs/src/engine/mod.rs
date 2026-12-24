@@ -22,9 +22,8 @@ use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
 use crate::text::{
-    Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, split_tones,
-    vowel_count, with_tone, without_diacritics, without_marks, without_tone_position,
-    without_tones,
+    Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
+    with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
 };
 use crate::time_format::format_time;
 use nearby::{AheadSlot, NearOnce};
@@ -1148,35 +1147,7 @@ impl BambooEngine {
     }
 
     pub(crate) fn raw_text(&self) -> String {
-        let keys = self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT);
-        if has_any_vietnamese_rune(&keys) {
-            self.with_marks_shown(&keys)
-        } else {
-            keys
-        }
-    }
-
-    /// `keys` of a word rebuilt from text, where only a toned letter keeps its mark: `tườ` has
-    /// `tuơ`. The other letters take theirs from the word, up to where the keys part from it.
-    fn with_marks_shown(&self, keys: &str) -> String {
-        let (shown, _) = split_tones(&self.get_processed_string(OutputOptions::FULL_TEXT));
-        let mut letters = shown.chars();
-        let mut apart = false;
-        keys.chars()
-            .map(|key| {
-                let letter = letters.next().filter(|letter| {
-                    !apart && without_marks(&key.to_string()) == without_marks(&letter.to_string())
-                });
-                apart |= letter.is_none();
-                match letter {
-                    Some(letter) if key.is_uppercase() => {
-                        letter.to_uppercase().next().unwrap_or(key)
-                    }
-                    Some(letter) => letter,
-                    None => key,
-                }
-            })
-            .collect()
+        self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT)
     }
 
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules

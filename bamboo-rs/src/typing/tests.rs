@@ -1195,3 +1195,17 @@ fn english_words_stay_with_the_syllables_of_an_older_list() {
         assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
     }
 }
+
+#[test]
+fn a_key_too_many_in_a_rebuilt_word_costs_it_no_mark() {
+    for (shown, keys, text) in [
+        ("tệp", "e⌫ ", "tệp "),
+        ("lề", "e⌫ ", "lề "),
+        ("tườ", "ngf ", "tường "),
+        ("sướ", "ngs ", "sướng "),
+    ] {
+        let mut t = telex();
+        t.engine.rebuild_from_text(shown);
+        assert_eq!(typed(&mut t, keys), text, "{shown} {keys}");
+    }
+}

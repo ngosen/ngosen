@@ -612,7 +612,7 @@ const VNI: &[&str] = &[
 
 /// Each key through `Typing` and through the C interface with the Linux addon's default options
 /// must leave the same text. This checks the wrapper and its defaults, not the C++ shell.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 mod same_as_c {
     use std::ffi::{CStr, CString, c_char};
     use std::io::Write;

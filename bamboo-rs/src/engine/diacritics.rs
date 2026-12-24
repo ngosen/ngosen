@@ -775,6 +775,8 @@ pub struct Diacritics {
     misspelt: Vec<(usize, String)>,
     /// The keys of the word about to be committed, when it is such a misspelling.
     misspelt_keys: Option<String>,
+    /// The misspellings of the commit being taken in that are not weighed by their keys.
+    unweighed_misspelt: Vec<String>,
     /// The next word pushed is left as typed.
     leave_next_typed: bool,
     /// The words of the commit being taken in that are left as typed, in lowercase.
@@ -1179,6 +1181,7 @@ impl Diacritics {
             left_typed: Vec::new(),
             misspelt: Vec::new(),
             misspelt_keys: None,
+            unweighed_misspelt: Vec::new(),
             leave_next_typed: false,
             leave_words: Vec::new(),
             own_ends: 0,
@@ -1359,6 +1362,12 @@ impl Diacritics {
     /// The keys of the next word, if it is a misspelling shown as written.
     pub(crate) fn set_misspelt_keys(&mut self, keys: Option<String>) {
         self.misspelt_keys = keys;
+    }
+
+    /// The misspellings of the next commit whose keys are not weighed: they may be slips, so they
+    /// are not learned where typos are fixed.
+    pub(crate) fn set_unweighed_misspelt(&mut self, words: Vec<String>) {
+        self.unweighed_misspelt = words;
     }
 
     /// Whether the next word's keys start no Vietnamese word and are no word of another list.
@@ -1648,7 +1657,7 @@ impl Diacritics {
 
     /// The next `words` committed are not learned: the field may still keep what was typed.
     pub(crate) fn not_sure_of_next(&mut self, words: usize) {
-        self.unsure_next = self.unsure_next.max(words);
+        self.unsure_next = words;
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field
@@ -2559,6 +2568,7 @@ impl Diacritics {
             self.change(false);
         }
         self.leave_words.clear();
+        self.unweighed_misspelt.clear();
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
         self.word_since = None;
@@ -3128,8 +3138,11 @@ impl Diacritics {
         if leave {
             self.left_typed.push(self.typed.len());
         }
-        if self.unsure_next > 0 {
-            self.unsure_next -= 1;
+        // The level of the run the word joins, as a digit before it may have ended the last one.
+        let fixes = self.run_margin.is_some() && !self.changes_nothing;
+        let maybe_slip = fixes && self.unweighed_misspelt.iter().any(|w| w == word);
+        if self.unsure_next > 0 || maybe_slip {
+            self.unsure_next = self.unsure_next.saturating_sub(1);
             self.slip_close.push(self.typed.len());
         }
         self.typed.push(word.to_string());

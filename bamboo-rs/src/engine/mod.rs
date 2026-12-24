@@ -2032,27 +2032,28 @@ impl BambooEngine {
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
-                // Đoán dấu learns the words between digits apart.
+                // Đoán dấu takes in the words between digits apart.
                 let words = diacritics::words_of(word);
-                let misspelt = typed
-                    && d.fixes_next_word()
-                    && words.iter().any(|word| {
-                        self.shown_only_as_misspelling(word, letters)
-                            && !d.means(&word.to_lowercase())
-                    });
+                let misspelt: Vec<String> = (words.iter())
+                    .filter(|word| typed && self.shown_only_as_misspelling(word, letters))
+                    .filter(|word| !d.means(&word.to_lowercase()))
+                    .map(|word| word.to_string())
+                    .collect();
                 // Mark keys that are no letters, as in VNI and VIQR, make no word to weigh.
                 let mark_keys = self.preeditor.input_method().keys();
-                let weighed = misspelt
-                    && words.len() == 1
-                    && letters.chars().all(|c| c.is_ascii_alphabetic())
+                let letters_only = letters.chars().all(|c| c.is_ascii_alphabetic())
                     && !keys[letters.len()..].contains(mark_keys);
-                if misspelt && !weighed {
-                    d.not_sure_of_next(words.len());
-                }
+                let weighable = words.len() == 1 && letters_only;
+                let weighed = weighable && !misspelt.is_empty() && d.fixes_next_word();
                 d.set_misspelt_keys(weighed.then(|| letters.to_string()));
-                d.set_split_word(typed && self.kept.is_some());
                 // Without its mark key, `chat.` would be weighed as chat.
-                let keys = if misspelt && !weighed { "" } else { &keys };
+                let keys = if misspelt.is_empty() || weighable {
+                    &keys
+                } else {
+                    ""
+                };
+                d.set_unweighed_misspelt(if weighed { Vec::new() } else { misspelt });
+                d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);

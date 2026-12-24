@@ -565,3 +565,34 @@ fn a_misspelling_typed_with_punctuation_is_not_weighed_as_letters() {
     let mut t = fixing_typos(viqr, &store);
     assert_eq!(field(&mut t, "co' chat. "), "có chạt ");
 }
+
+#[test]
+fn a_misspelling_after_a_digit_is_learned_by_the_level_of_its_own_sentence() {
+    for (first, then, want) in [
+        (Fixing::Off, Fixing::Cautious, "đi tới "),
+        (Fixing::Cautious, Fixing::Off, "đi trới "),
+    ] {
+        let dir = TempDir::new("digit-level-misspellings");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let level = |fixing| Guessing {
+            adds_marks: true,
+            fixing,
+            ..Guessing::default()
+        };
+        for _ in 0..4 {
+            let mut t = fixing_typos(Settings::default(), &store);
+            t.set_guessing(level(first));
+            field(&mut t, "ddi ");
+            t.set_guessing(level(then));
+            // The digit ends the sentence begun at the first level.
+            field(&mut t, "1trowis. ");
+        }
+        let mut t = fixing_typos(Settings::default(), &store);
+        assert_eq!(
+            field(&mut t, "ddi trowis "),
+            want,
+            "{first:?} then {then:?}"
+        );
+    }
+}

@@ -2036,14 +2036,19 @@ impl BambooEngine {
                     && d.fixes_next_word()
                     && self.shown_only_as_misspelling(word, letters)
                     && !d.means(&word.to_lowercase());
-                // Digit keys, as VNI has, make no word a slip could be weighed against.
-                let weighed = misspelt && letters.chars().all(|c| c.is_ascii_alphabetic());
+                // Mark keys that are no letters, as in VNI and VIQR, make no word to weigh.
+                let mark_keys = self.preeditor.input_method().keys();
+                let weighed = misspelt
+                    && letters.chars().all(|c| c.is_ascii_alphabetic())
+                    && !keys[letters.len()..].contains(mark_keys);
                 if misspelt && !weighed {
                     d.not_sure_of_next(1);
                 }
                 d.set_misspelt_keys(weighed.then(|| letters.to_string()));
                 d.set_split_word(typed && self.kept.is_some());
-                d.committed(&s, &keys, typed, &near, marks);
+                // Without its mark key, `chat.` would be weighed as chat.
+                let keys = if misspelt && !weighed { "" } else { &keys };
+                d.committed(&s, keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
         }

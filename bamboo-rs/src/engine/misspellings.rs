@@ -60,18 +60,24 @@ impl BambooEngine {
         KEPT.contains(syllable) && self.keeps_misspellings(syllable)
     }
 
+    /// Whether `word`, in lowercase, is spelt right by no list and would go back to its keys.
+    pub(super) fn is_only_misspelling(&self, word: &str) -> bool {
+        self.auto_non_vn_restore
+            && self.spell_check_with_dicts
+            && KEPT.contains(word)
+            && !self.dictionary.contains(word)
+    }
+
     /// Whether `word` would show as `keys`, which typed it, were it not a misspelling to leave as
     /// written.
     pub(super) fn shown_only_as_misspelling(&self, word: &str, keys: &str) -> bool {
         let lower = word.to_lowercase();
         let listed = |words: &Arc<Learning>| words.has_own_word(&lower);
-        self.auto_non_vn_restore
-            && self.spell_check_with_dicts
+        self.is_only_misspelling(&lower)
             && word != keys
             && !self.my_words.as_ref().is_some_and(listed)
             && !keys.is_empty()
             && self.is_kept_misspelling(&lower)
-            && !self.dictionary.contains(&lower)
             && !(self.dd_free_style && lower.contains('đ'))
     }
 

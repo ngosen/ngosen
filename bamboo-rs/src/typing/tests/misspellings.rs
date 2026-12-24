@@ -521,3 +521,32 @@ fn a_sentence_keeps_its_fixing_level_for_misspellings() {
         assert_eq!(shown, want, "{first:?} then {then:?}");
     }
 }
+
+#[test]
+fn a_slip_to_a_misspelling_is_fixed_in_the_first_word_too() {
+    let dir = TempDir::new("first-misspellings");
+    let store = open(&dir.learned());
+    let mut t = fixing_typos(Settings::default(), &store);
+    assert_eq!(field(&mut t, "nguwowir daan "), "người dân ");
+}
+
+#[test]
+fn a_typo_is_never_fixed_to_a_misspelling() {
+    let dir = TempDir::new("fixed-to-misspellings");
+    let store = open(&dir.learned());
+    let mut t = fixing_typos(Settings::default(), &store);
+    let shown = field(&mut t, "ngooif hcoor ");
+    assert!(!shown.contains("chổ"), "{shown}");
+}
+
+#[test]
+fn a_misspelling_typed_with_punctuation_is_not_weighed_as_letters() {
+    let dir = TempDir::new("viqr-misspellings");
+    let store = open(&dir.learned());
+    let viqr = Settings {
+        input_method: "VIQR".to_string(),
+        ..Settings::default()
+    };
+    let mut t = fixing_typos(viqr, &store);
+    assert_eq!(field(&mut t, "co' chat. "), "có chạt ");
+}

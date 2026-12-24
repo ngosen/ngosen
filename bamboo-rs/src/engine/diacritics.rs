@@ -2725,7 +2725,9 @@ impl Diacritics {
             });
         }
         // A listed name or saying is no guess, so it keeps its marks there too.
-        if self.starts_bare && run.listed(ended).first() != Some(&true) {
+        // A misspelling differs from the word meant in its marks alone, yet is a slip.
+        let slip_first = self.misspelt.iter().any(|(at, _)| *at == 0);
+        if self.starts_bare && !slip_first && run.listed(ended).first() != Some(&true) {
             let typed = self.typed.first().map_or("", String::as_str);
             if self.reach == Reach::Run {
                 change = with_first(run.shown(), change, typed);

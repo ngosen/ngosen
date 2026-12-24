@@ -703,8 +703,8 @@ impl BambooEngine {
             .iter()
             .find(|w| timsen::stored_spelling(&w.word) == fix.word)?;
         // may_be_corrected lets through only small letters or a capital first.
-        (fix.margin >= SHELL_FIX_MARGIN).then(|| match super::determine_macro_case(shown) {
-            super::MacroCase::Capitalized => super::capitalize_first(&made.word),
+        (fix.margin >= SHELL_FIX_MARGIN).then(|| match super::LetterCase::of(shown) {
+            super::LetterCase::Capitalized => super::capitalize_first(&made.word),
             _ => made.word.clone(),
         })
     }

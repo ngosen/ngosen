@@ -46,13 +46,22 @@ impl BambooEngine {
     /// take-back cannot rebuild, or while the field shows other than the word composed, unless it
     /// shows the keys and English words are on. A run's
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
-    /// With English words on, a box left empty gets listed ones.
+    /// With English words on, a box left empty gets listed ones. A word kept as English over a
+    /// syllable offers that syllable first.
     pub fn suggestions(&mut self) -> Vec<String> {
-        let words = self.known_suggestions();
-        if !words.is_empty() {
-            return words;
+        let kept_over = self.syllable_kept_as_english();
+        let known = self.known_suggestions();
+        if !known.is_empty() && kept_over.is_none() {
+            return known;
         }
-        self.suggested = self.listed_english_words();
+        if known.is_empty() {
+            self.suggested = self.listed_english_words();
+        }
+        if let Some(syllable) = kept_over {
+            self.suggested.retain(|w| *w != syllable);
+            self.suggested.insert(0, syllable);
+            self.suggested.truncate(SUGGESTIONS);
+        }
         if !self.suggested.is_empty() {
             let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
             self.suggested_for = (self.word_in_full().0, forgets);
@@ -111,6 +120,23 @@ impl BambooEngine {
             self.suggested.truncate(SUGGESTIONS);
         }
         self.suggested.clone()
+    }
+
+    /// The syllable the keys compose where the field shows them as an English word: í for `is`.
+    fn syllable_kept_as_english(&self) -> Option<String> {
+        if !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || self.preedit_text != self.raw_text()
+            || self.types_macro()
+            || !self.keys_spell_english_over_syllable()
+            || !self.is_known_word(&self.preeditor)
+        {
+            return None;
+        }
+        let syllable = self.composed_text();
+        (!syllable.is_empty() && syllable != self.preedit_text).then_some(syllable)
     }
 
     /// The words that begin with the keys the field shows, which compose no word.

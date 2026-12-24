@@ -6373,6 +6373,8 @@ namespace {
         expectTyped(resources, field, "bunx^^ ", "bunx ", "lock toggle: a second tap brings the keys back");
         expectTyped(resources, field, "bunx^^^ ", "bũn ", "lock toggle: a third tap brings the marks back");
         expectTyped(resources, field, "tieengs^^ ", "tieengs ", "lock toggle: a word shown with marks swaps to its keys");
+        expectTyped(resources, field, "is^ now^ ", "í nơ ", "lock: a word kept as English gives its syllable");
+        expectTyped(resources, field, "is^^ ", "is ", "lock toggle: the syllable goes back to the English word");
     }
 
     // Over GNOME's IBus bridge a slow app can apply our backspace after the commit sent behind it, which then

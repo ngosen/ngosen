@@ -591,6 +591,47 @@ namespace {
         }
     }
 
+    // Backspaces past more than one Space go back to a word whose keys are no longer known.
+    void testWordErasedBackToGoesOn() {
+        const auto type = [](const Field& field, ngosen::Mode mode, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, int keyMs = 50) {
+            return typeGuessingInApp(field, mode, keys, {.quirks = quirks, .guess = false, .learn = false, .keyMs = keyMs});
+        };
+        const Field app   = makeField("wayland", true);
+        const Field gnome = makeField("ibus", true);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"cung  \b\bw ", "cưng "},
+                                                                                             {"dan  \b\bd ", "đan "},
+                                                                                             {"cung  \b\bws ", "cứng "},
+                                                                                             {"cung, \b\bw ", "cưng "},
+                                                                                             {"tan ban\b\b\b\baf ", "tần "},
+                                                                                             {"khacs oke\b\b\b\bj ", "khạc "},
+                                                                                             {"cung  \b\bs ", "cúng "},
+                                                                                             {"cung  \b\ban ", "cungan "},
+                                                                                             {"hello  \b\bs ", "hellos "}}) {
+                const std::string text = type(app, mode, keys);
+                check(text == want, "word erased back to: " + keys + where, text);
+            }
+            // Keys faster than the reports must not delete by what the field showed before.
+            for (const Field& field : {app, gnome}) {
+                for (const int lagMs : {40, 60, 100}) {
+                    const std::string text = type(field, mode, "toi cung an\b\b\b\bw ", {.lagMs = lagMs}, 20);
+                    check(text == "toi cunw ", field.frontend + ": word erased back to, lag " + std::to_string(lagMs) + where, text);
+                }
+            }
+            for (const std::string keys : {"cung  \b\bw ", "cung ban\b\b\b\bw "}) {
+                const std::string text = type(gnome, mode, keys);
+                check(text == "cưng ", "behind the IBus bridge, word erased back to: " + keys + where, text);
+            }
+            Field password    = app;
+            password.password = true;
+            std::string text  = type(password, mode, "cung  \b\bw ");
+            check(text == "cungw ", "a password is left alone" + where, text);
+        }
+        const std::string text = type(makeField("wayland", false), ngosen::Mode::Sen, "cung  \b\bw ");
+        check(text == "cungw ", "a field that reports nothing keeps the key", text);
+    }
+
     void testReopenedWordAfterFocusBounce() {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
@@ -11085,6 +11126,7 @@ int main() {
     testSpaceFixGivenBackInWriter();
     testReopenedWordGoesOnFromItsKeys();
     testHornTakenBackIsNotFixed();
+    testWordErasedBackToGoesOn();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

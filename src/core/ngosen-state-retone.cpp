@@ -172,6 +172,58 @@ namespace ngosen {
             offerRetone(*word, keyUtf8, 0, sym, states, keyUtf8, std::move(after));
     }
 
+    void TypingState::noteBackspaceRun(const KeyPress& keyEvent, const Surrounding& before) {
+        if (!key::isBackspace(keyEvent.sym()) || keyEvent.hasModifier() || keyEvent.accepted() || !before.isValid() || before.cursor() != before.anchor()) {
+            backspaceRun_.reset();
+            return;
+        }
+        if (!backspaceRun_)
+            backspaceRun_ = BackspaceRun{before.cursor(), 0};
+        ++backspaceRun_->count;
+    }
+
+    std::string TypingState::wordErasedBackTo(uint32_t sym) const {
+        if (!backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) || outputCharset() != "Unicode")
+            return {};
+        const Field field = host_->field();
+        if (field.password || field.hidesText() || isGnomeSearch(field) || !field.surroundingText || surroundingUntrusted() || pageHidesBackspaces() || cellKeepsOwnText())
+            return {};
+        const std::string key = host_->keyText(sym);
+        if (key.size() != 1 || !isWordChar(static_cast<unsigned char>(key[0])))
+            return {};
+        const Surrounding s = host_->surrounding();
+        // A report that lags behind the Backspaces shows letters already gone.
+        if (!s.isValid() || s.cursor() != s.anchor() || s.cursor() + backspaceRun_->count != backspaceRun_->start || isAddressBar(s))
+            return {};
+        const std::u32string text = utf8::decode(s.text());
+        if (s.cursor() > text.size() || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
+            return {};
+        size_t start = s.cursor();
+        while (start > 0 && isWordChar(text[start - 1]))
+            --start;
+        const std::u32string word = text.substr(start, s.cursor() - start);
+        return isRetonable(word) ? charsOf(s.text(), start, word.size()) : std::string();
+    }
+
+    void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {
+        const std::string word = wordErasedBackTo(sym);
+        if (word.empty())
+            return;
+        // A new tone alone is offered as a retone, which Tab or Esc takes back.
+        if (engine_->options().retoneSelection) {
+            const std::string toned = retoned(word, sym, states);
+            if (!toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+                return;
+        }
+        EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+        const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));
+        if (shown && word == shown.get()) {
+            oldPreBuffer_ = word;
+            hasHistory_   = true;
+        } else
+            EngineResetBetweenWords(bambooEngine_.handle());
+    }
+
     void TypingState::forgetSelection() {
         selectedBeforeKey_.reset();
         host_->takeSelection();

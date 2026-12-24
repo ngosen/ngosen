@@ -15,7 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Sửa lỗi hỏi, ngã**: gõ `chổ` rồi bấm dấu cách nay ra `chỗ`. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ. Có sẵn khi cài hoặc cập nhật, tắt ở trang **Gõ chữ**. (#1602)
 
 ### Thay đổi
-- Khi bật **Teencode**, `was`, `fair`, `ask` và các từ tiếng Anh khác nay luôn giữ nguyên, không còn thành `wá`, `fải`. Muốn `wá` thì gõ `was`, nhấp `Ctrl` rồi gõ dấu cách. (#PRNUM)
+- Khi bật **Teencode**, `was`, `fair`, `ask` và các từ tiếng Anh khác nay luôn giữ nguyên, không còn thành `wá`, `fải`. Muốn `wá` thì gõ `was`, nhấp `Ctrl` rồi gõ dấu cách. (#1618)
 - Cửa sổ cài đặt nay có chú thích ngắn gọn hơn và dòng riêng cho ví dụ gõ như `xem phmi → xem phim`. Bấm **Tìm hiểu thêm** để xem chi tiết. (#1610)
 - Trên KDE, trang **Gõ nhanh** nay ghi số phím bớt được ngay dưới tiêu đề, giống bản GNOME, IBus và Windows. (#1604)
 - Trong cửa sổ cài đặt GNOME, nút **Quên hết…** ở trang Chữ đã học nay có màu đỏ để cảnh báo thao tác không thể hoàn tác. (#1603)

@@ -145,7 +145,11 @@ fn keys_of_the_users_own_stay() {
     let macros = Macros::new([("coongw", "[text]")], false);
     t.set_macros(Some(&macros));
     assert_eq!(reopening(&mut t, "coongw "), "[text] ");
-    for (keys, macro_of) in [("coongws", "coongws"), ("coongw", "cơng")] {
+    for (keys, macro_of) in [
+        ("coongws", "coongws"),
+        ("coongw1", "coongw1"),
+        ("coongw", "cơng"),
+    ] {
         let mut t = with("Telex", &lists);
         let macros = Macros::new([(macro_of, "[text]")], false);
         t.set_macros(Some(&macros));
@@ -178,4 +182,20 @@ fn a_word_without_a_match_stays_with_the_dictionary_check_off() {
     let mut t = with("Telex", &Lists::new(ENGLISH, KEEP));
     t.engine.spell_check_with_dicts = false;
     assert_eq!(reopening(&mut t, "poongw"), "pơng");
+}
+
+#[test]
+fn enter_commits_the_horn_as_shown() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for (method, keys, text) in [
+        ("Telex", "coongw", "cưng"),
+        ("Telex", "coongww", "coongw"),
+        ("VNI", "co6ng77", "co6ng7"),
+    ] {
+        let mut t = with(method, &lists);
+        reopening(&mut t, keys);
+        assert_eq!(t.preedit(), text, "{keys}");
+        t.key(Key::Enter);
+        assert_eq!(t.take_commit(), text, "{keys}");
+    }
 }

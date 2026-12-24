@@ -35,6 +35,7 @@ impl BambooEngine {
             || self.keys_are_own(keys)
             || self.keep_guard.contains(&lower)
             || self.is_own_macro(&self.last_spaced_word())
+            || self.starts_own_macro(&lower)
         {
             return None;
         }
@@ -71,6 +72,11 @@ impl BambooEngine {
             short: Vec::new(),
             composed,
         })
+    }
+
+    /// Whether the keys may go on to a macro's, as `coongw` to `coongw1`.
+    fn starts_own_macro(&self, keys: &str) -> bool {
+        self.macro_enabled && (self.macro_table.entries()).any(|(key, _)| key.starts_with(keys))
     }
 
     /// Whether `key` types a horn, and then whether as Telex does.

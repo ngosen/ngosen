@@ -409,6 +409,10 @@ impl BambooEngine {
     fn type_in_full(&mut self, word: ShortWord) {
         self.preeditor = word.composed;
         self.spell_taps_out(&word.short);
+        // A horn typed twice leaves one, which would be read as a horn again.
+        if word.short.is_empty() {
+            self.settle_keys();
+        }
     }
 
     /// From here on the keys typed so far show as they do now, whatever final they may be read as.

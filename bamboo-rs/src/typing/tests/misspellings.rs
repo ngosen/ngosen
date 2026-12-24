@@ -483,6 +483,21 @@ fn a_misspelling_left_alone_is_not_learned_while_typos_are_fixed() {
 }
 
 #[test]
+fn a_misspelling_beside_a_digit_is_not_learned_either() {
+    for keys in ["trowis1. ", "1trowis. "] {
+        let dir = TempDir::new("digit-misspellings");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        for _ in 0..4 {
+            let mut t = fixing_typos(Settings::default(), &store);
+            field(&mut t, keys);
+        }
+        let mut t = fixing_typos(Settings::default(), &store);
+        assert_eq!(field(&mut t, "ddi trowis "), "đi tới ", "{keys}");
+    }
+}
+
+#[test]
 fn a_misspelling_typed_with_digits_is_not_learned_either() {
     let dir = TempDir::new("vni-misspellings");
     let store = open(&dir.learned());

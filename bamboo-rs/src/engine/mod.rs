@@ -37,6 +37,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod reopened;
 mod short_typing;
 mod space_slip;
 mod suggest;
@@ -489,6 +490,11 @@ pub struct BambooEngine {
     /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
     fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
+    /// The last commit, when it was a word typed as keys. It outlives a reset, as the front end
+    /// may still reopen the word after one.
+    last_typed: Option<reopened::TypedWord>,
+    /// The word just reopened, to type again by its keys once a key goes on with it.
+    type_again: Option<reopened::TypedWord>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -699,6 +705,8 @@ impl BambooEngine {
             may_start_sentence: false,
             fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
+            last_typed: None,
+            type_again: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -1947,6 +1955,8 @@ impl BambooEngine {
                 learning.uncount_typed_over(&reopened.to_lowercase());
             }
         }
+        let as_keys = typed && !written && !picked && !swiped && !correction && kept.is_none();
+        self.note_typed_word(&s, as_keys);
         self.note_sentence(&s);
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
@@ -2394,6 +2404,7 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        self.type_reopened_before(key_val, state);
         self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
             self.erasing = None;
@@ -3053,6 +3064,8 @@ impl BambooEngine {
         if private {
             // Putting a move back would bring back the field as it was before it turned private.
             self.forget_slips();
+            self.last_typed = None;
+            self.type_again = None;
         }
         if private && !self.private_field {
             if let Some(d) = self.diacritics_mut() {
@@ -3432,6 +3445,7 @@ impl BambooEngine {
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
         let put_back = self.word_put_back(text);
+        let typed = self.typed_word_shown_as(text);
         self.forget_slips();
         let (from_macro, from_abbreviation, from_swipe) = (
             self.last_commit_macro,
@@ -3463,6 +3477,7 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        self.type_again = typed.filter(|_| taken_back.is_none() && put_back.is_none());
         // A word begun by a key put back stays as typed when reopened.
         self.hold_rebuilt_word(put_back);
         if let Some(d) = self.diacritics_mut() {
@@ -3501,6 +3516,7 @@ impl BambooEngine {
     pub fn rebuild_from_text(&mut self, text: &str) {
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
+        self.type_again = None;
         self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.

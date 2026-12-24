@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! The keys of the word committed last, so that Backspace right after it types on from them: the
+//! word alone does not say which keys gave it, and `đây` rebuilt from its letters takes an s as
+//! `days`.
+
+use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, key_char};
+use crate::dry::Dry;
+
+/// The word committed last as it was typed, with what came before it.
+#[derive(Clone)]
+pub(crate) struct TypedWord {
+    /// The word as the field shows it.
+    shown: String,
+    /// They may end with the key that ended the word.
+    keys: String,
+    word_before: Option<String>,
+    inside_sentence: bool,
+    erased_words: bool,
+    may_start_sentence: bool,
+    syllable_meant: bool,
+}
+
+impl BambooEngine {
+    /// Notes the word being typed, about to be committed as `text`, for Backspace to reopen. Call
+    /// before the commit counts as text before the next word. `as_keys` is false for text the
+    /// keys do not compose, such as a macro's.
+    pub(super) fn note_typed_word(&mut self, text: &str, as_keys: bool) {
+        let reopened = self.type_again.take();
+        if text.is_empty() {
+            return;
+        }
+        self.last_typed = (as_keys && !self.private_field).then(|| {
+            // Ended again with no key typed on, the word still has the keys it was first typed by.
+            if let Some(word) = reopened.filter(|word| word.shown == word_of(text)) {
+                return word;
+            }
+            TypedWord {
+                shown: word_of(text).to_string(),
+                keys: self.raw_text(),
+                word_before: self.word_before.clone(),
+                inside_sentence: self.inside_sentence,
+                erased_words: self.erased_words,
+                may_start_sentence: self.may_start_sentence,
+                syllable_meant: self.syllable_meant,
+            }
+        });
+    }
+
+    /// The last commit, when it shows `text` and its keys are what the next one goes on from. An
+    /// English word takes letters instead, as `down` does to give `downs`.
+    pub(super) fn typed_word_shown_as(&self, text: &str) -> Option<TypedWord> {
+        (self.last_typed.clone())
+            .filter(|word| word.shown == text && !self.english_words.contains(&text.to_lowercase()))
+    }
+
+    /// Types the word just reopened again by its keys when `key_val` goes on with it. Until then
+    /// it stays as rebuilt from its letters, so Backspace erases the letters shown.
+    pub(super) fn type_reopened_before(&mut self, key_val: u32, state: u32) {
+        if self.type_again.is_none()
+            || !Self::is_valid_state(state)
+            || matches!(key_val, KEY_BACKSPACE | KEY_SPACE)
+            || !self.preeditor.can_process_key(key_char(key_val))
+        {
+            return;
+        }
+        let Some(word) = self.type_again.take() else {
+            return;
+        };
+        if self.get_preedit_string() != word.shown {
+            return;
+        }
+        let rebuilt = self.clone();
+        // A try may end the word, and nothing of it may be learned.
+        let _dry = Dry::enter();
+        let mut keys = word.keys.as_str();
+        loop {
+            self.type_from_start(&word, keys);
+            // Space gives back the keys of a word it finds unfinished, as `nguoif` for `nguòi`.
+            let same = self.get_preedit_string() == word.shown || keys == word.shown;
+            if self.commit_text.is_empty() && same {
+                // Đoán dấu knows when the word began.
+                self.diacritics = rebuilt.diacritics;
+                self.next_tap = rebuilt.next_tap;
+                return;
+            }
+            *self = rebuilt.clone();
+            // Only a try tells a mark key such as VIQR's ' from the key that ended the word.
+            match keys.char_indices().next_back() {
+                Some((at, last)) if at > 0 && !last.is_alphanumeric() => keys = &keys[..at],
+                _ => return,
+            }
+        }
+    }
+
+    fn type_from_start(&mut self, word: &TypedWord, keys: &str) {
+        self.drop_word_being_typed();
+        self.forget_taps();
+        self.next_tap = None;
+        self.word_before.clone_from(&word.word_before);
+        self.inside_sentence = word.inside_sentence;
+        self.erased_words = word.erased_words;
+        self.may_start_sentence = word.may_start_sentence;
+        self.syllable_meant = word.syllable_meant;
+        for key in keys.chars() {
+            self.process_key_event(key as u32, 0);
+        }
+    }
+}
+
+/// The word `text` starts with, without the key that ended it.
+fn word_of(text: &str) -> &str {
+    text.trim_end_matches(|c: char| !c.is_alphanumeric())
+}

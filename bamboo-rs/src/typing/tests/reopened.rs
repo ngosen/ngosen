@@ -1,0 +1,316 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! A word reopened by Backspace right after its Space goes on as if the Space was never typed.
+
+use super::store::{TempDir, open};
+use super::*;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+const VOWELS: [(&str, &str); 6] = [
+    ("aăâeêioôơuưy", ""),
+    ("áắấéếíóốớúứý", "s1"),
+    ("àằầèềìòồờùừỳ", "f2"),
+    ("ảẳẩẻểỉỏổởủửỷ", "r3"),
+    ("ãẵẫẽễĩõỗỡũữỹ", "x4"),
+    ("ạặậẹệịọộợụựỵ", "j5"),
+];
+
+/// Ways to type `word`: the mark after its letter or at the end, `ươ` as two marks or one.
+fn ways(word: &str, vni: bool) -> Vec<String> {
+    let mut tone = String::new();
+    let mut letters = Vec::new();
+    for c in word.chars() {
+        let mut base = c;
+        for (row, keys) in VOWELS {
+            if let Some(at) = row.chars().position(|v| v == c) {
+                base = VOWELS[0].0.chars().nth(at).unwrap();
+                tone.extend(keys.chars().nth(usize::from(vni)));
+            }
+        }
+        let (letter, telex, number) = match base {
+            'ă' => ('a', 'w', '8'),
+            'â' => ('a', 'a', '6'),
+            'ê' => ('e', 'e', '6'),
+            'ô' => ('o', 'o', '6'),
+            'ơ' => ('o', 'w', '7'),
+            'ư' => ('u', 'w', '7'),
+            'đ' => ('d', 'd', '9'),
+            plain => (plain, ' ', ' '),
+        };
+        letters.push((letter, if vni { number } else { telex }));
+    }
+    let type_with = |late: bool, one_horn: bool| {
+        let (mut keys, mut marks) = (String::new(), String::new());
+        for (i, &(letter, mark)) in letters.iter().enumerate() {
+            keys.push(letter);
+            let shared = one_horn
+                && letter == 'u'
+                && letters
+                    .get(i + 1)
+                    .is_some_and(|n| n.0 == 'o' && n.1 == mark);
+            if mark != ' ' && !shared {
+                if late { &mut marks } else { &mut keys }.push(mark);
+            }
+        }
+        keys + &marks + &tone
+    };
+    let all: BTreeSet<String> = [(false, false), (false, true), (true, false), (true, true)]
+        .into_iter()
+        .map(|(late, one_horn)| type_with(late, one_horn))
+        .collect();
+    all.into_iter().collect()
+}
+
+/// `keys` and each way to leave one mark key out.
+fn unfinished(keys: &str, vni: bool) -> Vec<String> {
+    let marks = if vni { "123456789" } else { "wasfrxjeod" };
+    let mut all = vec![keys.to_string()];
+    for (at, key) in keys.char_indices().skip(1) {
+        if marks.contains(key) {
+            all.push(keys[..at].to_string() + &keys[at + 1..]);
+        }
+    }
+    all
+}
+
+struct Difference {
+    shown: String,
+    keys: String,
+    next: char,
+    at_once: String,
+    reopened: String,
+}
+
+/// Types each way to type a listed word with and without a Space and a Backspace before one more
+/// key, and gives how many were tried and those that end up apart. Takes one word in `parts`.
+fn sweep(
+    t: &mut Typing,
+    before: &str,
+    vni: bool,
+    (part, parts): (usize, usize),
+) -> (usize, Vec<Difference>) {
+    let listed: HashSet<&str> = LISTED_WORDS.lines().map(str::trim).collect();
+    let mut sources = BTreeSet::new();
+    for word in LISTED_WORDS
+        .lines()
+        .map(str::trim)
+        .filter(|w| !w.is_empty() && !w.contains(' '))
+    {
+        for keys in ways(word, vni) {
+            sources.extend(unfinished(&keys, vni));
+        }
+    }
+    let (mut tried, mut apart) = (0, Vec::new());
+    for keys in sources.iter().skip(part).step_by(parts) {
+        t.reset();
+        typed(t, before);
+        typed(t, keys);
+        let shown = t.preedit().to_string();
+        for next in if vni { "123456789" } else { "waeodsfrxjz" }.chars() {
+            t.reset();
+            typed(t, before);
+            let ended = typed(t, &format!("{keys}{next}"));
+            let at_once = t.preedit().to_string();
+            if !ended.is_empty() || !listed.contains(at_once.as_str()) {
+                continue;
+            }
+            t.reset();
+            typed(t, before);
+            let ended = typed(t, &format!("{keys} "));
+            // Space gives back the keys of a word it finds unfinished; one it fixes goes another way.
+            let word = ended.trim_end();
+            if word != shown && word != keys || t.take_change().is_some() {
+                continue;
+            }
+            t.reopen_committed(word);
+            typed(t, &next.to_string());
+            tried += 1;
+            let reopened = t.preedit().to_string();
+            if reopened != at_once {
+                let (shown, keys) = (word.to_string(), keys.clone());
+                apart.push(Difference {
+                    shown,
+                    keys,
+                    next,
+                    at_once,
+                    reopened,
+                });
+            }
+        }
+    }
+    (tried, apart)
+}
+
+const PARTS: usize = 10;
+
+/// Prints the count and each difference; one test for each case, as they take long.
+fn count_apart(name: &str, method: &str, before: &str, guessing: bool) {
+    let settings = Settings {
+        input_method: method.to_string(),
+        ..Settings::default()
+    };
+    let lists = Lists::new(ENGLISH, KEEP);
+    let dir = TempDir::new(&format!("reopened-{method}-{}-{guessing}", before.trim()));
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let part = |part| {
+        let mut t = Typing::new(&settings, &lists);
+        if guessing {
+            t.set_store(Some(&store));
+            t.set_guessing(Guessing {
+                adds_marks: true,
+                ..Guessing::default()
+            });
+        }
+        sweep(&mut t, before, method == "VNI", (part, PARTS))
+    };
+    let (mut tried, mut apart) = (0, Vec::new());
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..PARTS).map(|at| s.spawn(move || part(at))).collect();
+        for done in parts {
+            let (more, found) = done.join().unwrap();
+            tried += more;
+            apart.extend(found);
+        }
+    });
+    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut out = String::new();
+    for d in &apart {
+        let kind = if lists.english.contains(&d.shown) {
+            "english"
+        } else if d.shown.is_ascii() {
+            "plain"
+        } else {
+            "marked"
+        };
+        *kinds.entry(kind).or_default() += 1;
+        out += &format!(
+            "  {name}: {kind} {} ({}) + {}: at once {}, reopened {}\n",
+            d.shown, d.keys, d.next, d.at_once, d.reopened
+        );
+    }
+    println!(
+        "{name}: tried {tried}, apart {} {kinds:?}\n{out}",
+        apart.len()
+    );
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_telex_apart() {
+    count_apart("Telex", "Telex", "", false);
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_telex_apart_after_a_word() {
+    count_apart("Telex after nha", "Telex", "nha ", false);
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_telex_apart_after_an_english_word() {
+    count_apart("Telex after the", "Telex", "the ", false);
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_telex_apart_while_guessing() {
+    count_apart("Telex guessing after nha", "Telex", "nha ", true);
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_vni_apart() {
+    count_apart("VNI", "VNI", "", false);
+}
+
+/// Types `before`, then `keys` with a Space and a Backspace at each `␣`, reopening the word typed
+/// last as the front end does. Gives the text in the field and the word left open.
+fn reopening(t: &mut Typing, keys: &str) -> String {
+    let mut field = String::new();
+    for c in keys.chars() {
+        if c != '␣' {
+            t.key(key_of(c));
+            field += &t.take_commit();
+            continue;
+        }
+        t.key(Key::Char(' '));
+        field += &t.take_commit();
+        field.pop();
+        let word = field.split(' ').next_back().unwrap_or_default().to_string();
+        field.truncate(field.len() - word.len());
+        t.reopen_committed(&word);
+    }
+    field + t.preedit()
+}
+
+#[test]
+fn a_reopened_word_goes_on_from_its_keys() {
+    for (keys, text) in [
+        ("ddaay␣s", "đấy"),
+        ("toon␣s", "tốn"),
+        ("nguoif␣w", "người"),
+        ("duongf␣w", "dường"),
+        ("mungj␣wf", "mừng"),
+        ("tiees␣f", "tiề"),
+        // Ended and reopened twice, and with a key too many.
+        ("ddaay␣␣s", "đấy"),
+        ("ddaay␣sf", "đầy"),
+        // A key taken back before the word ended.
+        ("ddaayf⌫y␣s", "đấy"),
+        // Erasing goes by the letters shown.
+        ("nuwaz␣⌫", "nuwa"),
+        ("ddaay␣⌫s", "đấ"),
+        // English words take the letter.
+        ("down␣s", "downs"),
+        ("her␣s", "hers"),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_mark_key_that_is_no_letter_goes_with_the_reopened_word() {
+    let brackets = Settings {
+        brackets: BracketMode::NonStart,
+        ..Settings::default()
+    };
+    for (settings, keys) in [
+        (brackets, "b[␣x"),
+        (
+            Settings {
+                input_method: "VIQR".to_string(),
+                ..Settings::default()
+            },
+            "dda^y␣'",
+        ),
+    ] {
+        let without = keys.replace('␣', "");
+        let at_once = reopening(&mut typing(settings.clone()), &without);
+        assert!(!at_once.is_ascii(), "{at_once}");
+        assert_eq!(reopening(&mut typing(settings), keys), at_once, "{keys}");
+    }
+}
+
+#[test]
+fn a_reopened_word_still_follows_the_word_before_it() {
+    let after_english = reopening(&mut telex(), "the thi␣s");
+    assert_eq!(after_english, reopening(&mut telex(), "the this"));
+    assert_eq!(reopening(&mut telex(), "nha thi␣s"), "nha thí");
+}
+
+#[test]
+fn a_private_field_keeps_no_keys_to_reopen_a_word_by() {
+    let mut t = telex();
+    typed(&mut t, "ddaay ");
+    t.set_private();
+    t.reopen_committed("đây");
+    typed(&mut t, "s");
+    assert_eq!(t.preedit(), "days");
+    let mut t = telex();
+    t.set_private();
+    assert_eq!(reopening(&mut t, "ddaay␣s"), "days");
+}

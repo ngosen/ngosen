@@ -1,9 +1,12 @@
-// SPDX-FileCopyrightText: 2026 Nguyen Hoang Ky <nhktmdzhg@gmail.com>
 // SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-//! The `$TIME` and `$DATE` macro formats: a fixed subset of strftime, always in English.
+//! The local time in the user's format, always with English names.
+
+use libc::{c_int, tm};
+
+const DEFAULT_FORMAT: &str = "%H:%M:%S %d/%m/%Y";
 
 const MONTHS: [&str; 12] = [
     "January",
@@ -19,7 +22,8 @@ const MONTHS: [&str; 12] = [
     "November",
     "December",
 ];
-const DAYS: [&str; 7] = [
+
+const WEEKDAYS: [&str; 7] = [
     "Sunday",
     "Monday",
     "Tuesday",
@@ -29,85 +33,165 @@ const DAYS: [&str; 7] = [
     "Saturday",
 ];
 
-// Used when the format has a '%' but no specifier from the list.
-const FALLBACK_FORMAT: &str = "%H:%M:%S %d/%m/%Y";
-
-fn local_now() -> libc::tm {
-    // SAFETY: time(NULL) only reads the clock; localtime_r and localtime_s write into `tm`, which
-    // is a plain C struct for which all-zero bytes are a valid value.
-    unsafe {
-        let now = libc::time(std::ptr::null_mut());
-        let mut tm: libc::tm = std::mem::zeroed();
-        #[cfg(not(windows))]
-        libc::localtime_r(&now, &mut tm);
-        #[cfg(windows)]
-        libc::localtime_s(&mut tm, &now);
-        tm
-    }
-}
-
-fn hour12(tm: &libc::tm) -> i32 {
-    match tm.tm_hour % 12 {
-        0 => 12,
-        h => h,
-    }
-}
-
-fn expand(spec: char, tm: &libc::tm) -> Option<String> {
-    let month = tm.tm_mon.clamp(0, 11) as usize;
-    let day = tm.tm_wday.clamp(0, 6) as usize;
-    let year = tm.tm_year + 1900;
-    let s = match spec {
-        'H' => format!("{:02}", tm.tm_hour),
-        'I' => format!("{:02}", hour12(tm)),
-        'M' => format!("{:02}", tm.tm_min),
-        'S' => format!("{:02}", tm.tm_sec),
-        'p' => (if tm.tm_hour < 12 { "AM" } else { "PM" }).to_string(),
-        'P' => (if tm.tm_hour < 12 { "am" } else { "pm" }).to_string(),
-        'd' => format!("{:02}", tm.tm_mday),
-        'm' => format!("{:02}", tm.tm_mon + 1),
-        'Y' => year.to_string(),
-        'y' => format!("{:02}", year % 100),
-        'b' => MONTHS[month][..3].to_string(),
-        'B' => MONTHS[month].to_string(),
-        'a' => DAYS[day][..3].to_string(),
-        'A' => DAYS[day].to_string(),
-        'D' => format!("{:02}/{:02}/{:02}", tm.tm_mon + 1, tm.tm_mday, year % 100),
-        'F' => format!("{year}-{:02}-{:02}", tm.tm_mon + 1, tm.tm_mday),
-        'T' => format!("{:02}:{:02}:{:02}", tm.tm_hour, tm.tm_min, tm.tm_sec),
-        'R' => format!("{:02}:{:02}", tm.tm_hour, tm.tm_min),
-        _ => return None,
-    };
-    Some(s)
-}
-
-/// Replaces the known specifiers; returns `None` when there were none.
-fn substitute(format: &str, tm: &libc::tm) -> Option<String> {
-    let mut out = String::with_capacity(format.len() + 8);
-    let mut replaced = false;
-    let mut chars = format.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '%'
-            && let Some(s) = chars.peek().and_then(|&spec| expand(spec, tm))
-        {
-            out.push_str(&s);
-            chars.next();
-            replaced = true;
-            continue;
-        }
-        out.push(c);
-    }
-    replaced.then_some(out)
-}
-
+/// The local time now. A format with percent signs but no known placeholder gives the default one.
 pub fn format_time(format: &str) -> String {
-    if format.is_empty() {
-        return String::new();
+    if !format.contains('%') {
+        return format.to_owned();
     }
-    let tm = local_now();
-    match substitute(format, &tm) {
-        Some(s) => s,
-        None if format.contains('%') => substitute(FALLBACK_FORMAT, &tm).unwrap_or_default(),
-        None => format.to_string(),
+    format_at(format, &local_time())
+}
+
+fn local_time() -> tm {
+    // SAFETY: all zeroes is a valid `tm`, and both pointers are valid for the calls. If the
+    // conversion fails, `now` stays zeroed or partly filled, which is still valid.
+    unsafe {
+        let seconds = libc::time(std::ptr::null_mut());
+        let mut now: tm = std::mem::zeroed();
+        #[cfg(windows)]
+        libc::localtime_s(&mut now, &seconds);
+        #[cfg(not(windows))]
+        libc::localtime_r(&seconds, &mut now);
+        now
+    }
+}
+
+fn format_at(format: &str, time: &tm) -> String {
+    let (text, found) = expand(format, time);
+    if found {
+        text
+    } else {
+        expand(DEFAULT_FORMAT, time).0
+    }
+}
+
+/// The text with its placeholders filled in, and whether there were any.
+fn expand(format: &str, time: &tm) -> (String, bool) {
+    let mut text = String::with_capacity(format.len() * 2);
+    let mut found = false;
+    let mut chars = format.chars();
+    while let Some(c) = chars.next() {
+        let value = match chars.clone().next() {
+            Some(code) if c == '%' => placeholder(code, time),
+            _ => None,
+        };
+        if let Some(value) = value {
+            text.push_str(&value);
+            chars.next();
+            found = true;
+        } else {
+            text.push(c);
+        }
+    }
+    (text, found)
+}
+
+fn placeholder(code: char, time: &tm) -> Option<String> {
+    let two = |n: c_int| format!("{n:02}");
+    let year = time.tm_year + 1900;
+    let month = name(&MONTHS, time.tm_mon);
+    let weekday = name(&WEEKDAYS, time.tm_wday);
+    let afternoon = time.tm_hour >= 12;
+    Some(match code {
+        'H' => two(time.tm_hour),
+        'I' => two((time.tm_hour + 11) % 12 + 1),
+        'M' => two(time.tm_min),
+        'S' => two(time.tm_sec),
+        'p' => if afternoon { "PM" } else { "AM" }.to_owned(),
+        'P' => if afternoon { "pm" } else { "am" }.to_owned(),
+        'd' => two(time.tm_mday),
+        'm' => two(time.tm_mon + 1),
+        'Y' => year.to_string(),
+        'y' => two(year.rem_euclid(100)),
+        'b' => month[..3].to_owned(),
+        'B' => month.to_owned(),
+        'a' => weekday[..3].to_owned(),
+        'A' => weekday.to_owned(),
+        'D' => expand("%m/%d/%y", time).0,
+        'F' => expand("%Y-%m-%d", time).0,
+        'T' => expand("%H:%M:%S", time).0,
+        'R' => expand("%H:%M", time).0,
+        _ => return None,
+    })
+}
+
+fn name(names: &[&'static str], index: c_int) -> &'static str {
+    let index = usize::try_from(index).unwrap_or(0);
+    names[index.min(names.len() - 1)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Thursday 5 March 2026, 14:07:09.
+    fn fixed() -> tm {
+        // SAFETY: all zeroes is a valid `tm`.
+        let mut time: tm = unsafe { std::mem::zeroed() };
+        time.tm_year = 126;
+        time.tm_mon = 2;
+        time.tm_mday = 5;
+        time.tm_wday = 4;
+        time.tm_hour = 14;
+        time.tm_min = 7;
+        time.tm_sec = 9;
+        time
+    }
+
+    #[test]
+    fn fills_in_every_placeholder() {
+        for (format, text) in [
+            ("%H:%M:%S", "14:07:09"),
+            ("%I %p %P", "02 PM pm"),
+            ("%d/%m/%Y %y", "05/03/2026 26"),
+            ("%b %B %a %A", "Mar March Thu Thursday"),
+            ("%D %F", "03/05/26 2026-03-05"),
+            ("%T %R", "14:07:09 14:07"),
+            ("lúc %Hh", "lúc 14h"),
+        ] {
+            assert_eq!(format_at(format, &fixed()), text, "{format}");
+        }
+    }
+
+    #[test]
+    fn twelve_hour_clock() {
+        for (hour, text) in [(0, "12 AM"), (11, "11 AM"), (12, "12 PM"), (23, "11 PM")] {
+            let mut time = fixed();
+            time.tm_hour = hour;
+            assert_eq!(format_at("%I %p", &time), text);
+        }
+    }
+
+    #[test]
+    fn other_percent_signs_stay() {
+        assert_eq!(format_at("%%H", &fixed()), "%14");
+        assert_eq!(format_at("%H %q %đ %", &fixed()), "14 %q %đ %");
+    }
+
+    #[test]
+    fn no_known_placeholder_gives_the_default() {
+        for format in ["%", "%%", "100% x", "%q"] {
+            assert_eq!(format_at(format, &fixed()), "14:07:09 05/03/2026");
+        }
+    }
+
+    #[test]
+    fn text_without_percent_is_unchanged() {
+        assert_eq!(format_time(""), "");
+        assert_eq!(format_time("Hà Nội"), "Hà Nội");
+    }
+
+    #[test]
+    fn names_are_clamped() {
+        let mut time = fixed();
+        (time.tm_mon, time.tm_wday) = (-1, -5);
+        assert_eq!(format_at("%B %A", &time), "January Sunday");
+        (time.tm_mon, time.tm_wday) = (12, 7);
+        assert_eq!(format_at("%b %a", &time), "Dec Sat");
+    }
+
+    #[test]
+    fn reads_the_clock() {
+        let year: i32 = format_time("%Y").parse().unwrap();
+        assert!(year >= 2026);
     }
 }

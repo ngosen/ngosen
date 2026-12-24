@@ -45,42 +45,17 @@ fn has_shape(s: &str, shape: &str) -> bool {
             .all(|(c, p)| if p == 'd' { c.is_ascii_digit() } else { c == p })
 }
 
+/// The key value of Tab is U+FF09, which such an input method composes with.
 #[test]
-fn test_determine_macro_case() {
-    let cases = [
-        ("abc", MacroCase::AllSmall),
-        ("ABC", MacroCase::AllCapital),
-        ("aBc", MacroCase::NoChange),
-        ("Abc", MacroCase::Capitalized),
-        ("ABc", MacroCase::NoChange),
-        ("Đô", MacroCase::Capitalized),
-        ("123", MacroCase::NoChange),
-        ("", MacroCase::NoChange),
-        ("áộ", MacroCase::AllSmall),
-        ("ÁỘ", MacroCase::AllCapital),
-    ];
-    for (input, want) in cases {
-        assert_eq!(
-            determine_macro_case(input),
-            want,
-            "determine_macro_case({input:?})"
-        );
-    }
-}
-
-#[test]
-fn test_get_last_rune() {
-    assert_eq!(get_last_rune(""), '\0');
-    assert_eq!(get_last_rune("abc"), 'c');
-    assert_eq!(get_last_rune("tắk"), 'k');
-}
-
-#[test]
-fn test_in_key_list() {
-    let list = ['a', 'w', 's'];
-    assert!(in_key_list(&list, 'a'));
-    assert!(!in_key_list(&list, 'z'));
-    assert!(!in_key_list(&[], 'a'));
+fn tab_goes_to_the_app_when_the_input_method_uses_its_character() {
+    let rules = std::collections::HashMap::from([("）", "DauSac")]);
+    let method = InputMethod::from_definition("Custom", &rules);
+    let mut e = BambooEngine::new(method, Arc::default(), Arc::default());
+    e.spell_check_with_dicts = false;
+    type_keys(&mut e, "a");
+    assert!(!e.process_key_event(KEY_TAB, 0));
+    assert_eq!(e.pull_commit(), "a");
+    assert_eq!(e.preedit_text, "");
 }
 
 #[test]

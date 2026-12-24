@@ -2130,9 +2130,9 @@ impl Diacritics {
 
 /// `word` with the capitals of `typed`.
 fn in_case_of(typed: &str, word: &str) -> String {
-    match super::determine_macro_case(typed) {
-        super::MacroCase::Capitalized => super::capitalize_first(word),
-        super::MacroCase::AllCapital => word.to_uppercase(),
+    match super::LetterCase::of(typed) {
+        super::LetterCase::Capitalized => super::capitalize_first(word),
+        super::LetterCase::Capitals => word.to_uppercase(),
         _ => word.to_string(),
     }
 }

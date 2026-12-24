@@ -1705,6 +1705,8 @@ namespace {
         check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
         check(text == "zuwowngf ", "teencode off restores the keys", text);
+        text = typedWithTeencode(true, makeField("wayland", true), "goyf ");
+        check(text == "gòy ", "teencode puts the tone of oy on the o", text);
         // English wins the keys teencode shares with it; the lock key still gets the teencode word.
         for (const auto& [frontend, surroundingText] : {std::pair<const char*, bool>{"wayland", true}, {"ibus", false}}) {
             text = typedWithTeencode(true, makeField(frontend, surroundingText), "wifi kos was ");

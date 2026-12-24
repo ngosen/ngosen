@@ -2302,6 +2302,29 @@ fn test_teencode_keeps_words_typed_online() {
 }
 
 #[test]
+fn test_teencode_puts_the_tone_of_oy_on_the_o() {
+    for (keys, word) in [
+        ("goyf", "gòy"),
+        ("gofy", "gòy"),
+        ("choyf", "chòy"),
+        ("moyj", "mọy"),
+        ("Goyf", "Gòy"),
+        ("GOYF", "GÒY"),
+        ("thuyr", "thuỷ"),
+    ] {
+        let mut e = teencode_engine(true);
+        type_keys(&mut e, keys);
+        assert_eq!(e.preedit_text, word, "{keys}");
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.pull_commit(), format!("{word} "), "{keys}");
+    }
+    let mut e = teencode_engine(true);
+    type_keys(&mut e, "goyf");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    assert_eq!(e.preedit_text, "gò");
+}
+
+#[test]
 fn test_teencode_leaves_english_loanwords_and_tangles() {
     let mut e = teencode_engine(true);
     for keys in [

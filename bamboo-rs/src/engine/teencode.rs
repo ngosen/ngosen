@@ -142,6 +142,23 @@ pub(super) fn spends_every_key(keys: &str, word: &str) -> bool {
         && keys.chars().count() <= plain.chars().count() + marks + tones
 }
 
+/// `oy` stands for ôi (`gòy` for rồi), so its tone belongs on the o, not on the y where a tone
+/// key after an unknown rime lands.
+fn with_tone_on_o_before_y(word: &str) -> String {
+    const TONED_Y: &str = "ỳýỷỹỵỲÝỶỸỴ";
+    const TONED_O: &str = "òóỏõọÒÓỎÕỌ";
+    let mut letters: Vec<char> = word.chars().collect();
+    if let [.., o @ ('o' | 'O'), y] = letters.as_mut_slice()
+        && let Some(tone) = TONED_Y.chars().position(|toned| toned == *y)
+    {
+        let upper_o = usize::from(*o == 'O') * 5;
+        let upper_y = tone / 5 * 5;
+        *o = TONED_O.chars().nth(tone % 5 + upper_o).unwrap_or(*o);
+        *y = ['y', 'Y'][upper_y / 5];
+    }
+    letters.into_iter().collect()
+}
+
 impl BambooEngine {
     /// The teencode word the keys type, when the mode is on and nothing else claims them.
     pub(super) fn teencode_word(&self) -> Option<String> {
@@ -201,7 +218,7 @@ impl BambooEngine {
         if stretched && !self.stands_for_word(&word.to_lowercase()) {
             return None;
         }
-        Some(word)
+        Some(with_tone_on_o_before_y(&word))
     }
 
     /// The teencode-shaped syllable `keys` compose, unless it is a dictionary word.

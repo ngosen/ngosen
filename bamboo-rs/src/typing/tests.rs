@@ -206,6 +206,7 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
         // The t is no mark key, so it was one too many after hót.
         ("hostt⌫ ", "hót "),
         ("listt⌫ ", "lít "),
+        ("testt⌫ ", "test "),
         ("hosst ", "host "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");

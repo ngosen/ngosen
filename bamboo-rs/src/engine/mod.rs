@@ -2147,7 +2147,7 @@ impl BambooEngine {
     /// Doubling the key that marked a syllable is the way to the English word of the same keys:
     /// `honorr`, Backspace leaves honor, not the hổn of `honor`. The t of `listt` is one too many
     /// after lít.
-    fn last_key_undoes_mark_of_english_word(&self) -> bool {
+    fn last_key_doubles_english_word(&self) -> bool {
         let keys: Vec<char> = self.raw_text().to_lowercase().chars().collect();
         let [before @ .., mark, last] = &keys[..] else {
             return false;
@@ -2156,10 +2156,13 @@ impl BambooEngine {
             self.typed_alone(keys.iter().copied())
                 .get_processed_str(OutputOptions::NONE)
         };
-        let word = &keys[..keys.len() - 1];
+        let keys = &keys[..keys.len() - 1];
+        let word = String::from_iter(keys);
+        // A word kept without the key too many (`testt`) stays kept.
         mark == last
-            && self.english_words.contains(&String::from_iter(word))
-            && composed(word) != composed(before) + &mark.to_string()
+            && self.english_words.contains(&word)
+            && (ENGLISH_OVER_SYLLABLES.lines().any(|kept| kept == word)
+                || composed(keys) != composed(before) + &mark.to_string())
     }
 
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
@@ -2279,7 +2282,7 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
-        let doubled_english = shown_as_typed && self.last_key_undoes_mark_of_english_word();
+        let doubled_english = shown_as_typed && self.last_key_doubles_english_word();
         // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
         // an earlier Backspace shortened (`Meus` of Meuse).
         let english = shown_as_typed

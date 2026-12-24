@@ -102,6 +102,64 @@ fn english_after_english_lists_other_words_that_would_get_marks() {
     }
 }
 
+#[test]
+fn names_over_syllables_stay_with_a_capital_inside_a_sentence() {
+    let over = include_str!("../engine/english-over-syllables.txt");
+    let names: Vec<&str> = include_str!("../engine/names-over-syllables.txt")
+        .lines()
+        .collect();
+    assert!(names.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    for name in names {
+        assert!(!over.lines().any(|listed| listed == name), "{name}");
+        assert!(
+            !composed_before(&lists, name, '⏎').is_ascii(),
+            "{name} gets no marks anyway"
+        );
+        let capitalized = name[..1].to_uppercase() + &name[1..];
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let keys = format!("anh {capitalized} ");
+        assert_eq!(typed(&mut t, &keys), keys);
+    }
+}
+
+#[test]
+fn a_capital_marks_a_name_only_where_the_keyboard_adds_none() {
+    for (keys, text) in [
+        ("gawpj Mary ", "gặp Mary "),
+        ("gawpj mary ", "gặp mảy "),
+        ("Mary ", "Mảy "),
+        ("xong. Bar ", "xong. Bả "),
+        ("xong, Bar ", "xong, Bar "),
+        ("sao Mars ", "sao Má "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn words_vietnamese_text_borrows_stay_in_lower_case() {
+    for keys in ["honor ", "Honor ", "con virus ", "reset ", "tips ", "visa "] {
+        assert_eq!(typed(&mut telex(), keys), keys);
+    }
+    assert_eq!(typed(&mut telex(), "hoonr heenr "), "hổn hển ");
+}
+
+#[test]
+fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
+    for (keys, text) in [
+        ("honorr⌫ ", "honor "),
+        ("honorr⌫s ", "honors "),
+        ("heroo⌫ ", "hero "),
+        ("Heroo⌫ ", "Hero "),
+        // The t is no mark key, so it was one too many after hót.
+        ("hostt⌫ ", "hót "),
+        ("hosst ", "host "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
 // it and the word as spelled, then the same for the syllable Enter keeps, for misc/gen-english-over-syllables.py.
 #[test]

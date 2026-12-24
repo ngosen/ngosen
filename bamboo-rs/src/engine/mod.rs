@@ -345,6 +345,9 @@ const ENGLISH_MARK_LOOKALIKES: &str = include_str!("english-mark-lookalikes.txt"
 // English words far more common than the Vietnamese syllable their keys compose (`is` and í);
 // they stay English.
 const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
+// Names and brands Vietnamese text writes with a capital far more often than the syllable their keys
+// compose (`Mary` and Mảy): with one, inside a sentence, they stay as typed.
+const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 // English words about as common as the syllable their keys compose (`this` and thí): they stay
 // English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
@@ -957,11 +960,16 @@ impl BambooEngine {
     }
 
     fn keys_spell_english_over_syllable(&self) -> bool {
-        let keys = self.raw_text().to_lowercase();
+        let typed = self.raw_text();
+        let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
+        // Keyboards capitalize the first word of a sentence themselves.
+        let capital_marks_name =
+            self.inside_sentence && determine_macro_case(&typed) == MacroCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
             && (listed(ENGLISH_OVER_SYLLABLES)
+                || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
                 || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
             && !self.is_own_macro(&self.shown_as_composed())
             && !self.words_before_ask_for_syllable(&keys)
@@ -2131,6 +2139,14 @@ impl BambooEngine {
             == left
     }
 
+    /// Doubling the last key is the way to an English word whose keys compose a syllable: `honorr`,
+    /// Backspace leaves honor, not the hổn of `honor`.
+    fn last_key_doubles_english_word(&self) -> bool {
+        let mut keys = self.raw_text().to_lowercase();
+        let last = keys.pop();
+        last.is_some() && keys.chars().last() == last && self.english_words.contains(&keys)
+    }
+
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -2248,12 +2264,14 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
+        let doubled_english = shown_as_typed && self.last_key_doubles_english_word();
         // A prefix no dictionary word starts with goes the same way.
-        let english = shown_as_typed
-            && (self.starts_no_dictionary_word(&self.word_facts())
-                || self
-                    .english_words
-                    .starts_word(&self.raw_text().to_lowercase()));
+        let english = doubled_english
+            || shown_as_typed
+                && (self.starts_no_dictionary_word(&self.word_facts())
+                    || self
+                        .english_words
+                        .starts_word(&self.raw_text().to_lowercase()));
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
@@ -2267,7 +2285,7 @@ impl BambooEngine {
             let kept_as_typed =
                 composed != keys && self.get_processed_string(OutputOptions::NONE) == keys;
             keys.pop();
-            self.drop_last_key(composed == keys || kept_as_typed);
+            self.drop_last_key(composed == keys || kept_as_typed || doubled_english);
         } else {
             let mut keys = self.raw_text();
             keys.pop();

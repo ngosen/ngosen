@@ -55,6 +55,16 @@ Comment: Words data/english-common.txt lacks, picked by misc/gen-english-over-sy
  often FineWeb (https://huggingface.co/datasets/HuggingFaceFW/fineweb) uses them, made available by
  Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0.
 
+Files: bamboo-rs/src/engine/names-over-syllables.txt*
+       misc/capital-shares.tsv*
+Copyright: Vietnamese Wikipedia contributors
+           Hugging Face (FineWeb-2)
+           2026 Ngó Sen contributors
+License: CC-BY-SA-4.0 and ODC-By-1.0
+Comment: Words and how often Vietnamese text capitalizes them, from the counts of Tim Sen
+ (https://github.com/ngosen/timsen), with no running text. Counted in Vietnamese Wikipedia
+ (CC BY-SA 4.0) and FineWeb-2 vie_Latn (ODC-By 1.0).
+
 Files: bamboo-rs/src/engine/english-suggestions.txt*
 Copyright: 2000-2026 Kevin Atkinson
 License: SCOWL and ODC-By-1.0

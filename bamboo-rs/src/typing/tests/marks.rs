@@ -123,6 +123,23 @@ fn rank_keys_without_added_marks_scores_space_as_a_kept_word() {
 }
 
 #[test]
+fn the_word_before_asks_for_the_syllable_of_a_borrowed_word() {
+    let dir = TempDir::new("marks-borrowed");
+    let store = open(&dir.learned());
+    let nothing = Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    };
+    for (keys, text) in [
+        ("thowr honor heenr ", "thở hổn hển "),
+        ("mua honor ", "mua honor "),
+        ("honor heenr ", "honor hển "),
+    ] {
+        assert_eq!(typed_with(&store, nothing, keys), text, "{keys}");
+    }
+}
+
+#[test]
 fn an_english_word_among_english_keeps_no_marks() {
     let dir = TempDir::new("marks-english");
     let store = open(&dir.learned());

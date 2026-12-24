@@ -4290,6 +4290,22 @@ namespace {
         realMode = ngosen::Mode::Sen;
     }
 
+    void testMacroInOffMatchesKeysThatWouldCompose() {
+        FakeResources resources;
+        resources.setMacros({{"usa", "A"}, {"asap", "B"}, {"os", "C"}, {"pos", "D"}, {"who", "E"}});
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                 {"usa ", "A "},
+                 {"asap ", "B "},
+                 {"os ", "C "},
+                 {"pos ", "D "},
+                 {"who ", "E "},
+             }) {
+            const auto text = typedWhileOff(resources, makeField("wayland", true), {}, keys);
+            check(text == want, "English mode: the abbreviation " + keys + "is matched by its keys", text);
+        }
+        realMode = ngosen::Mode::Sen;
+    }
+
     // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
     void testMacroInOffThroughFirefoxResets() {
         const auto typed = [](const std::string& keys, int reportDelayMs, bool password = false) {
@@ -11145,6 +11161,7 @@ int main() {
     testFcitx4FirefoxBackspacesOvertakeOnce();
     testFcitx4FirefoxBackspaceErasesWholeCommit();
     testMacroInOffTakesTheKeysTyped();
+    testMacroInOffMatchesKeysThatWouldCompose();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();

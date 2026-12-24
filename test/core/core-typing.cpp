@@ -347,6 +347,7 @@ namespace {
         bool*                                            learned      = nullptr; // set to whether Đoán dấu learned anything
         ngosen::LockWordKey                              lockKey      = ngosen::LockWordKey::Ctrl;
         bool                                             shippedTable = false; // the table users get, which knows chat words
+        bool                                             shortFinals  = false; // g, h, k end a word for ng, nh, ch
     };
 
     std::string learnedFile();
@@ -373,6 +374,7 @@ namespace {
         resources.terminalHidesInput                              = run.hidesInput;
         resources.mutableOptions().enableMacroInOffMode           = run.macrosWhileOff;
         resources.mutableOptions().lockWordKey                    = run.lockKey;
+        resources.mutableOptions().shortFinals                    = run.shortFinals;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = run.capitals;
         resources.mutableOptions().capitalizeStartOfText          = run.capitals;
         if (!run.charset.empty())
@@ -543,6 +545,74 @@ namespace {
             const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false, .keyMs = 300});
             check(text == want, "Writer: Backspace after Space: " + keys, text);
         }
+    }
+
+    // Space and Backspace leave the word as if neither was typed, however fast they come.
+    void testReopenedWordGoesOnFromItsKeys() {
+        Field silent                                  = makeField("dbus", false);
+        silent.keyEventOrderFix                       = true;
+        const std::vector<std::pair<Field, int>> apps = {{makeField("wayland", true), 0}, {makeField("wayland", true), 40}, {silent, 0}};
+        for (const auto& [field, lagMs] : apps) {
+            for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+                // Preedit takes a word back only from a field that shows it.
+                if (mode == ngosen::Mode::Preedit && !field.surroundingText)
+                    continue;
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"ddaay \bs ", "đấy "},
+                                                                                                 {"nguoif \bw ", "người "},
+                                                                                                 {"mungj \bwf ", "mừng "},
+                                                                                                 {"down \bs ", "downs "},
+                                                                                                 {"coongj \bws ", "cứng "},
+                                                                                                 {"coongj \bw\b\b\ban ", "can "},
+                                                                                                 {"ddee \bs ", "đế "}}) {
+                    for (const int keyMs : {3, 20, 200}) {
+                        // A field that still shows the text from before the Space gives no word back.
+                        if (lagMs > keyMs)
+                            continue;
+                        // Backspaces this fast overtake the replacement in a field that reports nothing.
+                        if (keyMs == 3 && !field.surroundingText && keys.find("\b\b") != std::string::npos)
+                            continue;
+                        const std::string text = typeGuessingInApp(field, mode, keys, {.quirks = {.lagMs = lagMs}, .guess = false, .learn = false, .keyMs = keyMs});
+                        check(text == want,
+                              "reopened word: " + keys + (mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit") + (field.surroundingText ? ", reports" : "") + ", lag " +
+                                  std::to_string(lagMs) + ", a key each " + std::to_string(keyMs) + " ms",
+                              text);
+                    }
+                }
+            }
+        }
+    }
+
+    void testHornTakenBackIsNotFixed() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            std::string text = typeGuessingInApp(makeField("wayland", true), mode, "cuwng coongww ", {.guess = false, .fix = true, .shippedTable = true});
+            check(text == "cưng coongw ", "the second w keeps the letters, whatever was typed before", text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "vui log1\b cho ", {.shippedTable = true, .shortFinals = true});
+            check(text == "vui lòng cho ", "a word that kept its keys for a digit is still guessed", text);
+        }
+    }
+
+    void testReopenedWordAfterFocusBounce() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto type = [&](const std::string& keys) {
+            for (const char key : keys) {
+                app->type(key == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(key));
+                loop.pump(50);
+            }
+        };
+        type("ddaay ");
+        app->leaveFocus(10);
+        state.reset(true);
+        loop.pump(50);
+        type("\bs");
+        loop.pump(1000);
+        check(app->text() == "đấy", "reopened word: focus bounced after Space", app->text());
     }
 
     // The tone key changes the word at once, before the report that shows the key.
@@ -11013,6 +11083,9 @@ int main() {
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();
     testSpaceFixGivenBackInWriter();
+    testReopenedWordGoesOnFromItsKeys();
+    testHornTakenBackIsNotFixed();
+    testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();
     testClickAfterSlowPageGivesNothingBack();

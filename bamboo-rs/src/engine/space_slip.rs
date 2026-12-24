@@ -702,7 +702,7 @@ impl BambooEngine {
         std::mem::take(&mut self.commit_text)
     }
 
-    fn drop_word_being_typed(&mut self) {
+    pub(super) fn drop_word_being_typed(&mut self) {
         self.preedit_text.clear();
         self.preeditor.reset();
         self.settled_keys = 0;

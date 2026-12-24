@@ -18,7 +18,7 @@ fn cased(key: char, capital: bool) -> char {
 
 /// A key typed for others.
 #[derive(Clone, Copy)]
-struct ShortKey {
+pub(super) struct ShortKey {
     /// Its place among the keys typed.
     at: usize,
     full: (char, Option<char>),
@@ -39,10 +39,10 @@ pub(super) struct BrokenWord {
 pub(super) struct ShortWord {
     pub(super) text: String,
     /// Whether it is a word by itself, not only the start of one (`tiêng` of tiếng).
-    whole: bool,
+    pub(super) whole: bool,
     /// In the order typed.
-    short: Vec<ShortKey>,
-    composed: Engine,
+    pub(super) short: Vec<ShortKey>,
+    pub(super) composed: Engine,
 }
 
 impl BambooEngine {
@@ -64,11 +64,13 @@ impl BambooEngine {
         tones.contains(&key.to_ascii_lowercase())
     }
 
-    /// The word the keys type when their onset or final is read as a short one, or None when that
-    /// reading is no word or the keys are the user's own.
+    /// The word the keys type when their onset or final is read as a short one, or w as the horn of
+    /// ư after ông, or None when that reading is no word or the keys are the user's own.
     pub(super) fn short_word(&self) -> Option<ShortWord> {
-        (self.short_readings().into_iter())
-            .find(|word| word.whole || self.starts_word_in_full(word))
+        self.horned_word(&self.raw_text()).or_else(|| {
+            (self.short_readings().into_iter())
+                .find(|word| word.whole || self.starts_word_in_full(word))
+        })
     }
 
     /// Whether the word typed so far may grow into a dictionary word. Without a mark it may as
@@ -115,14 +117,21 @@ impl BambooEngine {
             .collect()
     }
 
+    /// The word as Backspace or the field left it, by its `keys`.
+    pub(super) fn settled_part(&self, keys: &[char]) -> Engine {
+        let mut composed = self.typed_alone(keys.iter().copied());
+        // A word read from the field has its plain letters for keys.
+        if !keys.is_empty() && composed.get_processed_str(OutputOptions::NONE) != self.settled_word
+        {
+            composed.rebuild_from_text(&self.settled_word);
+        }
+        composed
+    }
+
     fn read_in_full(&self, keys: &[char], short: Vec<ShortKey>) -> Option<ShortWord> {
         let starts_short = short.first().is_some_and(|key| key.at == 0);
         let settled = if starts_short { 0 } else { self.settled_keys };
-        let mut composed = self.typed_alone(keys[..settled].iter().copied());
-        // A word read from the field has its plain letters for keys.
-        if settled > 0 && composed.get_processed_str(OutputOptions::NONE) != self.settled_word {
-            composed.rebuild_from_text(&self.settled_word);
-        }
+        let mut composed = self.settled_part(&keys[..settled]);
         let last = short.last().filter(|key| key.at > 0).map(|key| key.at);
         let mut toned_before = false;
         for (at, key) in keys.iter().enumerate().skip(settled) {

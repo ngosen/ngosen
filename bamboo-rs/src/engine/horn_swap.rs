@@ -3,107 +3,74 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! w typed on a word in ông or ôc, as `công` for `cưng`: no word ends in ơng or ơc but a few
-//! loanwords, so the key that horns the ô makes it ư, the vowel such a word has.
+//! loanwords, so the key that horns the ô makes it ư, the vowel such a word has. The keys stay as typed.
 
+use super::short_typing::ShortWord;
 use super::*;
 
 const CIRCUMFLEX: [char; 6] = ['ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ'];
 const HORN: [char; 6] = ['ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự'];
 
-/// A word whose ô a key made ư, composed from keys other than those typed.
-#[derive(Clone)]
-pub(super) struct HornSwap {
-    /// The keys that compose the word as it shows.
-    composing: String,
-    typed: String,
-    /// The key that swapped the mark, in lowercase.
-    key: char,
-    /// The key typed again took the horn back.
-    undone: bool,
-}
-
-impl HornSwap {
-    /// The keys typed for a word composed from `keys`, or None when it is another word.
-    pub(super) fn typed_for(&self, keys: &str) -> Option<String> {
-        let rest = keys.strip_prefix(self.composing.as_str())?;
-        Some(format!("{}{rest}", self.typed))
-    }
-}
-
 impl BambooEngine {
-    /// Makes the ô of the word ư when `key` asks for it and a word has it with some tone, or takes
-    /// that back when `key` is typed again. `shown` is the word as it shows before `key`, when the
-    /// caller already has it. Returns whether it did.
-    pub(super) fn swap_horn(&mut self, key: char, mode: Mode, shown: Option<&str>) -> bool {
-        if self.is_tone_key(key) {
-            // The swapped word may still be waiting for the tone that makes it a word.
-            if self.swaps_horn() && !self.took_horn_back() {
-                self.keep_marks_until_next_key = true;
-            }
-            return false;
+    /// The word `keys` type when the horn after ông or ôc makes the ô ư, or None when no word has
+    /// it so. Tones may follow: cựng is no word, but cứng is. The horn key typed twice is a letter.
+    pub(super) fn horned_word(&self, keys: &str) -> Option<ShortWord> {
+        if self.kept.is_some() || self.retyping_kept || self.keep_keys_until_next_key {
+            return None;
         }
-        let Some(telex) = self.horns_with(key) else {
-            return false;
-        };
-        if self.kept.is_some() {
-            return false;
+        let typed: Vec<char> = keys.chars().collect();
+        let at = (self.settled_keys.max(3)..typed.len())
+            .find(|&at| self.horns_with(typed[at]).is_some())?;
+        let (word, key, after) = (&typed[..at], typed[at], &typed[at + 1..]);
+        let telex = self.horns_with(key)?;
+        let undone = after.first() == Some(&key);
+        if !undone && !after.iter().all(|&key| self.is_tone_key(key)) {
+            return None;
         }
-        let low = key.to_ascii_lowercase();
-        let keys = self.composing_keys();
-        if let Some(swap) = (self.horn_swap.as_mut())
-            .filter(|swap| !swap.undone && swap.key == low && swap.composing == keys)
+        // Keys composed in parts, as after a digit, can't be typed again.
+        let in_parts =
+            keys == self.raw_text() && self.get_processed_string(OutputOptions::RAW) != keys;
+        let lower = keys.to_lowercase();
+        if in_parts
+            || self.keys_are_own(keys)
+            || self.keep_guard.contains(&lower)
+            || self.is_own_macro(&self.last_spaced_word())
         {
-            swap.undone = true;
-            swap.composing.clone_from(&swap.typed);
-            let typed = swap.typed.clone();
-            self.preeditor.reset();
-            for key in typed.chars() {
-                self.preeditor.process_key(key, Mode::English);
+            return None;
+        }
+        let mut composed = self.settled_part(&word[..self.settled_keys]);
+        for &key in &word[self.settled_keys..] {
+            composed.process_key(key, Mode::Vietnamese);
+        }
+        let swapped = self.with_horn(&composed.get_processed_str(OutputOptions::NONE))?;
+        composed.reset();
+        if undone {
+            for &key in word.iter().chain(after) {
+                composed.process_key(key, Mode::English);
             }
-            return true;
+        } else {
+            for key in keys_of(&swapped, telex)
+                .chars()
+                .chain(after.iter().copied())
+            {
+                composed.process_key(key, Mode::Vietnamese);
+            }
         }
-        if mode != Mode::Vietnamese {
-            return false;
+        let text = composed.get_processed_str(OutputOptions::NONE);
+        // A second tone key alike is a letter, which leaves no word.
+        if !undone
+            && !text
+                .chars()
+                .any(|c| HORN.contains(&c.to_lowercase().next().unwrap_or(c)))
+        {
+            return None;
         }
-        let shown = shown.map_or_else(|| self.get_preedit_string(), str::to_owned);
-        let Some(swapped) = self.with_horn(&shown) else {
-            return false;
-        };
-        let typed = format!("{}{key}", self.raw_text());
-        if self.keys_are_own(&typed) || self.keep_guard.contains(&typed.to_lowercase()) {
-            return false;
-        }
-        let composing = keys_of(&swapped, telex);
-        let word = self.typed_alone(composing.chars());
-        if word.get_processed_str(OutputOptions::NONE) != swapped {
-            return false;
-        }
-        self.preeditor = word;
-        self.settled_keys = 0;
-        self.settled_word.clear();
-        // cựng is no word, but a tone may still make it cứng.
-        self.keep_marks_until_next_key = true;
-        self.horn_swap = Some(HornSwap {
-            composing,
-            typed,
-            key: low,
-            undone: false,
-        });
-        true
-    }
-
-    fn composing_keys(&self) -> String {
-        (self.preeditor).get_processed_str(OutputOptions::RAW | OutputOptions::FULL_TEXT)
-    }
-
-    /// Whether the word being typed is one whose ô a key made ư, its horn taken back or not.
-    pub(super) fn swaps_horn(&self) -> bool {
-        (self.horn_swap.as_ref())
-            .is_some_and(|swap| swap.typed_for(&self.composing_keys()).is_some())
-    }
-
-    pub(super) fn took_horn_back(&self) -> bool {
-        self.horn_swap.as_ref().is_some_and(|swap| swap.undone)
+        Some(ShortWord {
+            whole: undone || self.is_known_word(&composed),
+            text,
+            short: Vec::new(),
+            composed,
+        })
     }
 
     /// Whether `key` types a horn, and then whether as Telex does.

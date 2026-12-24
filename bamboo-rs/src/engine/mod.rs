@@ -500,7 +500,6 @@ pub struct BambooEngine {
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
     keys_guessed: bool,
-    horn_swap: Option<horn_swap::HornSwap>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -715,7 +714,6 @@ impl BambooEngine {
             type_again: None,
             short_word_spelled_out: false,
             keys_guessed: false,
-            horn_swap: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -1094,13 +1092,7 @@ impl BambooEngine {
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {
-        let text = self.preeditor.get_processed_str(options);
-        if !options.contains(OutputOptions::RAW) {
-            return text;
-        }
-        (self.horn_swap.as_ref())
-            .and_then(|swap| swap.typed_for(&text))
-            .unwrap_or(text)
+        self.preeditor.get_processed_str(options)
     }
 
     /// The text typed since the last space. The crate's punctuation mode reads only the active
@@ -1657,15 +1649,12 @@ impl BambooEngine {
         // A doubled key that undid a mark, as the third o of booo does, left fewer letters than
         // keys; showing all the keys again would bring the dropped letter back.
         let undid_mark = shown_before != self.raw_text() && !has_any_vietnamese_rune(&shown_before);
-        let swapped = self.swap_horn(key, mode, Some(&shown_before));
-        if !swapped {
-            self.preeditor.process_key(key, mode);
-        }
+        self.preeditor.process_key(key, mode);
         // Undoing the tone can reach a macro, as it does for a Vietnamese word.
         let undid_tone = repeated && self.tone_count() < tones && self.get_macro_text().is_none();
         let shows_dropped_letter =
             undid_mark && self.kept.is_none() && self.get_preedit_string() == self.raw_text();
-        if !swapped && (undid_tone || shows_dropped_letter) {
+        if undid_tone || shows_dropped_letter {
             self.drop_last_key(false);
             self.preeditor.process_key(key, Mode::English);
         }
@@ -2116,7 +2105,6 @@ impl BambooEngine {
         self.forget_taps();
         self.preedit_text.clear();
         self.preeditor.reset();
-        self.horn_swap = None;
         self.settled_keys = 0;
         self.settled_word.clear();
         self.broken_short_word = None;
@@ -2255,7 +2243,6 @@ impl BambooEngine {
 
     fn retype_keys(&mut self, keys: &str, as_typed: bool) {
         self.preeditor.reset();
-        self.horn_swap = None;
         for key in keys.chars() {
             if as_typed {
                 self.preeditor.process_key(key, Mode::English);
@@ -2263,9 +2250,7 @@ impl BambooEngine {
             }
             self.restore_syllable_before(key);
             let mode = self.get_bamboo_input_mode();
-            if !self.swap_horn(key, mode, None) {
-                self.preeditor.process_key(key, mode);
-            }
+            self.preeditor.process_key(key, mode);
         }
     }
 
@@ -2357,10 +2342,7 @@ impl BambooEngine {
             left
         });
         let shown_as_typed = self.shown_as_typed();
-        // The keys of a swapped word compose its ô again, not what the app shows.
-        let leaves_swapped = shown_as_typed && self.swaps_horn() && !self.took_horn_back();
-        let leaves_english =
-            leaves_swapped || shown_as_typed && self.last_key_follows_english_word();
+        let leaves_english = shown_as_typed && self.last_key_follows_english_word();
         // A prefix no dictionary word starts with goes the same way, and so does the rest of a name
         // an earlier Backspace shortened (`Meus` of Meuse).
         let english = shown_as_typed
@@ -2703,8 +2685,8 @@ impl BambooEngine {
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
             && !self.goes_on_past_short_final(old_text, old_keys)
-            // Such keys show as before the horn was swapped, as in `loongwriter`.
-            && !self.swaps_horn()
+            // Letters after the horn mean it was none, as in `loongwriter`.
+            && self.horned_word(old_keys).is_none()
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -3161,7 +3143,6 @@ impl BambooEngine {
         self.commit_text.clear();
         self.committed_now = true;
         self.preeditor.reset();
-        self.horn_swap = None;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.syllable_meant = false;
@@ -3620,7 +3601,6 @@ impl BambooEngine {
         self.broken_short_word = None;
         self.kept_before_own = None;
         self.kept = None;
-        self.horn_swap = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.

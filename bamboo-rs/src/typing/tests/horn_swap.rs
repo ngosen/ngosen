@@ -87,6 +87,9 @@ fn the_horn_goes_with_the_other_keys() {
         ("coongw⌫", "cưn"),
         ("Loongwriter⌫⌫⌫", "Loongwri"),
         ("Loongwriter⌫⌫⌫⌫⌫⌫", "Loong"),
+        // More letters make another word of the keys.
+        ("coongwo ", "công "),
+        ("Loongwriter ", "Loongwriter "),
         // The other vowels keep what they have.
         ("luoongw", "lương"),
         ("quoocsw", "quoocsw"),
@@ -115,6 +118,9 @@ fn the_keys_typed_are_kept() {
     let mut t = with("Telex", &lists);
     reopening(&mut t, "coongw");
     assert_eq!((t.preedit(), t.raw_text().as_str()), ("cưng", "coongw"));
+    let mut t = with("Telex", &lists);
+    reopening(&mut t, "coongww");
+    assert_eq!((t.preedit(), t.raw_text().as_str()), ("coongw", "coongww"));
     // A word that is none after all shows the keys typed, not those that compose it.
     assert_eq!(
         reopening(&mut with("Telex", &lists), "coongjw "),
@@ -139,6 +145,16 @@ fn keys_of_the_users_own_stay() {
     let macros = Macros::new([("coongw", "[text]")], false);
     t.set_macros(Some(&macros));
     assert_eq!(reopening(&mut t, "coongw "), "[text] ");
+    for (keys, macro_of) in [("coongws", "coongws"), ("coongw", "cơng")] {
+        let mut t = with("Telex", &lists);
+        let macros = Macros::new([(macro_of, "[text]")], false);
+        t.set_macros(Some(&macros));
+        assert_eq!(
+            reopening(&mut t, &format!("{keys} ")),
+            "[text] ",
+            "{macro_of}"
+        );
+    }
     let own = lists.with_kept_words("coongw");
     assert_eq!(reopening(&mut with("Telex", &own), "coongw "), "coongw ");
 }

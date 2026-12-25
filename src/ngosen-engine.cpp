@@ -1916,6 +1916,17 @@ namespace fcitx {
     }
 
     std::optional<bool> NgoSenEngine::toggleFromShortcut() {
+        // Longer than desktops wait before a held key starts repeating.
+        constexpr uint64_t repeatWindowUs = 700000;
+        const uint64_t     now            = ::ngosen::monotonicUs();
+        const bool         repeats        = shortcutCallTime_ != 0 && now - shortcutCallTime_ < repeatWindowUs;
+        shortcutCallTime_                 = now;
+        if (!repeats)
+            shortcutAnswer_ = switchFromShortcut();
+        return shortcutAnswer_;
+    }
+
+    std::optional<bool> NgoSenEngine::switchFromShortcut() {
         // Modifiers still held come up after this, and their release must not count as a tap of the toggle key.
         toggleTapArmed_       = false;
         retypeOnRelease_      = false;

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // ToggleVietnamese is what a desktop shortcut runs: it switches like the toggle key, also when no field
-// is focused, and the shortcut's own modifiers must not switch a second time when they come up.
+// is focused, and neither the shortcut's own modifiers coming up nor its key repeating while held may
+// switch a second time.
+#include "ngosen-clock.h"
 #include "ngosen-dbus-object.h"
 #include "ngosen-engine.h"
 #include "ngosen-utils.h"
@@ -85,13 +87,31 @@ int main() {
     fcitx::NgoSenDBusObject object(&engine);
     fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
     Keys                    keys{engine, entry};
+    // A press of its own, not the shortcut repeating while held.
+    ngosen::fakeClockUs = ngosen::monotonicUs();
+    auto press          = [&object] {
+        ngosen::sleepUs(1000000);
+        return object.toggleVietnamese();
+    };
+    // GNOME and Xfce run the command again and again while the shortcut is held.
+    auto hold = [&object, &press] {
+        std::string answers = onOff(press());
+        ngosen::sleepUs(500000);
+        for (int i = 0; i < 31; ++i) {
+            const std::string answer = onOff(object.toggleVietnamese());
+            if (answer != answers)
+                answers += ", " + answer;
+            ngosen::sleepUs(33000);
+        }
+        return answers;
+    };
 
-    auto                    gedit = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");
-    auto                    kate  = std::make_unique<TestInputContext>(&testInstance.instance, "kate");
+    auto gedit = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");
+    auto kate  = std::make_unique<TestInputContext>(&testInstance.instance, "kate");
     keys.focus(*gedit);
     check(realMode.load() == ngosen::Mode::Sen, "a new install starts in Vietnamese", modeName(realMode.load()));
 
-    bool on = object.toggleVietnamese();
+    bool on = press();
     check(!on && realMode.load() == ngosen::Mode::Off, "the shortcut switches the focused app to English", onOff(on) + ", " + modeName(realMode.load()));
     // Keys typed after this go out raw, and the typing log has to tell that from a field Ngó Sen gave up on.
     check(engine.recorder().dump().find("\ttoggle\tEnglish in gedit") != std::string::npos, "the typing log notes the switch", engine.recorder().dump());
@@ -103,20 +123,20 @@ int main() {
     const fcitx::KeyStates both{fcitx::KeyState::Ctrl, fcitx::KeyState::Shift};
     keys.send(*kate, fcitx::Key(FcitxKey_Control_L), false);
     keys.send(*kate, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
-    on = object.toggleVietnamese();
+    on = press();
     keys.send(*kate, fcitx::Key(FcitxKey_Shift_L, both), true);
     keys.send(*kate, fcitx::Key(FcitxKey_Control_L, ctrl), true);
     check(on && realMode.load() == ngosen::Mode::Sen, "the shortcut's modifiers coming up do not switch back", onOff(on) + ", " + modeName(realMode.load()));
 
     // With no field focused, as on the desktop, the shortcut switches what apps start in.
     keys.leave(*kate);
-    on = object.toggleVietnamese();
+    on = press();
     check(!on, "with no field the shortcut switches to English", onOff(on));
     check(engine.recorder().dump().find("\ttoggle\tEnglish with no field focused") != std::string::npos, "the typing log notes a switch with no field", engine.recorder().dump());
     keys.focus(*gedit);
     check(realMode.load() == ngosen::Mode::Off, "an app focused later is in English", modeName(realMode.load()));
     keys.leave(*gedit);
-    on = object.toggleVietnamese();
+    on = press();
     check(on, "with no field the shortcut switches back", onOff(on));
     keys.focus(*gedit);
     check(realMode.load() == ngosen::Mode::Sen, "an app focused later is in Vietnamese", modeName(realMode.load()));
@@ -131,18 +151,18 @@ int main() {
         if (static_cast<fcitx::InputContextUpdateUIEvent&>(event).component() == fcitx::UserInterfaceComponent::StatusArea)
             ++trayUpdates;
     });
-    on               = object.toggleVietnamese();
+    on               = press();
     watcher.reset();
     check(!on, "the shortcut works after the focused field is destroyed", onOff(on));
     // The tray draws from a field; the one it last drew from is gone, but other fields are open.
     check(trayUpdates > 0, "the tray icon follows the shortcut with no recent field", std::to_string(trayUpdates) + " updates");
-    on = object.toggleVietnamese();
+    on = press();
 
     // An app the menu keeps in English opens the menu, as the toggle key does there.
     keys.focus(*gedit);
     keys.tap(*gedit, "grave");
     keys.tap(*gedit, "e");
-    on = object.toggleVietnamese();
+    on = press();
     check(!on && menuOpen(*gedit), "the shortcut opens the menu in an app set to OFF", onOff(on));
     keys.tap(*gedit, "Escape");
     keys.focus(*kate);
@@ -152,12 +172,21 @@ int main() {
     fcitx::RawConfig eachApp;
     eachApp.setValueByPath("ToggleScope", "Each app");
     engine.setConfig(eachApp);
-    on = object.toggleVietnamese();
+    on = press();
     check(!on, "with each app, the shortcut switches kate", onOff(on));
     auto mail = std::make_unique<TestInputContext>(&testInstance.instance, "mail");
     keys.focus(*mail);
     keys.focus(*kate);
     check(realMode.load() == ngosen::Mode::Off, "kate keeps English", modeName(realMode.load()));
+
+    std::string held = hold();
+    check(held == "Vietnamese" && realMode.load() == ngosen::Mode::Sen, "a held shortcut switches once", held + ", " + modeName(realMode.load()));
+    keys.leave(*kate);
+    const std::string wanted = onOff(!*engine.config().vietnameseOn);
+    held                     = hold();
+    check(held == wanted, "a held shortcut switches once with no field", held);
+    on = press();
+    check(onOff(on) != wanted, "a new press after holding switches again", onOff(on));
 
     if (failures > 0) {
         std::cerr << failures << " check(s) failed\n";

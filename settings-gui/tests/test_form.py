@@ -560,7 +560,11 @@ class HintTest(unittest.TestCase):
             self.assertIn("Super+Z", hint.text())
             self.assertNotIn("Alt+Z", hint.text())
             hint.linkActivated.emit("copy")
-        self.assertEqual(QApplication.clipboard().text(), "Super+Z")
+            self.assertEqual(QApplication.clipboard().text(), "Super+Z")
+            # So does a change made in another window.
+            guide.return_value = guides[0]
+            page._show_values()
+            self.assertIn("Alt+Z", hint.text())
 
     def test_the_switch_key_offers_nothing_without_the_command(self):
         with mock.patch.object(global_shortcut, "guide", return_value=None):

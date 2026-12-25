@@ -236,6 +236,10 @@ class GtkWindowTest(unittest.TestCase):
             page.hotkeys["ToggleKey"].emit("recorded", "Alt+Alt_L")
             self.assertIn("Super+Z", row.get_subtitle())
             row.more_button.emit("clicked")
+            # So does a change made in another window.
+            guide.return_value = first
+            page._show_values()
+            self.assertIn("Alt+Z", row.get_subtitle())
         self.assertEqual(copied, ["Alt+Z", "Super+Z"])
 
     def test_the_switch_key_offers_nothing_without_the_command(self):

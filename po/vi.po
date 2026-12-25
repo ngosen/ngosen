@@ -1067,8 +1067,8 @@ msgid "In Hyprland, add this line to {file}:"
 msgstr "Trong Hyprland, dán dòng này vào {file}:"
 
 #: settings-gui/core/global_shortcut.py
-msgid "In Sway, add this line to its config file:"
-msgstr "Trong Sway, dán dòng này vào file cấu hình:"
+msgid "In Sway, add this line to its config file, then run swaymsg reload:"
+msgstr "Trong Sway, dán dòng này vào file cấu hình rồi chạy swaymsg reload:"
 
 #: settings-gui/core/global_shortcut.py
 msgid "In System Settings, search for Shortcuts and add this command:"

@@ -55,6 +55,9 @@ class GuideTest(unittest.TestCase):
         self.assertIn("mine.conf", shown.text)
         self.assertIn("hl.bind", guide("Hyprland", HYPRLAND_CONFIG="/etc/mine.lua").command)
 
+    def test_gnome_classic_is_gnome(self):
+        self.assertEqual(guide("GNOME-Classic:GNOME"), guide("GNOME"))
+
     def test_only_desktops_that_repeat_the_command_say_to_tap(self):
         for desktop, repeats in (("GNOME", True), ("XFCE", True), ("KDE", False), ("niri", False)):
             with self.subTest(desktop=desktop):

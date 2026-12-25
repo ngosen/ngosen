@@ -209,6 +209,7 @@ class SettingsPage:
                 button.set_key(self.model.shown_hotkey(key))
         if self.offer is not None:
             self.offer.set_visible(not self.model.toggle_is_ctrl_shift())
+        self._follow_key()
         if "Mode" in self.rows and shown_mode(self.value("Mode")) in self.mode_buttons:
             self.mode_buttons[shown_mode(self.value("Mode"))].set_active(True)
         self._following = False
@@ -293,7 +294,12 @@ class SettingsPage:
         button.connect("clicked", clicked)
         row.more_button = button
         row.add_suffix(button)
-        self._follow_key = lambda: self.guide is not None and show()
+
+        def follow():
+            if self.guide is not None and self.guide != global_shortcut.guide(self.model):
+                show()
+
+        self._follow_key = follow
 
     def _offer(self, key):
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.

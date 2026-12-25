@@ -215,7 +215,12 @@ def _offer_guide(hint, short, model):
     hint.search_text = short
     hint.search_more = global_shortcut.guide(model).text
     hint.linkActivated.connect(activated)
-    return lambda: shown is not None and show()
+
+    def follow():
+        if shown is not None and shown != global_shortcut.guide(model):
+            show()
+
+    return follow
 
 
 class GroupHeader(QToolButton):
@@ -325,6 +330,8 @@ class DynamicSettingsPage(QWidget):
         self._tray_image_shows = []
         self._custom_hint = None
         self._toggle_offer = None
+        # Keeps an open desktop shortcut guide in step with the keys in use.
+        self._follow_toggle_key = lambda: None
         self._retone_note = None
         self._running_line = None
         self._convert_box = None
@@ -422,6 +429,7 @@ class DynamicSettingsPage(QWidget):
             self._tray_image_shows = []
             self._custom_hint = None
             self._toggle_offer = None
+        self._follow_toggle_key = lambda: None
             self._retone_note = None
             self._running_line = None
             self._savings_note = None
@@ -892,6 +900,7 @@ class DynamicSettingsPage(QWidget):
                 control.setCurrentIndex(control.findData(str(value)))
         if self._toggle_offer is not None:
             self._toggle_offer.setVisible(not self.model.toggle_is_ctrl_shift())
+        self._follow_toggle_key()
         self._show_mode()
         for show in self._tray_image_shows:
             show()
@@ -933,6 +942,7 @@ class DynamicSettingsPage(QWidget):
         mute(hint)
         has_guide = global_shortcut.guide(model) is not None
         follow_key = _offer_guide(hint, _(HINTS[key]), model) if has_guide else lambda: None
+        self._follow_toggle_key = follow_key
         layout.addWidget(hint)
 
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.

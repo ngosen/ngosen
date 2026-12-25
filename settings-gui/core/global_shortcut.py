@@ -30,7 +30,7 @@ INTRO = N_(
 PLACES = {
     NIRI: N_("In niri, add this line inside binds { } in config.kdl:"),
     HYPRLAND: N_("In Hyprland, add this line to {file}:"),
-    SWAY: N_("In Sway, add this line to its config file:"),
+    SWAY: N_("In Sway, add this line to its config file, then run swaymsg reload:"),
     "KDE": N_("In System Settings, search for Shortcuts and add this command:"),
     "GNOME": N_(
         "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts,"
@@ -60,7 +60,8 @@ def _desktop(env):
     for name in names[:1]:
         if name.lower() in SOCKETS:
             return name.lower()
-        if name == "UBUNTU" and "GNOME" in names:
+        # Ubuntu:GNOME and GNOME-Classic:GNOME have GNOME's own settings.
+        if name in ("UBUNTU", "GNOME-CLASSIC") and "GNOME" in names:
             return "GNOME"
         return name
     # A compositor started from a console may set only its socket.

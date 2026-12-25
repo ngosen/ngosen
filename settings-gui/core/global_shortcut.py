@@ -42,9 +42,6 @@ PLACES = {
     ),
     "XFCE": N_("In Settings, open Keyboard, then Application Shortcuts, and add this command:"),
 }
-# These run the command again and again while the shortcut is held.
-REPEATING = ("GNOME", "XFCE")
-TAP = N_("Tap the shortcut; holding it switches back and forth.")
 ANYWHERE = N_("Add this command to the keyboard shortcuts of your desktop:")
 
 
@@ -141,7 +138,5 @@ def guide(model, env=os.environ, which=shutil.which):
                 keys=", ".join(_shown(keys) for keys in taken)
             )
         )
-    if desktop in REPEATING:
-        text.append(_(TAP))
     text.append(place)
     return Guide("\n".join(text), command)

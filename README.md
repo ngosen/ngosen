@@ -273,7 +273,7 @@ Trong trang **Gõ chữ**, bấm **Tìm hiểu thêm** dưới **Phím chuyển 
 | Hyprland cũ (`hyprland.conf`) | `bind = ALT, Z, exec, ngosen-toggle` |
 | Sway (rồi chạy `swaymsg reload`) | `bindsym --no-repeat Mod1+z exec ngosen-toggle` |
 
-Trên KDE, GNOME, Cinnamon, Xfce và các desktop khác, thêm lệnh `ngosen-toggle` trong phần phím tắt bàn phím. Trên GNOME và Xfce, bấm rồi thả ngay vì giữ phím sẽ chạy lệnh nhiều lần. Game toàn màn hình có thể giữ hết phím tắt của desktop.
+Trên KDE, GNOME, Cinnamon, Xfce và các desktop khác, thêm lệnh `ngosen-toggle` trong phần phím tắt bàn phím. Game toàn màn hình có thể giữ hết phím tắt của desktop.
 
 Khi **Phím chuyển áp dụng cho** đặt là **Từng app** và không có ô gõ, lệnh chỉ đổi cho app chưa có lựa chọn riêng. App mà bạn từng bấm phím chuyển hoặc chọn chế độ trong menu `` ` `` giữ nguyên. Muốn đổi cả các app đó, chọn **Mọi app**; app đặt **Tắt** trong menu vẫn gõ tiếng Anh.
 

@@ -58,11 +58,6 @@ class GuideTest(unittest.TestCase):
     def test_gnome_classic_is_gnome(self):
         self.assertEqual(guide("GNOME-Classic:GNOME"), guide("GNOME"))
 
-    def test_only_desktops_that_repeat_the_command_say_to_tap(self):
-        for desktop, repeats in (("GNOME", True), ("XFCE", True), ("KDE", False), ("niri", False)):
-            with self.subTest(desktop=desktop):
-                self.assertEqual(global_shortcut.TAP in guide(desktop).text, repeats)
-
     def test_other_desktops_get_the_command_and_where_to_add_it(self):
         for desktop, place in (
             ("KDE", "In System Settings"),
@@ -116,7 +111,6 @@ class GuideTest(unittest.TestCase):
         catalog = vietnamese_catalog()
         for text in (
             global_shortcut.INTRO,
-            global_shortcut.TAP,
             global_shortcut.ANYWHERE,
             *global_shortcut.PLACES.values(),
         ):

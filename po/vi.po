@@ -1075,10 +1075,6 @@ msgid "In System Settings, search for Shortcuts and add this command:"
 msgstr "Trong Thiết lập hệ thống, tìm Phím tắt rồi thêm lệnh này:"
 
 #: settings-gui/core/global_shortcut.py
-msgid "Tap the shortcut; holding it switches back and forth."
-msgstr "Bấm phím tắt rồi thả ngay, giữ lâu thì đổi qua đổi lại."
-
-#: settings-gui/core/global_shortcut.py
 msgid "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts, and add this command:"
 msgstr "Trong Cài đặt, mở Bàn phím, vào Xem và tùy chỉnh Phím tắt, Phím tắt tự chọn rồi thêm lệnh này:"
 

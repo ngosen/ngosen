@@ -15,7 +15,7 @@
   python3,
   qt6,
   rustc,
-  # Off for users: compiling and running the tests about doubles every update.
+  # Off by default: NixOS users build this package themselves on every update.
   withTests ? false,
 }:
 

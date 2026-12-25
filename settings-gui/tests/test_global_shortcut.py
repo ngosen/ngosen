@@ -55,6 +55,15 @@ class GuideTest(unittest.TestCase):
         self.assertIn("mine.conf", shown.text)
         self.assertIn("hl.bind", guide("Hyprland", HYPRLAND_CONFIG="/etc/mine.lua").command)
 
+    def test_each_app_says_which_apps_stay(self):
+        self.assertIn(global_shortcut.EACH_APP, guide("KDE", {"ToggleScope": "Each app"}).text)
+        self.assertNotIn(global_shortcut.EACH_APP, guide("KDE", {"ToggleScope": "All apps"}).text)
+
+    def test_the_session_name_stands_in_for_the_desktop(self):
+        for session, desktop in (("xfce", "XFCE"), ("ubuntu", "GNOME"), ("plasmax11", "KDE")):
+            with self.subTest(session=session):
+                self.assertEqual(guide(DESKTOP_SESSION=session), guide(desktop))
+
     def test_gnome_classic_is_gnome(self):
         self.assertEqual(guide("GNOME-Classic:GNOME"), guide("GNOME"))
 
@@ -111,6 +120,7 @@ class GuideTest(unittest.TestCase):
         catalog = vietnamese_catalog()
         for text in (
             global_shortcut.INTRO,
+            global_shortcut.EACH_APP,
             global_shortcut.ANYWHERE,
             *global_shortcut.PLACES.values(),
         ):

@@ -1055,6 +1055,14 @@ msgid "Added to Your words; Undo leaves them there."
 msgstr "Đã thêm vào Chữ của tôi; Hoàn tác không gỡ phần này."
 
 #: settings-gui/core/global_shortcut.py
+msgid ""
+"Each app is chosen, so apps with a choice of their own do not change when no text field has focus."
+" Choose All apps to switch those too."
+msgstr ""
+"Bạn đang chọn Từng app, nên khi không ở trong ô gõ, app đã có lựa chọn riêng sẽ không đổi. Chọn Mọi app"
+" để đổi cả các app đó."
+
+#: settings-gui/core/global_shortcut.py
 msgid "The key works while a text field has focus. To switch in a game or on the desktop too, give a desktop shortcut this command."
 msgstr "Phím này chỉ có tác dụng khi đang ở trong ô gõ. Muốn đổi cả khi chơi game hay ở màn hình nền, hãy gán một phím tắt của desktop cho lệnh này."
 

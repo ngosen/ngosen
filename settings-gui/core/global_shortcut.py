@@ -26,6 +26,10 @@ INTRO = N_(
     "The key works while a text field has focus. To switch in a game or on the desktop too,"
     " give a desktop shortcut this command."
 )
+EACH_APP = N_(
+    "Each app is chosen, so apps with a choice of their own do not change when no text field has"
+    " focus. Choose All apps to switch those too."
+)
 # Where each desktop adds a shortcut that runs a command.
 PLACES = {
     NIRI: N_("In niri, add this line inside binds { } in config.kdl:"),
@@ -51,6 +55,16 @@ class Guide(NamedTuple):
     command: str
 
 
+# How the session name starts, for when im-config starts fcitx5 before XDG_CURRENT_DESKTOP is set.
+SESSIONS = {
+    "gnome": "GNOME",
+    "ubuntu": "GNOME",
+    "cinnamon": "X-CINNAMON",
+    "xfce": "XFCE",
+    "plasma": "KDE",
+}
+
+
 def _desktop(env):
     names = [name for name in env.get("XDG_CURRENT_DESKTOP", "").upper().split(":") if name]
     # The first name is the desktop's own; the rest say what it is like, as in Budgie:GNOME.
@@ -62,7 +76,11 @@ def _desktop(env):
             return "GNOME"
         return name
     # A compositor started from a console may set only its socket.
-    return next((desktop for desktop, socket in SOCKETS.items() if env.get(socket)), "")
+    for desktop, socket in SOCKETS.items():
+        if env.get(socket):
+            return desktop
+    session = (env.get("XDG_SESSION_DESKTOP") or env.get("DESKTOP_SESSION") or "").lower()
+    return next((SESSIONS[name] for name in SESSIONS if session.startswith(name)), "")
 
 
 def _hyprland_config(env):
@@ -138,5 +156,7 @@ def guide(model, env=os.environ, which=shutil.which):
                 keys=", ".join(_shown(keys) for keys in taken)
             )
         )
+    if model.value_of("ToggleScope") == "Each app":
+        text.append(_(EACH_APP))
     text.append(place)
     return Guide("\n".join(text), command)

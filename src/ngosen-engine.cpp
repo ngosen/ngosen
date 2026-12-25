@@ -1916,6 +1916,9 @@ namespace fcitx {
     }
 
     std::optional<bool> NgoSenEngine::toggleFromShortcut() {
+        // Modifiers still held come up after this, and their release must not count as a tap of the toggle key.
+        toggleTapArmed_  = false;
+        retypeOnRelease_ = false;
         // Longer than desktops wait before a held key starts repeating.
         constexpr uint64_t repeatWindowUs = 700000;
         const uint64_t     now            = ::ngosen::monotonicUs();
@@ -1927,9 +1930,6 @@ namespace fcitx {
     }
 
     std::optional<bool> NgoSenEngine::switchFromShortcut() {
-        // Modifiers still held come up after this, and their release must not count as a tap of the toggle key.
-        toggleTapArmed_       = false;
-        retypeOnRelease_      = false;
         InputContext* focused = nullptr;
         instance_->inputContextManager().foreachFocused([&focused](InputContext* ic) {
             focused = ic;

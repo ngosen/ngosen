@@ -128,6 +128,14 @@ int main() {
     keys.send(*kate, fcitx::Key(FcitxKey_Control_L, ctrl), true);
     check(on && realMode.load() == ngosen::Mode::Sen, "the shortcut's modifiers coming up do not switch back", onOff(on) + ", " + modeName(realMode.load()));
 
+    // Nor after a call that counted as the shortcut repeating.
+    keys.send(*kate, fcitx::Key(FcitxKey_Control_L), false);
+    keys.send(*kate, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    object.toggleVietnamese();
+    keys.send(*kate, fcitx::Key(FcitxKey_Shift_L, both), true);
+    keys.send(*kate, fcitx::Key(FcitxKey_Control_L, ctrl), true);
+    check(realMode.load() == ngosen::Mode::Sen, "modifiers coming up after a repeat do not switch", modeName(realMode.load()));
+
     // With no field focused, as on the desktop, the shortcut switches what apps start in.
     keys.leave(*kate);
     on = press();

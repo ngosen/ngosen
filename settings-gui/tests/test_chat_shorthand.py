@@ -581,6 +581,14 @@ class QtPageTest(unittest.TestCase):
         page.cb_enable.setChecked(True)
         self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in · your macro is used")
 
+    def test_a_macro_for_english_typing_leaves_the_built_in_one_in_use(self):
+        fake = engine_with_macros()
+        fake.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "DC", "Scope": "English"}]
+        page = self.page(fake)
+        row = self.row_of(page, "dc")
+        self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in")
+        self.assertTrue(page.table.item(row, EXPAND).flags() & Qt.ItemIsEnabled)
+
     def test_space_ticks_expand_from_any_cell_of_the_row(self):
         fake = engine_with_macros(macros=[("kg", "khô gà")])
         page = self.page(fake)

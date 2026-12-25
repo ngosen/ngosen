@@ -42,7 +42,7 @@ from ui.pages.dynamic_settings import (
 from ui.typography import mute, page_title
 
 # The macro table's columns; Expand is ticked only on the built-in rows.
-EXPAND, KEY, VALUE, SOURCE = range(4)
+EXPAND, KEY, VALUE, SCOPE, SOURCE = range(5)
 # The key cell of a row holds the macro's scope, so moving or editing the row keeps it.
 SCOPE_ROLE = Qt.UserRole + 1
 
@@ -172,6 +172,7 @@ class MacroEditorPage(BaseEditorPage):
         self.btn_add = QPushButton(QIcon.fromTheme("list-add"), _("Add"))
         self.btn_add.clicked.connect(self.on_add)
         self.input_key.textChanged.connect(self._update_add_button_icon)
+        self.input_key.textChanged.connect(self._show_scope_of_key)
         self.input_val.textChanged.connect(self._update_add_button_icon)
 
         # One line each, so the boxes show their whole hint in the smallest window.
@@ -183,22 +184,38 @@ class MacroEditorPage(BaseEditorPage):
         value_label.setBuddy(self.input_val)
         input_layout.addWidget(value_label, 1, 0)
         input_layout.addWidget(self.input_val, 1, 1)
-        input_layout.addWidget(self.btn_add, 1, 2)
+        self.input_scope = NoWheelComboBox()
+        self._scope_is_of_row = False
+        for scope in macros.SCOPES:
+            self.input_scope.addItem(macros.scope_label(scope), scope)
+        scope_label = QLabel(_("Use when:"))
+        scope_label.setBuddy(self.input_scope)
+        input_layout.addWidget(scope_label, 2, 0)
+        input_layout.addWidget(self.input_scope, 2, 1, Qt.AlignLeft)
+        input_layout.addWidget(self.btn_add, 2, 2)
         content_layout.addLayout(input_layout)
+        self.scope_hint = self._muted_line(self.macros.scope_hint(), hidden=False)
+        content_layout.addWidget(self.scope_hint)
         self.key_note = read_failed_line(_(macros.INVALID_KEY), False)
         content_layout.addWidget(self.key_note)
 
         content_layout.addLayout(self._filter_line())
 
         # 2. Table Area
-        self.table = QTableWidget(0, 4)
+        self.table = QTableWidget(0, 5)
         # The page scrolls before the table gets too short to use.
         self.table.setMinimumHeight(180)
         self.table.setHorizontalHeaderLabels(
-            [_("Expand"), _("Abbreviation"), _("Expanded Text"), _("Source")]
+            [
+                _("Expand"),
+                _("Abbreviation"),
+                _("Expanded Text"),
+                _(macros.SCOPE_TITLE),
+                _("Source"),
+            ]
         )
         header = self.table.horizontalHeader()
-        for col in (EXPAND, KEY, SOURCE):
+        for col in (EXPAND, KEY, SCOPE, SOURCE):
             header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
         header.setSectionResizeMode(VALUE, QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -586,6 +603,7 @@ class MacroEditorPage(BaseEditorPage):
                 key.setData(Qt.UserRole, entry)
                 self.table.setItem(row, KEY, key)
                 self.table.setItem(row, VALUE, QTableWidgetItem(entry.text))
+                self.table.setItem(row, SCOPE, QTableWidgetItem())
                 self.table.setItem(row, SOURCE, QTableWidgetItem())
                 if picked and picked.key == entry.key:
                     self.table.selectRow(row)
@@ -622,7 +640,7 @@ class MacroEditorPage(BaseEditorPage):
                 source = self.table.item(row, SOURCE)
                 if source:
                     source.setText(chat_shorthand.source(bool(entry), shadowed))
-                for col in (KEY, VALUE, SOURCE):
+                for col in (KEY, VALUE, SCOPE, SOURCE):
                     item = self.table.item(row, col)
                     if item:
                         item.setData(Qt.ForegroundRole, QBrush(muted) if dim else None)
@@ -755,6 +773,7 @@ class MacroEditorPage(BaseEditorPage):
         self.blockSignals(True)
         try:
             self.macros.load()
+            self.scope_hint.setText(self.macros.scope_hint())
             self.read_failed_line.setVisible(self.macros.read_failed)
             self._show_options()
             self.table.setRowCount(0)
@@ -858,7 +877,7 @@ class MacroEditorPage(BaseEditorPage):
         row = self._find_row_by_key(key)
         if row is not None:
             if scope is not None:
-                self.table.item(row, KEY).setData(SCOPE_ROLE, scope)
+                self._set_scope(row, scope)
             self.table.item(row, VALUE).setText(value)
             self._apply_row_highlight(row, key)
             if sort:
@@ -873,10 +892,10 @@ class MacroEditorPage(BaseEditorPage):
         blank = QTableWidgetItem()
         blank.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled)
         self.table.setItem(row, EXPAND, blank)
-        key_item = QTableWidgetItem(key)
-        key_item.setData(SCOPE_ROLE, scope)
-        self.table.setItem(row, KEY, key_item)
+        self.table.setItem(row, KEY, QTableWidgetItem(key))
         self.table.setItem(row, VALUE, QTableWidgetItem(value))
+        self.table.setItem(row, SCOPE, QTableWidgetItem())
+        self._set_scope(row, scope)
         self.table.setItem(row, SOURCE, QTableWidgetItem())
         self._apply_row_highlight(row, key)
         # Loading many rows filters and repaints once, after the last one.
@@ -884,6 +903,10 @@ class MacroEditorPage(BaseEditorPage):
             self.on_search_changed()
             self.update_button_states()
             self._on_item_changed()
+
+    def _set_scope(self, row, scope):
+        self.table.item(row, KEY).setData(SCOPE_ROLE, scope)
+        self.table.item(row, SCOPE).setText(macros.scope_label(scope))
 
     def _apply_row_highlight(self, row: int, key: str):
         """Applies red background and warning icon to rows with invalid keys."""
@@ -949,10 +972,22 @@ class MacroEditorPage(BaseEditorPage):
         key = self.input_key.text().strip()
         val = self.input_val.text().strip()
 
-        self.upsert_row(key, val)
+        self.upsert_row(key, val, scope=self.input_scope.currentData())
         self.input_key.clear()
         self.input_val.clear()
+        self.input_scope.setCurrentIndex(0)
         self.input_key.setFocus()
+
+    def _show_scope_of_key(self):
+        """Shows the scope of the macro whose key is typed, so Update keeps it unless it is changed."""
+        row = self._find_row_by_key(self.input_key.text().strip())
+        if row is not None:
+            scope = self.table.item(row, KEY).data(SCOPE_ROLE)
+            self.input_scope.setCurrentIndex(max(self.input_scope.findData(scope), 0))
+        elif self._scope_is_of_row:
+            self.input_scope.setCurrentIndex(0)
+        # A scope picked for a new key stays while that key is corrected.
+        self._scope_is_of_row = row is not None
 
     def _update_add_button_icon(self):
         """Changes the Add button icon to Update if key exists and handles validation."""
@@ -990,6 +1025,8 @@ class MacroEditorPage(BaseEditorPage):
         val_item = self.table.item(row, VALUE)
         if val_item:
             self.input_val.setText(val_item.text())
+        # A key that was already typed sends no change.
+        self._show_scope_of_key()
         self.update_button_states()
 
     def update_button_states(self):

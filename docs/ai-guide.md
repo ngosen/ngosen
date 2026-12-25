@@ -140,6 +140,10 @@ invalid words) on.
   "Tắt" in the `` ` `` menu. Nor in a code editor such as VS Code, whose own terminal cannot be told from its
   other fields. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
   `ngosen.conf`).
+  Each macro has "Dùng khi" (Use when): "Cả hai" (Both), "Gõ tiếng Việt" (Typing Vietnamese) or
+  "Gõ tiếng Anh" (Typing English, which is while Vietnamese is turned off). It is `Scope` in
+  `conf/ngosen-macro-table.conf`; a row without it is Both. With `EnableMacroInOffMode=False` only the
+  macros set to "Gõ tiếng Anh" expand while Vietnamese is off.
 - **Từ điển tuỳ chỉnh** (Custom Dictionary), tab "Từ điển" (Dictionary) of "Từ điển & sơ đồ phím"
   (Dictionary & keymap). Open it with "Từ điển tuỳ chỉnh…" (Custom dictionary…) under "Từ điển và sơ đồ phím"
   (Dictionary and keymap) on "Nâng cao". These are words that keep their marks although Auto restore would

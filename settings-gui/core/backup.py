@@ -71,7 +71,7 @@ def export(dbus, path, with_learned=False):
         # A Ngó Sen without the table: the file leaves that table alone when restored.
         if rows is not None:
             backup[name] = rows
-    if "macros" in backup:
+    if "macros" in backup and dbus.macro_symbols_scoped():
         backup[MACRO_SYMBOLS_SCOPED] = True
     try:
         kept = ChatShorthand(dbus).kept()

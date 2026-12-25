@@ -193,6 +193,15 @@ class NgoSenDBusHandler:
             return array_dict
         return []
 
+    def macro_symbols_scoped(self) -> bool:
+        """Whether the running Ngó Sen has given its saved macros with symbols their scope; one
+        from before macros had scopes has not."""
+        try:
+            values, _metadata = self.iface.GetConfig(f"{self.addon_name}/ngosen-macro")
+        except Exception:
+            return False
+        return self._clean_dbus(values).get("SymbolMacrosScoped") == "True"
+
     def set_sub_config_list(self, path: str, root_key: str, data_list: list) -> bool:
         """Set sub config list and send to Fcitx5. Returns True on success, False otherwise."""
         if not self.iface:

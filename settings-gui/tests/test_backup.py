@@ -122,6 +122,17 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(backup.apply(target, {"macros": scoped}))
         self.assertFalse(hasattr(target, "macros_saved_before_scopes"))
 
+    def test_a_backup_made_through_a_ngosen_from_before_scopes_has_no_mark(self):
+        rows = [{"Key": ">=", "Value": "≥"}]
+        source = fake_fcitx.FakeDBusHandler(sub_configs={"ngosen-macro": rows})
+        source.symbols_scoped = False
+        target = fake_fcitx.FakeDBusHandler()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            backup.export(source, path)
+            self.assertTrue(backup.apply(target, backup.load(path)))
+        self.assertEqual(target.macros_saved_before_scopes, rows)
+
     def test_a_damaged_mark_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "b.json")

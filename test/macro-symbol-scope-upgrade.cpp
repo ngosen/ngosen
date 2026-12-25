@@ -55,6 +55,10 @@ int main() {
         check(rowOf(engine, "2") == "hn|Both", "a saved macro of letters expands in both", rowOf(engine, "2"));
         check(rowOf(engine, "3") == "c/o|English", "a scope someone chose is kept", rowOf(engine, "3"));
         check(holds("SymbolMacrosScoped=True") && holds("Scope=Vietnamese"), "the scopes are saved at once", saved());
+        fcitx::RawConfig shown;
+        engine.getSubConfig("ngosen-macro")->save(shown);
+        const auto* marked = shown.valueByPath("SymbolMacrosScoped");
+        check(marked != nullptr && *marked == "True", "the settings window can tell the table has its scopes", marked ? *marked : "(none)");
         check(holds("Key=<=") && holds("Value=≤") && holds("Value=\"giờ học\"") && holds("Value=\"Hà Nội\""), "every saved row is still in the file", saved());
     }
     {

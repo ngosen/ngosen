@@ -219,6 +219,16 @@ int main() {
     startOnly.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(startOnly);
     check("line capitals work without sentence capitals", engine.options().capitalizeStartOfText && !engine.options().autoCapitalizeAfterPunctuation);
+    for (const char* version : {"5", "15"}) {
+        fcitx::RawConfig sentencesOnly;
+        sentencesOnly.setValueByPath("SettingsVersion", version);
+        sentencesOnly.setValueByPath("CapitalizeStartOfText", "False");
+        engine.setConfig(sentencesOnly);
+        sentencesOnly.remove("CapitalizeStartOfText");
+        sentencesOnly.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
+        engine.setConfig(sentencesOnly);
+        check(std::string("sentence capitals from version ") + version + " leave line capitals alone", !engine.options().capitalizeStartOfText);
+    }
     for (const char* both : {"False", "True"}) {
         fcitx::RawConfig oneSwitch;
         oneSwitch.setValueByPath("AutoCapitalizeAfterPunctuation", both);

@@ -195,7 +195,13 @@ namespace ngosen {
         settings.setValueByPath("GuessDiacritics", "False");
     }
 
+    static bool hadOneCapitalSwitch(int settingsVersion) {
+        return settingsVersion >= 6 && settingsVersion < 15;
+    }
+
     void splitCapitals(fcitx::RawConfig& settings) {
+        if (const auto* version = settings.valueByPath("SettingsVersion"); version != nullptr && !hadOneCapitalSwitch(std::atoi(version->c_str())))
+            return;
         const auto* sentences = settings.valueByPath("AutoCapitalizeAfterPunctuation");
         if (sentences != nullptr && settings.valueByPath("CapitalizeStartOfText") == nullptr)
             settings.setValueByPath("CapitalizeStartOfText", std::string(*sentences));
@@ -221,10 +227,9 @@ namespace ngosen {
             turnGuessingOff(settings);
         if (saved && from == 9)
             keepOn(settings, "AutoCapitalizeAfterPunctuation");
-        if (from < 15) {
+        if (hadOneCapitalSwitch(from)) {
             // The line switch had no effect in these versions, so a value left in the file is stale.
-            if (from >= 6)
-                settings.remove("CapitalizeStartOfText");
+            settings.remove("CapitalizeStartOfText");
             splitCapitals(settings);
         }
         if (saved && from >= 2 && from < 11)

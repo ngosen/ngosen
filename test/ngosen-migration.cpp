@@ -337,6 +337,8 @@ namespace {
         check("a line switch the merged version ignored is not trusted", lines("SettingsVersion=14\nAutoCapitalizeAfterPunctuation=True\nCapitalizeStartOfText=False\n") == "True");
         check("lines turned off in this version stay off", lines("SettingsVersion=15\nAutoCapitalizeAfterPunctuation=True\n") == "<missing>");
 
+        check("lines left off before the merge stay off", lines("SettingsVersion=5\nAutoCapitalizeAfterPunctuation=True\n") == "<missing>");
+
         auto start = parse("SettingsVersion=5\nCapitalizeStartOfText=True\n");
         ngosen::upgradeSettings(start, true);
         check("line capitals from before the merge stay on alone", value(start, "CapitalizeStartOfText") == "True" && value(start, "AutoCapitalizeAfterPunctuation") != "True");

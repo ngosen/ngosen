@@ -1476,7 +1476,7 @@ msgstr ""
 msgid "-- types an em dash (—). Off by default."
 msgstr ""
 
-#: settings-gui/ui/whats_new_content.py
+#: settings-gui/core/whats_new_content.py
 msgid "A capital letter after . ! or ? at the end of a sentence. Off by default."
 msgstr ""
 

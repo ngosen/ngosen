@@ -1873,7 +1873,7 @@ msgstr "Bấm Space hai lần ra dấu chấm. Mặc định tắt."
 msgid "-- types an em dash (—). Off by default."
 msgstr "-- ra gạch dài (—). Mặc định tắt."
 
-#: settings-gui/ui/whats_new_content.py
+#: settings-gui/core/whats_new_content.py
 msgid "A capital letter after . ! or ? at the end of a sentence. Off by default."
 msgstr "Tự viết hoa sau dấu . ! hoặc ? cuối câu. Tắt sẵn."
 

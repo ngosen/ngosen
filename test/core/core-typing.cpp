@@ -4445,6 +4445,20 @@ namespace {
         realMode = ngosen::Mode::Sen;
     }
 
+    void testMacroInOffTakesBracketsAsTyped() {
+        for (const int transform : {1, 2}) {
+            FakeResources resources;
+            resources.setMacros({{"usa", "A"}, {"who", "E"}});
+            resources.mutableOptions().bracketTransform = transform;
+            const Field       editor                    = makeField("wayland", true, "org.kde.kwrite");
+            const std::string what                      = "English mode, brackets as letters " + std::to_string(transform) + ": ";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"who[", "E["}, {"who[[", "E[["}, {"usa[[", "A[["}, {"who]] ", "E]] "}}) {
+                const std::string text = typedWhileOff(resources, editor, {}, keys);
+                check(text == want, what + keys, text);
+            }
+        }
+    }
+
     void testEachTypingHasItsOwnMacros() {
         FakeResources resources;
         resources.setMacros({{"hn", "Hà Nội"}, {"kg", "kính gửi"}});
@@ -11318,6 +11332,7 @@ int main() {
     testFcitx4FirefoxBackspaceErasesWholeCommit();
     testMacroInOffTakesTheKeysTyped();
     testMacroInOffMatchesKeysThatWouldCompose();
+    testMacroInOffTakesBracketsAsTyped();
     testEachTypingHasItsOwnMacros();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();

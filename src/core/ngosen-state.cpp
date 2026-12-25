@@ -264,7 +264,8 @@ namespace ngosen {
             .modernStyle         = engine_->options().modernStyle,
             .freeMarking         = engine_->options().freeMarking,
             .w2u                 = static_cast<int>(engine_->options().w2u),
-            .bracketTransform    = static_cast<int>(engine_->options().bracketTransform),
+            // With Vietnamese off a bracket is a bracket, not a letter of the word before it.
+            .bracketTransform    = shortTyping ? static_cast<int>(engine_->options().bracketTransform) : 0,
             .timeFormat          = engine_->options().timeFormat.data(),
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,

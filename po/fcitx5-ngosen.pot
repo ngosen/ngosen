@@ -329,6 +329,14 @@ msgid "Delete the space, or the words after it, and type on: marks and vowels ch
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "One key from ông to ưng"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept. No need to delete the vowel first."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "Capitals by sentence or by line"
 msgstr ""
 

@@ -23,7 +23,7 @@ FEATURES = [
             "On the Quick typing page, “Use when” sets each macro to expand while you type English,"
             " Vietnamese or both. Macro files saved by EVKey can be added too."
         ),
-        "example": "usa → United States",
+        "example": "",
         "target": ("page", "macros"),
     },
     {
@@ -34,6 +34,16 @@ FEATURES = [
             " never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
         ),
         "example": "cộng → cựng → cứng",
+        "target": None,
+    },
+    {
+        "version": "1.22",
+        "title": N_("One key from ông to ưng"),
+        "how": N_(
+            "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept."
+            " No need to delete the vowel first."
+        ),
+        "example": "công → cưng",
         "target": None,
     },
     {

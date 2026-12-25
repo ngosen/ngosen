@@ -1265,6 +1265,14 @@ msgid "Delete the space, or the words after it, and type on: marks and vowels ch
 msgstr "Xoá dấu cách hoặc cả chữ phía sau rồi gõ tiếp: dấu và nguyên âm đổi như khi gõ liền. Nếu xoá lùi qua nhiều hơn một dấu cách, app phải cho Ngó Sen đọc chữ trong ô."
 
 #: settings-gui/core/whats_new_content.py
+msgid "One key from ông to ưng"
+msgstr "Đổi ông sang ưng bằng một phím"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept. No need to delete the vowel first."
+msgstr "Gõ w (Telex) hoặc 7 (VNI) vào chữ có vần ông, ôc để đổi sang ưng, ưc. Dấu thanh vẫn giữ nguyên, không cần xoá nguyên âm trước."
+
+#: settings-gui/core/whats_new_content.py
 msgid "Capitals by sentence or by line"
 msgstr "Viết hoa đầu câu, đầu dòng"
 

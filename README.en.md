@@ -649,6 +649,17 @@ To uninstall manually:
 Settings are kept for the next installation: `ngosen*.conf` files in `~/.config/fcitx5/conf/`,
 and `lotus*.conf` if you used a version before 1.1.0. To remove all settings, delete those files.
 
+## Ngó Sen for Android
+
+Ngó Sen has a Vietnamese keyboard for Android 8 and later that uses the same typing engine as the Linux version. Visit the [GitHub repository](https://github.com/ngosen/angosen) or [report an Android bug](https://github.com/ngosen/angosen/issues).
+
+- Telex, VNI, word suggestions, typo correction (`xem phmi` → `xem phim`), and text shortcuts.
+- Swipe typing (off by default), plus one-handed, floating, and split layouts.
+- The app does not request the `INTERNET` permission. Learned words stay on your device unless you back them up.
+- Light and dark themes and custom background images.
+
+Download the [APK from GitHub](https://github.com/ngosen/angosen/releases/latest) and follow the [installation guide](https://github.com/ngosen/angosen#tai-va-cai-dat). The app is not on Google Play yet and does not update automatically. It is free to use, including at work; its source is under the [PolyForm Noncommercial license](https://github.com/ngosen/angosen/blob/main/LICENSE), unlike the Linux version.
+
 ## Origins
 
 Based on code from [fcitx5-lotus](https://github.com/LotusInputMethod/fcitx5-lotus) and

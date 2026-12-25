@@ -429,7 +429,7 @@ class DynamicSettingsPage(QWidget):
             self._tray_image_shows = []
             self._custom_hint = None
             self._toggle_offer = None
-        self._follow_toggle_key = lambda: None
+            self._follow_toggle_key = lambda: None
             self._retone_note = None
             self._running_line = None
             self._savings_note = None

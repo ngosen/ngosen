@@ -17,6 +17,46 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.22",
+        "title": N_("A macro for English, Vietnamese or both"),
+        "how": N_(
+            "On the Quick typing page, “Use when” sets each macro to expand while you type English,"
+            " Vietnamese or both. Macro files saved by EVKey can be added too."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.22",
+        "title": N_("Go back and fix a word"),
+        "how": N_(
+            "Delete the space, or the words after it, and type on: marks and vowels change as if you had"
+            " never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+        ),
+        "example": "đây + s → đấy",
+        "target": None,
+    },
+    {
+        "version": "1.22",
+        "title": N_("One key from ông to ưng"),
+        "how": N_(
+            "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept."
+            " No need to delete the vowel first."
+        ),
+        "example": "công → cưng",
+        "target": None,
+    },
+    {
+        "version": "1.22",
+        "title": N_("Capitals by sentence or by line"),
+        "how": N_(
+            "Capitals after a full stop and at the start of a line are two settings again. If you had them"
+            " on, both stay on. Fields an app marks as email get no capital."
+        ),
+        "example": "",
+        "target": ("setting", "CapitalizeStartOfText"),
+    },
+    {
         "version": "1.21",
         "title": N_("Hỏi and ngã put right"),
         "how": N_(
@@ -301,7 +341,7 @@ FEATURES = [
             "Vietnamese, even when no text field has focus."
         ),
         "example": "",
-        "target": None,
+        "target": ("setting", "ToggleKey"),
     },
     {
         "version": "1.12",
@@ -487,7 +527,7 @@ TIPS = [
         "target": ("setting", "DoubleHyphenToEmDash"),
     },
     {
-        "text": N_("A capital letter after . ! ? and Enter. Off by default."),
+        "text": N_("A capital letter after . ! or ? at the end of a sentence. Off by default."),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
     },
     {

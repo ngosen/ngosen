@@ -74,6 +74,7 @@ namespace ngosen {
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
         shorthand_    = 0;
+        macros_       = engine_->macroTable();
         shellFixing_  = 0;
         privateField_ = false;
         setOption();
@@ -175,6 +176,15 @@ namespace ngosen {
 
     // Abbreviations and corrections of words typed over belong to text written for people: a command, an
     // address or a password keeps its letters.
+    // A new engine starts with the macros for Vietnamese, so this runs before each key, not on a mode change.
+    void TypingState::syncMacros() {
+        const uintptr_t wanted = mode() == ngosen::Mode::Off ? engine_->englishMacroTable() : engine_->macroTable();
+        if (wanted == macros_)
+            return;
+        EngineSetMacroTable(bambooEngine_.handle(), wanted);
+        macros_ = wanted;
+    }
+
     void TypingState::syncShorthand() {
         const Field field = host_->field();
         // Backspace gives the typed key back by deleting the expansion, which a preedit needs the field's text for.
@@ -243,6 +253,7 @@ namespace ngosen {
     }
 
     void TypingState::setOption(uintptr_t engine) const {
+        // With Vietnamese off a bracket is a bracket, not a letter of the word before it.
         const bool              shortTyping = mode() != ngosen::Mode::Off;
         FcitxBambooEngineOption option      = {
             .autoNonVnRestore    = engine_->options().autoNonVnRestore,
@@ -254,12 +265,13 @@ namespace ngosen {
             .modernStyle         = engine_->options().modernStyle,
             .freeMarking         = engine_->options().freeMarking,
             .w2u                 = static_cast<int>(engine_->options().w2u),
-            .bracketTransform    = static_cast<int>(engine_->options().bracketTransform),
+            .bracketTransform    = shortTyping ? static_cast<int>(engine_->options().bracketTransform) : 0,
             .timeFormat          = engine_->options().timeFormat.data(),
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
             .shortFinals         = shortTyping && engine_->options().shortFinals,
             .shortOnsets         = shortTyping && engine_->options().shortOnsets,
+            .fieldHoldsKeys      = !shortTyping,
         };
 
         EngineSetOption(engine, &option);
@@ -271,7 +283,19 @@ namespace ngosen {
         if (putBackPreeditKey(keyEvent, currentSym))
             return;
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
-        const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
+        if (!shownBefore || *shownBefore.get() == 0) {
+            if (const std::string word = wordErasedBackTo(currentSym, keyEvent.states()); !word.empty()) {
+                EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+                shownBefore.reset(EnginePullPreedit(bambooEngine_.handle()));
+                if (shownBefore && word == shownBefore.get())
+                    deleteBeforeCursor(static_cast<int>(ngosen::utf8::length(word)));
+                else {
+                    EngineResetBetweenWords(bambooEngine_.handle());
+                    shownBefore.reset();
+                }
+            }
+        }
+        const bool startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
@@ -554,6 +578,8 @@ namespace ngosen {
             takeLetterCellShows();
         if (!leftFields_.empty())
             takeLetterTypedWhileAway();
+        if (oldPreBuffer_.empty() && canSendBackspaces())
+            reopenWordErasedBackTo(currentSym, keyEvent.states());
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
@@ -1210,7 +1236,10 @@ namespace ngosen {
         const uint64_t    commitsBefore = commitCount_;
         if (typedKey)
             fixStrayBeforeKey();
+        const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
         handleKey(keyEvent);
+        if (typedKey)
+            noteBackspaceRun(keyEvent, beforeBackspace);
         if (std::exchange(retypeAtRelease_, false))
             retypeStrayKey();
         if (typedKey)
@@ -1334,6 +1363,7 @@ namespace ngosen {
             syncOwnTyping();
             syncDiacritics();
             syncShorthand();
+            syncMacros();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && oldPreBuffer_.empty())
             noteTailAtWordStart();
@@ -1391,12 +1421,8 @@ namespace ngosen {
             }
             default: {
                 noteKeyWhileOff(keyEvent);
-                // A command typed in English is not an abbreviation. A code editor's terminal is one of its own
-                // fields, and keys going straight to it leave nothing to tell it from the others.
-                if (engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() &&
-                    !ngosen::isElectronCodeEditor(host_->field())) {
+                if (expandsMacrosWhileOff())
                     handleOffModeMacro(keyEvent, currentSym);
-                }
                 break;
             }
         }
@@ -1542,6 +1568,7 @@ namespace ngosen {
         if (g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire)) {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
+            backspaceRun_.reset();
             symbolRun_.clear();
             typedWordBreak_   = false;
             const Field field = host_->field();
@@ -1600,6 +1627,7 @@ namespace ngosen {
 
         if (!shouldCapitalize_ && options.capitalizeStartOfText && !keyEvent.hasModifier() && currentSym >= ngosen::key::a && currentSym <= ngosen::key::z)
             shouldCapitalize_ = atStartOfLine();
+        const bool sentenceEnded = shouldCapitalize_;
         if (shouldCapitalize_) {
             if (currentSym >= ngosen::key::a && currentSym <= ngosen::key::z) {
                 auto upperSym = currentSym - (ngosen::key::a - ngosen::key::A);
@@ -1611,15 +1639,13 @@ namespace ngosen {
             }
         }
 
-        if (!options.autoCapitalizeAfterPunctuation)
-            return currentSym;
         switch (currentSym) {
             case ngosen::key::period:
             case ngosen::key::exclam:
-            case ngosen::key::question: isPrevPunctuation_ = true; break;
+            case ngosen::key::question: isPrevPunctuation_ = options.autoCapitalizeAfterPunctuation; break;
             case ngosen::key::Return:
             case ngosen::key::KP_Enter:
-                shouldCapitalize_  = true;
+                shouldCapitalize_  = options.capitalizeStartOfText || sentenceEnded || isPrevPunctuation_;
                 isPrevPunctuation_ = false;
                 break;
             case ngosen::key::space:
@@ -1956,6 +1982,12 @@ namespace ngosen {
 
     // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
     // -- is by a dash: each symbol ends the word before the engine could look the key up.
+    // A command typed in English is not an abbreviation. A code editor's terminal is one of its own
+    // fields, and keys going straight to it leave nothing to tell it from the others.
+    bool TypingState::expandsMacrosWhileOff() {
+        return engine_->options().enableMacroInOffMode && engine_->options().enableMacro && !appKeptOff_ && !isCommandLine() && !ngosen::isElectronCodeEditor(host_->field());
+    }
+
     bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
@@ -1964,9 +1996,9 @@ namespace ngosen {
         noteSymbolRunKey(currentSym, text, keyEvent.hasModifier());
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
-        // The engine still holds the letters after the last symbol.
+        // The engine still holds the letters after the last symbol; with Vietnamese off the field shows their keys.
         const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        const std::string              open = preedit ? preedit.get() : "";
+        const std::string              open = mode() == ngosen::Mode::Off ? keysInEngine() : preedit ? preedit.get() : "";
         if (!replacesSymbolMacro(run, open))
             return false;
         // Symbols before the key stay as typed, as ( before >=; letters before it belong to it.
@@ -1981,12 +2013,14 @@ namespace ngosen {
                 return false;
             keyEvent.accept();
             dropGuessRun();
+            // The field now holds the expansion, not the keys noted for a retype.
+            forgetKeysWhileOff();
             if (!open.empty()) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 lastWord_.clear();
                 hasHistory_ = false;
-                if (opensInPreedit()) {
+                if (wordInPreedit()) {
                     host_->clearPreedit();
                     host_->refreshPreedit();
                     typed.resize(typed.size() - open.size());
@@ -2080,8 +2114,10 @@ namespace ngosen {
     // cursor at a word start; one that does not is trusted only right after a typed Space or Enter, as Sen
     // trusts it when fixing a mark. Tab may take an editor's completion, so it does not count.
     bool TypingState::replacesSymbolMacro(const std::string& run, const std::string& open) {
-        if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
-            !canSendBackspaces())
+        const bool typing = mode() == ngosen::Mode::Sen || mode() == ngosen::Mode::Preedit;
+        if (!engine_->options().enableMacro || rawWord_ || (vimOn() && vimState_ != VimState::Insert) || !canSendBackspaces())
+            return false;
+        if (!typing && !expandsMacrosWhileOff())
             return false;
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
@@ -2089,11 +2125,14 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         // Deleting one character per key is right only if the words before each symbol went in as typed,
         // and if the first key was not a closing mark the editor may only have stepped over.
-        if (!field.surroundingText || showsNothingTyped(s))
-            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(symbolRunShown_ + open);
+        if (!field.surroundingText || showsNothingTyped(s)) {
+            // With Vietnamese off every key of the run went to the field as typed.
+            const std::string shown = typing ? symbolRunShown_ + open : run;
+            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(shown);
+        }
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
-        const std::string before = textBeforeCursor(s) + (opensInPreedit() ? open : "");
+        const std::string before = textBeforeCursor(s) + (wordInPreedit() ? open : "");
         if (!isEndsWith(before, run))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
@@ -2127,9 +2166,12 @@ namespace ngosen {
         // A Firefox that just opened resets well after our commit; Backspace still checks the field first.
         constexpr uint64_t SpaceFixResetUs = 250000;
         const bool         ownWordEnd      = ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
-        const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
-        std::string        committed       = ownCommit ? lastWord_ : std::string();
-        std::string        dropped         = ownCommit ? droppedWord_ : std::string();
+        // Some apps reset after each Backspace; a reset well after one may be a click.
+        if (backspaceRun_ && ngosen::monotonicUs() - backspaceRun_->lastUs >= SpaceFixResetUs)
+            backspaceRun_.reset();
+        const bool  ownCommit = ownWordEnd && !lastWord_.empty();
+        std::string committed = ownCommit ? lastWord_ : std::string();
+        std::string dropped   = ownCommit ? droppedWord_ : std::string();
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);

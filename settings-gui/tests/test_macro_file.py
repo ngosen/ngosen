@@ -8,6 +8,7 @@ import unittest
 from core import macro_file
 
 UNIKEY = ";DO NOT DELETE THIS LINE*** version=1 ***\nbt:biết\nhn:Hà Nội\nsđt:số điện thoại\n"
+EVKEY = "\x04<<Đây là dòng làm dấu Unicode, không được sửa hoặc xoá dòng này>>\x04\r\n"
 
 
 class ReadTest(unittest.TestCase):
@@ -44,6 +45,29 @@ class ReadTest(unittest.TestCase):
             found = macro_file.read(self.file(data))
             self.assertEqual([e["Key"] for e in found.entries], ["bt", "hn", "sđt"])
             self.assertEqual(found.entries[1]["Value"], "Hà Nội")
+
+    def test_reads_an_evkey_file(self):
+        text = EVKEY + ">=||≥\r\ng.h||GitHub\r\nweb||https://a.b/c||d\r\nusa||United States"
+        found = macro_file.read(self.file(b"\xef\xbb\xbf" + text.encode(), "evkmacro.txt"))
+        self.assertEqual(
+            found.entries,
+            [
+                {"Key": ">=", "Value": "≥"},
+                {"Key": "g.h", "Value": "GitHub"},
+                {"Key": "web", "Value": "https://a.b/c||d"},
+                {"Key": "usa", "Value": "United States"},
+            ],
+        )
+        self.assertEqual(found.skipped, [])
+
+    def test_an_evkey_text_with_line_breaks_is_reported(self):
+        found = macro_file.parse(EVKEY + "sig||one\ufffetwo\r\nko||không\r\n")
+        self.assertEqual(found.entries, [{"Key": "ko", "Value": "không"}])
+        self.assertEqual(found.skipped, [2])
+
+    def test_two_bars_split_nothing_in_a_unikey_file(self):
+        found = macro_file.parse("or:a||b\n")
+        self.assertEqual(found.entries, [{"Key": "or", "Value": "a||b"}])
 
     def test_the_unikey_linux_header_has_no_semicolon(self):
         found = macro_file.read(
@@ -93,6 +117,62 @@ class ReadTest(unittest.TestCase):
     def test_a_file_with_no_macros_is_refused(self):
         with self.assertRaisesRegex(ValueError, "No macros found in “notes.txt”"):
             macro_file.read(self.file(b"shopping list\nmilk\n", "notes.txt"))
+
+
+class ScopeTest(unittest.TestCase):
+    SCOPED = [
+        {"Key": "who", "Value": "World Health Organization", "Scope": "English"},
+        {"Key": "hn", "Value": "Hà Nội", "Scope": "Vietnamese"},
+        {"Key": ">=", "Value": "≥", "Scope": "English"},
+        {"Key": "kg", "Value": "kính gửi"},
+    ]
+
+    def written(self, entries):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "go-tat.txt")
+            macro_file.write(path, entries)
+            with open(path, encoding="utf-8") as f:
+                return f.read().splitlines(), macro_file.read(path)
+
+    def test_scopes_come_back_from_a_file_ngosen_wrote(self):
+        lines, found = self.written(self.SCOPED)
+        self.assertEqual(found, macro_file.Read(self.SCOPED, []))
+
+    def test_unikey_skips_the_scope_lines(self):
+        # Unikey takes every line with a colon as a macro and skips the others.
+        lines, _found = self.written(self.SCOPED)
+        macro_lines = [line for line in lines[1:] if ":" in line]
+        self.assertEqual(
+            macro_lines, ["who:World Health Organization", "hn:Hà Nội", ">=:≥", "kg:kính gửi"]
+        )
+        self.assertEqual(lines[1:3], [";ngosen vietnamese hn", ";ngosen english who >="])
+
+    def test_a_file_without_scopes_has_no_scope_line(self):
+        lines, _found = self.written([{"Key": "kg", "Value": "kính gửi"}])
+        self.assertEqual(lines[1:], ["kg:kính gửi"])
+
+    def test_a_key_the_line_cannot_hold_is_left_out_of_it(self):
+        entries = [{"Key": "a:b", "Value": "x", "Scope": "English"}, *self.SCOPED]
+        lines, _found = self.written(entries)
+        self.assertEqual(lines[1:3], [";ngosen vietnamese hn", ";ngosen english who >="])
+
+    def test_an_unknown_scope_word_limits_nothing(self):
+        found = macro_file.parse(";ngosen french hn\n;ngosen english WHO\nwho:x\nhn:y\n")
+        self.assertEqual(
+            found.entries,
+            [{"Key": "who", "Value": "x", "Scope": "English"}, {"Key": "hn", "Value": "y"}],
+        )
+
+    def test_the_files_text_keeps_every_scope(self):
+        differing = [{"Key": "HN", "Value": "Hanoi"}]
+        self.assertEqual(
+            macro_file.take_from_file(self.SCOPED, differing),
+            [
+                {**self.SCOPED[0]},
+                {"Key": "hn", "Value": "Hanoi", "Scope": "Vietnamese"},
+                *self.SCOPED[2:],
+            ],
+        )
 
 
 class MergeTest(unittest.TestCase):

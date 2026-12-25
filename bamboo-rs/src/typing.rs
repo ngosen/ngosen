@@ -567,6 +567,15 @@ impl Typing {
         self.engine.set_offering_english(on);
     }
 
+    /// Lets the box offer every word typed without marks its spellings with them (`biet` to `biết`),
+    /// while `Guessing::adds_marks` is off or `changes_nothing` on; off by default, only a run's
+    /// first word is offered them. They may come first in the box, so leave it off where a key such
+    /// as Tab, which a command line uses too, picks the first word.
+    pub fn set_offering_marks(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.set_offering_marks(on);
+    }
+
     /// Up to six words or phrases the word being typed may grow into, best first; with nothing
     /// typed after a word and a Space, the words likely to come next. Empty with the box off, with
     /// no store, or in a private field.

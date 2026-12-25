@@ -140,13 +140,18 @@ invalid words) on.
   "Tắt" in the `` ` `` menu. Nor in a code editor such as VS Code, whose own terminal cannot be told from its
   other fields. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
   `ngosen.conf`).
+  Each macro has "Dùng khi" (Use when): "Cả hai" (Both), "Gõ tiếng Việt" (Typing Vietnamese) or
+  "Gõ tiếng Anh" (Typing English, which is while Vietnamese is turned off). It is `Scope` in
+  `conf/ngosen-macro-table.conf`; a row without it is Both. With `EnableMacroInOffMode=False` only the
+  macros set to "Gõ tiếng Anh" expand while Vietnamese is off.
 - **Từ điển tuỳ chỉnh** (Custom Dictionary), tab "Từ điển" (Dictionary) of "Từ điển & sơ đồ phím"
   (Dictionary & keymap). Open it with "Từ điển tuỳ chỉnh…" (Custom dictionary…) under "Từ điển và sơ đồ phím"
   (Dictionary and keymap) on "Nâng cao". These are words that keep their marks although Auto restore would
   turn them back into keys, such as chat spellings like `kạ`. Teencode in the `` ` `` menu
   does this for a whole app.
 - **"Gõ nhanh"** (Quick typing) page, "Dấu câu và viết hoa" (Punctuation and capitals) group: two spaces give
-  a period, capital after `. ! ?` and Enter, capital at the start of a field or line. `--` → `—` is in the
+  a period, capital after `. ! ?` ("Tự viết hoa đầu câu"), capital in an empty
+  field and after Enter ("Tự viết hoa đầu dòng"). `--` → `—` is in the
   "Khác" (Other) group on "Nâng cao" (Advanced). The "Gõ nhanh" page's "Gõ ngắn" (Short typing) group has
   two options, both off by default and working only while "Kiểu gõ" is "Telex" or "VNI": `g h k` for a final `ng nh ch`
   (`khoog`, in VNI `kho6g` → `không`) and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
@@ -219,7 +224,11 @@ nhật ký gõ"). Other switches, such as "Tự viết hoa", are in the settings
 - `ngosen-check --settings`: also prints every setting of the settings window, the mode and switches set for
   each app, and how many macros and dictionary words there are. Read it instead of guessing what is on.
 - `ngosen-toggle`: switches English and Vietnamese, even when no text field has focus, but without Cứu chữ.
-  Bind it to a desktop shortcut; none is set up for it. When it cannot switch, it tries to show a desktop
-  notification.
+  Bind it to a desktop shortcut; none is set up for it. "Tìm hiểu thêm" under "Phím chuyển Anh/Việt" on
+  "Gõ chữ" shows how on the running desktop, with a copy button. Suggest `Alt+Z`; avoid `Ctrl+Shift+…` and
+  `Ctrl+…`, which can also count as a tap of the switch key or of the key that keeps a word as typed.
+  Holding the shortcut switches once: calls less than 0.7 s apart count as one press. With "Phím chuyển áp
+  dụng cho" set to "Từng app" and no field focused, apps with a choice of their own keep it; "Mọi app"
+  switches those too, except apps set to OFF in the `` ` `` menu. When it cannot switch, it tries to show a desktop notification.
 - `ngosen-save-log`: saves the typing log for a bug report, like "Lưu nhật ký gõ" in the tray menu.
 - `fcitx5-ngosen-settings --page check`: opens the settings window on "Kiểm tra máy".

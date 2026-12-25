@@ -172,6 +172,91 @@ namespace ngosen {
             offerRetone(*word, keyUtf8, 0, sym, states, keyUtf8, std::move(after));
     }
 
+    void TypingState::noteBackspaceRun(const KeyPress& keyEvent, const Surrounding& before) {
+        if (!key::isBackspace(keyEvent.sym()) || keyEvent.hasModifier() || keyEvent.accepted() || !before.isValid() || before.cursor() != before.anchor()) {
+            backspaceRun_.reset();
+            return;
+        }
+        if (!backspaceRun_)
+            backspaceRun_ = BackspaceRun{utf8::decode(before.text()), before.cursor(), 0, 0};
+        ++backspaceRun_->count;
+        backspaceRun_->lastUs = monotonicUs();
+    }
+
+    std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
+        if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) ||
+            outputCharset() != "Unicode")
+            return {};
+        const Field field = host_->field();
+        if (field.password || field.hidesText() || showsNoTypedText(field) || isGnomeSearch(field) || !field.surroundingText || surroundingUntrusted() || cellKeepsOwnText())
+            return {};
+        const std::string key = host_->keyText(sym);
+        if (key.size() != 1 || !isWordChar(static_cast<unsigned char>(key[0])))
+            return {};
+        const Surrounding   s   = host_->surrounding();
+        const BackspaceRun& run = *backspaceRun_;
+        if (!s.isValid() || s.cursor() != s.anchor() || s.cursor() + run.count != run.cursor || run.cursor > run.text.size() || isAddressBar(s))
+            return {};
+        // A late report, another field or text the app added differs from the letters erased.
+        const std::u32string text = utf8::decode(s.text());
+        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
+            return {};
+        // One Backspace may erase an emoji or a letter with all its marks, so the count tells nothing there.
+        const auto isCombining    = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
+        const auto isOneKeystroke = [](char32_t c) { return c < 0x300 || (c >= 0x1E00 && c <= 0x1EFF) || (c >= 0x2010 && c <= 0x2027); };
+        if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isOneKeystroke))
+            return {};
+        size_t start = s.cursor();
+        while (start > 0 && isWordChar(text[start - 1]))
+            --start;
+        if (start > 0 && isCombining(text[start - 1]))
+            return {};
+        const std::u32string letters = text.substr(start, s.cursor() - start);
+        if (!isRetonable(letters))
+            return {};
+        std::string word = charsOf(s.text(), start, letters.size());
+        return keyChangesWord(word, sym, states) ? word : std::string();
+    }
+
+    // A plain word is its own keys, so it may take any letter. One with marks could lose them if the word
+    // came to be shown as typed.
+    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const {
+        CGoObject engine(newBambooEngine());
+        setOption(engine.handle());
+        EngineRebuildFromText(engine.handle(), word.c_str());
+        EngineProcessKeyEvent(engine.handle(), sym, states);
+        const UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
+        const std::string      shown = preedit ? preedit.get() : "";
+        if (!engine_->options().retoneSelection && withoutToneMark(shown) == withoutToneMark(word))
+            return false;
+        const size_t length = utf8::length(word);
+        if (length == word.size())
+            return true;
+        if (shown == word || utf8::length(shown) != length)
+            return false;
+        // The end of the word restores one that is not Vietnamese, without the marks it had.
+        EngineProcessKeyEvent(engine.handle(), key::space, 0);
+        const UniqueCPtr<char> committed(EnginePullCommit(engine.handle()));
+        return committed && shown + " " == committed.get();
+    }
+
+    void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {
+        const std::string word = wordErasedBackTo(sym, states);
+        if (word.empty())
+            return;
+        // A new tone alone is offered as a retone, which Tab or Esc takes back.
+        const std::string toned = retoned(word, sym, states);
+        if (!toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+            return;
+        EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+        const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));
+        if (shown && word == shown.get()) {
+            oldPreBuffer_ = word;
+            hasHistory_   = true;
+        } else
+            EngineResetBetweenWords(bambooEngine_.handle());
+    }
+
     void TypingState::forgetSelection() {
         selectedBeforeKey_.reset();
         host_->takeSelection();

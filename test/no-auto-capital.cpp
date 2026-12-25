@@ -38,7 +38,7 @@ int main() {
     config.setValueByPath("Mode", "Preedit");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
-    config.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
+    config.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(config);
 
     struct Case {
@@ -52,6 +52,7 @@ int main() {
     const Case                   cases[]   = {
         {"no hint", "dbus", fcitx::CapabilityFlags{}, "Kg"},
         {"no automatic capitals", "dbus", fcitx::CapabilityFlag::NoAutoUpperCase, "kg"},
+        {"an email address", "wayland_v2", fcitx::CapabilityFlag::Email, "kg"},
         {"lower case without spell checking", "dbus", lowercase | fcitx::CapabilityFlag::NoSpellCheck, "kg"},
         {"a Qt WebEngine text box", "dbus", lowercase, "Kg"},
         {"lower case over Wayland", "wayland_v2", lowercase, "kg"},

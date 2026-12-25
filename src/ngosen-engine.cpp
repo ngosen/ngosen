@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -253,17 +254,56 @@ namespace fcitx {
         return cachedValue;
     }
 
-    static inline uintptr_t newMacroTable(const ngosenMacroTable& macroTable) {
-        const auto&        macros = *macroTable.macros;
-        std::vector<char*> charArray;
+    // The macros of the scopes that `expands` accepts.
+    template <typename Expands>
+    static inline uintptr_t newMacroTable(const ngosenMacroTable& macroTable, Expands expands) {
+        const auto&          macros = *macroTable.macros;
+        std::vector<char*>   charArray;
+        std::vector<uint8_t> keep;
         charArray.reserve((macros.size() * 2) + 1);
-        for (const auto& keymap : macros) {
+        keep.reserve(macros.size());
+        for (const auto& macro : macros) {
             // External C API doesn't use const, but doesn't modify data
-            charArray.push_back(const_cast<char*>(keymap.key->data()));   //NOLINT
-            charArray.push_back(const_cast<char*>(keymap.value->data())); //NOLINT
+            charArray.push_back(const_cast<char*>(macro.key->data()));   //NOLINT
+            charArray.push_back(const_cast<char*>(macro.value->data())); //NOLINT
+            keep.push_back(expands(*macro.scope) ? 1 : 0);
         }
         charArray.push_back(nullptr);
-        return NewMacroTable(charArray.data());
+        return NewMacroTableOf(charArray.data(), keep.data());
+    }
+
+    bool NgoSenEngine::scopeSavedSymbolMacros(RawConfig& table) const {
+        const auto* scoped = table.valueByPath("SymbolMacrosScoped");
+        if (scoped != nullptr && *scoped == "True")
+            return false;
+        table.setValueByPath("SymbolMacrosScoped", "True");
+        const auto rows = table.get("Macro");
+        if (!rows)
+            return false;
+        const std::string method  = config_.inputMethod.value();
+        bool              changed = false;
+        for (const auto& name : rows->subItems()) {
+            const auto  row   = rows->get(name);
+            const auto* key   = row->valueByPath("Key");
+            const auto* scope = row->valueByPath("Scope");
+            if (key == nullptr || (scope != nullptr && *scope != "Both") || std::none_of(key->begin(), key->end(), [](unsigned char c) { return std::ispunct(c) != 0; }))
+                continue;
+            // A key the input method holds as one word, as VIQR holds a^, expands in English typing like a key of letters.
+            if (method == "Custom" || InputMethodTakesSymbols(method.c_str(), key->c_str()))
+                continue;
+            row->setValueByPath("Scope", "Vietnamese");
+            changed = true;
+        }
+        return changed;
+    }
+
+    void NgoSenEngine::loadMacroTables() {
+        macroTableObject_.reset(newMacroTable(macroTables_, [](MacroScope scope) { return scope != MacroScope::English; }));
+        // A macro set for English expands there even for those who keep the others to Vietnamese.
+        const bool both = config_.enableMacroInOffMode.value();
+        englishMacroTableObject_.reset(newMacroTable(macroTables_, [both](MacroScope scope) { return scope == MacroScope::English || (both && scope == MacroScope::Both); }));
+        const auto& macros = *macroTables_.macros;
+        hasEnglishMacro_   = std::any_of(macros.begin(), macros.end(), [](const ngosenMacro& macro) { return *macro.scope == MacroScope::English; });
     }
 
     static inline std::vector<std::string> convertToStringList(char** list) {
@@ -283,6 +323,13 @@ namespace fcitx {
             return 0;
         }
         return macroTableObject_.handle();
+    }
+
+    uintptr_t NgoSenEngine::englishMacroTable() const {
+        if (config_.inputMethod.value().empty()) {
+            return 0;
+        }
+        return englishMacroTableObject_.handle();
     }
 
     TypingStateProperty::TypingStateProperty(std::unique_ptr<ngosen::TypingState> state) : state_(std::move(state)) {}
@@ -685,8 +732,13 @@ namespace fcitx {
         if (!release.empty())
             announceRelease(release);
         readAsIni(customKeymap_, CustomKeymapFile);
-        readAsIni(macroTables_, MacroTableFile);
-        macroTableObject_.reset(newMacroTable(macroTables_));
+        // The file is changed as read: rows fcitx5 does not load stay in it.
+        RawConfig macros;
+        readAsIni(macros, MacroTableFile);
+        if (scopeSavedSymbolMacros(macros) && !safeSaveAsIni(macros, MacroTableFile))
+            NGOSEN_WARN("could not save the macro table");
+        macroTables_.load(macros);
+        loadMacroTables();
         readAsIni(appSwitchesTables_, AppSwitchFile);
         readAsIni(inputMethodApps_, InputMethodAppsFile);
         readAsIni(charsetApps_, CharsetAppsFile);
@@ -810,8 +862,8 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."),
-                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
+                _("Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."), std::vector<std::string>{"open", _("Show")},
+                neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
 #endif
@@ -929,7 +981,7 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
-        ngosen::mergeCapitalizeStart(migrated);
+        ngosen::splitCapitals(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
         // A restored backup carries the version it was made at; the upgrades must not run again.
@@ -960,12 +1012,12 @@ namespace fcitx {
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
         o.enableMacro                    = config_.enableMacro.value();
-        o.enableMacroInOffMode           = config_.enableMacroInOffMode.value();
+        o.enableMacroInOffMode           = config_.enableMacroInOffMode.value() || hasEnglishMacro_;
         o.capitalizeMacro                = config_.capitalizeMacro.value();
         o.chatShorthand                  = config_.chatShorthand.value();
         o.chatShorthandInTerminals       = config_.chatShorthandInTerminals.value();
         o.autoCapitalizeAfterPunctuation = config_.autoCapitalizeAfterPunctuation.value();
-        o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
+        o.capitalizeStartOfText          = config_.capitalizeStartOfText.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.shortFinals                    = config_.shortFinals.value();
@@ -1008,6 +1060,7 @@ namespace fcitx {
 
     void NgoSenEngine::populateConfig() {
         ngosen::setUiVietnamese(*config_.uiLanguage == UiLanguage::Vietnamese);
+        loadMacroTables();
         syncOptions();
         openDiacritics();
         // Kept open while Đoán dấu is off, so it learns nothing then either.
@@ -1041,9 +1094,15 @@ namespace fcitx {
             safeSaveAsIni(customKeymap_, CustomKeymapFile);
             refreshEngine();
         } else if (path == "ngosen-macro") {
-            macroTables_.load(config, true);
+            // A table restored from a backup made before scopes comes marked as not scoped yet.
+            const auto* scoped = config.valueByPath("SymbolMacrosScoped");
+            RawConfig   table  = config;
+            if (scoped != nullptr && *scoped == "False")
+                scopeSavedSymbolMacros(table);
+            macroTables_.load(table, true);
             safeSaveAsIni(macroTables_, MacroTableFile);
-            macroTableObject_.reset(newMacroTable(macroTables_));
+            loadMacroTables();
+            syncOptions();
             refreshEngine();
         } else if (path == "app_rules") {
             appRulesTables_.load(config, true);
@@ -1917,8 +1976,19 @@ namespace fcitx {
 
     std::optional<bool> NgoSenEngine::toggleFromShortcut() {
         // Modifiers still held come up after this, and their release must not count as a tap of the toggle key.
-        toggleTapArmed_       = false;
-        retypeOnRelease_      = false;
+        toggleTapArmed_  = false;
+        retypeOnRelease_ = false;
+        // Longer than desktops wait before a held key starts repeating.
+        constexpr uint64_t repeatWindowUs = 700000;
+        const uint64_t     now            = ::ngosen::monotonicUs();
+        const bool         repeats        = shortcutCallTime_ != 0 && now - shortcutCallTime_ < repeatWindowUs;
+        shortcutCallTime_                 = now;
+        if (!repeats)
+            shortcutAnswer_ = switchFromShortcut();
+        return shortcutAnswer_;
+    }
+
+    std::optional<bool> NgoSenEngine::switchFromShortcut() {
         InputContext* focused = nullptr;
         instance_->inputContextManager().foreachFocused([&focused](InputContext* ic) {
             focused = ic;

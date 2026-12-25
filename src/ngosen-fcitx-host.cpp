@@ -165,7 +165,7 @@ namespace ngosen {
 
     static bool asksForNoCapitals(const fcitx::CapabilityFlags& caps, const std::string& frontend) {
         using fcitx::CapabilityFlag;
-        if (caps.test(CapabilityFlag::NoAutoUpperCase))
+        if (caps.testAny(fcitx::CapabilityFlags{CapabilityFlag::NoAutoUpperCase, CapabilityFlag::Email}))
             return true;
         if (!caps.test(CapabilityFlag::Lowercase) || caps.testAny(fcitx::CapabilityFlags{CapabilityFlag::UppercaseWords, CapabilityFlag::UppwercaseSentences}))
             return false;

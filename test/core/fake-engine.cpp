@@ -36,6 +36,11 @@ namespace {
         return fd == -1 ? uintptr_t{0} : NewWordList(static_cast<uintptr_t>(fd));
     }
 
+    uintptr_t systemDictionary() {
+        const int fd = ::open(NGOSEN_TEST_DICTIONARY, O_RDONLY | O_CLOEXEC);
+        return fd == -1 ? uintptr_t{0} : NewDictionary(static_cast<uintptr_t>(fd));
+    }
+
     uintptr_t shorthand(const char* path) {
         const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
         return fd == -1 ? uintptr_t{0} : NewShorthand(static_cast<uintptr_t>(fd));
@@ -86,11 +91,10 @@ namespace ngosen::test {
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);
+        // Read once: tests build many of these, and the lists never change.
         // The engine loads the system dictionary even with the custom dictionary off.
-        const int fd = ::open(NGOSEN_TEST_DICTIONARY, O_RDONLY | O_CLOEXEC);
-        if (fd != -1)
-            dictionary_ = NewDictionary(static_cast<uintptr_t>(fd));
-        // Read once: tests build many of these, and the list never changes.
+        static const uintptr_t dictionary    = systemDictionary();
+        dictionary_                          = dictionary;
         static const uintptr_t englishWords  = wordList(NGOSEN_TEST_ENGLISH_WORDS);
         static const uintptr_t keepWords     = wordList(NGOSEN_TEST_KEEP_WORDS);
         static const uintptr_t chatShorthand = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);
@@ -101,15 +105,26 @@ namespace ngosen::test {
         diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", "");
     }
 
-    void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
-        std::vector<char*> pairs;
-        for (const auto& [key, value] : macros) {
-            pairs.push_back(const_cast<char*>(key.c_str()));   //NOLINT
-            pairs.push_back(const_cast<char*>(value.c_str())); //NOLINT
+    namespace {
+        uintptr_t tableOf(const std::vector<std::pair<std::string, std::string>>& macros) {
+            std::vector<char*> pairs;
+            for (const auto& [key, value] : macros) {
+                pairs.push_back(const_cast<char*>(key.c_str()));   //NOLINT
+                pairs.push_back(const_cast<char*>(value.c_str())); //NOLINT
+            }
+            pairs.push_back(nullptr);
+            return NewMacroTable(pairs.data());
         }
-        pairs.push_back(nullptr);
+    } // namespace
+
+    void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
         DeleteObject(macroTable_);
-        macroTable_ = NewMacroTable(pairs.data());
+        macroTable_ = tableOf(macros);
+    }
+
+    void FakeResources::setEnglishMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
+        DeleteObject(englishMacroTable_);
+        englishMacroTable_ = tableOf(macros);
     }
 
     void FakeResources::learnDiacriticsInto(const std::string& path) {
@@ -137,7 +152,7 @@ namespace ngosen::test {
 
     FakeResources::~FakeResources() {
         DeleteObject(macroTable_);
-        DeleteObject(dictionary_);
+        DeleteObject(englishMacroTable_);
         DeleteObject(diacritics_);
         DeleteObject(ownShorthand_);
     }

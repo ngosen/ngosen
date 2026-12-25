@@ -64,6 +64,7 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
+  An English word kept as typed turns into the Vietnamese word of the same Telex keys: `is` → `í`, `now` → `nơ`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
   (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
   (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading from a version before 1.15.3 turned it off

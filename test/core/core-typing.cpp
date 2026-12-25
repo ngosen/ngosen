@@ -18,6 +18,7 @@
 #include "ngosen-utf8.h"
 #include "ngosen-xtest.h"
 
+#include <array>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -194,11 +195,12 @@ namespace {
 
     // GTK apps reset the input context when Enter inserts a new line; resetAfter says after which key.
     std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false,
-                                       const std::string& program = {}, bool noAutoCapital = false) {
+                                       const std::string& program = {}, bool noAutoCapital = false, bool sentences = true, bool lines = true) {
         realMode = ngosen::Mode::Preedit;
         FakeLoop      loop;
         FakeResources resources;
-        resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
+        resources.mutableOptions().autoCapitalizeAfterPunctuation = sentences;
+        resources.mutableOptions().capitalizeStartOfText          = lines;
         Field field                                               = makeField("wayland", true, program);
         field.noAutoCapital                                       = noAutoCapital;
         auto                owned                                 = std::make_unique<FakeHost>(loop, field);
@@ -234,6 +236,24 @@ namespace {
         check(shell == "lscd. git", "auto-capitalize: commands in a terminal stay as typed", shell);
         const std::string refused = typeWithAutoCapitalize({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'}, SIZE_MAX, false, false, {}, true);
         check(refused == "ban. tôi", "auto-capitalize: off after '. ' in a field that asks for no capitals", refused);
+    }
+
+    void testCapitalSwitchesAreSeparate() {
+        using namespace ngosen::key;
+        const auto  sentencesOnly = [](const std::vector<uint32_t>& keys) { return typeWithAutoCapitalize(keys, SIZE_MAX, false, false, {}, false, true, false); };
+        const auto  linesOnly     = [](const std::vector<uint32_t>& keys) { return typeWithAutoCapitalize(keys, SIZE_MAX, false, false, {}, false, false, true); };
+        std::string text          = sentencesOnly({'b', 'a', 'n', Return, 't', 'o', 'o', 'i'});
+        check(text == "bantôi", "sentence capitals only: a new line stays lower case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'});
+        check(text == "ban. Tôi", "sentence capitals only: a letter after '. ' is upper case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, Return, 't', 'o', 'o', 'i'});
+        check(text == "ban.Tôi", "sentence capitals only: a sentence that ends the line starts the next one upper case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, space, Return, 't', 'o', 'o', 'i'});
+        check(text == "ban. Tôi", "sentence capitals only: so does one with a space after it", text);
+        text = linesOnly({'b', 'a', 'n', Return, 't', 'o', 'o', 'i'});
+        check(text == "banTôi", "line capitals only: a letter after Enter is upper case", text);
+        text = linesOnly({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'});
+        check(text == "ban. tôi", "line capitals only: a letter after '. ' stays lower case", text);
     }
 
     // Types "viee" in Preedit, ends it the way named, then types "a"; returns what was committed and the preedit left.
@@ -347,6 +367,7 @@ namespace {
         bool*                                            learned      = nullptr; // set to whether Đoán dấu learned anything
         ngosen::LockWordKey                              lockKey      = ngosen::LockWordKey::Ctrl;
         bool                                             shippedTable = false; // the table users get, which knows chat words
+        bool                                             shortFinals  = false; // g, h, k end a word for ng, nh, ch
     };
 
     std::string learnedFile();
@@ -373,6 +394,7 @@ namespace {
         resources.terminalHidesInput                              = run.hidesInput;
         resources.mutableOptions().enableMacroInOffMode           = run.macrosWhileOff;
         resources.mutableOptions().lockWordKey                    = run.lockKey;
+        resources.mutableOptions().shortFinals                    = run.shortFinals;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = run.capitals;
         resources.mutableOptions().capitalizeStartOfText          = run.capitals;
         if (!run.charset.empty())
@@ -543,6 +565,208 @@ namespace {
             const std::string text = typeGuessingInApp(field, ngosen::Mode::Sen, keys, {.quirks = {.hidesSpaceAtEnd = true}, .guess = false, .learn = false, .keyMs = 300});
             check(text == want, "Writer: Backspace after Space: " + keys, text);
         }
+    }
+
+    // Space and Backspace leave the word as if neither was typed, however fast they come.
+    void testReopenedWordGoesOnFromItsKeys() {
+        Field silent                                  = makeField("dbus", false);
+        silent.keyEventOrderFix                       = true;
+        const std::vector<std::pair<Field, int>> apps = {{makeField("wayland", true), 0}, {makeField("wayland", true), 40}, {silent, 0}};
+        for (const auto& [field, lagMs] : apps) {
+            for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+                // Preedit takes a word back only from a field that shows it.
+                if (mode == ngosen::Mode::Preedit && !field.surroundingText)
+                    continue;
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"ddaay \bs ", "đấy "},
+                                                                                                 {"nguoif \bw ", "người "},
+                                                                                                 {"mungj \bwf ", "mừng "},
+                                                                                                 {"down \bs ", "downs "},
+                                                                                                 {"coongj \bws ", "cứng "},
+                                                                                                 {"coongj \bw\b\b\ban ", "can "},
+                                                                                                 {"ddee \bs ", "đế "}}) {
+                    for (const int keyMs : {3, 20, 200}) {
+                        // A field that still shows the text from before the Space gives no word back.
+                        if (lagMs > keyMs)
+                            continue;
+                        // Backspaces this fast overtake the replacement in a field that reports nothing.
+                        if (keyMs == 3 && !field.surroundingText && keys.find("\b\b") != std::string::npos)
+                            continue;
+                        const std::string text = typeGuessingInApp(field, mode, keys, {.quirks = {.lagMs = lagMs}, .guess = false, .learn = false, .keyMs = keyMs});
+                        check(text == want,
+                              "reopened word: " + keys + (mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit") + (field.surroundingText ? ", reports" : "") + ", lag " +
+                                  std::to_string(lagMs) + ", a key each " + std::to_string(keyMs) + " ms",
+                              text);
+                    }
+                }
+            }
+        }
+    }
+
+    void testHornTakenBackIsNotFixed() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            std::string text = typeGuessingInApp(makeField("wayland", true), mode, "cuwng coongww ", {.guess = false, .fix = true, .shippedTable = true});
+            check(text == "cưng coongw ", "the second w keeps the letters, whatever was typed before", text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "vui log1\b cho ", {.shippedTable = true, .shortFinals = true});
+            check(text == "vui lòng cho ", "a word that kept its keys for a digit is still guessed", text);
+        }
+    }
+
+    // Backspaces past more than one Space go back to a word whose keys are no longer known.
+    void testWordErasedBackToGoesOn() {
+        const auto type = [](const Field& field, ngosen::Mode mode, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, int keyMs = 50) {
+            return typeGuessingInApp(field, mode, keys, {.quirks = quirks, .guess = false, .learn = false, .keyMs = keyMs});
+        };
+        const Field app   = makeField("wayland", true);
+        const Field gnome = makeField("ibus", true);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"cung  \b\bw ", "cưng "},
+                                                                                             {"dan  \b\bd ", "đan "},
+                                                                                             {"cung  \b\bws ", "cứng "},
+                                                                                             {"cung, \b\bw ", "cưng "},
+                                                                                             {"tan ban\b\b\b\baf ", "tần "},
+                                                                                             {"khacs oke\b\b\b\bj ", "khạc "},
+                                                                                             {"cung  \b\bs ", "cúng "},
+                                                                                             {"cung  \b\ban ", "cungan "},
+                                                                                             {"hello  \b\bs ", "hellos "}}) {
+                const std::string text = type(app, mode, keys);
+                check(text == want, "word erased back to: " + keys + where, text);
+            }
+            // Keys faster than the reports must not delete by what the field showed before.
+            for (const Field& field : {app, gnome}) {
+                for (const int lagMs : {40, 60, 100}) {
+                    const std::string text = type(field, mode, "toi cung an\b\b\b\bw ", {.lagMs = lagMs}, 20);
+                    check(text == "toi cunw ", field.frontend + ": word erased back to, lag " + std::to_string(lagMs) + where, text);
+                }
+            }
+            for (const std::string keys : {"cung  \b\bw ", "cung ban\b\b\b\bw "}) {
+                const std::string text = type(gnome, mode, keys);
+                check(text == "cưng ", "behind the IBus bridge, word erased back to: " + keys + where, text);
+            }
+            Field password    = app;
+            password.password = true;
+            std::string text  = type(password, mode, "cung  \b\bw ");
+            check(text == "cungw ", "a password is left alone" + where, text);
+        }
+        const std::string text = type(makeField("wayland", false), ngosen::Mode::Sen, "cung  \b\bw ");
+        check(text == "cungw ", "a field that reports nothing keeps the key", text);
+    }
+
+    // Backspaces after initial, then what happens in between, then keys.
+    std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
+                                 const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2,
+                                 const char* charset = "Unicode") {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().retoneSelection = retone;
+        resources.mutableOptions().outputCharset   = charset;
+        auto                owned                  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), quirks);
+        auto*               app                    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        app->pageInserts(initial, "");
+        loop.pump(150);
+        const auto type = [&](uint32_t sym) {
+            app->type(sym);
+            loop.pump(55);
+        };
+        // Fast enough for the next key to come before a late report.
+        for (int i = 0; i < backspaces; ++i) {
+            app->type(ngosen::key::BackSpace);
+            loop.pump(quirks.reportDelayMs > 0 ? 30 : 55);
+        }
+        if (between)
+            between(*app, state, loop);
+        if (quirks.reportDelayMs == 0)
+            loop.pump(80);
+        for (const char c : keys)
+            type(static_cast<unsigned char>(c));
+        loop.pump(300);
+        g_mouse_clicked.store(false);
+        return app->text();
+    }
+
+    void testOnlyTheWordErasedBackToGoesOn() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string where = mode == ngosen::Mode::Sen ? ", Sen" : ", Preedit";
+            std::string       text  = goOnAfterErasing(mode, "toi cung  ", "w ");
+            check(text == "toi cưng ", "control: the word goes on" + where, text);
+            text = goOnAfterErasing(mode, "hola  ", "w ", {}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.focusNewFieldWith("cung", 15); });
+            check(text == "cungw ", "a word in another field is left alone" + where, text);
+            text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.hidesCursorMoves = true}, [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) {
+                app.moveCursor(5);
+                g_mouse_clicked.store(true);
+            });
+            check(text == "nhanhw  cung", "a click the app does not report" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.hidesSelectionEnd = true, .erasesOnPreedit = true},
+                                    [](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop&) { app.suggest("!canada", true); });
+            check(text == "toi cungw ", "text the app suggests after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cu\u0300ng  ", "w ");
+            check(text == "toi cu\u0300ngw ", "a word with combining marks" + where, text);
+            for (const int afterMs : {0, 300}) {
+                text = goOnAfterErasing(mode, "nhanh cung  ", "w ", {.erasesOnPreedit = true, .reportsTextAtChange = true},
+                                        [afterMs](ngosen::test::FakeApp& app, ngosen::TypingState& state, FakeLoop& loop) {
+                                            loop.pump(afterMs);
+                                            if (afterMs > 0) {
+                                                app.setReportDelay(200);
+                                                app.moveCursor(5);
+                                            }
+                                            state.appReset();
+                                        });
+                check(text == (afterMs > 0 ? "nhanhw  cung" : "nhanh cưng "), "an app reset " + std::to_string(afterMs) + " ms after a Backspace" + where, text);
+            }
+            for (const std::string erased : {"\u2764\ufe0f", "\U0001f44d\U0001f3fd", "e\u1ab0"}) {
+                text = goOnAfterErasing(mode, "toi cung " + erased, "w ", {.reportDelayMs = 45, .erasesMarksWithLetter = true, .reportsTextAtChange = true}, {}, true, 3);
+                check(text == "toi cunw ", "one Backspace erases " + erased + where, text);
+            }
+            int showedPreedit = 0;
+            text              = goOnAfterErasing(mode, "toi cung  ", "", {.ignoresSurroundingDel = true}, [&](ngosen::test::FakeApp& app, ngosen::TypingState&, FakeLoop& loop) {
+                app.type(ngosen::test::WithCtrl | 'c');
+                loop.pump(100);
+                showedPreedit = app.sent().preedits;
+            });
+            check(text == "toi cung" && showedPreedit == 0, "a shortcut is not a letter of the word" + where, text + ", preedits " + std::to_string(showedPreedit));
+            for (const auto& [word, key, left] :
+                 std::vector<std::array<std::string, 3>>{{"bà", "a", "bàa"}, {"bá", "w", "báw"}, {"chó", "o", "chóo"}, {"cũng", "w", "cũngw"}, {"chòi", "w", "chời"}}) {
+                text = goOnAfterErasing(mode, word + "  ", key + " ");
+                check(text == left + " ", word + " then " + key + " keeps its marks" + where, text);
+            }
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {.textAfterCursor = "abc"});
+            check(text == "toi cungw abc", "letters right after the cursor" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "w ", {}, {}, true, 2, "VIQR");
+            check(text == "toi cungw ", "a charset the field does not hold as Unicode" + where, text);
+            text = goOnAfterErasing(mode, "café  ", "n ");
+            check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
+            text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
+            check(text == "toi cungs ", "a tone key with retoning off" + where, text);
+        }
+    }
+
+    void testReopenedWordAfterFocusBounce() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto type = [&](const std::string& keys) {
+            for (const char key : keys) {
+                app->type(key == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(key));
+                loop.pump(50);
+            }
+        };
+        type("ddaay ");
+        app->leaveFocus(10);
+        state.reset(true);
+        loop.pump(50);
+        type("\bs");
+        loop.pump(1000);
+        check(app->text() == "đấy", "reopened word: focus bounced after Space", app->text());
     }
 
     // The tone key changes the word at once, before the report that shows the key.
@@ -4156,6 +4380,16 @@ namespace {
         const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
         text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
         check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
+        Field password    = makeField("wayland", true, "org.kde.kwrite");
+        password.password = true;
+        text              = typedWhileOff(resources, password, {}, "ko ");
+        check(text == "ko ", "English mode: a password field gets an abbreviation as typed", text);
+        const std::string           typed = "ko ko ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, password, {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "ko ko ", "Vietnamese typing: a password field gets an abbreviation as typed", text);
+        text = ngosen::test::typeInApp(resources, makeField("wayland", true, "org.kde.kwrite"), {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "không không ", "Vietnamese typing: a field after a password field expands an abbreviation", text);
 
         for (const bool terminal : {true, false}) {
             text = typedWhileOff(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = terminal}, "ko ");
@@ -4222,6 +4456,91 @@ namespace {
                                                     {.guess = true, .fix = true, .wide = true, .macrosWhileOff = true, .macros = {{"vn", "X"}}, .shippedTable = true});
         check(fixed == "huowang tienf ", "English mode: typos stay as typed while macros are on", fixed);
         realMode = ngosen::Mode::Sen;
+    }
+
+    void testMacroInOffMatchesKeysThatWouldCompose() {
+        FakeResources resources;
+        resources.setMacros({{"usa", "A"}, {"asap", "B"}, {"os", "C"}, {"pos", "D"}, {"who", "E"}});
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                 {"usa ", "A "},
+                 {"asap ", "B "},
+                 {"os ", "C "},
+                 {"pos ", "D "},
+                 {"who ", "E "},
+             }) {
+            const auto text = typedWhileOff(resources, makeField("wayland", true), {}, keys);
+            check(text == want, "English mode: the abbreviation " + keys + "is matched by its keys", text);
+        }
+        realMode = ngosen::Mode::Sen;
+    }
+
+    void testMacroInOffTakesBracketsAsTyped() {
+        for (const int transform : {1, 2}) {
+            FakeResources resources;
+            resources.setMacros({{"usa", "A"}, {"who", "E"}});
+            resources.mutableOptions().bracketTransform = transform;
+            const Field       editor                    = makeField("wayland", true, "org.kde.kwrite");
+            const std::string what                      = "English mode, brackets as letters " + std::to_string(transform) + ": ";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"who[", "E["}, {"who[[", "E[["}, {"usa[[", "A[["}, {"who]] ", "E]] "}}) {
+                const std::string text = typedWhileOff(resources, editor, {}, keys);
+                check(text == want, what + keys, text);
+            }
+        }
+    }
+
+    void testEachTypingHasItsOwnMacros() {
+        FakeResources resources;
+        resources.setMacros({{"hn", "Hà Nội"}, {"kg", "kính gửi"}});
+        resources.setEnglishMacros({{"ok", "okay"}, {"kg", "kính gửi"}});
+        std::string text = typedWhileOff(resources, makeField("wayland", true), {}, "ok hn kg ");
+        check(text == "okay hn kính gửi ", "English mode: only the macros for English expand", text);
+        const auto reload = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setEngine(); };
+        text              = typedWhileOff(resources, makeField("wayland", true), {}, "", reload, "ok hn ");
+        check(text == "okay hn ", "English mode: an engine made again expands the macros for English", text);
+        const std::string           typed = "ok hn kg ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 20));
+        check(text == "ok Hà Nội kính gửi ", "Vietnamese typing: only the macros for Vietnamese expand", text);
+    }
+
+    void testSymbolMacroInOff() {
+        const Field   editor = makeField("wayland", true, "org.kde.kwrite");
+        FakeResources resources;
+        resources.setMacros({{">=", "≥"}, {"g.h", "giờ học"}, {"x.aa", "xa"}});
+        std::string text = typedWhileOff(resources, editor, {}, "a >= b");
+        check(text == "a ≥ b", "English mode: a macro of symbols expands", text);
+        text = typedWhileOff(resources, editor, {}, "g.h x.aa ");
+        check(text == "giờ học xa ", "English mode: a macro with a symbol in it expands", text);
+        text = typedWhileOff(resources, makeField("wayland", true, "org.kde.konsole"), {}, ">= g.h ");
+        check(text == ">= g.h ", "English mode: a terminal keeps a macro of symbols as typed", text);
+        const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
+        text               = typedWhileOff(resources, editor, {}, "", keptOff, ">= ");
+        check(text == ">= ", "English mode: an app set to Off keeps a macro of symbols as typed", text);
+        Field password    = editor;
+        password.password = true;
+        text              = typedWhileOff(resources, password, {}, ">= ");
+        check(text == ">= ", "English mode: a password field keeps a macro of symbols as typed", text);
+        const Field blind = makeField("ibus", false, "org.kde.kwrite");
+        text              = typedWhileOff(resources, blind, {}, "x >= g.h ");
+        check(text == "x ≥ giờ học ", "English mode: a field that reports no text expands a macro of symbols", text);
+        const auto click = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(0);
+        };
+        text = typedWhileOff(resources, blind, {}, "x >=", click, " ");
+        check(text == " x >=", "English mode: a click away from the symbols leaves the text alone", text);
+
+        resources.setEnglishMacros({{"ok", "okay"}});
+        text = typedWhileOff(resources, editor, {}, ">= ok ");
+        check(text == ">= okay ", "English mode: a macro of symbols for Vietnamese stays as typed", text);
+        resources.setMacros({{"hn", "Hà Nội"}});
+        resources.setEnglishMacros({{">=", "≥"}});
+        text = typedWhileOff(resources, editor, {}, ">= ");
+        check(text == "≥ ", "English mode: a macro of symbols for English expands", text);
+        const std::string           typed = ">= ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, editor, {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == ">= ", "Vietnamese typing: a macro of symbols for English stays as typed", text);
     }
 
     // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
@@ -6137,6 +6456,8 @@ namespace {
         expectTyped(resources, field, "bunx^^ ", "bunx ", "lock toggle: a second tap brings the keys back");
         expectTyped(resources, field, "bunx^^^ ", "bũn ", "lock toggle: a third tap brings the marks back");
         expectTyped(resources, field, "tieengs^^ ", "tieengs ", "lock toggle: a word shown with marks swaps to its keys");
+        expectTyped(resources, field, "is^ now^ ", "í nơ ", "lock: a word kept as English gives its syllable");
+        expectTyped(resources, field, "is^^ ", "is ", "lock toggle: the syllable goes back to the English word");
     }
 
     // Over GNOME's IBus bridge a slow app can apply our backspace after the commit sent behind it, which then
@@ -10984,6 +11305,7 @@ int main() {
     testPreeditTelex();
     testPreeditEnterAfterCommit();
     testAutoCapitalize();
+    testCapitalSwitchesAreSeparate();
     testAutoCapitalizeByField();
     testResetAfterAppCommit();
     testLogHidesPasswords();
@@ -10997,6 +11319,11 @@ int main() {
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();
     testSpaceFixGivenBackInWriter();
+    testReopenedWordGoesOnFromItsKeys();
+    testHornTakenBackIsNotFixed();
+    testWordErasedBackToGoesOn();
+    testOnlyTheWordErasedBackToGoesOn();
+    testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();
     testClickAfterSlowPageGivesNothingBack();
@@ -11076,6 +11403,10 @@ int main() {
     testFcitx4FirefoxBackspacesOvertakeOnce();
     testFcitx4FirefoxBackspaceErasesWholeCommit();
     testMacroInOffTakesTheKeysTyped();
+    testMacroInOffMatchesKeysThatWouldCompose();
+    testMacroInOffTakesBracketsAsTyped();
+    testEachTypingHasItsOwnMacros();
+    testSymbolMacroInOff();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();

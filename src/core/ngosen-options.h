@@ -39,7 +39,7 @@ namespace ngosen {
         bool        chatShorthandInTerminals       = false;
         LockWordKey lockWordKey                    = LockWordKey::Ctrl;
         bool        autoCapitalizeAfterPunctuation = false;
-        bool        capitalizeStartOfText          = false; // follows autoCapitalizeAfterPunctuation
+        bool        capitalizeStartOfText          = false; // also after Enter
         bool        doubleSpaceToPeriod            = false;
         bool        doubleHyphenToEmDash           = false;
         bool        shortFinals                    = false; // g, h, k end a word for ng, nh, ch

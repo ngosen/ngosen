@@ -295,9 +295,13 @@ class MacroPage:
             self.chat_offer.set_expanded(False)
 
     def refresh_status(self):
-        """Shows why this page is not in use now, and reads a table that could not be read before."""
-        if self.table.read_failed and not self.table.is_modified():
+        """Shows why this page is not in use now, and reads an outdated table again."""
+        if not self.table.is_modified() and self.table.is_outdated():
+            scope_untouched = self.scope_row.get_selected() == 0
             self.table.load()
+            # A newer engine may have given the macro being edited a scope.
+            if scope_untouched:
+                self._show_scope_of_key()
             self.refresh()
         model = page_status.read(self.table.dbus)
         if model and not self.table.is_modified():
@@ -331,10 +335,17 @@ class MacroPage:
         self.value_row = Adw.EntryRow(title=_("Full text (e.g. khô gà)"))
         without_auto_capitals(self.value_row)
         self.value_row.add_css_class("typed-input")
+        self._scope_is_of_row = False
+        self.scope_row = Adw.ComboRow(
+            title=_(macros.SCOPE_TITLE),
+            model=Gtk.StringList.new([macros.scope_label(scope) for scope in macros.SCOPES]),
+        )
         self.add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
         self.add_button.add_css_class("suggested-action")
         self.add_button.connect("clicked", lambda _b: self._add())
-        self.value_row.add_suffix(self.add_button)
+        self.scope_row.add_suffix(self.add_button)
+        self.scope_row.connect("notify::selected", lambda *_a: self._check())
+        self.key_row.connect("changed", lambda _r: self._show_scope_of_key())
         for row in (self.key_row, self.value_row):
             row.connect("changed", lambda _r: self._check())
             row.connect("entry-activated", lambda _r: self._add())
@@ -342,6 +353,7 @@ class MacroPage:
             if row is self.key_row:
                 self.key_note = refusal_row()
                 group.add(self.key_note)
+        group.add(self.scope_row)
         return group
 
     def _list(self):
@@ -435,6 +447,8 @@ class MacroPage:
         self.use_file_button.set_visible(bool(self._differing))
 
     def import_from(self, path):
+        # fcitx5 may have been restarted since the page last read the table.
+        self.refresh_status()
         self._show_details()
         if self.table.read_failed:
             self._say(macros.read_failed_text())
@@ -446,6 +460,9 @@ class MacroPage:
             return
         before = [dict(e) for e in self.table.entries]
         merged = macro_file.merge(before, found.entries)
+        if not self.table.can_save_scopes(merged.entries):
+            self._say(macros.older_engine_text())
+            return
         if not merged.added:
             self._say(macro_file.nothing_new_text(path))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
@@ -528,29 +545,48 @@ class MacroPage:
             (i for i, e in enumerate(self.table.entries) if e["Key"].lower() == key.lower()), None
         )
 
+    def _show_scope_of_key(self):
+        """Shows the scope of the macro whose key is typed, so Update keeps it unless it is changed."""
+        index = self._index(self.key_row.get_text())
+        if index is not None:
+            scope = macros.scope_of(self.table.entries[index])
+            self.scope_row.set_selected(macros.SCOPES.index(scope))
+        elif self._scope_is_of_row:
+            self.scope_row.set_selected(0)
+        # A scope picked for a new key stays while that key is corrected.
+        self._scope_is_of_row = index is not None
+
     def _check(self):
         key = self.key_row.get_text()
         bad = macros.is_invalid_key(key)
         show_refusal(self.key_row, self.key_note, _(macros.INVALID_KEY) if bad else "")
         self.add_button.set_label(_("Update") if self._index(key) is not None else _("Add"))
-        self.add_button.set_sensitive(bool(key) and not bad and bool(self.value_row.get_text()))
+        scope = macros.SCOPES[self.scope_row.get_selected()]
+        self.add_button.set_sensitive(
+            bool(key)
+            and not bad
+            and bool(self.value_row.get_text())
+            and self.table.can_save_scope(scope)
+        )
 
     def _add(self):
         if not self.add_button.get_sensitive():
             return
         key, value = self.key_row.get_text(), self.value_row.get_text()
+        entry = macros.row(key, value, macros.SCOPES[self.scope_row.get_selected()])
         index = self._index(key)
 
         def put():
             if index is None:
-                self.table.entries.append({"Key": key, "Value": value})
+                self.table.entries.append(entry)
             else:
-                self.table.entries[index] = {"Key": key, "Value": value}
+                self.table.entries[index] = entry
 
         if self._change(put, _("Macros")):
             self.editor_group.set_description(None)
             self.key_row.set_text("")
             self.value_row.set_text("")
+            self.scope_row.set_selected(0)
             self.key_row.grab_focus()
 
     def _remove(self, key):
@@ -561,6 +597,8 @@ class MacroPage:
     def _edit(self, entry):
         self.key_row.set_text(entry["Key"])
         self.value_row.set_text(entry["Value"])
+        # A key that was already typed sends no change.
+        self._show_scope_of_key()
         self.editor_group.set_description(
             _(chat_shorthand.BUILTIN_HINT) if entry.get("builtin") else None
         )
@@ -608,6 +646,7 @@ class MacroPage:
         self.list_group.set_description(
             macros.read_failed_text() if self.table.read_failed else None
         )
+        self.scope_row.set_subtitle(self.table.scope_hint())
         self.empty.set_label("" if self.table.read_failed else _("No macros found."))
         lists.clear(self.list)
         for entry in self.table.entries:
@@ -637,7 +676,10 @@ class MacroPage:
     def _row(self, entry):
         row = Adw.ActionRow(use_markup=False, activatable=True)
         row.set_title(entry["Key"])
-        row.set_subtitle(f"{entry['Value']} · {chat_shorthand.source(False)}")
+        parts = [entry["Value"], chat_shorthand.source(False)]
+        if macros.scope_of(entry) != macros.SCOPES[0]:
+            parts.append(macros.scope_label(entry["Scope"]))
+        row.set_subtitle(" · ".join(parts))
         row.entry = entry
         if not self.table.options["EnableMacro"]:
             row.add_css_class("dim-label")

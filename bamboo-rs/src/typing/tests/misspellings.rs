@@ -596,3 +596,20 @@ fn a_misspelling_after_a_digit_is_learned_by_the_level_of_its_own_sentence() {
         );
     }
 }
+
+#[test]
+fn teencode_leaves_a_word_of_the_users_own_file() {
+    let dir = TempDir::new("teencode-own");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nvios\n").unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut t = Typing::new(&settings, &lists);
+    assert_eq!(field(&mut t, "vios "), "vió ");
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "vios Vios zos "), "vios Vios zó ");
+}

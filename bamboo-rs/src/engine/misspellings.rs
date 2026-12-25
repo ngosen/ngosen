@@ -10,7 +10,7 @@ use std::sync::{Arc, LazyLock, OnceLock};
 use crate::text::without_tone_position;
 
 use super::offered::is_built_in;
-use super::{BambooEngine, MacroCase, WORD_ENDS, capitalize_first, determine_macro_case};
+use super::{BambooEngine, LetterCase, WORD_ENDS, capitalize_first};
 use super::{Diacritics, Dictionary, Learning};
 
 const MISSPELLINGS: &str = include_str!("../../../data/misspellings.tsv");
@@ -123,12 +123,12 @@ impl BambooEngine {
         let word = self.shown_as_composed();
         let lower = word.to_lowercase();
         let meant = meant_by(&lower)?;
-        let meant = match determine_macro_case(&word) {
-            MacroCase::AllSmall => meant.to_string(),
+        let meant = match LetterCase::of(&word) {
+            LetterCase::Small => meant.to_string(),
             // A capital inside a sentence begins a name, which may be spelt its own way.
-            MacroCase::Capitalized if !self.inside_sentence => capitalize_first(meant),
+            LetterCase::Capitalized if !self.inside_sentence => capitalize_first(meant),
             // One letter, as Ỡ, looks the same as a word all in capitals.
-            MacroCase::AllCapital if !self.inside_sentence && word.chars().count() == 1 => {
+            LetterCase::Capitals if !self.inside_sentence && word.chars().count() == 1 => {
                 capitalize_first(meant)
             }
             _ => return None,

@@ -44,6 +44,7 @@ pub struct EngineOption {
     pub teencode: bool,
     pub short_finals: bool,
     pub short_onsets: bool,
+    pub field_holds_keys: bool,
 }
 
 /// # Safety
@@ -227,6 +228,7 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.teencode = o.teencode;
         e.short_finals = o.short_finals;
         e.short_onsets = o.short_onsets;
+        e.field_holds_keys = o.field_holds_keys;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;
@@ -286,6 +288,34 @@ pub unsafe extern "C" fn NewMacroTable(definition: *const *const c_char) -> usiz
     // SAFETY: the caller passes a valid array or null.
     let pairs = unsafe { read_pairs(definition) };
     handles::new_handle(Object::MacroTable(Arc::new(MacroTable::new(pairs))))
+}
+
+/// The table of the entries of `definition` that `keep` marks, one byte for each entry: nonzero
+/// keeps it. Keys that differ only in case are one entry, chosen before any is left out.
+///
+/// # Safety
+/// `definition` is null or a null-terminated array of key, value strings, and `keep` holds a
+/// byte for each pair.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn NewMacroTableOf(
+    definition: *const *const c_char,
+    keep: *const u8,
+) -> usize {
+    // SAFETY: the caller passes a valid array or null.
+    let pairs = unsafe { read_pairs(definition) };
+    let entries = pairs.into_iter().enumerate().map(|(i, (key, text))| {
+        // SAFETY: `keep` holds a byte for each pair.
+        (key, text, keep.is_null() || unsafe { *keep.add(i) } != 0)
+    });
+    handles::new_handle(Object::MacroTable(Arc::new(MacroTable::kept(entries))))
+}
+
+/// Expands the macros of `table`, from `NewMacroTable`, in this engine from the next word on.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetMacroTable(engine: usize, table: usize) {
+    if let Some(table) = handles::macro_table(table) {
+        handles::with_engine(engine, |e| e.macro_table = table);
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -370,6 +400,21 @@ pub unsafe extern "C" fn ConvertText(
 #[unsafe(no_mangle)]
 pub extern "C" fn GetCharsetNames() -> *mut *mut c_char {
     c_string_array(&crate::typing::charset_names())
+}
+
+/// Whether the input method takes every symbol of `keys` as a key of its own, as VIQR takes `^`,
+/// so the engine holds `keys` as one word.
+///
+/// # Safety
+/// `name` and `keys` are null or NUL-terminated strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn InputMethodTakesSymbols(name: *const c_char, keys: *const c_char) -> bool {
+    // SAFETY: the caller passes valid C strings or null.
+    let (name, keys) = unsafe { (string_from_c(name), string_from_c(keys)) };
+    let engine = BambooEngine::new(input_method_by_name(&name), Arc::default(), Arc::default());
+    keys.chars()
+        .filter(char::is_ascii_punctuation)
+        .all(|key| engine.preeditor.can_process_key(key))
 }
 
 #[unsafe(no_mangle)]

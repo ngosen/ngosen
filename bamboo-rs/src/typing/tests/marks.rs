@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-use super::store::{TempDir, field, learned_ban, marking, open};
+use super::store::{TempDir, field, learned_ban, marking, open, pick_into, type_key};
 use super::*;
 
 fn fixing_only() -> Guessing {
@@ -171,4 +171,135 @@ fn a_vietnamese_word_that_spells_an_english_one_still_gets_marks() {
         typed_with(&store, marking(), "mootj nguowfi rat toots "),
         "một người rất tốt "
     );
+}
+
+fn offering_marks(store: &Store, guessing: Guessing) -> Typing {
+    let mut t = with(store, guessing);
+    t.set_suggesting(true);
+    t.set_offering_marks(true);
+    t
+}
+
+/// The box after `keys` in a new field.
+fn offered(mut t: Typing, keys: &str) -> Vec<String> {
+    field(&mut t, keys);
+    t.suggestions()
+}
+
+fn holds(words: &[String], word: &str) -> bool {
+    words.iter().any(|w| w == word)
+}
+
+#[test]
+fn a_plain_word_within_a_run_is_offered_with_marks_when_set() {
+    let dir = TempDir::new("offer-marks");
+    let store = open(&dir.learned());
+    for keys in ["tooi khoong biet", "toi khong biet"] {
+        let mut off = with(&store, fixing_only());
+        off.set_suggesting(true);
+        assert!(!holds(&offered(off, keys), "biết"), "{keys}");
+        let words = offered(offering_marks(&store, fixing_only()), keys);
+        assert_eq!(words.first().map(String::as_str), Some("biết"), "{words:?}");
+    }
+    let nothing = Guessing {
+        changes_nothing: true,
+        ..marking()
+    };
+    let words = offered(offering_marks(&store, nothing), "toi khong biet");
+    assert!(holds(&words, "biết"), "{words:?}");
+}
+
+#[test]
+fn offered_marks_follow_the_words_before() {
+    let dir = TempDir::new("offer-marks-context");
+    let store = open(&dir.learned());
+    for (keys, word) in [("ddi hoc", "học"), ("uoongs nuoc", "nước")] {
+        let words = offered(offering_marks(&store, fixing_only()), keys);
+        assert_eq!(words.first().map(String::as_str), Some(word), "{words:?}");
+    }
+    let best = |keys: &str| {
+        let words = offered(offering_marks(&store, fixing_only()), keys);
+        let whole = |w: &&String| crate::text::without_diacritics(w) == "ban";
+        words.iter().find(whole).cloned()
+    };
+    assert_ne!(best("casi ban"), best("casc ban"));
+}
+
+#[test]
+fn letters_that_mostly_begin_a_longer_word_keep_it_first_within_a_run() {
+    let dir = TempDir::new("offer-marks-row");
+    let store = open(&dir.learned());
+    let keys = "hoom nay tooi ha";
+    let mut off = with(&store, fixing_only());
+    off.set_suggesting(true);
+    let longer = offered(off, keys);
+    let words = offered(offering_marks(&store, fixing_only()), keys);
+    let at = words
+        .iter()
+        .position(|w| crate::text::without_diacritics(w) == "ha");
+    assert_eq!(at, Some(6 - 1), "{words:?}");
+    assert_eq!(words[..6 - 1], longer[..6 - 1]);
+}
+
+#[test]
+fn words_that_get_marks_are_not_offered_them() {
+    let dir = TempDir::new("offer-marks-adding");
+    let store = open(&dir.learned());
+    let mut off = with(&store, marking());
+    off.set_suggesting(true);
+    let keys = "tooi khoong biet";
+    assert_eq!(
+        offered(offering_marks(&store, marking()), keys),
+        offered(off, keys)
+    );
+}
+
+#[test]
+fn marks_are_not_offered_in_a_private_field_or_over_a_macro() {
+    let dir = TempDir::new("offer-marks-private");
+    let store = open(&dir.learned());
+    let mut private = offering_marks(&store, fixing_only());
+    private.set_private();
+    assert!(offered(private, "tooi khoong biet").is_empty());
+    let mut t = offering_marks(&store, fixing_only());
+    t.set_macros(Some(&Macros::new([("biet", "biet thu")], true)));
+    let mut text = field(&mut t, "tooi khoong biet");
+    assert!(!holds(&t.suggestions(), "biết"));
+    type_key(&mut t, &mut text, key_of(' '));
+    assert_eq!(text, "tôi không biet thu ");
+}
+
+#[test]
+fn backspace_after_picking_offered_marks_brings_back_the_letters_typed() {
+    let dir = TempDir::new("offer-marks-back");
+    let store = open(&dir.learned());
+    let mut t = offering_marks(&store, fixing_only());
+    let mut text = field(&mut t, "tooi khoong biet");
+    pick_into(&mut t, &mut text, "biết");
+    assert_eq!(text, "tôi không biết ");
+    assert_eq!(t.take_back_pick().as_deref(), Some("biết "));
+    assert_eq!(t.preedit(), "biet");
+    assert!(holds(&t.suggestions(), "biết"));
+}
+
+#[test]
+fn a_plain_word_picked_is_not_read_with_marks_for_the_next() {
+    let dir = TempDir::new("offer-marks-picked");
+    let store = open(&dir.learned());
+    let mut t = offering_marks(&store, fixing_only());
+    let mut text = field(&mut t, "tooi co");
+    pick_into(&mut t, &mut text, "con");
+    assert_eq!(field(&mut t, "dieu"), "");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("diều"));
+}
+
+#[test]
+fn after_a_forget_a_word_is_offered_marks_as_a_first_one() {
+    let dir = TempDir::new("offer-marks-forget");
+    let store = open(&dir.learned());
+    let first = offered(offering_marks(&store, fixing_only()), "ha");
+    let mut t = offering_marks(&store, fixing_only());
+    field(&mut t, "hoom nay tooi ha");
+    store.forget().unwrap();
+    assert_eq!(t.suggestions(), first);
 }

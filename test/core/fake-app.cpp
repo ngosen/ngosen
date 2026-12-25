@@ -1191,7 +1191,9 @@ namespace ngosen::test {
         if (!quirks_.erasesMarksWithLetter || anchor_ != cursor_)
             return 1;
         size_t     marks = 0;
-        const auto joins = [](char32_t c) { return (c >= 0x0300 && c <= 0x036F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF); };
+        const auto joins = [](char32_t c) {
+            return (c >= 0x0300 && c <= 0x036F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF) || c == 0xFE0F || (c >= 0x1F3FB && c <= 0x1F3FF);
+        };
         while (marks < cursor_ && joins(text_[cursor_ - marks - 1]))
             ++marks;
         return marks < cursor_ ? marks + 1 : std::max<size_t>(marks, 1);

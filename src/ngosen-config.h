@@ -115,6 +115,15 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(TrayIconSize, N_("Normal"), N_("Large"));
 
+    // The typing a macro expands in.
+    enum class MacroScope : std::uint8_t {
+        Both,
+        Vietnamese,
+        English,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(MacroScope, N_("Both"), N_("Vietnamese"), N_("English"));
+
     enum class TrayIconKind : std::uint8_t {
         ColourIcon,
         Letter,
@@ -254,9 +263,14 @@ namespace fcitx {
 
     FCITX_CONFIGURATION(ngosenKeymap, Option<std::string> key{this, "Key", _("Key"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};);
 
+    FCITX_CONFIGURATION(ngosenMacro, Option<std::string> key{this, "Key", _("Key"), ""}; Option<std::string> value{this, "Value", _("Value"), ""};
+                        OptionWithAnnotation<MacroScope, MacroScopeI18NAnnotation> scope{this, "Scope", _("Used When Typing"), MacroScope::Both};);
+
     FCITX_CONFIGURATION(ngosenMacroTable,
-                        OptionWithAnnotation<std::vector<ngosenKeymap>, ListDisplayOptionAnnotation> macros{
-                            this, "Macro", _("Macro"), {}, {}, {}, ListDisplayOptionAnnotation("Key")};);
+                        OptionWithAnnotation<std::vector<ngosenMacro>, ListDisplayOptionAnnotation> macros{
+                            this, "Macro", _("Macro"), {}, {}, {}, ListDisplayOptionAnnotation("Key")};
+                        // Set once the saved macros with a symbol in the key have their scope.
+                        HiddenOption<bool> symbolMacrosScoped{this, "SymbolMacrosScoped", _("Symbol Macros Scoped"), false};);
 
     FCITX_CONFIGURATION(ngosenCustomKeymap,
                         OptionWithAnnotation<std::vector<ngosenKeymap>, ListDisplayOptionAnnotation> customKeymap{
@@ -334,8 +348,9 @@ namespace fcitx {
         Option<bool>       chatShorthandInTerminals{this, "ChatShorthandInTerminals", _("Also in terminals, with slip fixes"), ngosen::defaultOptions.chatShorthandInTerminals};
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
-        Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence or line"),
+        Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence"),
                                                           ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
+        Option<bool>       capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the start of a line"), ngosen::defaultOptions.capitalizeStartOfText};
         Option<bool>       doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
         Option<bool>       doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
         Option<bool>       shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};

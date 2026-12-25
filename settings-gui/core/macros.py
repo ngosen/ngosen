@@ -56,15 +56,47 @@ def is_invalid_key(key):
     return not (typed and any(c in KEY_SYMBOLS for c in key))
 
 
+# The typing a macro expands in; a row without a scope has the first.
+SCOPES = ("Both", "Vietnamese", "English")
+
+
+def scope_of(entry):
+    scope = entry.get("Scope")
+    return scope if scope in SCOPES else SCOPES[0]
+
+
+SCOPE_TITLE = N_("Use when")
+SCOPE_LABELS = {
+    "Both": N_("Both"),
+    "Vietnamese": N_("Typing Vietnamese"),
+    "English": N_("Typing English"),
+}
+SCOPE_HINT = N_("“Typing English” is while Vietnamese is turned off.")
+# For an install that keeps macros off while Vietnamese is off: the engine then expands only the
+# macros set to English.
+SCOPE_HINT_KEPT_OFF = N_("On this install “Both” expands only while typing Vietnamese.")
+
+
+def scope_label(scope):
+    return _(SCOPE_LABELS[scope if scope in SCOPES else SCOPES[0]])
+
+
+def row(key, value, scope=None):
+    """A macro row; the scope is written only when it limits the macro."""
+    entry = {"Key": key, "Value": value}
+    if scope in SCOPES[1:]:
+        entry["Scope"] = scope
+    return entry
+
+
 def merge_keys(entries):
-    """Keeps one entry per key, ignoring case as the engine does; the last value wins."""
+    """Keeps one entry per key, ignoring case as the engine does; the last value and scope win."""
     merged = {}
     for entry in entries:
         key = entry["Key"].lower()
         if key in merged:
-            merged[key]["Value"] = entry["Value"]
-        else:
-            merged[key] = dict(entry)
+            entry = row(merged[key]["Key"], entry["Value"], scope_of(entry))
+        merged[key] = dict(entry)
     return list(merged.values())
 
 
@@ -83,12 +115,33 @@ class MacroTable:
         self.entries = []
         # Writing back a table that was not read would replace the user's macros.
         self.read_failed = False
+        self.expands_both_in_english = True
+        # A Ngó Sen from before macros had scopes, still running after an upgrade, saves none.
+        self.drops_scopes = False
         self.saved_state = self.state()
+
+    def scope_hint(self):
+        if self.drops_scopes:
+            return older_engine_text()
+        return _(SCOPE_HINT if self.expands_both_in_english else SCOPE_HINT_KEPT_OFF)
+
+    def can_save_scope(self, scope):
+        return not self.drops_scopes or scope == SCOPES[0]
+
+    def can_save_scopes(self, entries):
+        return all(self.can_save_scope(scope_of(entry)) for entry in entries)
+
+    def is_outdated(self):
+        """Whether reading again would show more: the table was unreadable, or fcitx5 was restarted
+        into a Ngó Sen that keeps scopes."""
+        return self.read_failed or (self.drops_scopes and self.dbus.macro_symbols_scoped())
 
     def load(self):
         config_data = self.dbus.get_config()
         if config_data:
             values = config_data.get("values", {})
+            kept_off = str(values.get("EnableMacroInOffMode", "True")).lower() == "false"
+            self.expands_both_in_english = not kept_off
             for key, default in DEFAULTS.items():
                 value = values.get(key, default)
                 if isinstance(default, bool):
@@ -101,8 +154,9 @@ class MacroTable:
             self.read_failed = False
         except sub_tables.ReadFailed:
             rows, self.read_failed = [], True
+        self.drops_scopes = not self.read_failed and not self.dbus.macro_symbols_scoped()
         self.entries = merge_keys(
-            {"Key": item.get("Key", ""), "Value": item.get("Value", "")}
+            row(item.get("Key", ""), item.get("Value", ""), item.get("Scope"))
             for item in rows
             if item.get("Key")
         )
@@ -148,15 +202,19 @@ class MacroTable:
                 values[key] = value
             if not self.dbus.set_config(values):
                 return False
-        elif not self.dbus.iface:
+        elif not self.dbus.iface or any(v != self.saved_state[k] for k, v in self.options.items()):
             return False
 
-        if not self.read_failed and not self.dbus.set_sub_config_list(
-            "ngosen-macro", "Macro", self.entries
-        ):
+        # Another window may have changed the table since this one read it.
+        changed = self.entries != self.saved_state["data"]
+        if changed and not self.dbus.set_sub_config_list("ngosen-macro", "Macro", self.entries):
             return False
         self.saved_state = self.state()
         return True
+
+
+def older_engine_text():
+    return _("The running Ngó Sen is older than this window. Restart fcitx5, then try again.")
 
 
 def read_failed_text():

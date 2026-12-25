@@ -33,7 +33,8 @@ def parse(listing):
 
 def own_keys(macros):
     # The engine ignores case in macro keys, and a macro of the user's wins over a built-in one.
-    return {entry["Key"].lower() for entry in macros}
+    # Built-in ones expand only while typing Vietnamese, where a macro set to English is not used.
+    return {entry["Key"].lower() for entry in macros if entry.get("Scope") != "English"}
 
 
 def shows(kind, builtin, kept, needle, key, text):

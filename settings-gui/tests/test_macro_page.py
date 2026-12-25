@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import unittest
+from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app, shown
@@ -19,7 +20,7 @@ from qtpy.QtWidgets import (
     QStyleFactory,
 )
 from ui.main_window import NgoSenSettingsWindow
-from ui.pages.macro_editor import MacroEditorPage
+from ui.pages.macro_editor import SCOPE, MacroEditorPage
 
 from core import macros
 
@@ -153,6 +154,160 @@ class FileTest(unittest.TestCase):
         # Undo after taking the file's text gives the user's text back.
         self.assertTrue(self.messages[-1][1]["undo"]())
         self.assertEqual(self.saved()["bt"], "bít")
+
+    def scoped_page(self):
+        rows = [
+            {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+        ]
+        self.fake = FakeDBusHandler({}, {"ngosen-macro": rows})
+        page = MacroEditorPage(self.fake)
+        page.show_page_message = lambda text, **kw: self.messages.append((text, kw))
+        return page
+
+    def test_a_file_and_its_text_keep_every_scope(self):
+        page = self.scoped_page()
+        page.import_from(self.file(";ngosen english kq\nbt:biết\nkq:kết quả\n"))
+        wanted = [
+            {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+            {"Key": "kq", "Value": "kết quả", "Scope": "English"},
+        ]
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+        self.messages[-1][1]["action"][1]()
+        wanted[0] = {"Key": "bt", "Value": "biết", "Scope": "Vietnamese"}
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+        self.assertTrue(self.messages[-1][1]["undo"]())
+        wanted[0] = {"Key": "bt", "Value": "bít", "Scope": "Vietnamese"}
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"], wanted)
+
+    def test_editing_and_moving_a_row_keep_its_scope(self):
+        page = self.scoped_page()
+        page.upsert_row("BT", "biết")
+        page.table.selectRow(1)
+        page.on_move_up()
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            self.fake.sub_configs["ngosen-macro"],
+            [
+                {"Key": "who", "Value": "WHO", "Scope": "English"},
+                {"Key": "bt", "Value": "biết", "Scope": "Vietnamese"},
+            ],
+        )
+
+    def test_a_new_macro_takes_the_scope_picked(self):
+        page = self.page
+        page.input_key.setText("who")
+        page.input_val.setText("WHO")
+        page.input_scope.setCurrentIndex(page.input_scope.findData("English"))
+        page.on_add()
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            self.fake.sub_configs["ngosen-macro"][-1],
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+        )
+        self.assertEqual(page.input_scope.currentData(), "Both")
+        self.assertEqual(page.table.item(2, SCOPE).text(), "Typing English")
+
+    def test_typing_the_key_of_a_macro_shows_its_scope_and_update_changes_it(self):
+        page = self.scoped_page()
+        page.input_key.setText("WHO")
+        self.assertEqual(page.input_scope.currentData(), "English")
+        page.input_val.setText("WHO")
+        page.input_scope.setCurrentIndex(page.input_scope.findData("Both"))
+        page.on_add()
+        self.assertTrue(page.save_data())
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"][1], {"Key": "who", "Value": "WHO"})
+        self.assertEqual(page.table.item(1, SCOPE).text(), "Both")
+
+    def test_correcting_a_new_key_keeps_the_scope_picked(self):
+        page = self.page
+        page.input_key.setText("whoo")
+        page.input_scope.setCurrentIndex(page.input_scope.findData("English"))
+        page.input_key.setText("who")
+        self.assertEqual(page.input_scope.currentData(), "English")
+
+    def test_leaving_the_key_of_a_macro_drops_the_scope_it_showed(self):
+        page = self.scoped_page()
+        page.input_key.setText("who")
+        page.input_key.setText("whom")
+        self.assertEqual(page.input_scope.currentData(), "Both")
+
+    def test_picking_a_row_shows_its_scope_though_its_key_is_already_typed(self):
+        page = self.scoped_page()
+        page.input_key.setText("who")
+        page.upsert_row("who", "WHO", scope="Vietnamese")
+        page.on_row_selected(1, 1)
+        self.assertEqual(page.input_scope.currentData(), "Vietnamese")
+
+    def test_an_install_that_keeps_macros_off_in_english_says_what_both_does(self):
+        self.assertEqual(self.page.scope_hint.text(), macros.SCOPE_HINT)
+        self.fake = FakeDBusHandler({"EnableMacroInOffMode": "False"}, {"ngosen-macro": []})
+        page = MacroEditorPage(self.fake)
+        page.load_data()
+        self.assertEqual(page.scope_hint.text(), macros.SCOPE_HINT_KEPT_OFF)
+
+    def test_a_scope_waits_for_a_restart_when_the_running_engine_drops_it(self):
+        self.fake.symbols_scoped = False
+        errors = []
+        with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
+            page = MacroEditorPage(self.fake)
+        self.assertEqual(errors, [])
+        page.load_data()
+        self.assertIn("Restart fcitx5", page.scope_hint.text())
+        page.input_key.setText("who")
+        page.input_val.setText("WHO")
+        self.assertTrue(page.btn_add.isEnabled())
+        page.input_scope.setCurrentIndex(page.input_scope.findData("English"))
+        self.assertFalse(page.btn_add.isEnabled())
+        self.assertFalse(page.read_again())
+
+        self.fake.symbols_scoped = True
+        self.assertTrue(page.read_again())
+        self.assertEqual(page.scope_hint.text(), macros.SCOPE_HINT)
+        self.assertTrue(page.btn_add.isEnabled())
+        self.assertEqual(page.input_scope.currentData(), "English")
+
+    def test_a_restart_during_an_edit_shows_the_scope_the_new_engine_gave(self):
+        old = {"Key": ">=", "Value": "≥"}
+        self.fake = FakeDBusHandler(sub_configs={"ngosen-macro": [old]})
+        self.fake.symbols_scoped = False
+        page = MacroEditorPage(self.fake)
+        page.load_data()
+        page.on_row_selected(0, 1)
+
+        self.fake.symbols_scoped = True
+        self.fake.sub_configs["ngosen-macro"] = [{**old, "Scope": "Vietnamese"}]
+        self.assertTrue(page.read_again())
+        self.assertEqual(page.input_scope.currentData(), "Vietnamese")
+
+    def test_a_file_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        self.fake.symbols_scoped = False
+        page = MacroEditorPage(self.fake)
+        page.load_data()
+        before = self.saved()
+        messages = []
+        page._page_message = lambda text, **_kw: messages.append(text)
+        page.import_from(self.file(";ngosen english who\nwho:WHO\nbt:biết\n"))
+        self.assertEqual(self.saved(), before)
+        self.assertEqual(messages, [macros.older_engine_text()])
+
+        page.import_from(self.file("who:WHO\nbt:biết\n"))
+        self.assertEqual(self.saved()["who"], "WHO")
+
+        self.fake.symbols_scoped = True
+        page.import_from(self.file(";ngosen english usa\nusa:United States\n"))
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"][-1]["Scope"], "English")
+
+    def test_a_scoped_file_is_written_for_unikey(self):
+        page = self.scoped_page()
+        path = os.path.join(self.folder, "out.txt")
+        page.export_to(path)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(
+                f.read().splitlines()[1:],
+                [";ngosen vietnamese bt", ";ngosen english who", "bt:bít", "who:WHO"],
+            )
 
     def test_undo_takes_back_the_whole_file(self):
         self.page.import_from(self.file("kq:kết quả\nsk:sức khỏe\n"))

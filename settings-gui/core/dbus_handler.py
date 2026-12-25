@@ -193,16 +193,37 @@ class NgoSenDBusHandler:
             return array_dict
         return []
 
+    def macro_symbols_scoped(self) -> bool:
+        """Whether the running Ngó Sen has given its saved macros with symbols their scope; one
+        from before macros had scopes has not."""
+        try:
+            values, _metadata = self.iface.GetConfig(f"{self.addon_name}/ngosen-macro")
+        except Exception:
+            return False
+        return self._clean_dbus(values).get("SymbolMacrosScoped") == "True"
+
     def set_sub_config_list(self, path: str, root_key: str, data_list: list) -> bool:
         """Set sub config list and send to Fcitx5. Returns True on success, False otherwise."""
         if not self.iface:
             return False
+        return self._set_sub_config(path, {root_key: self._rows(data_list)})
+
+    def set_macros_saved_before_scopes(self, rows: list) -> bool:
+        """Sets the macro table from a backup made before macros had scopes; Ngó Sen then keeps
+        its macros with symbols to Vietnamese typing, as it does when it upgrades a saved table."""
+        if not self.iface:
+            return False
+        payload = {"Macro": self._rows(rows), "SymbolMacrosScoped": "False"}
+        return self._set_sub_config("ngosen-macro", payload)
+
+    @staticmethod
+    def _rows(data_list):
+        return {str(i): item for i, item in enumerate(data_list)}
+
+    def _set_sub_config(self, path, payload):
         try:
-            full_path = f"{self.addon_name}/{path}"
-            fcitx_array = {str(i): item for i, item in enumerate(data_list)}
-            dbus_payload = {root_key: fcitx_array}
-            dbus_dict = self._prepare_dbus_data(dbus_payload, variant_level=1)
-            self.iface.SetConfig(full_path, dbus_dict)
+            dbus_dict = self._prepare_dbus_data(payload, variant_level=1)
+            self.iface.SetConfig(f"{self.addon_name}/{path}", dbus_dict)
             return True
         except Exception as e:
             print(f"Failed to set sub config ({path}): {e}")

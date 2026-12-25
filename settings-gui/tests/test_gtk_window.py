@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import os
 import shutil
 import tempfile
@@ -41,6 +42,7 @@ if CAN_RUN:
 
     from core import (
         dictionary,
+        global_shortcut,
         keymap,
         login_waits,
         macros,
@@ -214,6 +216,38 @@ class GtkWindowTest(unittest.TestCase):
             self.assertEqual(note in row.get_subtitle(), expected)
             self.assertIn(HINTS["ToggleKey"], row.get_subtitle())
 
+    def test_the_switch_key_offers_a_desktop_shortcut_to_copy(self):
+        copied = []
+        first, second = (global_shortcut.Guide("More & how:", c) for c in ("Alt+Z", "Super+Z"))
+        with (
+            mock.patch.object(global_shortcut, "guide", return_value=first) as guide,
+            mock.patch.object(pages, "copy_text", copied.append),
+        ):
+            page = pages.TypingPage(self.window.model, lambda *_args: None)
+            row = page.rows["ToggleKey"]
+            self.assertNotIn("Alt+Z", row.get_subtitle())
+            row.more_button.emit("clicked")
+            self.assertEqual(row.get_subtitle(), f"{HINTS['ToggleKey']}\nMore & how:\nAlt+Z")
+            self.assertEqual(row.more_button.get_tooltip_text(), "Copy command")
+            self.assertEqual(copied, [])
+            row.more_button.emit("clicked")
+            self.assertEqual(row.more_button.get_tooltip_text(), "Copied")
+            # The open guide follows the switch key.
+            guide.return_value = second
+            page.hotkeys["ToggleKey"].emit("recorded", "Alt+Alt_L")
+            self.assertIn("Super+Z", row.get_subtitle())
+            row.more_button.emit("clicked")
+            # So does a change made in another window.
+            guide.return_value = first
+            page._show_values()
+            self.assertIn("Alt+Z", row.get_subtitle())
+        self.assertEqual(copied, ["Alt+Z", "Super+Z"])
+
+    def test_the_switch_key_offers_nothing_without_the_command(self):
+        with mock.patch.object(global_shortcut, "guide", return_value=None):
+            page = pages.TypingPage(self.window.model, lambda *_args: None)
+        self.assertFalse(hasattr(page.rows["ToggleKey"], "more_button"))
+
     def test_english_is_left_to_the_switch_key(self):
         self.assertEqual(list(self.window.advanced.mode_buttons), MODE_BUTTON_ORDER)
         self.assertNotIn("OFF", MODE_BUTTON_ORDER)
@@ -368,6 +402,119 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(self.page.add_button.get_label(), window._("Update"))
         self.page.add_button.emit("clicked")
         self.assertEqual(self.saved(), [{"Key": "KG", "Value": "khô gà"}])
+
+    def scoped_page(self):
+        rows = [
+            {"Key": "kg", "Value": "khô", "Scope": "Vietnamese"},
+            {"Key": "who", "Value": "WHO", "Scope": "English"},
+        ]
+        self.dbus = FakeDBusHandler(sub_configs={"ngosen-macro": rows})
+        page = window.Window(None, self.dbus).macros
+        page.show_message = lambda text, undo: None
+        return page
+
+    def test_updating_the_text_keeps_the_scope(self):
+        page = self.scoped_page()
+        page.key_row.set_text("KG")
+        page.value_row.set_text("khô gà")
+        page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[0], {"Key": "KG", "Value": "khô gà", "Scope": "Vietnamese"})
+
+    def test_a_new_macro_takes_the_scope_picked(self):
+        self.page.key_row.set_text("who")
+        self.page.value_row.set_text("WHO")
+        self.page.scope_row.set_selected(2)
+        self.page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[-1], {"Key": "who", "Value": "WHO", "Scope": "English"})
+        self.assertEqual(self.page.scope_row.get_selected(), 0)
+
+    def test_typing_the_key_of_a_macro_shows_its_scope_and_update_changes_it(self):
+        page = self.scoped_page()
+        page.key_row.set_text("WHO")
+        self.assertEqual(page.scope_row.get_selected(), 2)
+        page.value_row.set_text("WHO")
+        page.scope_row.set_selected(0)
+        page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[1], {"Key": "WHO", "Value": "WHO"})
+
+    def test_correcting_a_new_key_keeps_the_scope_picked(self):
+        self.page.key_row.set_text("whoo")
+        self.page.scope_row.set_selected(2)
+        self.page.key_row.set_text("who")
+        self.assertEqual(self.page.scope_row.get_selected(), 2)
+
+    def test_leaving_the_key_of_a_macro_drops_the_scope_it_showed(self):
+        page = self.scoped_page()
+        page.key_row.set_text("who")
+        page.key_row.set_text("whom")
+        self.assertEqual(page.scope_row.get_selected(), 0)
+
+    def test_picking_a_row_shows_its_scope_though_its_key_is_already_typed(self):
+        page = self.scoped_page()
+        page.key_row.set_text("who")
+        page.table.entries[1]["Scope"] = "Vietnamese"
+        page._edit(page.table.entries[1])
+        self.assertEqual(page.scope_row.get_selected(), 1)
+
+    def test_a_scope_waits_for_a_restart_when_the_running_engine_drops_it(self):
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        self.assertIn("Restart fcitx5", page.scope_row.get_subtitle())
+        page.key_row.set_text("who")
+        page.value_row.set_text("WHO")
+        self.assertTrue(page.add_button.get_sensitive())
+        page.scope_row.set_selected(2)
+        self.assertFalse(page.add_button.get_sensitive())
+
+        self.dbus.symbols_scoped = True
+        page.refresh_status()
+        self.assertEqual(page.scope_row.get_subtitle(), macros.SCOPE_HINT)
+        self.assertTrue(page.add_button.get_sensitive())
+        self.assertEqual(page.scope_row.get_selected(), 2)
+
+    def test_a_restart_during_an_edit_shows_the_scope_the_new_engine_gave(self):
+        old = {"Key": ">=", "Value": "≥"}
+        self.dbus = FakeDBusHandler(sub_configs={"ngosen-macro": [old]})
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        page._edit(page.table.entries[0])
+
+        self.dbus.symbols_scoped = True
+        self.dbus.sub_configs["ngosen-macro"] = [{**old, "Scope": "Vietnamese"}]
+        page.refresh_status()
+        self.assertEqual(page.scope_row.get_selected(), 1)
+
+    def test_a_file_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        said = []
+        page.show_message = lambda text, undo: said.append(text)
+        before = [dict(row) for row in self.saved()]
+        page.import_from(self.macro_file(";ngosen english who\nwho:WHO\n"))
+        self.assertEqual(self.saved(), before)
+        self.assertEqual(said, [macros.older_engine_text()])
+
+        self.dbus.symbols_scoped = True
+        page.import_from(self.macro_file(";ngosen english who\nwho:WHO\n"))
+        self.assertEqual(self.saved()[-1], {"Key": "who", "Value": "WHO", "Scope": "English"})
+
+    def test_a_row_names_a_scope_that_limits_it(self):
+        page = self.scoped_page()
+        rows = [row.get_subtitle() for row in page.list if getattr(row, "entry", None)]
+        self.assertEqual(rows, ["khô · Yours · Typing Vietnamese", "WHO · Yours · Typing English"])
+
+    def test_the_files_text_keeps_every_scope(self):
+        page = self.scoped_page()
+        page.import_from(self.macro_file("kg:khô gà\nhn:Hà Nội\n"))
+        page.use_file_button.emit("clicked")
+        self.assertEqual(
+            self.saved(),
+            [
+                {"Key": "kg", "Value": "khô gà", "Scope": "Vietnamese"},
+                {"Key": "who", "Value": "WHO", "Scope": "English"},
+                {"Key": "hn", "Value": "Hà Nội"},
+            ],
+        )
 
     def test_a_key_the_engine_cannot_match_is_refused(self):
         self.page.key_row.set_text("k g")
@@ -1434,6 +1581,7 @@ class GtkQuickPageTest(unittest.TestCase):
             ("ShortFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
+            ("CapitalizeStartOfText", "quick"),
             ("LockWordModifier", "advanced"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
@@ -1444,7 +1592,7 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertEqual(
             advanced.rows["LockWordModifier"].get_subtitle(),
             "Tap the key alone to keep the word as shown, with no restore or macro."
-            "\ntunx, Ctrl → tũn",
+            "\ntunx, Ctrl → tũn    is, Ctrl → í",
         )
         row = advanced.rows["AutoNonVnRestore"]
         self.assertEqual(row.get_subtitle(), "Typing google still gives google, not gôgle.")
@@ -1453,15 +1601,16 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertEqual(row.get_subtitle(), "Typing iphone17 still gives iphone17, not iphoné7.")
         self.dbus.values["InputMethod"] = "Telex"
         self.assertTrue(quick.rows["W2U"].get_subtitle().endswith("\nnhw → như"))
-        row = quick.rows["AutoCapitalizeAfterPunctuation"]
+        row = quick.rows["CapitalizeStartOfText"]
         row.more_button.emit("clicked")
         self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
-        self.assertTrue(row.get_subtitle().endswith("\nban. tooi → ban. Tôi    xin → Xin"))
+        self.assertTrue(row.get_subtitle().endswith("\nxin → Xin"))
         self.dbus.values["InputMethod"] = "VNI"
         quick.refresh_status()
         # The rest of the hint, once asked for, stays while the keys follow the input method.
         self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
-        self.assertTrue(row.get_subtitle().endswith("\nban. to6i → ban. Tôi    xin → Xin"))
+        row = quick.rows["AutoCapitalizeAfterPunctuation"]
+        self.assertTrue(row.get_subtitle().endswith("\nban. to6i → ban. Tôi"))
         advanced.refresh_status()
         self.assertTrue(
             advanced.rows["RetoneSelection"].get_subtitle().endswith("\nnhanh + 1 → nhánh")
@@ -1957,6 +2106,22 @@ class GtkBackupTest(unittest.TestCase):
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], [])
+
+    def test_a_backup_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        rows = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"config": {"AutoNonVnRestore": "False"}, "macros": rows}, f)
+        before = [dict(row) for row in self.dbus.sub_configs["ngosen-macro"]]
+        self.dbus.symbols_scoped = False
+        self.window.restore_backup(self.path)
+        self.assertEqual(window_display.toast_text(self.window.toast), macros.older_engine_text())
+        self.assertEqual(self.dbus.sub_configs["ngosen-macro"], before)
+        self.assertNotEqual(self.dbus.values.get("AutoNonVnRestore"), "False")
+
+        # Without the table there is no telling which engine runs.
+        self.dbus.failing_tables = {"ngosen-macro"}
+        self.window.restore_backup(self.path)
+        self.assertEqual(window_display.toast_text(self.window.toast), macros.read_failed_text())
 
     def test_undoing_a_restore_brings_back_the_abbreviations_turned_off(self):
         dbus = ChatEngine(kept=["ko"])

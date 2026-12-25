@@ -220,8 +220,12 @@ msgid "Key to Keep the Word as Typed"
 msgstr "Phím chốt chữ"
 
 #: src/ngosen-config.h:236
-msgid "Capitalize the start of a sentence or line"
-msgstr "Tự viết hoa đầu câu và đầu dòng"
+msgid "Capitalize the start of a sentence"
+msgstr "Tự viết hoa đầu câu"
+
+#: src/ngosen-config.h
+msgid "Capitalize the start of a line"
+msgstr "Tự viết hoa đầu dòng"
 
 #: src/ngosen-config.h:237
 msgid "Double Space to Period"
@@ -354,6 +358,14 @@ msgid "Large"
 msgstr "Lớn"
 
 #: src/ngosen-config.h
+msgid "Both"
+msgstr "Cả hai"
+
+#: src/ngosen-config.h
+msgid "Used When Typing"
+msgstr "Dùng khi gõ"
+
+#: src/ngosen-config.h
 msgid "Tray Icon Shows"
 msgstr "Khay hiện"
 
@@ -398,8 +410,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
-msgstr "Version 1.21: sửa lỗi gõ nhầm dấu hỏi và dấu ngã, giữ nguyên từ và tên tiếng Anh thường gặp. Xem thêm ở trang Có gì mới & mẹo."
+msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
+msgstr "Version 1.22: chọn khi nào từng từ gõ tắt bung, xoá lùi về chữ trước để sửa tiếp. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1046,6 +1058,66 @@ msgstr "Có {} mục bản Linux không dùng được nên đã bỏ qua."
 msgid "Added to Your words; Undo leaves them there."
 msgstr "Đã thêm vào Chữ của tôi; Hoàn tác không gỡ phần này."
 
+#: settings-gui/core/global_shortcut.py
+msgid ""
+"Each app is chosen, so apps with a choice of their own do not change when no text field has focus."
+" Choose All apps to switch those too, except apps set to OFF."
+msgstr ""
+"Bạn đang chọn Từng app, nên khi không ở trong ô gõ, app đã có lựa chọn riêng sẽ không đổi. Chọn Mọi app"
+" để đổi cả các app đó, trừ app đặt Tắt."
+
+#: settings-gui/core/global_shortcut.py
+msgid "The key works while a text field has focus. To switch in a game or on the desktop too, give a desktop shortcut this command."
+msgstr "Phím này chỉ có tác dụng khi đang ở trong ô gõ. Muốn đổi cả khi chơi game hay ở màn hình nền, hãy gán một phím tắt của desktop cho lệnh này."
+
+#: settings-gui/core/global_shortcut.py
+msgid "In niri, add this line inside binds { } in config.kdl:"
+msgstr "Trong niri, dán dòng này vào bên trong binds { } của config.kdl:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Hyprland, add this line to {file}:"
+msgstr "Trong Hyprland, dán dòng này vào {file}:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Sway, add this line to its config file, then run swaymsg reload:"
+msgstr "Trong Sway, dán dòng này vào file cấu hình rồi chạy swaymsg reload:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In System Settings, search for Shortcuts and add this command:"
+msgstr "Trong Thiết lập hệ thống, tìm Phím tắt rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts, and add this command:"
+msgstr "Trong Cài đặt, mở Bàn phím, vào Xem và tùy chỉnh Phím tắt, Phím tắt tự chọn rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In System Settings, open Keyboard, then Shortcuts, then Custom Shortcuts, and add this command:"
+msgstr "Trong Cài đặt Hệ thống, mở Bàn phím, vào Phím tắt, Phím tắt Tuỳ chọn rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Settings, open Keyboard, then Application Shortcuts, and add this command:"
+msgstr "Trong Cài đặt, mở Bàn phím, vào Phím tắt ứng dụng rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Add this command to the keyboard shortcuts of your desktop:"
+msgstr "Thêm lệnh này vào phần phím tắt bàn phím của desktop:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Avoid {keys}: Ngó Sen already uses them."
+msgstr "Tránh {keys} vì Ngó Sen đang dùng."
+
+#: settings-gui/core/global_shortcut.py
+msgid "Game"
+msgstr "Game"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Desktop shortcut"
+msgstr "Phím tắt toàn máy"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Copy"
+msgstr "Chép"
+
 #~ msgid "MAIN SHORTCUTS"
 #~ msgstr "PHÍM TẮT CHÍNH"
 
@@ -1177,6 +1249,38 @@ msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
 
 #: settings-gui/core/whats_new_content.py
+msgid "A macro for English, Vietnamese or both"
+msgstr "Chọn khi nào từ gõ tắt bung"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Use when” sets each macro to expand while you type English, Vietnamese or both. Macro files saved by EVKey can be added too."
+msgstr "Trong Gõ nhanh, đặt Dùng khi cho từng từ gõ tắt thành Cả hai, Gõ tiếng Việt hoặc Gõ tiếng Anh. Trang này nay nhập được tệp gõ tắt do EVKey 6.2.1 tự lưu."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Go back and fix a word"
+msgstr "Xoá lùi về chữ trước để sửa tiếp"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Delete the space, or the words after it, and type on: marks and vowels change as if you had never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+msgstr "Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. Nếu xoá lùi qua nhiều dấu cách hoặc cả chữ phía sau, app cần cho Ngó Sen đọc chữ trong ô."
+
+#: settings-gui/core/whats_new_content.py
+msgid "One key from ông to ưng"
+msgstr "Đổi vần ông, ôc bằng một phím"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept. No need to delete the vowel first."
+msgstr "Gõ w (Telex) hoặc 7 (VNI) để đổi vần ông, ôc sang ưng, ưc. Dấu thanh vẫn giữ nguyên và bạn có thể gõ ngay trên chữ đang có."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals by sentence or by line"
+msgstr "Tuỳ chọn riêng cho viết hoa đầu câu và đầu dòng"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Fields an app marks as email get no capital."
+msgstr "Tự viết hoa đầu câu và Tự viết hoa đầu dòng nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật. Chữ đầu giữ nguyên khi app báo đó là ô email."
+
+#: settings-gui/core/whats_new_content.py
 msgid "Hỏi and ngã put right"
 msgstr "Sửa lỗi hỏi, ngã"
 
@@ -1247,7 +1351,7 @@ msgstr "Trang Gõ nhanh"
 
 #: settings-gui/core/whats_new_content.py
 msgid "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing words, both on the Advanced page. Your settings stay as they were."
-msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
@@ -1801,9 +1905,9 @@ msgstr "Bấm Space hai lần ra dấu chấm. Mặc định tắt."
 msgid "-- types an em dash (—). Off by default."
 msgstr "-- ra gạch dài (—). Mặc định tắt."
 
-#: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. Off by default."
-msgstr "Tự viết hoa sau . ! ? và Enter. Tắt sẵn."
+#: settings-gui/core/whats_new_content.py
+msgid "A capital letter after . ! or ? at the end of a sentence. Off by default."
+msgstr "Tự viết hoa sau dấu . ! hoặc ? cuối câu. Tắt sẵn."
 
 #: settings-gui/ui/whats_new_content.py
 msgid "$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."
@@ -3557,8 +3661,8 @@ msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex,
 msgstr "Trừ đầu chữ: w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
 #: settings-gui/core/catalog.py
-msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr "Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
+msgid "Not in address bars, email fields or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr "Không áp dụng ở thanh địa chỉ, ô email và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
 
 #: settings-gui/core/catalog.py
 msgid "OFF keeps the app in English even when other apps type Vietnamese."
@@ -3581,8 +3685,12 @@ msgid "Tap the key alone to keep the word as shown, with no restore or macro."
 msgstr "Bấm rồi thả riêng phím để giữ nguyên từ, không khôi phục hay bung gõ tắt."
 
 #: settings-gui/core/catalog.py
-msgid "The first word in an empty field or on a new line too."
-msgstr "Cả chữ đầu ở ô trống hoặc đầu dòng mới."
+msgid "The first word after . ! or ?"
+msgstr "Chữ đầu tiên sau dấu . ! hoặc ?"
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field too. Leave it off if sign-in names get a capital."
+msgstr "Cả chữ đầu ở ô trống. Nên tắt nếu tên đăng nhập hay bị viết hoa."
 
 #: settings-gui/core/catalog.py
 msgid "To keep one as typed, turn off Expand for it in the macro list."
@@ -3599,3 +3707,27 @@ msgstr "Gõ iphone17 vẫn ra iphone17, không thành iphoné7."
 #: settings-gui/core/catalog.py
 msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
 msgstr "Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ bạn tự thêm vào từ điển được giữ nguyên."
+
+#: settings-gui/core/macros.py
+msgid "Use when"
+msgstr "Dùng khi"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Use when:"
+msgstr "Dùng khi:"
+
+#: settings-gui/core/macros.py
+msgid "Typing Vietnamese"
+msgstr "Gõ tiếng Việt"
+
+#: settings-gui/core/macros.py
+msgid "Typing English"
+msgstr "Gõ tiếng Anh"
+
+#: settings-gui/core/macros.py
+msgid "“Typing English” is while Vietnamese is turned off."
+msgstr "“Gõ tiếng Anh” là lúc đang tắt tiếng Việt."
+
+#: settings-gui/core/macros.py
+msgid "On this install “Both” expands only while typing Vietnamese."
+msgstr "Ở máy này “Cả hai” chỉ bung khi gõ tiếng Việt."

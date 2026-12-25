@@ -94,6 +94,7 @@ namespace ngosen {
         // Gives this field's engine Đoán dấu while it is on, typing Vietnamese, in a field that shows its text.
         void syncDiacritics();
         void syncShorthand();
+        void syncMacros();
 
         /**
          * @brief Main key event handler.
@@ -291,6 +292,7 @@ namespace ngosen {
         bool                     hiddenInput_           = false; ///< the terminal hid input at the last key
         uintptr_t                diacritics_            = 0;     ///< Đoán dấu handle the engine has, 0 for none
         uintptr_t                shorthand_             = 0;     ///< chat abbreviations the engine has, 0 for none
+        uintptr_t                macros_                = 0;     ///< macro table the engine has
         uintptr_t                shellFixing_           = 0;     ///< table fixing slips on a command line, 0 for none
         bool                     privateField_          = false; ///< the engine saw a field that hides its text
         bool                     hiddenInputSettled_    = true;  ///< what was open before the last change has been put down
@@ -424,10 +426,24 @@ namespace ngosen {
         std::optional<std::string>     tailAtWordStart_;             ///< the text after the cursor when the word being typed began, if reported
         std::optional<std::string>     selectedBeforeKey_;           ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
-        void                           retoneAtWordEnd(size_t tail, Retype retype);
-        void                           noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);
-        void                           retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8);
-        void                           forgetSelection();
+        struct BackspaceRun {
+            std::u32string text; // the field as reported before the first of them
+            size_t         cursor = 0;
+            size_t         count  = 0;
+            uint64_t       lastUs = 0;
+        };
+        std::optional<BackspaceRun> backspaceRun_; // Backspaces the app took one after another, nothing else between
+        void                        noteBackspaceRun(const ngosen::KeyPress& keyEvent, const Surrounding& before);
+        // The word the last Backspace left right before the cursor, for the key to go on with. Empty when
+        // the field may not show it yet or the key would only add a letter to a word whose keys are unknown.
+        std::string wordErasedBackTo(uint32_t sym, uint32_t states) const;
+        bool        keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const;
+        // Goes on with that word in direct typing, unless the key only changes its tone.
+        void        reopenWordErasedBackTo(uint32_t sym, uint32_t states);
+        void        retoneAtWordEnd(size_t tail, Retype retype);
+        void        noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);
+        void        retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8);
+        void        forgetSelection();
         void        offerRetone(const std::string& word, std::string typed, size_t tail, uint32_t sym, uint32_t states, const std::string& key, std::string after = {});
         void        dropRetoneKey();
         void        dropSelectedGuesses(const Surrounding& before, bool deletesForward = false);
@@ -525,11 +541,16 @@ namespace ngosen {
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        bool expandsMacrosWhileOff();
         bool showsNothingTyped(const Surrounding& s) const;
         bool isPlainLetter(const KeyEntry& key) const;
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;
+        }
+        // With Vietnamese off no word is in the preedit, whatever the field did before the switch.
+        bool wordInPreedit() const {
+            return mode() != ngosen::Mode::Off && opensInPreedit();
         }
         // The word being typed when it is in the preedit, which the field does not report.
         std::string preeditShown();

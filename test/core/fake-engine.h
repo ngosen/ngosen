@@ -45,6 +45,9 @@ namespace ngosen::test {
         uintptr_t macroTable() const override {
             return macroTable_;
         }
+        uintptr_t englishMacroTable() const override {
+            return englishMacroTable_ != 0 ? englishMacroTable_ : macroTable_;
+        }
         uintptr_t englishWords() const override {
             return englishWords_;
         }
@@ -76,6 +79,8 @@ namespace ngosen::test {
         bool learnedDiacritics();
         // Replaces the macro table; call before building a TypingState.
         void setMacros(const std::vector<std::pair<std::string, std::string>>& macros);
+        // Gives English typing a macro table of its own.
+        void setEnglishMacros(const std::vector<std::pair<std::string, std::string>>& macros);
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
@@ -93,14 +98,15 @@ namespace ngosen::test {
       private:
         Options                  options_;
         std::vector<KeymapEntry> customKeymap_;
-        uintptr_t                dictionary_    = 0;
-        uintptr_t                macroTable_    = 0;
-        uintptr_t                englishWords_  = 0;
-        uintptr_t                keepWords_     = 0;
-        uintptr_t                chatShorthand_ = 0;
-        uintptr_t                ownShorthand_  = 0;
-        uintptr_t                diacritics_    = 0;
-        uintptr_t                shipped_       = 0;
+        uintptr_t                dictionary_        = 0;
+        uintptr_t                macroTable_        = 0;
+        uintptr_t                englishMacroTable_ = 0;
+        uintptr_t                englishWords_      = 0;
+        uintptr_t                keepWords_         = 0;
+        uintptr_t                chatShorthand_     = 0;
+        uintptr_t                ownShorthand_      = 0;
+        uintptr_t                diacritics_        = 0;
+        uintptr_t                shipped_           = 0;
         Recorder                 recorder_;
     };
 

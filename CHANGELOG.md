@@ -10,6 +10,39 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.22.0-1] — 25/12/2026
+Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.
+Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.22.0-1).
+
+### Thêm
+
+- Lõi gõ có thêm bộ đọc nét vuốt, để bàn phím Android và iOS dùng chung một bản. Trên Linux và Windows không có gì thay đổi. (#1652)
+- Lõi gõ có thêm lựa chọn cho bàn phím Android để gợi ý `biết` khi gõ đủ `biet` giữa câu mà không bật tự thêm dấu. Lựa chọn này mặc định tắt. (#1660)
+- Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
+- Ở trang **Gõ nhanh**, mỗi từ gõ tắt nay có **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (lúc tắt tiếng Việt). Từ đã thêm trước đó giữ **Cả hai**, riêng từ có ký hiệu giữ **Gõ tiếng Việt**. (#1649)
+- Nâng cấp xong mà chưa khởi động lại fcitx5, trang **Gõ nhanh** nhắc việc đó ngay dưới ô **Dùng khi**. Khởi động lại rồi mới thêm được từ với mức **Gõ tiếng Việt** hoặc **Gõ tiếng Anh**. (#1657)
+- Nâng cấp xong mà chưa khởi động lại fcitx5, nhập tệp gõ tắt hoặc khôi phục bản sao lưu có từ đặt riêng **Gõ tiếng Việt** hay **Gõ tiếng Anh** thì cửa sổ nhắc khởi động lại trước, để không mất mức đã đặt. (#1659)
+- Ở trang **Gõ chữ**, **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** nay chỉ cách gán phím tắt đổi Anh/Việt cả khi không có ô gõ, như lúc chơi game, đúng với desktop đang dùng. (#1650)
+- Ở trang **Gõ nhanh**, viết hoa tự động tách thành **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**; ai đang bật thì cả hai vẫn bật. Tắt mục đầu dòng thì chữ đầu ở ô trống, như ô tên đăng nhập, giữ chữ thường. (#1658)
+
+### Thay đổi
+
+- Từ gõ tắt mới thêm có ký hiệu như `>=` nay bung cả khi tắt tiếng Việt, như các từ gõ tắt khác. Từ gõ tắt có ký hiệu đã thêm trước đó vẫn chỉ bung khi gõ tiếng Việt. (#1645)
+- Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
+- Ví dụ của **Phím chốt chữ** nay chỉ thêm cách lấy chữ Việt trùng phím với từ tiếng Anh: gõ `is` (Telex) rồi nhấp `Ctrl` ra `í`. (#1646)
+
+### Sửa
+
+- Ở trang **Gõ nhanh**, nay nhập được `evkmacro.txt` do EVKey 6.2.1 tự lưu, trước đây báo không tìm thấy từ gõ tắt nào. Từ gõ tắt có nội dung nhiều dòng thì bị bỏ qua, cửa sổ báo là dòng nào. (#1662)
+- Ô địa chỉ email nay không còn bị tự viết hoa chữ đầu, khi app báo đó là ô email. (#1658)
+- Khôi phục bản sao lưu làm từ trước khi có **Dùng khi** thì từ gõ tắt có ký hiệu như `>=` vẫn chỉ bung khi **Gõ tiếng Việt**, như trước khi nâng cấp. (#1655)
+- Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
+- Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)
+- **Gõ tắt**: ô mật khẩu nay giữ nguyên nội dung bạn gõ, dù bật hay tắt chế độ gõ tiếng Việt. (#1647)
+- Khi bật **Gõ [ ] ra ơ ư** và tắt tiếng Việt, dấu ngoặc vuông nay giữ nguyên như đã gõ, và từ gõ tắt đứng ngay trước dấu ngoặc vẫn bung. (#1648)
+- Xoá lùi qua nhiều dấu cách hoặc cả chữ sau rồi gõ tiếp nay sửa được cả nguyên âm và `đ` của chữ trước: `cung ban`, xoá về `cung`, gõ `w` ra `cưng`. Ô nào không cho Ngó Sen đọc chữ thì vẫn như trước. (#1644)
+- Trên GNOME và Xfce, giữ phím tắt desktop đã gán cho `ngosen-toggle` nay chỉ đổi Anh/Việt một lần, không còn đổi qua đổi lại. (#1651)
+
 ## [1.21.0-1] — 24/12/2026
 Ngó Sen sửa lỗi gõ nhầm dấu hỏi và dấu ngã khi bấm dấu cách. Các từ và tên tiếng Anh thường gặp giữ nguyên như đã gõ. Cửa sổ cài đặt có chú thích ngắn hơn, đưa **Theo từng app** ra cột trái và tách **Chữ đã học** thành trang riêng. Version này sửa lỗi Gõ Sen trong game chạy qua Wine hoặc Proton và lỗi gõ tiếng Việt trong kitty trên X11.
 Tải ở [ngosen-1.21.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.21.0-1).
@@ -40,6 +73,7 @@ Tải ở [ngosen-1.21.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 - Trang **Theo từng app** nay cho phép chọn riêng **Kiểu gõ** và **Bảng mã**, ví dụ `VNI` cho một app. Các app chưa chỉnh riêng vẫn dùng cài đặt chung. (#1597)
 
 ### Sửa
+- Khi bật **Teencode**, từ không dấu anh đã thêm ở trang **Chữ đã học** nay cũng giữ nguyên: thêm `vios` thì gõ `vios` không còn thành `vió`. (#1627)
 - Từ như `honor`, `virus`, `visa`, `tips`, `reset` nay giữ nguyên thay vì thành `hổn`, `víu`. Tên viết hoa ở giữa câu như `Mary`, `Luis`, `Host` cũng vậy. (#1622)
 - Gõ `honorr` rồi bấm Backspace nay ra `honor` thay vì `hổn`. (#1622)
 - Khi bật **Teencode**, chữ có vần `oy` nay mang dấu trên chữ `o`: gõ `goyf` ra `gòy`, trước đây ra `goỳ`. (#1620)

@@ -5,6 +5,7 @@
 
 import atexit
 import os
+import unittest
 
 from fake_fcitx import DEFAULTS, METADATA, FakeDBusHandler  # noqa: F401
 
@@ -36,6 +37,20 @@ def _delete_windows():
 
 
 atexit.register(_delete_windows)
+
+_run = unittest.TestCase.run
+
+
+def _run_then_settle(self, result=None):
+    try:
+        return _run(self, result)
+    finally:
+        # A timer a window of this test started would fire in a later test, once Python has let the
+        # window go, and crash PyQt6.
+        app.processEvents()
+
+
+unittest.TestCase.run = _run_then_settle
 
 
 def shown(widget):

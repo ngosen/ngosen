@@ -67,7 +67,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **94,3%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh rất hay gặp mà trùng phím với một chữ Việt hiếm cũng giữ nguyên (`is`, `of`, `now`); muốn chữ Việt đó thì xoá phím cuối rồi gõ lại (`is` ⌫ `s` → `í`). Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` cũng giữ nguyên (`I think this`). Tên viết hoa ở giữa câu như `Mary`, `Luis` cũng giữ nguyên. Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
 - **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Theo từng app → Phím chuyển áp dụng cho** và chọn **Từng app**.
-- **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`).
+- **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`). Với từ tiếng Anh được giữ nguyên, nhấp một lần là ra chữ Việt cùng phím Telex: `is` → `í`, `now` → `nơ`.
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
 - **Cứu chữ:** Quên bật tiếng Việt và lỡ gõ `tieengs vieetj`? Bấm phím chuyển sang tiếng Việt, chữ tự đổi thành `tiếng việt` (`Tab`/`Esc` để hoàn tác). Không ghi nhớ gì trong ô mật khẩu.
@@ -78,6 +78,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)**, **Vim mode (v)** (cho nvim, Claude Code) hoặc **Ký hiệu LaTeX (l)**. Ba mục bật thêm này ẩn sẵn; muốn dùng thì bật cho app ở trang **Theo từng app**. Trang này cũng cho phép chọn riêng **Kiểu gõ** và **Bảng mã** cho từng app.
 - **Chữ viết tắt khi chat (tắt sẵn):** Ở trang **Gõ nhanh**, bấm **Viết tắt chat có sẵn…** để xem từng chữ, bỏ tích chữ không muốn rồi bật, sau đó gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ tắt cả khi đổi sang tiếng Anh:** Đổi sang tiếng Anh bằng phím đổi Anh/Việt thì gõ tắt của bạn vẫn bung (`ko` → `không`), trừ trong terminal và app đặt **Tắt** ở menu `` ` ``. Trình soạn code như VS Code cũng không bung, vì không phân biệt được ô soạn với terminal bên trong nó. Ai đã dùng Ngó Sen từ trước giữ nguyên như cũ.
+- **Chọn khi nào gõ tắt bung:** Ở trang **Gõ nhanh**, mỗi từ gõ tắt có mục **Dùng khi** với ba lựa chọn: **Cả hai**, **Gõ tiếng Việt**, **Gõ tiếng Anh**. Đặt `usa` → `United States` thành **Gõ tiếng Anh** để chỉ bung khi tắt tiếng Việt bằng phím đổi Anh/Việt; chữ viết tắt chat có sẵn trùng phím vẫn bung khi gõ tiếng Việt.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
 - **Sửa chữ gõ sai (tắt sẵn khi cài mới, bật ở Gõ chữ → Sửa lỗi gõ):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
 - **Đoán dấu (tắt sẵn):** Bật trong **Nâng cao → Sửa chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
@@ -193,7 +194,7 @@ sudo pacman-key --lsign-key 6D4A2075F9853BE8F6B6FE7E75501858158B36CD
 printf '\n[ngosen]\nServer = https://ngosen.github.io/ngosen/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu fcitx5-ngosen
 ```
-*(Hoặc qua AUR: `yay -S fcitx5-ngosen-bin` / `yay -S ibus-ngosen-bin` tải gói dựng sẵn; bỏ `-bin` để tự build trên máy.)*
+*(Hoặc qua AUR: `yay -S fcitx5-ngosen-bin` / `yay -S ibus-ngosen-bin` tải gói dựng sẵn; bỏ `-bin` để tự build trên máy. `fcitx5-ngosen-git` / `ibus-ngosen-git` build mã mới nhất trên nhánh `next`, có thể còn lỗi; cập nhật bằng `yay -Syu --devel`.)*
 
 **openSUSE Tumbleweed (zypper):**
 ```bash
@@ -257,6 +258,26 @@ Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem t�
    - **Xfce, Cinnamon, MATE (Debian/Ubuntu/Mint):** Chạy `im-config -n fcitx5` rồi đăng xuất/đăng nhập lại.
 3. **Khởi động lại bộ gõ:** Chạy `fcitx5 -rd` (trên KDE Wayland hãy đăng xuất/đăng nhập lại).
 4. **Kiểm tra:** Mở `fcitx5-ngosen-settings` (trang **Kiểm tra máy**) hoặc chạy `ngosen-check`.
+
+<details>
+<summary>Đổi Anh/Việt khi không có ô gõ</summary>
+
+Từ version 1.13, bạn có thể gán một phím tắt của desktop cho lệnh `ngosen-toggle` để đổi Anh/Việt ngay cả khi đang chơi game trên web hoặc ở màn hình nền.
+
+Trong trang **Gõ chữ**, bấm **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** để xem cách làm cho desktop đang dùng và chép sẵn dòng cần dán. Phím gợi ý là `Alt+Z`. Tránh `Ctrl+Shift+…` và `Ctrl+…` vì Ngó Sen dùng các tổ hợp này cho phím chuyển và phím chốt chữ.
+
+| Desktop | Dòng cần dán |
+| :--- | :--- |
+| niri (trong `binds { }` của `config.kdl`) | `Alt+Z repeat=false { spawn "ngosen-toggle"; }` |
+| Hyprland (`hyprland.lua`) | `hl.bind("ALT + Z", hl.dsp.exec_cmd("ngosen-toggle"))` |
+| Hyprland cũ (`hyprland.conf`) | `bind = ALT, Z, exec, ngosen-toggle` |
+| Sway (rồi chạy `swaymsg reload`) | `bindsym --no-repeat Mod1+z exec ngosen-toggle` |
+
+Trên KDE, GNOME, Cinnamon, Xfce và các desktop khác, thêm lệnh `ngosen-toggle` trong phần phím tắt bàn phím. Game toàn màn hình có thể giữ hết phím tắt của desktop.
+
+Khi **Phím chuyển áp dụng cho** đặt là **Từng app** và không có ô gõ, lệnh chỉ đổi cho app chưa có lựa chọn riêng. App mà bạn từng bấm phím chuyển hoặc chọn chế độ trong menu `` ` `` giữ nguyên. Muốn đổi cả các app đó, chọn **Mọi app**; app đặt **Tắt** trong menu vẫn gõ tiếng Anh.
+
+</details>
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

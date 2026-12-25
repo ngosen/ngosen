@@ -93,7 +93,8 @@ fn keys_shown_after_english_words_offer_only_words_that_begin_so() {
     assert_eq!(t.preedit(), "is");
     let words = t.suggestions();
     assert!(words.contains(&"island".to_string()), "{words:?}");
-    assert!(words.iter().all(|w| w.starts_with("is")), "{words:?}");
+    assert_eq!(words[0], "í");
+    assert!(words[1..].iter().all(|w| w.starts_with("is")), "{words:?}");
 }
 
 #[test]
@@ -133,4 +134,92 @@ fn listed_english_words_leave_vietnamese_words_and_short_starts_alone() {
     t.set_macros(Some(&Macros::new([("beca", "bé ca")], true)));
     field(&mut t, "beca");
     assert_eq!(t.suggestions(), Vec::<String>::new());
+}
+
+#[test]
+fn a_word_kept_as_english_offers_its_syllable_first() {
+    let dir = TempDir::new("english-syllable");
+    let store = open(&dir.learned());
+    for (keys, syllable) in [
+        ("is", "í"),
+        ("Is", "Í"),
+        ("now", "nơ"),
+        ("cai of", "ò"),
+        // Kept only for the English word before it.
+        ("manage this", "thí"),
+    ] {
+        let words = offered(&store, keys);
+        assert_eq!(words.first().map(String::as_str), Some(syllable), "{keys}");
+        assert_eq!(words.iter().filter(|w| *w == syllable).count(), 1, "{keys}");
+    }
+    assert!(offered(&store, "is").contains(&"issue".to_string()));
+    // The dictionary lacks đue and dổ.
+    for (keys, syllable) in [("dude", "đue"), ("door", "dổ")] {
+        let words = offered(&store, keys);
+        assert!(!words.contains(&syllable.to_string()), "{keys}: {words:?}");
+    }
+}
+
+#[test]
+fn a_picked_syllable_replaces_the_english_word_and_can_be_taken_back() {
+    let dir = TempDir::new("english-syllable-pick");
+    let store = open(&dir.learned());
+    for (keys, word, text) in [
+        ("is", "í", "í "),
+        ("cai now", "nơ", "cai nơ "),
+        // Kept only for the English word before it, which the pick must not lose.
+        ("manage this", "thí", "manage thí "),
+    ] {
+        let mut t = offering(&store);
+        let mut shown = field(&mut t, keys);
+        pick_into(&mut t, &mut shown, word);
+        assert_eq!(shown, text);
+        assert_eq!(t.take_back_pick(), Some(format!("{word} ")));
+        assert_eq!(
+            field(&mut t, " "),
+            format!("{} ", keys.rsplit(' ').next().unwrap()),
+            "{keys}"
+        );
+    }
+}
+
+#[test]
+fn no_syllable_is_offered_in_a_private_field_with_the_box_off_or_over_a_macro() {
+    let dir = TempDir::new("english-syllable-off");
+    let store = open(&dir.learned());
+    let mut private = offering(&store);
+    private.set_private();
+    let mut off = offering(&store);
+    off.set_suggesting(false);
+    let mut expanding = offering(&store);
+    expanding.set_macros(Some(&Macros::new([("now", "bây giờ")], true)));
+    for mut t in [private, off, expanding] {
+        field(&mut t, "now");
+        assert_eq!(t.suggestions(), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn a_word_taken_back_still_starts_its_sentence() {
+    let dir = TempDir::new("english-syllable-start");
+    let store = open(&dir.learned());
+    let mut direct = offering(&store);
+    field(&mut direct, "Hero");
+    let mut t = offering(&store);
+    let mut shown = field(&mut t, "Her");
+    pick_into(&mut t, &mut shown, "Hẻ");
+    t.take_back_pick();
+    field(&mut t, "o");
+    assert_eq!(t.preedit(), direct.preedit());
+}
+
+#[test]
+fn a_word_rebuilt_without_its_keys_is_not_read_as_english() {
+    let dir = TempDir::new("english-rebuilt");
+    let store = open(&dir.learned());
+    let mut t = offering(&store);
+    let mut shown = field(&mut t, "manage bow");
+    pick_into(&mut t, &mut shown, "bởi");
+    t.take_back_pick();
+    assert_eq!(field(&mut t, "ost "), "bốt ");
 }

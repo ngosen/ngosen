@@ -81,7 +81,10 @@ The release is `X.Y.Z-N` (`N` is the packaging revision) with epoch 1, tagged `n
    - `Fedora COPR` (`copr.yml`) builds the tag in `nguyenphi/ngosen`;
    - `AUR` (`aur.yml`) pushes `packaging/aur/PKGBUILD` to the AUR package `fcitx5-ngosen`, with the
      checksum of the tag's tarball, and `packaging/aur/bin/PKGBUILD` to `fcitx5-ngosen-bin`, which
-     installs the Arch package attached to the release, using the `AUR_SSH_KEY` secret of the `release` environment;
+     installs the Arch package attached to the release, and `packaging/aur/git/PKGBUILD` to
+     `fcitx5-ngosen-git`, which builds `next`, using the `AUR_SSH_KEY` secret of the `release` environment.
+     When `next` gains a dependency or moves an installed file, run `packaging/aur/publish.sh` from `next`
+     instead of waiting for a release;
    - `Package repositories` (`package-repos.yml`) rebuilds the APT repository
      (`https://ngosen.github.io/ngosen/apt`, two newest releases), the pacman repository
      (`https://ngosen.github.io/ngosen/arch`, newest release) and the openSUSE repository

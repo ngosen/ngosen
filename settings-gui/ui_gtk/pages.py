@@ -34,9 +34,9 @@ from core.learned import Learned
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import key_savings, page_status
+from core import global_shortcut, key_savings, page_status
 from ui_gtk import brand
-from ui_gtk.check_page import open_uri
+from ui_gtk.check_page import copy_text, open_uri
 from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
@@ -108,6 +108,9 @@ class SettingsPage:
         self.rows = {}
         self.hotkeys = {}
         self.offer = None
+        # The desktop shortcut guide once shown, and what keeps it in step with the switch key.
+        self.guide = None
+        self._follow_key = lambda: None
         self._following = False
         self.page = Adw.PreferencesPage(title=title, icon_name=icon)
         if category in PAGE_LINES:
@@ -206,6 +209,7 @@ class SettingsPage:
                 button.set_key(self.model.shown_hotkey(key))
         if self.offer is not None:
             self.offer.set_visible(not self.model.toggle_is_ctrl_shift())
+        self._follow_key()
         if "Mode" in self.rows and shown_mode(self.value("Mode")) in self.mode_buttons:
             self.mode_buttons[shown_mode(self.value("Mode"))].set_active(True)
         self._following = False
@@ -247,6 +251,8 @@ class SettingsPage:
         show_hint(row, key, " ".join(lines))
         if key in MORE:
             _offer_more(row, key)
+        elif toggle and global_shortcut.guide(self.model):
+            self._offer_guide(row, " ".join(lines))
         button = HotkeyButton(shown)
         button.connect("recorded", lambda _b, text: self._record(key, text))
         clear = Gtk.Button(
@@ -261,6 +267,39 @@ class SettingsPage:
         self.hotkeys[key] = button
         self.rows[key] = row
         return row
+
+    def _offer_guide(self, row, hint):
+        """A button that shows how to switch without a text field, then copies the command."""
+        button = Gtk.Button(valign=Gtk.Align.CENTER, css_classes=["flat"])
+
+        def look(icon, name):
+            button.set_icon_name(icon)
+            button.set_tooltip_text(name)
+            button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+
+        def show():
+            self.guide = global_shortcut.guide(self.model)
+            row.set_subtitle(f"{hint}\n{self.guide.text}\n{self.guide.command}")
+            look("edit-copy-symbolic", _("Copy command"))
+
+        def clicked(_button):
+            if self.guide is None:
+                show()
+                return
+            copy_text(self.guide.command)
+            # Said here: a toast would take the place of one with Undo.
+            look("object-select-symbolic", _("Copied"))
+
+        look("help-about-symbolic", _("Learn more"))
+        button.connect("clicked", clicked)
+        row.more_button = button
+        row.add_suffix(button)
+
+        def follow():
+            if self.guide is not None and self.guide != global_shortcut.guide(self.model):
+                show()
+
+        self._follow_key = follow
 
     def _offer(self, key):
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
@@ -281,6 +320,7 @@ class SettingsPage:
             self.model.set_toggle_key(text, key)
             self.hotkeys[key].set_key(self.model.shown_toggle_key(key))
             self.offer.set_visible(not self.model.toggle_is_ctrl_shift(key))
+            self._follow_key()
         else:
             self.model.set_first_hotkey(key, text)
             self.hotkeys[key].set_key(self._first(key))

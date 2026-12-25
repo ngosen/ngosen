@@ -4,9 +4,9 @@
 
 //! The suggestion box: words the one being typed may grow into, and picking one.
 
-use super::diacritics::{Diacritics, FirstWord, in_capitals};
+use super::diacritics::{Diacritics, MarkedWord, in_capitals};
 use super::offered::{english_words, is_built_in};
-use super::{BambooEngine, CountedOver, PickReplaced};
+use super::{BambooEngine, CountedOver, PickReplaced, PickedFrom};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -17,6 +17,11 @@ const PHRASES: usize = 4;
 /// The share of the table's weight a run's first word typed so far must hold as a whole word, not
 /// the start of a longer one, for its spelling with marks to come first.
 const WHOLE_FIRST: f64 = 0.2;
+
+/// The shares a word within a run needs for its spelling with marks to come first, second and
+/// third; below them it comes last. They are higher than `WHOLE_FIRST` as the words before it make
+/// the longer words offered likelier to be right.
+const WHOLE_WITHIN_RUN: [f64; 3] = [0.9, 0.7, 0.5];
 
 impl BambooEngine {
     /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu, typo fixing or learning.
@@ -41,20 +46,38 @@ impl BambooEngine {
         self.suggested.clear();
     }
 
+    /// Lets the box offer every word typed without marks its spellings with them, not only a run's
+    /// first one, while no marks are added.
+    pub fn set_offering_marks(&mut self, on: bool) {
+        self.offers_marks = on;
+        self.suggested.clear();
+    }
+
     /// Up to `SUGGESTIONS` words the word being typed may grow into, best first; with nothing
     /// typed yet after a word and a space, the words likely to come next. Empty in a private field, with the box off, in a legacy charset, whose text a
     /// take-back cannot rebuild, or while the field shows other than the word composed, unless it
     /// shows the keys and English words are on. A run's
-    /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
-    /// With English words on, a box left empty gets listed ones.
+    /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks,
+    /// as every such word does with `set_offering_marks`.
+    /// With English words on, a box left empty gets listed ones. A word kept as English over a
+    /// syllable offers that syllable first.
     pub fn suggestions(&mut self) -> Vec<String> {
-        let words = self.known_suggestions();
-        if !words.is_empty() {
-            return words;
+        // Read before the lists are made, so a forget in between makes them stale.
+        let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
+        let kept_over = self.syllable_kept_as_english();
+        let known = self.known_suggestions();
+        if !known.is_empty() && kept_over.is_none() {
+            return known;
         }
-        self.suggested = self.listed_english_words();
+        if known.is_empty() {
+            self.suggested = self.listed_english_words();
+        }
+        if let Some(syllable) = kept_over {
+            self.suggested.retain(|w| *w != syllable);
+            self.suggested.insert(0, syllable);
+            self.suggested.truncate(SUGGESTIONS);
+        }
         if !self.suggested.is_empty() {
-            let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
             self.suggested_for = (self.word_in_full().0, forgets);
         }
         self.suggested.clone()
@@ -94,13 +117,16 @@ impl BambooEngine {
                 self.suggested = d.next_words(SUGGESTIONS, style);
                 return self.suggested.clone();
             }
-            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
+            let before = d.words_before(style);
+            self.suggested = d.suggestions(&before, &typed, &keys, SUGGESTIONS, style);
             // Tab would pick a mark instead of expanding the user's own macro.
             if !self.types_macro() {
-                add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
+                let marked = d.marked_word(&before, &typed, self.offers_marks, style);
+                add_marked(&mut self.suggested, marked);
                 // One letter begins too many words for a phrase to be worth its row.
                 if self.phrase_words >= 2 && typed.chars().count() >= 2 {
-                    let phrases = d.phrases(&typed, &keys, self.phrase_words, PHRASES, style);
+                    let most = self.phrase_words;
+                    let phrases = d.phrases(&before, &typed, &keys, most, PHRASES, style);
                     add_phrases(&mut self.suggested, phrases);
                 }
             }
@@ -113,6 +139,23 @@ impl BambooEngine {
         self.suggested.clone()
     }
 
+    /// The syllable the keys compose where the field shows them as an English word: í for `is`.
+    fn syllable_kept_as_english(&self) -> Option<String> {
+        if !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || self.preedit_text != self.raw_text()
+            || self.types_macro()
+            || !self.keys_spell_english_over_syllable()
+            || !self.is_known_word(&self.preeditor)
+        {
+            return None;
+        }
+        let syllable = self.composed_text();
+        (!syllable.is_empty() && syllable != self.preedit_text).then_some(syllable)
+    }
+
     /// The words that begin with the keys the field shows, which compose no word.
     fn words_from_keys(&self) -> Vec<String> {
         let shown = &self.preedit_text;
@@ -120,7 +163,9 @@ impl BambooEngine {
         let Some(d) = self.diacritics.as_ref().filter(|_| !self.types_macro()) else {
             return Vec::new();
         };
-        let mut words = d.suggestions(shown, &keys, SUGGESTIONS, self.guess_style());
+        let style = self.guess_style();
+        let before = d.words_before(style);
+        let mut words = d.suggestions(&before, shown, &keys, SUGGESTIONS, style);
         words.retain(|w| w.to_lowercase().starts_with(&keys));
         words
     }
@@ -153,7 +198,7 @@ impl BambooEngine {
 
     /// Whether the word typed so far is a macro of the user's, which Space expands.
     fn types_macro(&self) -> bool {
-        self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()
+        self.expands_macros() && self.macro_table.get(&self.macro_word()).is_some()
     }
 
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
@@ -188,8 +233,16 @@ impl BambooEngine {
             let d = self.diacritics.as_ref()?;
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
+        let from = PickedFrom {
+            typed,
+            keys_shown,
+            word_before: self.word_before.clone(),
+            inside_sentence: self.inside_sentence,
+            erased_words: self.erased_words,
+            may_start_sentence: self.may_start_sentence,
+        };
         self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some((typed, keys_shown));
+        self.picked_from = Some(from);
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
@@ -232,15 +285,21 @@ impl BambooEngine {
     /// what was typed before it. Returns what the field shows from the picked word to the cursor,
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
-        let (typed, keys_shown) = self.picked_from.take()?;
+        let from = self.picked_from.take()?;
         let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
-        self.rebuild_preedit(&typed);
-        if let Some(keys) = keys_shown {
+        self.rebuild_preedit(&from.typed);
+        if let Some(keys) = from.keys_shown {
             // Rebuilding `gôg` keeps the word gô, which the keys never showed.
             self.kept = None;
             self.retype_keys(&keys, false);
             self.preedit_text = keys;
+            // Only the user's own keys may be read as English for what stands before them: a
+            // rebuilt word has made-up ones.
+            self.word_before = from.word_before;
+            self.inside_sentence = from.inside_sentence;
+            self.erased_words = from.erased_words;
+            self.may_start_sentence = from.may_start_sentence;
         }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {
@@ -269,16 +328,23 @@ fn add_phrases(words: &mut Vec<String>, phrases: Vec<String>) {
     words.truncate(SUGGESTIONS);
 }
 
-/// Adds a first word's spellings with marks, best first, and the name the best one begins, to the
-/// longer words offered.
-fn add_marked(words: &mut Vec<String>, first: FirstWord) {
-    let Some((best, others)) = first.marks.split_first() else {
+/// Adds a word's spellings with marks, best first, and the name the best one begins, to the longer
+/// words offered.
+fn add_marked(words: &mut Vec<String>, marked: MarkedWord) {
+    let Some((best, others)) = marked.marks.split_first() else {
         return;
     };
     // Letters that more often begin a longer word leave the rows ; and Tab pick to that word.
-    let at = (if first.whole >= WHOLE_FIRST { 0 } else { 2 }).min(words.len());
+    let row = if marked.starts_run {
+        if marked.whole >= WHOLE_FIRST { 0 } else { 2 }
+    } else {
+        (WHOLE_WITHIN_RUN.iter())
+            .position(|&share| marked.whole >= share)
+            .unwrap_or(SUGGESTIONS - 1)
+    };
+    let at = row.min(words.len());
     words.insert(at, best.clone());
-    if let Some(name) = first.name {
+    if let Some(name) = marked.name {
         words.insert(at + 1, name);
     }
     words.extend(others.iter().cloned());

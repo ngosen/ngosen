@@ -42,5 +42,6 @@ depends_of() {
     sed -n '/^depends=/,/)$/p' "$1"
 }
 check "aur/bin/PKGBUILD depends" "$(depends_of aur/bin/PKGBUILD)" "$(depends_of arch/PKGBUILD)"
+check "aur/git/PKGBUILD depends" "$(depends_of aur/git/PKGBUILD)" "$(depends_of arch/PKGBUILD)"
 
 exit "$fail"

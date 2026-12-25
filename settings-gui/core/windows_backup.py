@@ -182,6 +182,9 @@ def _settings(settings, program):
     capitals = "AutoCapitalizeAfterPunctuation"
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
+    # One switch there covers the start of a line too.
+    if capitals in config:
+        config["CapitalizeStartOfText"] = config[capitals]
     # Never changed there, so as that version had them; here they may be on.
     for name in ("ChatShorthand", "FixTypos"):
         if name in settings and settings[name] is None:

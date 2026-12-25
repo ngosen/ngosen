@@ -24,6 +24,7 @@ mod learned;
 mod macro_table;
 mod shorthand;
 mod spelling;
+pub mod swipe;
 mod syllable;
 mod text;
 mod time_format;

@@ -36,6 +36,11 @@ namespace {
         return fd == -1 ? uintptr_t{0} : NewWordList(static_cast<uintptr_t>(fd));
     }
 
+    uintptr_t systemDictionary() {
+        const int fd = ::open(NGOSEN_TEST_DICTIONARY, O_RDONLY | O_CLOEXEC);
+        return fd == -1 ? uintptr_t{0} : NewDictionary(static_cast<uintptr_t>(fd));
+    }
+
     uintptr_t shorthand(const char* path) {
         const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
         return fd == -1 ? uintptr_t{0} : NewShorthand(static_cast<uintptr_t>(fd));
@@ -86,11 +91,10 @@ namespace ngosen::test {
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);
+        // Read once: tests build many of these, and the lists never change.
         // The engine loads the system dictionary even with the custom dictionary off.
-        const int fd = ::open(NGOSEN_TEST_DICTIONARY, O_RDONLY | O_CLOEXEC);
-        if (fd != -1)
-            dictionary_ = NewDictionary(static_cast<uintptr_t>(fd));
-        // Read once: tests build many of these, and the list never changes.
+        static const uintptr_t dictionary    = systemDictionary();
+        dictionary_                          = dictionary;
         static const uintptr_t englishWords  = wordList(NGOSEN_TEST_ENGLISH_WORDS);
         static const uintptr_t keepWords     = wordList(NGOSEN_TEST_KEEP_WORDS);
         static const uintptr_t chatShorthand = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);
@@ -149,7 +153,6 @@ namespace ngosen::test {
     FakeResources::~FakeResources() {
         DeleteObject(macroTable_);
         DeleteObject(englishMacroTable_);
-        DeleteObject(dictionary_);
         DeleteObject(diacritics_);
         DeleteObject(ownShorthand_);
     }

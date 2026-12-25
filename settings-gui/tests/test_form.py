@@ -31,7 +31,7 @@ from ui.pages.dynamic_settings import (
     SettingsCategory,
 )
 
-from core import key_savings, page_status
+from core import global_shortcut, key_savings, page_status
 
 
 def form_of(page):
@@ -528,6 +528,30 @@ class HintTest(unittest.TestCase):
         hint.linkActivated.emit("more")
         self.assertEqual(hint.text(), f"{short} {more}")
         self.assertEqual(hint.focusPolicy(), Qt.NoFocus)
+
+    def test_the_switch_key_offers_a_desktop_shortcut_to_copy(self):
+        said = []
+        guide = global_shortcut.Guide("More & how:", 'Alt+Z { spawn "x"; }')
+        with mock.patch.object(global_shortcut, "guide", return_value=guide):
+            page = DynamicSettingsPage(
+                FakeDBusHandler(), notify=lambda text, undo: said.append((text, undo))
+            )
+            short = HINTS["ToggleKey"]
+            hint = next(
+                x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
+            )
+            self.assertNotIn("spawn", hint.text())
+            hint.linkActivated.emit("more")
+            self.assertIn("More &amp; how:", hint.text())
+            self.assertIn("Alt+Z { spawn &quot;x&quot;; }", hint.text())
+            hint.linkActivated.emit("copy")
+        self.assertEqual(QApplication.clipboard().text(), guide.command)
+        self.assertEqual(said, [("Copied: " + guide.command, None)])
+
+    def test_the_switch_key_offers_nothing_without_the_command(self):
+        with mock.patch.object(global_shortcut, "guide", return_value=None):
+            page = DynamicSettingsPage(FakeDBusHandler(), notify=lambda text, undo: None)
+        self.assertIn(HINTS["ToggleKey"], [x.text() for x in page.findChildren(QLabel)])
 
     def test_every_rest_of_a_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

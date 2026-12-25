@@ -148,6 +148,7 @@ class Window(Adw.ApplicationWindow):
                 open_check=lambda: self.show_page("check"),
                 open_learned=lambda: self.show_page("learned"),
                 other_methods=bool(others),
+                notify=self.show_check_message,
             )
             self.learned = LearnedPage(self.dbus, self.show_check_message)
             table = MacroTable(self.dbus)

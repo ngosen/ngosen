@@ -41,6 +41,7 @@ if CAN_RUN:
 
     from core import (
         dictionary,
+        global_shortcut,
         keymap,
         login_waits,
         macros,
@@ -213,6 +214,35 @@ class GtkWindowTest(unittest.TestCase):
             row = page.hotkeys["ToggleKey"].get_ancestor(Adw.ActionRow)
             self.assertEqual(note in row.get_subtitle(), expected)
             self.assertIn(HINTS["ToggleKey"], row.get_subtitle())
+
+    def test_the_switch_key_offers_a_desktop_shortcut_to_copy(self):
+        said, copied = [], []
+        guide = global_shortcut.Guide("More & how:", 'Alt+Z { spawn "x"; }')
+        with (
+            mock.patch.object(global_shortcut, "guide", return_value=guide),
+            mock.patch.object(pages, "copy_text", copied.append),
+        ):
+            page = pages.TypingPage(
+                self.window.model,
+                lambda *_args: None,
+                notify=lambda text, undo: said.append((text, undo)),
+            )
+            row = page.rows["ToggleKey"]
+            self.assertNotIn("spawn", row.get_subtitle())
+            row.more_button.emit("clicked")
+            self.assertEqual(
+                row.get_subtitle(), f"{HINTS['ToggleKey']}\nMore & how:\n{guide.command}"
+            )
+            self.assertEqual(row.more_button.get_tooltip_text(), "Copy command")
+            self.assertEqual(copied, [])
+            row.more_button.emit("clicked")
+        self.assertEqual(copied, [guide.command])
+        self.assertEqual(said, [("Copied: " + guide.command, None)])
+
+    def test_the_switch_key_offers_nothing_without_the_command(self):
+        with mock.patch.object(global_shortcut, "guide", return_value=None):
+            page = pages.TypingPage(self.window.model, lambda *_args: None)
+        self.assertFalse(hasattr(page.rows["ToggleKey"], "more_button"))
 
     def test_english_is_left_to_the_switch_key(self):
         self.assertEqual(list(self.window.advanced.mode_buttons), MODE_BUTTON_ORDER)

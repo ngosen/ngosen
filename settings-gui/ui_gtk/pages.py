@@ -31,12 +31,13 @@ from core.catalog import (
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
 from core.learned import Learned
+from core.system_check import copied_text
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import key_savings, page_status
+from core import global_shortcut, key_savings, page_status
 from ui_gtk import brand
-from ui_gtk.check_page import open_uri
+from ui_gtk.check_page import copy_text, open_uri
 from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
@@ -247,6 +248,8 @@ class SettingsPage:
         show_hint(row, key, " ".join(lines))
         if key in MORE:
             _offer_more(row, key)
+        elif toggle and global_shortcut.guide(self.model):
+            self._offer_guide(row, " ".join(lines))
         button = HotkeyButton(shown)
         button.connect("recorded", lambda _b, text: self._record(key, text))
         clear = Gtk.Button(
@@ -261,6 +264,31 @@ class SettingsPage:
         self.hotkeys[key] = button
         self.rows[key] = row
         return row
+
+    def _offer_guide(self, row, hint):
+        """A button that shows how to switch without a text field, then copies the command."""
+        button = Gtk.Button(valign=Gtk.Align.CENTER, css_classes=["flat"])
+
+        def look(icon, name):
+            button.set_icon_name(icon)
+            button.set_tooltip_text(name)
+            button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+
+        def clicked(_button):
+            text, command = global_shortcut.guide(self.model)
+            if row.guide_shown:
+                copy_text(command)
+                self.notify(copied_text(command), None)
+                return
+            row.guide_shown = True
+            row.set_subtitle(f"{hint}\n{text}\n{command}")
+            look("edit-copy-symbolic", _("Copy command"))
+
+        row.guide_shown = False
+        look("help-about-symbolic", _("Learn more"))
+        button.connect("clicked", clicked)
+        row.more_button = button
+        row.add_suffix(button)
 
     def _offer(self, key):
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
@@ -437,8 +465,10 @@ class TypingPage(SettingsPage):
         open_check=None,
         open_learned=None,
         other_methods=False,
+        notify=None,
     ):
         self.tip = tip
+        self.notify = notify
         self.open_learned = open_learned
         self.on_tip = on_tip
         self.open_check = open_check

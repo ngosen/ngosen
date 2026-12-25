@@ -259,6 +259,26 @@ Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem t�
 3. **Khởi động lại bộ gõ:** Chạy `fcitx5 -rd` (trên KDE Wayland hãy đăng xuất/đăng nhập lại).
 4. **Kiểm tra:** Mở `fcitx5-ngosen-settings` (trang **Kiểm tra máy**) hoặc chạy `ngosen-check`.
 
+<details>
+<summary>Đổi Anh/Việt khi không có ô gõ</summary>
+
+Từ version 1.13, bạn có thể gán một phím tắt của desktop cho lệnh `ngosen-toggle` để đổi Anh/Việt ngay cả khi đang chơi game trên web hoặc ở màn hình nền.
+
+Trong trang **Gõ chữ**, bấm **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** để xem cách làm cho desktop đang dùng và chép sẵn dòng cần dán. Phím gợi ý là `Alt+Z`. Tránh `Ctrl+Shift+…` và `Ctrl+…` vì Ngó Sen dùng các tổ hợp này cho phím chuyển và phím chốt chữ.
+
+| Desktop | Dòng cần dán |
+| :--- | :--- |
+| niri (trong `binds { }` của `config.kdl`) | `Alt+Z repeat=false { spawn "ngosen-toggle"; }` |
+| Hyprland (`hyprland.lua`) | `hl.bind("ALT + Z", hl.dsp.exec_cmd("ngosen-toggle"))` |
+| Hyprland cũ (`hyprland.conf`) | `bind = ALT, Z, exec, ngosen-toggle` |
+| Sway | `bindsym --no-repeat Mod1+z exec ngosen-toggle` |
+
+Trên KDE, GNOME, Cinnamon, Xfce và các desktop khác, thêm lệnh `ngosen-toggle` trong phần phím tắt bàn phím. Trên GNOME và Xfce, bấm rồi thả ngay vì giữ phím sẽ chạy lệnh nhiều lần. Game toàn màn hình có thể giữ hết phím tắt của desktop.
+
+Khi **Phím chuyển áp dụng cho** đặt là **Từng app** và không có ô gõ, lệnh chỉ đổi cho app chưa có lựa chọn riêng. App mà bạn từng bấm phím chuyển hoặc chọn chế độ trong menu `` ` `` giữ nguyên. Muốn đổi cả các app đó, chọn **Mọi app**.
+
+</details>
+
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>
 <a id="gnome-extension"></a>

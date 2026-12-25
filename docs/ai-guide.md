@@ -223,7 +223,11 @@ nhật ký gõ"). Other switches, such as "Tự viết hoa", are in the settings
 - `ngosen-check --settings`: also prints every setting of the settings window, the mode and switches set for
   each app, and how many macros and dictionary words there are. Read it instead of guessing what is on.
 - `ngosen-toggle`: switches English and Vietnamese, even when no text field has focus, but without Cứu chữ.
-  Bind it to a desktop shortcut; none is set up for it. When it cannot switch, it tries to show a desktop
-  notification.
+  Bind it to a desktop shortcut; none is set up for it. "Tìm hiểu thêm" under "Phím chuyển Anh/Việt" on
+  "Gõ chữ" shows how on the running desktop, with a copy button. Suggest `Alt+Z`; avoid `Ctrl+Shift+…` and
+  `Ctrl+…`, which can also count as a tap of the switch key or of the key that keeps a word as typed. GNOME and
+  Xfce run it again and again while the shortcut is held, so tap it. With "Phím chuyển áp dụng cho" set to
+  "Từng app" and no field focused, apps with a choice of their own keep it; "Mọi app" switches those too.
+  When it cannot switch, it tries to show a desktop notification.
 - `ngosen-save-log`: saves the typing log for a bug report, like "Lưu nhật ký gõ" in the tray menu.
 - `fcitx5-ngosen-settings --page check`: opens the settings window on "Kiểm tra máy".

@@ -45,9 +45,10 @@ from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned
 from core.settings_model import SettingsModel
+from core.system_check import copied_text
 from i18n import _
 from qtpy.QtCore import QSize, Qt, QTimer
-from qtpy.QtGui import QIcon
+from qtpy.QtGui import QGuiApplication, QIcon
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
     QButtonGroup,
@@ -69,7 +70,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, key_savings, page_status, tray_image
+from core import convert, global_shortcut, key_savings, page_status, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
@@ -168,8 +169,9 @@ def with_hint_and_example(widget, key, shown, hint_text=None):
     return wrapper, hint, example
 
 
-def _offer_more(hint, short, more):
-    """Ends a hint with a link that shows the rest of it in place."""
+def _offer_more(hint, short, more, guide=None, copy_command=None):
+    """Ends a hint with a link that shows the rest of it in place. guide(), if given, returns the
+    rest as it is now and a command, shown with a link that hands it to copy_command."""
     plain = hint.textInteractionFlags()
     hint.setTextFormat(Qt.RichText)
     hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
@@ -177,7 +179,15 @@ def _offer_more(hint, short, more):
     hint.search_text = short
     hint.search_more = more
 
-    def show_all(_link):
+    def show_all(link):
+        if guide is not None:
+            text, command = guide()
+            if link == "copy":
+                copy_command(command)
+                return
+            lines = html.escape(f"{short}\n{text}\n{command}").replace("\n", "<br>")
+            hint.setText(f'{lines} <a href="copy">{html.escape(_("Copy"))}</a>')
+            return
         hint.setTextFormat(Qt.PlainText)
         hint.setText(f"{short} {more}")
         # With no link left it is no longer a Tab stop.
@@ -275,9 +285,12 @@ class DynamicSettingsPage(QWidget):
         on_tip=None,
         embedded=False,
         open_page=None,
+        notify=None,
     ):
         super().__init__(parent)
         self._open_page = open_page
+        # notify(text, undo) shows a message; undo may be None.
+        self._notify = notify
         # An embedded page sits in another page's scroll area instead of its own.
         self._embedded = embedded
         self.dbus = dbus_handler
@@ -899,6 +912,15 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(editor)
         hint = HintLabel(_(HINTS[key]))
         mute(hint)
+        guide = global_shortcut.guide(model) if self._notify else None
+        if guide:
+            _offer_more(
+                hint,
+                _(HINTS[key]),
+                guide.text,
+                lambda: global_shortcut.guide(model),
+                self._copy_command,
+            )
         layout.addWidget(hint)
 
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
@@ -940,6 +962,10 @@ class DynamicSettingsPage(QWidget):
             mute(hint)
             layout.addWidget(hint)
         self.form.addRow(_(label) + ":", field)
+
+    def _copy_command(self, command):
+        QGuiApplication.clipboard().setText(command)
+        self._notify(copied_text(command), None)
 
     def _set_first_hotkey(self, key, text):
         self.model.set_first_hotkey(key, text)

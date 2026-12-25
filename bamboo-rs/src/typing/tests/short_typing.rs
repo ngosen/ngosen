@@ -50,7 +50,7 @@ fn keys_that_make_no_word_with_a_short_final_stay_as_before() {
     let mut on = short(&lists());
     let mut off = telex();
     for keys in [
-        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "xargs", "borgs",
+        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "xargs", "bergs",
         "agas", "facebook", "sign", "blog", "nghir", "thanh", "ghe",
     ] {
         let text = typed(&mut on, &format!("{keys} "));

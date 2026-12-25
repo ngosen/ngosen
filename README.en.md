@@ -670,9 +670,9 @@ The core that turns `tieengs` into `tiếng` is the Rust
 [@nguyen10t2](https://github.com/nguyen10t2), ported from the Go
 [bamboo-core](https://github.com/BambooEngine/bamboo-core) by
 [@t1ld3x](https://github.com/t1ld3x). Both projects are MIT licensed.
-The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
-The common English words that stay as typed were picked by their counts in
-[FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
+The English word lists are Ngó Sen's own, made from
+[Moby Words](https://en.wikipedia.org/wiki/Moby_Project) by Grady Ward (public domain) and picked by
+their counts in English Wikipedia, Wikiquote, Wikivoyage and Wikibooks (CC BY-SA 4.0).
 The Vietnamese spelling list is Ngó Sen's own, made from counts in
 [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
 rules.

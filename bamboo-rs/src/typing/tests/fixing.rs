@@ -123,7 +123,7 @@ fn a_letter_key_works_out_the_shown_word_twice() {
     let mut t = with(&store, Guessing::default());
     let mut text = field(&mut t, "em ");
     // Once before the key and once after it; the slip search types each slip the same way.
-    for c in "localhost".chars() {
+    for c in "localport".chars() {
         SHOWN_BY_RULES_RUNS.with(|n| n.set(0));
         type_key(&mut t, &mut text, key_of(c));
         assert_eq!(SHOWN_BY_RULES_RUNS.with(|n| n.get()), 2, "key {c}");
@@ -157,9 +157,9 @@ fn space_after(keys: &str, guessing: Guessing, prepare: impl Fn(&mut Typing)) ->
 
 #[test]
 fn space_after_a_search_ahead_types_no_slips() {
-    let (plain, typed) = space_after("em localhost", Guessing::default(), |_| {});
+    let (plain, typed) = space_after("em localport", Guessing::default(), |_| {});
     assert!(typed > 0);
-    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+    let (text, typed) = space_after("em localport", Guessing::default(), |t| {
         assert!(t.prepare_slips(Duration::from_secs(10)));
     });
     assert_eq!((text, typed), (plain, 0));
@@ -167,8 +167,8 @@ fn space_after_a_search_ahead_types_no_slips() {
 
 #[test]
 fn space_types_the_slips_a_search_ahead_left() {
-    let (plain, all) = space_after("em localhost", Guessing::default(), |_| {});
-    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+    let (plain, all) = space_after("em localport", Guessing::default(), |_| {});
+    let (text, typed) = space_after("em localport", Guessing::default(), |t| {
         assert!(!t.prepare_slips(Duration::ZERO));
     });
     assert_eq!((text, typed), (plain, all - 1));
@@ -176,8 +176,8 @@ fn space_types_the_slips_a_search_ahead_left() {
 
 #[test]
 fn a_search_ahead_is_for_the_keys_it_saw() {
-    let (plain, all) = space_after("em localhost", Guessing::default(), |_| {});
-    let (text, typed) = space_after("em localhos", Guessing::default(), |t| {
+    let (plain, all) = space_after("em localport", Guessing::default(), |_| {});
+    let (text, typed) = space_after("em localpor", Guessing::default(), |t| {
         assert!(t.prepare_slips(Duration::from_secs(10)));
         t.key(key_of('t'));
     });
@@ -187,8 +187,8 @@ fn a_search_ahead_is_for_the_keys_it_saw() {
 #[test]
 fn a_search_ahead_is_for_the_settings_it_saw() {
     let marks = |t: &mut Typing| t.engine.set_fix_marks(true);
-    let (plain, all) = space_after("em localhost", Guessing::default(), marks);
-    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+    let (plain, all) = space_after("em localport", Guessing::default(), marks);
+    let (text, typed) = space_after("em localport", Guessing::default(), |t| {
         assert!(t.prepare_slips(Duration::from_secs(10)));
         marks(t);
     });
@@ -201,7 +201,7 @@ fn no_search_ahead_where_nothing_is_fixed() {
     let dir = TempDir::new("fixing-ahead-off");
     let store = open(&dir.learned());
     let mut t = with(&store, at(Fixing::Off));
-    field(&mut t, "em localhost");
+    field(&mut t, "em localport");
     SLIPS_TYPED.with(|n| n.set(0));
     assert!(t.prepare_slips(Duration::from_secs(10)));
     assert_eq!(SLIPS_TYPED.with(|n| n.get()), 0);
@@ -213,7 +213,7 @@ fn space_types_no_slips_where_nothing_is_fixed() {
         adds_marks: true,
         ..at(Fixing::Off)
     };
-    for keys in ["em vscode", "em localhost"] {
+    for keys in ["em vscode", "em localport"] {
         assert_eq!(space_after(keys, guessing, |_| {}).1, 0, "{keys}");
     }
 }

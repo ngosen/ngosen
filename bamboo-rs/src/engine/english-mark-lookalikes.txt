@@ -2,7 +2,5 @@ diets
 eur
 hues
 liens
-miens
 techs
 tues
-yens

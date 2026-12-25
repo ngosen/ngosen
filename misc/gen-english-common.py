@@ -257,8 +257,9 @@ def main():
                 kept.discard(word)
         elif everyday:
             common.add(word)
-    common |= written
-    kept |= set((ROOT / "misc/keep-words-written.txt").read_text().split()) | set(ascii_lowercase)
+    whole = set((ROOT / "misc/keep-words-written.txt").read_text().split())
+    common = common - whole | written
+    kept |= whole | set(ascii_lowercase)
     write_list("english-common.txt", common)
     write_list("keep-words.txt", kept - common)
     write_counts(shares, totals, texts, words | common)

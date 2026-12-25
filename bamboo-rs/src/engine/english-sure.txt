@@ -408,6 +408,7 @@ amphibious
 ample
 amplifier
 amplitude
+amtrak
 amusement
 anal
 analogous
@@ -838,6 +839,7 @@ axiom
 axioms
 axis
 axle
+aye
 azerbaijani
 babe
 babies
@@ -847,7 +849,6 @@ backbone
 backcountry
 backdrop
 backed
-background
 backgrounds
 backing
 backpackers
@@ -1156,6 +1157,7 @@ blood
 bloody
 bloom
 blossom
+blossoms
 blow
 blowing
 blown
@@ -1238,6 +1240,7 @@ boundaries
 boundary
 bounded
 bounds
+bounty
 bourgeois
 bout
 boutique
@@ -1453,6 +1456,7 @@ called
 calling
 calls
 calm
+calmly
 cambodia
 camden
 came
@@ -1715,6 +1719,7 @@ charities
 charity
 charm
 charming
+charms
 charted
 charter
 chartered
@@ -2029,6 +2034,7 @@ commanded
 commander
 commanders
 commanding
+commandments
 commando
 commands
 commemorate
@@ -2496,6 +2502,7 @@ corrupted
 corruption
 cortex
 cosmic
+cosmopolitan
 cosmos
 cost
 costing
@@ -2841,7 +2848,6 @@ defeating
 defeats
 defect
 defects
-defence
 defences
 defend
 defendant
@@ -3181,6 +3187,7 @@ disaster
 disasters
 disastrous
 disbanded
+disbelief
 disc
 discarded
 discharge
@@ -3555,6 +3562,7 @@ eggs
 ego
 egypt
 egyptian
+eh
 eight
 eighteen
 eighteens
@@ -3809,6 +3817,7 @@ erected
 erie
 erosion
 erotic
+err
 error
 errors
 erupted
@@ -3967,6 +3976,7 @@ exist
 existed
 existence
 existent
+existential
 existing
 exists
 exit
@@ -4158,6 +4168,7 @@ fate
 father
 fathers
 fatigue
+fats
 fatty
 fault
 faults
@@ -4337,6 +4348,7 @@ flat
 flats
 flavor
 flavors
+flavour
 flaws
 flea
 fled
@@ -4351,6 +4363,7 @@ flies
 flight
 flights
 flint
+flips
 float
 floating
 floats
@@ -4371,6 +4384,7 @@ flowers
 flowing
 flown
 flows
+flu
 fluid
 fluids
 flush
@@ -4388,6 +4402,7 @@ foe
 fog
 foil
 folded
+folders
 folding
 folds
 folk
@@ -4401,6 +4416,7 @@ follows
 folly
 fond
 fonts
+foo
 food
 foods
 fool
@@ -4496,9 +4512,7 @@ fracture
 fragile
 fragment
 fragments
-frame
 framed
-frameless
 frames
 frameworks
 franchise
@@ -4633,6 +4647,7 @@ gauge
 gave
 gaze
 gazette
+geared
 gems
 gender
 genealogy
@@ -4793,6 +4808,7 @@ grandchildren
 granddaughter
 grandeur
 grandfather
+grandma
 grandmother
 grandparents
 grandson
@@ -5025,6 +5041,7 @@ heavy
 heavyweight
 heck
 hectares
+heed
 heel
 heh
 height
@@ -5061,6 +5078,7 @@ hers
 herself
 herzegovina
 hesitate
+hey
 hiatus
 hid
 hidden
@@ -5197,6 +5215,7 @@ houses
 housing
 how
 however
+hoyt
 hubs
 hug
 huge
@@ -5494,6 +5513,7 @@ informed
 informs
 infrared
 infrastructure
+infrequent
 ing
 ingredient
 ingredients
@@ -5619,6 +5639,7 @@ intensity
 intensive
 intent
 intention
+intentional
 intentionally
 intentions
 interact
@@ -5851,6 +5872,7 @@ justification
 justified
 justify
 juvenile
+kalki
 karachi
 karma
 kayak
@@ -6071,6 +6093,7 @@ legitimacy
 legitimate
 legs
 leisure
+lemma
 lemmon
 lemon
 lend
@@ -6081,6 +6104,7 @@ lengthy
 lenses
 lent
 lesbian
+lesions
 less
 lesser
 lesson
@@ -6131,7 +6155,6 @@ lifted
 lifting
 lifts
 light
-lightblue
 lighter
 lighthouse
 lighting
@@ -6423,6 +6446,7 @@ markets
 marking
 markings
 marks
+markup
 marquis
 marriage
 marriages
@@ -6586,6 +6610,7 @@ metallic
 metals
 metaphor
 metaphysical
+metaphysics
 meter
 meters
 method
@@ -6730,6 +6755,7 @@ mom
 moment
 moments
 momentum
+mommy
 monarch
 monarchs
 monarchy
@@ -6785,6 +6811,7 @@ mostly
 motel
 moth
 mother
+motherfucker
 mothers
 motif
 motifs
@@ -6970,6 +6997,7 @@ nets
 networking
 networks
 neural
+neuron
 neurons
 neutral
 neutrality
@@ -7061,6 +7089,7 @@ notebook
 noted
 notes
 noteworthy
+nothin
 nothing
 notice
 noticeable
@@ -7196,6 +7225,7 @@ offshore
 offspring
 oft
 often
+oh
 oil
 oils
 okay
@@ -7326,6 +7356,7 @@ out
 outbreak
 outcome
 outcomes
+outdated
 outdoor
 outdoors
 outer
@@ -7401,7 +7432,6 @@ packets
 packing
 packs
 pact
-padding
 paddle
 pageant
 pages
@@ -7614,7 +7644,6 @@ periodically
 periods
 peripheral
 perish
-perl
 permanent
 permanently
 permission
@@ -8412,6 +8441,7 @@ quickly
 quiet
 quieter
 quietly
+quinn
 quit
 quite
 quiz
@@ -9054,6 +9084,7 @@ rights
 rigid
 rigorous
 riley
+ring
 ringing
 rings
 rink
@@ -9095,6 +9126,7 @@ rockets
 rocks
 rode
 rods
+rogue
 role
 roles
 rolled
@@ -9792,6 +9824,7 @@ snooker
 snorkeling
 snow
 snowfall
+snowy
 soap
 sobbing
 sober
@@ -9821,7 +9854,6 @@ sole
 solely
 solemn
 solicitor
-solid
 solidarity
 solitary
 solitude
@@ -10159,7 +10191,6 @@ story
 storyline
 storytelling
 stove
-str
 straight
 straightforward
 strain
@@ -10265,6 +10296,7 @@ submission
 submit
 submitted
 subordinate
+subroutine
 subscribers
 subscription
 subsection
@@ -10455,6 +10487,7 @@ swedish
 sweep
 sweeping
 sweet
+sweetheart
 sweets
 swell
 swelling
@@ -10776,7 +10809,6 @@ thrown
 throws
 thrust
 thumb
-thumbnail
 thunder
 thursday
 thus
@@ -10966,6 +10998,7 @@ transitions
 translate
 translated
 translates
+translating
 translation
 translations
 translator
@@ -11152,6 +11185,7 @@ unanimously
 unavailable
 unaware
 unbeaten
+unbelievable
 uncertain
 uncertainty
 unchanged
@@ -11358,6 +11392,7 @@ vast
 vastly
 vault
 vectors
+vedic
 vegan
 vegetable
 vegetables
@@ -11410,6 +11445,7 @@ via
 viable
 vibe
 vibrant
+vibration
 vibrations
 vic
 vicar
@@ -11694,7 +11730,6 @@ widely
 wider
 widespread
 widow
-width
 wife
 wikibook
 wikibooks
@@ -11836,6 +11871,7 @@ wrong
 wrote
 wrought
 yacht
+yah
 yankees
 yard
 yards
@@ -11848,6 +11884,7 @@ yell
 yelling
 yellow
 yellowish
+yells
 yer
 yes
 yesterday
@@ -11866,6 +11903,7 @@ youth
 yugoslav
 yugoslavia
 zagreb
+zarbon
 zeal
 zeros
 zinc

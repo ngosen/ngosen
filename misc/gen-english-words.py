@@ -129,6 +129,7 @@ def main():
     known = {
         word for word in spelled if uses.get(word, lists.Uses()).lower >= lists.MIN_COMMON[False]
     }
+    known.update((ROOT / "misc/keep-words-written.txt").read_text().split())
     retone_lookalikes(sorted(known.union(words)))
     mark_lookalikes(sorted(known.union(common) - NOT_MARK_LOOKALIKES))
 

@@ -592,6 +592,7 @@ corrido
 corridor
 corridors
 corrie
+corriere
 corrigenda
 corroborate
 corroborated
@@ -1936,7 +1937,6 @@ tessellated
 tessellation
 tessellations
 tessera
-tesseract
 tesserae
 tessitura
 tests

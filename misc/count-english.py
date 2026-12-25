@@ -27,18 +27,20 @@ import zlib
 from collections import Counter
 from pathlib import Path
 
-import pyarrow.parquet as pq
-
 SENTENCE = re.compile(r"[.!?\n]+")
 WORD = re.compile(r"[^\W_]+(?:['’][^\W\d_]+)*")
 POSSESSIVE = re.compile(r"['’]s$")
 NOT_TEXT = re.compile(
     r"<!--.*?-->|<(ref|math|pre|source|syntaxhighlight|nowiki|gallery|code)\b[^>]*?(/>|>.*?</\1>)"
-    r"|<[^>]*>|^\{\|[^\n]*|^\|-[^\n]*|https?://\S+|\[\[(File|Image|Category|[a-z-]+):[^\]|]*",
+    r"|<[^>]*>|^\{\|[^\n]*|^\|-[^\n]*|https?://\S+|\[\[(File|Image|Category|[a-z-]+):[^\]|]*"
+    r"|\b[\w-]+\s*=\s*\"[^\"\n]*\"|\b(rowspan|colspan|width|align|valign|style|class|scope)\s*=\s*[\w%#-]+"
+    r"|\|\s*(thumb|thumbnail|frame|frameless|border|left|right|center|none|upright|\d*x?\d+px)\s*(?=[|\]])",
     re.S | re.M,
 )
 # Listings of Wikivoyage keep their text in templates, so only names are dropped.
-TEMPLATE_NAMES = re.compile(r"\{\{[^|{}]*|\|\s*\w+\s*=|\[\[[^|\]]*\||'{2,}|&\w+;")
+TEMPLATE_NAMES = re.compile(r"\{\{[^|{}]*|\|\s*\w+\s*=")
+# These stand inside a sentence, where a capital still marks a name.
+INLINE = re.compile(r"\[\[[^|\]]*\||'{2,}|&\w+;")
 PAGE_TEXT = re.compile(r"<ns>0</ns>.*?<text[^>]*>(.*?)</text>", re.S)
 JOBS_A_FILE = 20
 MIN_USES = 3
@@ -71,6 +73,8 @@ def count_words(texts):
 
 
 def count_articles(job):
+    import pyarrow.parquet as pq
+
     path, groups = job
     file = pq.ParquetFile(path)
     texts, kept = [], []
@@ -86,7 +90,7 @@ def count_articles(job):
 
 def plain_text(markup):
     text = html.unescape(html.unescape(markup))
-    return TEMPLATE_NAMES.sub(" . ", NOT_TEXT.sub(" ", text))
+    return INLINE.sub(" ", TEMPLATE_NAMES.sub(" . ", NOT_TEXT.sub(" ", text)))
 
 
 def count_pages(job):
@@ -106,6 +110,8 @@ def count_pages(job):
 
 def jobs_for(path):
     if path.endswith(".parquet"):
+        import pyarrow.parquet as pq
+
         groups = range(pq.ParquetFile(path).num_row_groups)
         return [(path, groups[i::JOBS_A_FILE]) for i in range(JOBS_A_FILE)]
     size = Path(path).stat().st_size
@@ -117,7 +123,21 @@ def count(job):
     return (count_articles if len(job) == 2 else count_pages)(job)
 
 
+def self_test():
+    page = """{| class="wikitable"
+|-
+| style="color:red" rowspan=2 | lunch
+|}
+[[File:Coast.jpg|thumb|right|250px|A coast]]
+We arrived in [[Whitby, North Yorkshire|Whitby]] by ''fast'' train."""
+    (lower, title, _), _ = count_words([plain_text(page)])
+    assert lower == Counter("lunch coast arrived in by fast train".split()), lower
+    assert title == Counter(["whitby"]), title
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     out, kept_path, *files = sys.argv[1:]
     jobs = [job for path in files for job in jobs_for(path)]
     uses, totals, kept = [Counter() for _ in range(6)], [0, 0], []

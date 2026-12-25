@@ -69,7 +69,7 @@ VIETNAMESE_WORDS = 470_051_253
 LEFT_OUT = {"dd", "dds"} | set("der des dos es est les los sur".split())
 # Typed in everyday Vietnamese text more often than the counts say.
 ADDED_AFTER_ENGLISH = set(
-    "chair chairs cons his ins kits lots mix moms noon tens this tops torn".split()
+    "chair chairs cons his ins keen kits lots mix moms noon tens this tops torn".split()
 )
 # Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.

@@ -13,6 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thêm
 
 - Lõi gõ có thêm bộ đọc nét vuốt, để bàn phím Android và iOS dùng chung một bản. Trên Linux và Windows không có gì thay đổi. (#1652)
+- Lõi gõ có thêm lựa chọn cho bàn phím Android để gợi ý `biết` khi gõ đủ `biet` giữa câu mà không bật tự thêm dấu. Lựa chọn này mặc định tắt. (#1660)
 - Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
 - Ở trang **Gõ nhanh**, mỗi từ gõ tắt nay có **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (lúc tắt tiếng Việt). Từ đã thêm trước đó giữ **Cả hai**, riêng từ có ký hiệu giữ **Gõ tiếng Việt**. (#1649)
 - Nâng cấp xong mà chưa khởi động lại fcitx5, trang **Gõ nhanh** nhắc việc đó ngay dưới ô **Dùng khi**. Khởi động lại rồi mới thêm được từ với mức **Gõ tiếng Việt** hoặc **Gõ tiếng Anh**. (#1657)

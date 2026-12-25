@@ -638,6 +638,9 @@ struct PickedFrom {
     /// The keys, where the field showed them instead of the word.
     keys_shown: Option<String>,
     word_before: Option<String>,
+    inside_sentence: bool,
+    erased_words: bool,
+    may_start_sentence: bool,
 }
 
 /// A reopened word a pick replaced: what Backspace right after the pick puts back.

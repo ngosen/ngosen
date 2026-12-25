@@ -215,13 +215,16 @@ impl BambooEngine {
             let d = self.diacritics.as_ref()?;
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
-        let word_before = self.word_before.clone();
-        self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some(PickedFrom {
+        let from = PickedFrom {
             typed,
             keys_shown,
-            word_before,
-        });
+            word_before: self.word_before.clone(),
+            inside_sentence: self.inside_sentence,
+            erased_words: self.erased_words,
+            may_start_sentence: self.may_start_sentence,
+        };
+        self.commit_preedit_and_reset(format!("{word} "));
+        self.picked_from = Some(from);
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
@@ -269,6 +272,9 @@ impl BambooEngine {
         let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&from.typed);
         self.word_before = from.word_before;
+        self.inside_sentence = from.inside_sentence;
+        self.erased_words = from.erased_words;
+        self.may_start_sentence = from.may_start_sentence;
         if let Some(keys) = from.keys_shown {
             // Rebuilding `gôg` keeps the word gô, which the keys never showed.
             self.kept = None;

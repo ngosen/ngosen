@@ -198,3 +198,17 @@ fn no_syllable_is_offered_in_a_private_field_with_the_box_off_or_over_a_macro() 
         assert_eq!(t.suggestions(), Vec::<String>::new());
     }
 }
+
+#[test]
+fn a_word_taken_back_still_starts_its_sentence() {
+    let dir = TempDir::new("english-syllable-start");
+    let store = open(&dir.learned());
+    let mut direct = offering(&store);
+    field(&mut direct, "Hero");
+    let mut t = offering(&store);
+    let mut shown = field(&mut t, "Her");
+    pick_into(&mut t, &mut shown, "Hẻ");
+    t.take_back_pick();
+    field(&mut t, "o");
+    assert_eq!(t.preedit(), direct.preedit());
+}

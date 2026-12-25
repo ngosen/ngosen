@@ -654,11 +654,11 @@ and `lotus*.conf` if you used a version before 1.1.0. To remove all settings, de
 Ngó Sen has a Vietnamese keyboard for Android 8 and later that uses the same typing engine as the Linux version. Visit the [GitHub repository](https://github.com/ngosen/angosen) or [report an Android bug](https://github.com/ngosen/angosen/issues).
 
 - Telex, VNI, word suggestions, typo correction (`xem phmi` → `xem phim`), and text shortcuts.
-- Swipe typing (off by default), plus one-handed, floating, and split layouts.
+- Swipe typing (off by default, not available in the split layout), plus one-handed, floating, and split layouts.
 - The app does not request the `INTERNET` permission. Learned words stay on your device unless you back them up.
 - Light and dark themes and custom background images.
 
-Download the [APK from GitHub](https://github.com/ngosen/angosen/releases/latest) and follow the [installation guide](https://github.com/ngosen/angosen#tai-va-cai-dat). The app is not on Google Play yet and does not update automatically. It is free to use, including at work; its source is under the [PolyForm Noncommercial license](https://github.com/ngosen/angosen/blob/main/LICENSE), unlike the Linux version.
+Download the [APK from GitHub](https://github.com/ngosen/angosen/releases/latest) and follow the [installation guide](https://github.com/ngosen/angosen#tai-va-cai-dat). The app is not on Google Play yet and does not update automatically. It is free to use, including at work; its source is under the [PolyForm Noncommercial license](https://github.com/ngosen/angosen/blob/main/LICENSE) with an [additional permission](https://github.com/ngosen/angosen/blob/main/NOTICE.md), unlike the Linux version.
 
 ## Origins
 

@@ -325,11 +325,11 @@ Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-n
 Ngó Sen có bàn phím tiếng Việt cho Android 8 trở lên, dùng chung lõi gõ với bản Linux. Xem [kho GitHub](https://github.com/ngosen/angosen) hoặc [báo lỗi bản Android](https://github.com/ngosen/angosen/issues).
 
 - Telex, VNI, gợi ý chữ, sửa lỗi gõ (`xem phmi` → `xem phim`) và gõ tắt.
-- Gõ vuốt (tắt sẵn), bàn phím một tay, bàn phím nổi và chia đôi.
+- Gõ vuốt (tắt sẵn, chưa dùng được khi chia đôi), bàn phím một tay, bàn phím nổi và chia đôi.
 - App không xin quyền `INTERNET`. Chữ đã học lưu trên máy, trừ khi bạn sao lưu.
 - Nền sáng, nền tối và ảnh nền riêng.
 
-Tải [APK trên GitHub](https://github.com/ngosen/angosen/releases/latest) và làm theo [hướng dẫn cài](https://github.com/ngosen/angosen#tai-va-cai-dat). App chưa có trên Google Play và không tự cập nhật. Bạn dùng miễn phí, kể cả trong công việc; mã nguồn theo giấy phép [PolyForm Noncommercial](https://github.com/ngosen/angosen/blob/main/LICENSE), khác với bản Linux.
+Tải [APK trên GitHub](https://github.com/ngosen/angosen/releases/latest) và làm theo [hướng dẫn cài](https://github.com/ngosen/angosen#tai-va-cai-dat). App chưa có trên Google Play và không tự cập nhật. Bạn dùng miễn phí, kể cả trong công việc; mã nguồn theo giấy phép [PolyForm Noncommercial](https://github.com/ngosen/angosen/blob/main/LICENSE) kèm [quyền dùng thêm](https://github.com/ngosen/angosen/blob/main/NOTICE.md), khác với bản Linux.
 
 <a id="nguon-goc"></a>
 

@@ -33,6 +33,9 @@ word with the same keys (`kos` for kó): tapping the key that keeps a word as sh
 English counts are read from misc/english-word-counts.tsv; the Vietnamese counts come from
 data/diacritics.timsen, and how often each word has a capital from misc/capital-shares.tsv.
 
+The engine asked here is built with the lists of misc/gen-english-words.py, and the other way round:
+run both again until nothing changes.
+
 Pass --counts FILE to rewrite misc/english-word-counts.tsv from the SHARES.tsv that
 misc/gen-english-common.py writes: a `# words M` line, then `word<TAB>count` lines. Pass --capitals FILE to rewrite
 misc/capital-shares.tsv from the extras file of a Tim Sen release.
@@ -63,9 +66,11 @@ MIN_TEENCODE = 0.1
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
 # Chat abbreviations keep their đ, and the others are French, Spanish or German.
-LEFT_OUT = {"dd", "dds"} | set("der des dos est les los sur".split())
+LEFT_OUT = {"dd", "dds"} | set("der des dos es est les los sur".split())
 # Typed in everyday Vietnamese text more often than the counts say.
-ADDED_AFTER_ENGLISH = set("chair chairs his kits lots tens this".split())
+ADDED_AFTER_ENGLISH = set(
+    "chair chairs cons his ins kits lots mix moms noon tens this tops torn".split()
+)
 # Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.
 BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sofa".split())
@@ -206,7 +211,11 @@ def main():
             continue
         if english >= max(MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)):
             sure.append(word)
-        if word not in composed or english < MIN_ENGLISH and word not in BORROWED | ADDED_AFTER_ENGLISH:
+        if (
+            word not in composed
+            or english < MIN_ENGLISH
+            and word not in BORROWED | ADDED_AFTER_ENGLISH
+        ):
             continue
         syllable = per_million(syllable_count, VIETNAMESE_WORDS)
         if word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:

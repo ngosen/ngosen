@@ -95,6 +95,7 @@ accuracy
 accurate
 accurately
 accusations
+accusative
 accused
 accusing
 accustomed
@@ -107,7 +108,6 @@ achieving
 acids
 acknowledge
 acknowledged
-acquaintance
 acquainted
 acquire
 acquired
@@ -197,6 +197,7 @@ adoption
 adult
 adulthood
 adults
+adv
 advance
 advanced
 advancement
@@ -288,6 +289,7 @@ aim
 aimed
 aiming
 aims
+airbags
 airborne
 aircraft
 aired
@@ -302,6 +304,7 @@ airs
 aka
 akin
 alarm
+alas
 albanian
 albany
 albeit
@@ -358,7 +361,6 @@ altar
 alter
 alterations
 altered
-altering
 alternate
 alternating
 alternative
@@ -406,9 +408,7 @@ amphibious
 ample
 amplifier
 amplitude
-amtrak
 amusement
-amusing
 anal
 analogous
 analogy
@@ -475,7 +475,6 @@ anthology
 anthropologist
 anthropology
 anti
-anticipate
 anticipated
 antique
 antiques
@@ -557,7 +556,6 @@ aquarium
 aquatic
 arabian
 arabic
-arabs
 arbitrary
 arbitration
 arch
@@ -598,7 +596,6 @@ arising
 aristocracy
 aristocratic
 arithmetic
-ark
 arlington
 armament
 armed
@@ -638,11 +635,9 @@ artefacts
 artery
 article
 articles
-articulate
 artifacts
 artificial
 artillery
-artisans
 artist
 artistic
 artists
@@ -651,7 +646,6 @@ artwork
 artworks
 aryan
 as
-ascend
 ascending
 ascent
 ash
@@ -732,6 +726,7 @@ athletes
 athletics
 atmosphere
 atmospheric
+atom
 atomic
 atoms
 atop
@@ -787,7 +782,6 @@ austria
 austrian
 authentic
 authentication
-authenticity
 author
 authored
 authorised
@@ -825,12 +819,8 @@ avoid
 avoided
 avoiding
 avoids
-await
 awaiting
-awaits
 awake
-awaken
-awakened
 awakening
 award
 awarded
@@ -857,9 +847,9 @@ backbone
 backcountry
 backdrop
 backed
+background
 backgrounds
 backing
-backpack
 backpackers
 backs
 backward
@@ -911,6 +901,7 @@ baptist
 baptized
 barbecue
 barber
+barcode
 bare
 barely
 bargain
@@ -968,12 +959,14 @@ battle
 battlefield
 battles
 battleship
+baxter
 bays
 bazaar
 be
 beach
 beaches
 beacon
+beads
 beam
 beams
 beans
@@ -1114,7 +1107,6 @@ biological
 biologist
 biosphere
 birch
-bird
 birds
 birth
 birthplace
@@ -1129,11 +1121,11 @@ bite
 bites
 bits
 bitter
-bitterness
 bizarre
 blackish
 blacks
 blacksmith
+bladder
 blades
 blah
 blame
@@ -1142,7 +1134,6 @@ blank
 blanket
 blast
 blasts
-bleed
 bleeding
 blend
 blended
@@ -1161,7 +1152,6 @@ blocked
 blocking
 blocks
 blogs
-blonde
 blood
 bloody
 bloom
@@ -1199,7 +1189,7 @@ bombers
 bombing
 bombings
 bombs
-bondage
+bonded
 bonding
 bonds
 bone
@@ -1228,7 +1218,6 @@ borough
 boroughs
 borrow
 borrowed
-bosom
 botanical
 botanist
 botany
@@ -1249,13 +1238,12 @@ boundaries
 boundary
 bounded
 bounds
-bounty
 bourgeois
-bourgeoisie
 bout
 boutique
 boutiques
 bow
+bowes
 bowie
 bowl
 bowler
@@ -1387,7 +1375,6 @@ bullshit
 bully
 bullying
 bump
-bumps
 bunch
 bundle
 bungalows
@@ -1403,7 +1390,6 @@ buried
 burke
 burlington
 burma
-burn
 burned
 burning
 burns
@@ -1413,7 +1399,6 @@ bursts
 bury
 bus
 buses
-bushes
 busiest
 business
 businesses
@@ -1468,7 +1453,6 @@ called
 calling
 calls
 calm
-calmly
 cambodia
 camden
 came
@@ -1510,11 +1494,9 @@ canoe
 canoeing
 canonical
 canopy
-cans
 canterbury
 canvas
 canyon
-canyons
 capabilities
 capability
 capable
@@ -1525,7 +1507,6 @@ capita
 capital
 capitalism
 capitalist
-capitalists
 capitals
 capped
 caps
@@ -1734,25 +1715,21 @@ charities
 charity
 charm
 charming
-charms
 charted
 charter
 chartered
 charting
 charts
-chased
 chasing
 chassis
 cheap
 cheaper
 cheapest
-cheated
 cheating
 checked
 checking
 checks
 cheek
-cheeks
 cheer
 cheerful
 cheering
@@ -1767,7 +1744,6 @@ chemistry
 chemo
 chemotherapy
 chennai
-cherish
 cherokee
 cheshire
 chess
@@ -1785,7 +1761,6 @@ children
 chilean
 chili
 chill
-chimney
 chinese
 chips
 choice
@@ -1835,6 +1810,7 @@ circuits
 circular
 circulated
 circulation
+circumference
 circumstance
 circumstances
 circus
@@ -1880,6 +1856,7 @@ classroom
 classrooms
 clause
 clauses
+claw
 claws
 clean
 cleaned
@@ -1960,7 +1937,6 @@ codes
 coding
 coefficient
 coefficients
-coercion
 coffee
 coffin
 cognition
@@ -2053,7 +2029,6 @@ commanded
 commander
 commanders
 commanding
-commandments
 commando
 commands
 commemorate
@@ -2126,7 +2101,6 @@ comparisons
 compartment
 compass
 compassion
-compassionate
 compatibility
 compatible
 compelled
@@ -2284,6 +2258,8 @@ congregations
 congress
 congressional
 congressman
+conjugate
+conjugation
 conjunction
 connect
 connected
@@ -2342,7 +2318,6 @@ constellation
 constituencies
 constituency
 constituent
-constituents
 constitute
 constituted
 constitutes
@@ -2355,6 +2330,7 @@ construct
 constructed
 constructing
 construction
+constructions
 constructive
 constructor
 constructs
@@ -2502,7 +2478,6 @@ corporate
 corporations
 corps
 corpse
-corpses
 corpus
 correct
 corrected
@@ -2521,7 +2496,6 @@ corrupted
 corruption
 cortex
 cosmic
-cosmopolitan
 cosmos
 cost
 costing
@@ -2534,7 +2508,6 @@ cottage
 cottages
 couch
 cough
-coughs
 could
 council
 councillor
@@ -2554,7 +2527,6 @@ counting
 countless
 countries
 country
-countrymen
 countryside
 counts
 county
@@ -2624,8 +2596,6 @@ credited
 credits
 creed
 creek
-creep
-creepy
 crescent
 crest
 cretaceous
@@ -2707,6 +2677,7 @@ culturally
 culture
 cultures
 cumberland
+cuneiform
 cunning
 cups
 curated
@@ -2726,7 +2697,6 @@ curse
 cursed
 cursor
 curtain
-curvature
 curve
 curved
 curves
@@ -2750,10 +2720,11 @@ cyclopedia
 cylinder
 cylinders
 cylindrical
-cynical
 cyprus
+cyrillic
 czechoslovakia
 dad
+dah
 daily
 dairy
 damage
@@ -2772,13 +2743,12 @@ dangerous
 dangers
 danish
 dare
-dared
 daring
 darker
-darkest
 darkness
 darling
 databases
+dataset
 dated
 dates
 dating
@@ -2823,7 +2793,6 @@ deceased
 deceive
 deceived
 december
-decency
 decent
 deception
 decide
@@ -2881,7 +2850,6 @@ defended
 defender
 defenders
 defending
-defends
 defense
 defenses
 defensive
@@ -2917,7 +2885,6 @@ delicious
 delight
 delighted
 delightful
-delights
 deliver
 delivered
 delivering
@@ -2977,6 +2944,7 @@ departures
 depend
 depended
 dependence
+dependencies
 dependency
 dependent
 depending
@@ -3004,6 +2972,7 @@ depths
 deputies
 deputy
 derbyshire
+derivation
 derivative
 derivatives
 derive
@@ -3020,6 +2989,7 @@ describe
 described
 describes
 describing
+description
 descriptions
 descriptive
 desert
@@ -3101,7 +3071,6 @@ devote
 devoted
 devotion
 dew
-dharma
 diabetes
 diagnosed
 diagnosis
@@ -3120,8 +3089,6 @@ diaries
 diary
 diaspora
 dice
-dictate
-dictates
 dictator
 dictatorship
 did
@@ -3149,6 +3116,7 @@ diffuse
 diffusion
 dig
 digest
+digestion
 digestive
 digging
 digit
@@ -3213,7 +3181,6 @@ disaster
 disasters
 disastrous
 disbanded
-disbelief
 disc
 discarded
 discharge
@@ -3228,6 +3195,7 @@ discography
 discomfort
 discontinued
 discount
+discounted
 discounts
 discouraged
 discourse
@@ -3254,10 +3222,10 @@ disgrace
 disguise
 disguised
 disgust
-disgusted
 disgusting
 dish
 dishes
+disks
 dislike
 disliked
 dismantled
@@ -3312,11 +3280,11 @@ distributions
 distributor
 district
 districts
-distrust
 disturb
 disturbance
 disturbed
 disturbing
+dit
 ditch
 dive
 divers
@@ -3380,7 +3348,6 @@ doom
 doomed
 door
 doors
-doorway
 doping
 dorm
 dorothy
@@ -3427,7 +3394,6 @@ dramatic
 dramatically
 dramatists
 drank
-drastically
 draw
 drawing
 drawings
@@ -3540,7 +3506,6 @@ easy
 eat
 eaten
 eateries
-eaters
 eating
 eats
 eccentric
@@ -3575,7 +3540,6 @@ educational
 educator
 educators
 effect
-effected
 effective
 effectively
 effectiveness
@@ -3637,19 +3601,16 @@ eliminate
 eliminated
 eliminating
 elimination
-elites
 ella
 elongated
 else
 elsewhere
-elves
 elvis
 emails
 emancipation
 embarked
 embarrassed
 embarrassing
-embarrassment
 embassy
 embedded
 emblem
@@ -3658,6 +3619,7 @@ embrace
 embraced
 embraces
 embracing
+emerald
 emerge
 emerged
 emergence
@@ -3791,7 +3753,6 @@ entering
 enterprises
 enters
 entertain
-entertained
 entertainer
 entertaining
 enthusiasm
@@ -3837,20 +3798,17 @@ equestrian
 equilibrium
 equipment
 equipped
-equitable
 equity
 equivalence
 equivalent
 era
 erase
-erased
 ere
 erect
 erected
 erie
 erosion
 erotic
-err
 error
 errors
 erupted
@@ -3888,7 +3846,6 @@ estuary
 etc
 eternal
 eternity
-ethic
 ethical
 ethics
 ethiopian
@@ -3929,7 +3886,6 @@ evidenced
 evident
 evidently
 evil
-evilly
 evils
 evolutionary
 evolve
@@ -3982,7 +3938,6 @@ exclusively
 excursion
 excursions
 excuse
-excuses
 executable
 execute
 executed
@@ -4012,7 +3967,6 @@ exist
 existed
 existence
 existent
-existential
 existing
 exists
 exit
@@ -4146,7 +4100,6 @@ faculties
 faculty
 fade
 fades
-fading
 fail
 failed
 failing
@@ -4189,7 +4142,6 @@ farming
 farmland
 farms
 farther
-fascinated
 fascinating
 fascism
 fascist
@@ -4213,7 +4165,6 @@ favor
 favorable
 favored
 favorite
-favorites
 favors
 favour
 favourable
@@ -4277,7 +4228,6 @@ fibers
 fiction
 fictional
 fiddle
-fidelity
 field
 fielded
 fielding
@@ -4360,7 +4310,6 @@ first
 fiscal
 fish
 fisheries
-fisherman
 fishermen
 fishing
 fist
@@ -4384,13 +4333,10 @@ flank
 flanked
 flashback
 flashes
-flashing
 flat
 flats
 flavor
 flavors
-flavour
-flaw
 flaws
 flea
 fled
@@ -4405,7 +4351,6 @@ flies
 flight
 flights
 flint
-flips
 float
 floating
 floats
@@ -4426,8 +4371,6 @@ flowers
 flowing
 flown
 flows
-flu
-fluent
 fluid
 fluids
 flush
@@ -4436,7 +4379,6 @@ flux
 fly
 flyers
 flying
-foam
 focal
 focus
 focused
@@ -4470,7 +4412,6 @@ football
 footballer
 footballers
 foothills
-footnote
 footsteps
 for
 forbid
@@ -4498,7 +4439,6 @@ forged
 forget
 forgetting
 forgive
-forgiven
 forgiveness
 forgot
 forgotten
@@ -4584,7 +4524,6 @@ frequency
 frequent
 frequented
 frequently
-frescoes
 fresh
 freshly
 freshman
@@ -4610,7 +4549,6 @@ frontier
 frost
 frozen
 fruit
-fruitful
 fruits
 frustrated
 frustration
@@ -4695,7 +4633,6 @@ gauge
 gave
 gaze
 gazette
-geared
 gems
 gender
 genealogy
@@ -4718,6 +4655,7 @@ genes
 genetic
 genetically
 genetics
+genitive
 genius
 genoa
 genocide
@@ -4749,7 +4687,6 @@ gesture
 gestures
 get
 gets
-gettin
 getting
 ghetto
 ghosts
@@ -4773,6 +4710,7 @@ glacier
 glaciers
 glad
 glance
+gland
 glands
 glares
 glass
@@ -4850,11 +4788,11 @@ grain
 grains
 grammar
 grammatical
+grams
 grandchildren
 granddaughter
 grandeur
 grandfather
-grandma
 grandmother
 grandparents
 grandson
@@ -4917,7 +4855,6 @@ group
 grouped
 grouping
 groups
-groves
 grow
 growing
 growls
@@ -5025,7 +4962,6 @@ harmful
 harmless
 harmonic
 harmonica
-harmonious
 harmony
 harp
 harsh
@@ -5055,6 +4991,7 @@ hazardous
 hazards
 he
 head
+headache
 headed
 heading
 headmaster
@@ -5088,9 +5025,7 @@ heavy
 heavyweight
 heck
 hectares
-heed
 heel
-heels
 heh
 height
 heights
@@ -5135,6 +5070,7 @@ hides
 hiding
 hierarchical
 hierarchy
+hieroglyph
 high
 higher
 highest
@@ -5153,7 +5089,6 @@ hikes
 hiking
 hills
 hillside
-hilltop
 hilly
 him
 himself
@@ -5177,7 +5112,6 @@ hitter
 hitting
 hive
 hmm
-hobart
 hobby
 hockey
 hold
@@ -5216,12 +5150,10 @@ honored
 honoring
 honors
 honour
-honourable
 honoured
 honours
 hope
 hoped
-hopeful
 hopefully
 hopeless
 hopes
@@ -5253,7 +5185,6 @@ hosts
 hotel
 hotels
 hotmail
-hottest
 hour
 hourly
 hours
@@ -5317,6 +5248,7 @@ hymns
 hypocrisy
 hypotheses
 hypothesis
+hypothetical
 ice
 icelandic
 iconic
@@ -5334,6 +5266,7 @@ identify
 identifying
 identities
 identity
+ideograph
 ideological
 ideologies
 ideology
@@ -5493,6 +5426,7 @@ indicated
 indicates
 indicating
 indication
+indicative
 indicator
 indicators
 indices
@@ -5540,6 +5474,7 @@ inferior
 infidels
 infinite
 infinitely
+infinitive
 inflammation
 inflammatory
 inflation
@@ -5559,7 +5494,6 @@ informed
 informs
 infrared
 infrastructure
-infrequent
 ing
 ingredient
 ingredients
@@ -5571,6 +5505,7 @@ inherently
 inherit
 inheritance
 inherited
+init
 initial
 initially
 initiate
@@ -5598,7 +5533,6 @@ innocent
 innovation
 innovations
 innovative
-innumerable
 input
 inputs
 inquire
@@ -5680,13 +5614,11 @@ intended
 intending
 intends
 intense
-intensely
 intensified
 intensity
 intensive
 intent
 intention
-intentional
 intentionally
 intentions
 interact
@@ -5715,6 +5647,7 @@ internal
 internally
 international
 internationally
+interpersonal
 interpret
 interpretation
 interpretations
@@ -5739,6 +5672,7 @@ interventions
 interview
 interviewed
 interviews
+intestine
 intimate
 into
 intolerance
@@ -5811,7 +5745,6 @@ irrelevant
 irrigation
 irving
 is
-islam
 islamic
 island
 islander
@@ -5843,7 +5776,7 @@ jacksonville
 jade
 jail
 jailed
-jain
+jalan
 jamaican
 jams
 january
@@ -5866,7 +5799,6 @@ jewelry
 jewels
 jewish
 jews
-jihad
 job
 jockey
 joined
@@ -5877,7 +5809,6 @@ jointly
 joints
 joke
 jokes
-joking
 journalism
 journalist
 journalists
@@ -5919,7 +5850,6 @@ justices
 justification
 justified
 justify
-justly
 juvenile
 karachi
 karma
@@ -5941,7 +5871,6 @@ keywords
 kicked
 kicking
 kicks
-kid
 kidding
 kidnapped
 kidnapping
@@ -5966,13 +5895,13 @@ kingdom
 kingdoms
 kings
 kiosk
+kiosks
 kirby
 kirk
 kissed
 kisses
 kissing
 kitchen
-kitchens
 kite
 kits
 kitty
@@ -6017,6 +5946,7 @@ ladies
 lafayette
 lagoon
 lagos
+lah
 lahore
 laid
 lake
@@ -6034,7 +5964,6 @@ landed
 landfall
 landing
 landings
-landlord
 landmark
 landmarks
 landowner
@@ -6189,7 +6118,6 @@ license
 licensed
 licenses
 licensing
-lid
 lie
 lied
 lies
@@ -6203,6 +6131,7 @@ lifted
 lifting
 lifts
 light
+lightblue
 lighter
 lighthouse
 lighting
@@ -6257,6 +6186,7 @@ listening
 listing
 listings
 lists
+lit
 liter
 literacy
 literal
@@ -6329,7 +6259,6 @@ loop
 loops
 loose
 loosely
-lord
 lords
 lose
 loser
@@ -6375,6 +6304,7 @@ lutheran
 luxurious
 luxury
 lying
+lymph
 lynn
 lyric
 lyrical
@@ -6399,6 +6329,7 @@ magnificent
 magnitude
 maid
 maiden
+mailing
 main
 mainland
 mainline
@@ -6430,7 +6361,6 @@ malicious
 mall
 malls
 mammals
-man
 manage
 managed
 management
@@ -6447,13 +6377,11 @@ manifestation
 manifestations
 manifested
 manifesto
-manifold
 manipulate
 manipulated
 manipulation
 manitoba
 mankind
-manly
 mann
 manner
 manners
@@ -6575,6 +6503,7 @@ mechanical
 mechanics
 mechanism
 mechanisms
+med
 medal
 medalist
 medalists
@@ -6648,7 +6577,6 @@ mesh
 mess
 message
 messages
-messed
 messrs
 met
 metabolic
@@ -6658,7 +6586,6 @@ metallic
 metals
 metaphor
 metaphysical
-metaphysics
 meter
 meters
 method
@@ -6702,7 +6629,6 @@ military
 militia
 milk
 mill
-millennia
 millennium
 million
 millions
@@ -6740,6 +6666,7 @@ mint
 minus
 minute
 minutes
+mir
 miracle
 miracles
 mirror
@@ -6766,7 +6693,6 @@ mistakes
 mister
 mistress
 misunderstanding
-misunderstood
 mixed
 mixing
 mixtape
@@ -6780,7 +6706,6 @@ modelling
 models
 moderate
 moderately
-moderation
 modern
 modernist
 modernization
@@ -6789,6 +6714,7 @@ modest
 modification
 modifications
 modified
+modifier
 modify
 modifying
 modulation
@@ -6811,6 +6737,7 @@ monasteries
 monastery
 monastic
 monday
+mondays
 monetary
 money
 mongolia
@@ -6846,7 +6773,6 @@ morphology
 morrow
 mortal
 mortality
-mortals
 mortar
 mortgage
 mosaic
@@ -6859,7 +6785,6 @@ mostly
 motel
 moth
 mother
-motherfucker
 mothers
 motif
 motifs
@@ -6934,7 +6859,6 @@ mustard
 mutant
 mutation
 mutations
-mute
 mutual
 mutually
 my
@@ -7010,6 +6934,7 @@ needed
 needing
 needle
 needs
+negation
 negative
 negatively
 neglect
@@ -7045,7 +6970,6 @@ nets
 networking
 networks
 neural
-neuron
 neurons
 neutral
 neutrality
@@ -7100,6 +7024,7 @@ nominal
 nominated
 nomination
 nominations
+nominative
 nominee
 nominees
 none
@@ -7187,6 +7112,7 @@ oasis
 oath
 obedience
 oberon
+obese
 obesity
 obey
 obituary
@@ -7242,6 +7168,7 @@ oceans
 ochreous
 octave
 october
+octopus
 of
 off
 offence
@@ -7281,6 +7208,7 @@ omaha
 omitted
 on
 once
+oncol
 one
 ones
 oneself
@@ -7292,6 +7220,7 @@ onset
 onto
 onward
 onwards
+ooh
 opacity
 open
 opened
@@ -7397,7 +7326,6 @@ out
 outbreak
 outcome
 outcomes
-outdated
 outdoor
 outdoors
 outer
@@ -7415,7 +7343,6 @@ outrage
 outreach
 outright
 outside
-outsiders
 outskirts
 outstanding
 outward
@@ -7424,6 +7351,7 @@ oven
 over
 overall
 overcome
+overflow
 overhaul
 overhead
 overland
@@ -7473,6 +7401,7 @@ packets
 packing
 packs
 pact
+padding
 paddle
 pageant
 pages
@@ -7549,6 +7478,7 @@ participated
 participates
 participating
 participation
+participle
 particle
 particles
 particular
@@ -7663,7 +7593,6 @@ percent
 percentage
 perception
 perceptions
-perched
 percussion
 perennial
 perfect
@@ -7678,7 +7607,6 @@ performers
 performing
 performs
 perhaps
-peril
 perimeter
 period
 periodic
@@ -7694,10 +7622,8 @@ permissions
 permit
 permits
 permitted
-permitting
 perpendicular
 perpetual
-persecuted
 persecution
 perseus
 persian
@@ -7776,6 +7702,7 @@ picks
 pickup
 picnic
 picture
+pictured
 picturesque
 piece
 pieces
@@ -7783,7 +7710,6 @@ pier
 pierce
 piers
 pies
-piety
 pig
 pigeon
 pigs
@@ -7836,7 +7762,6 @@ places
 placing
 plague
 plain
-plainly
 plains
 plan
 plane
@@ -7910,7 +7835,6 @@ pointed
 pointer
 pointers
 pointing
-pointless
 points
 poison
 poisoned
@@ -7986,6 +7910,7 @@ positioned
 positions
 positive
 positively
+posse
 possess
 possessed
 possesses
@@ -8028,7 +7953,6 @@ powder
 power
 powered
 powerful
-powerless
 powers
 practical
 practically
@@ -8264,7 +8188,6 @@ progressed
 progression
 progressive
 progressively
-prohibit
 prohibited
 prohibition
 projected
@@ -8326,7 +8249,6 @@ proposes
 proposition
 propositions
 proprietary
-proprietor
 propulsion
 prose
 prosecution
@@ -8417,6 +8339,7 @@ pumpkin
 pumps
 punch
 punches
+punctuation
 punish
 punished
 punishment
@@ -8443,7 +8366,6 @@ push
 pushed
 pushes
 pushing
-pussy
 put
 puts
 putting
@@ -8490,7 +8412,6 @@ quickly
 quiet
 quieter
 quietly
-quinn
 quit
 quite
 quiz
@@ -8535,9 +8456,9 @@ railroad
 railroads
 railway
 railways
-rain
 rainfall
 rainforest
+raining
 rains
 rainy
 raise
@@ -8572,7 +8493,6 @@ rappers
 rapunzel
 rare
 rarely
-rash
 rate
 rated
 rates
@@ -8583,7 +8503,6 @@ ratings
 ratio
 rational
 rationale
-rationality
 ratios
 rats
 rays
@@ -8874,7 +8793,6 @@ remixed
 remixes
 remnant
 remnants
-remotely
 removal
 remove
 removed
@@ -8884,7 +8802,6 @@ renaissance
 renamed
 rendered
 rendering
-renders
 rendition
 renew
 renewable
@@ -8946,7 +8863,6 @@ reprinted
 reprise
 reprised
 reproduce
-reproduced
 reproduction
 reproductive
 reptiles
@@ -9031,7 +8947,6 @@ rest
 restaurant
 restaurants
 resting
-restless
 restoration
 restored
 restoring
@@ -9082,7 +8997,6 @@ revelation
 revenge
 revenue
 revenues
-revered
 reverence
 reverend
 reverse
@@ -9110,7 +9024,6 @@ rewards
 rewrite
 rhetoric
 rhetorical
-rhyme
 rhythm
 rhythmic
 rhythms
@@ -9182,8 +9095,6 @@ rockets
 rocks
 rode
 rods
-roe
-rogue
 role
 roles
 rolled
@@ -9194,7 +9105,6 @@ romantic
 roof
 roofs
 rooftop
-rook
 rookie
 room
 rooms
@@ -9249,6 +9159,7 @@ runoff
 runs
 runtime
 runway
+rupees
 rural
 rushed
 rushes
@@ -9277,6 +9188,7 @@ safely
 safer
 safest
 safety
+sagart
 sage
 sah
 said
@@ -9297,6 +9209,7 @@ sally
 salmon
 saloon
 salt
+salute
 salvation
 same
 sample
@@ -9315,6 +9228,7 @@ sandy
 sane
 sanitation
 sank
+sans
 sanskrit
 sarcastically
 saskatchewan
@@ -9330,6 +9244,7 @@ satisfies
 satisfy
 satisfying
 saturated
+saturation
 saturday
 saturdays
 sauce
@@ -9398,7 +9313,6 @@ scorer
 scorers
 scores
 scoring
-scorn
 scots
 scottish
 scout
@@ -9430,8 +9344,8 @@ sculptor
 sculptors
 sculpture
 sculptures
-sea
 seafood
+seal
 sealed
 seals
 searched
@@ -9468,6 +9382,7 @@ securing
 securities
 security
 sedentary
+sedge
 sediment
 sediments
 see
@@ -9499,13 +9414,11 @@ selections
 selective
 self
 selfish
-selfishness
 sell
 seller
 sellers
 selling
 sells
-selves
 semantic
 semantics
 semester
@@ -9536,7 +9449,6 @@ sentence
 sentenced
 sentences
 sentiment
-sentimental
 sentiments
 separate
 separated
@@ -9550,6 +9462,7 @@ sequel
 sequels
 sequence
 sequences
+sequencing
 sequential
 serbian
 serene
@@ -9592,7 +9505,6 @@ severe
 severely
 severity
 sewage
-sexes
 sexual
 sexuality
 sexually
@@ -9604,7 +9516,6 @@ shades
 shadows
 shaft
 shake
-shaken
 shakes
 shaking
 shall
@@ -9636,7 +9547,6 @@ shells
 shelter
 sheltered
 shelters
-shelves
 shepherd
 sheriff
 shields
@@ -9708,7 +9618,6 @@ shrink
 shrub
 shrubs
 shut
-shuts
 shuttle
 shy
 siblings
@@ -9718,8 +9627,8 @@ side
 sided
 sides
 sidewalk
-sidewalks
 sidney
+sie
 siege
 sigh
 sighs
@@ -9737,6 +9646,7 @@ signed
 significance
 significant
 significantly
+signifies
 signing
 signposted
 signs
@@ -9763,9 +9673,9 @@ simultaneous
 simultaneously
 since
 sincere
-sincerely
 sincerity
 sinclair
+sind
 sine
 singer
 singers
@@ -9810,8 +9720,8 @@ skies
 skiing
 skilled
 skills
-skin
 skip
+skirt
 skull
 skyline
 slain
@@ -9820,6 +9730,7 @@ slams
 slang
 slap
 slaps
+slash
 slate
 slated
 slaughter
@@ -9843,7 +9754,6 @@ slight
 slightest
 slightly
 slip
-slipped
 slippery
 slips
 slogan
@@ -9863,7 +9773,6 @@ smashed
 smell
 smells
 smile
-smiled
 smiles
 smiling
 smoke
@@ -9912,10 +9821,12 @@ sole
 solely
 solemn
 solicitor
+solid
 solidarity
 solitary
 solitude
 soloist
+soluble
 solution
 solutions
 solve
@@ -9979,12 +9890,13 @@ souvenirs
 sovereign
 sovereignty
 soviet
+soy
 space
 spacecraft
+spaced
 spaces
 spacing
 spacious
-spaghetti
 spain
 spanish
 spanned
@@ -10004,6 +9916,7 @@ speakers
 speaking
 speaks
 spear
+spec
 special
 specialised
 specialist
@@ -10059,12 +9972,10 @@ spicy
 spiders
 spies
 spike
-spill
 spinal
 spine
 spines
 spinning
-spinoza
 spins
 spiral
 spirit
@@ -10078,7 +9989,6 @@ splendid
 split
 splits
 splitting
-spoil
 spoke
 spoken
 spokesman
@@ -10121,6 +10031,7 @@ stab
 stabbed
 stability
 stable
+stacked
 stadium
 stadiums
 staff
@@ -10182,7 +10093,6 @@ statistics
 stats
 statue
 statues
-stature
 statute
 statutes
 statutory
@@ -10228,7 +10138,6 @@ sting
 stint
 stir
 stitch
-stocked
 stocks
 stole
 stolen
@@ -10333,7 +10242,6 @@ stunning
 stunt
 stupid
 stupidity
-sturdy
 stuttering
 styled
 styles
@@ -10377,6 +10285,8 @@ substituted
 substitution
 substrate
 subtle
+subtract
+subtraction
 subtropical
 suburb
 suburban
@@ -10385,7 +10295,6 @@ subway
 succeed
 succeeded
 succeeding
-succeeds
 success
 successes
 successful
@@ -10397,7 +10306,6 @@ successors
 such
 suck
 sucked
-sucking
 sucks
 sudden
 suddenly
@@ -10405,12 +10313,12 @@ sued
 suffer
 suffered
 suffering
-sufferings
 suffers
 suffice
 sufficient
 sufficiently
 suffix
+suffixes
 suffolk
 suffrage
 sugar
@@ -10547,9 +10455,9 @@ swedish
 sweep
 sweeping
 sweet
-sweetheart
 sweets
 swell
+swelling
 swept
 swim
 swimmer
@@ -10567,6 +10475,7 @@ sword
 swords
 sworn
 syllable
+syllables
 symbol
 symbolic
 symbolism
@@ -10769,11 +10678,11 @@ textbooks
 textile
 textiles
 texts
+textual
 texture
 textures
 thames
 than
-thankful
 that
 the
 theater
@@ -10871,7 +10780,6 @@ thumbnail
 thunder
 thursday
 thus
-thyself
 tibet
 tibetan
 ticket
@@ -10893,7 +10801,6 @@ till
 timber
 time
 timeline
-timely
 timer
 times
 timetable
@@ -10916,6 +10823,7 @@ toast
 tobacco
 today
 toes
+tofu
 together
 toil
 toilets
@@ -10948,7 +10856,6 @@ topped
 tops
 torah
 torch
-torment
 torn
 tornado
 tornadoes
@@ -11051,7 +10958,6 @@ transformed
 transforming
 transforms
 transgender
-transient
 transit
 transition
 transitional
@@ -11246,7 +11152,6 @@ unanimously
 unavailable
 unaware
 unbeaten
-unbelievable
 uncertain
 uncertainty
 unchanged
@@ -11259,6 +11164,7 @@ unconstitutional
 uncovered
 uncredited
 undefeated
+undefined
 under
 undercover
 undergo
@@ -11288,7 +11194,6 @@ undo
 undoubtedly
 unemployed
 unemployment
-unequal
 unexpected
 unexpectedly
 unfair
@@ -11303,7 +11208,6 @@ unified
 uniform
 uniforms
 unincorporated
-uninhabited
 union
 unionist
 unions
@@ -11335,7 +11239,6 @@ unpopular
 unprecedented
 unpredictable
 unpublished
-unreasonable
 unrelated
 unreleased
 unreliable
@@ -11345,7 +11248,7 @@ unseen
 unstable
 unsuccessful
 unsuccessfully
-unsure
+untested
 until
 unto
 untouched
@@ -11415,6 +11318,7 @@ vacuum
 vague
 vain
 vale
+valence
 valid
 validation
 validity
@@ -11425,6 +11329,7 @@ valuables
 value
 valued
 values
+valve
 valves
 vampires
 vanish
@@ -11453,7 +11358,6 @@ vast
 vastly
 vault
 vectors
-vedic
 vegan
 vegetable
 vegetables
@@ -11506,7 +11410,6 @@ via
 viable
 vibe
 vibrant
-vibration
 vibrations
 vic
 vicar
@@ -11710,7 +11613,6 @@ weaving
 websites
 webster
 wedding
-weddings
 wednesday
 wee
 weed
@@ -11722,7 +11624,6 @@ weekend
 weekends
 weeks
 weep
-weeping
 weigh
 weighed
 weighing
@@ -11768,7 +11669,6 @@ while
 whilst
 whip
 whiskey
-whisky
 whisper
 whispering
 whispers
@@ -11794,6 +11694,7 @@ widely
 wider
 widespread
 widow
+width
 wife
 wikibook
 wikibooks
@@ -11801,7 +11702,6 @@ wikis
 wikivoyage
 wilderness
 wildlife
-wildly
 will
 williamson
 willie
@@ -11832,6 +11732,7 @@ wins
 winter
 winters
 wiped
+wir
 wire
 wired
 wireless
@@ -11839,7 +11740,6 @@ wires
 wisdom
 wise
 wisely
-wiser
 wish
 wished
 wishes
@@ -11948,7 +11848,6 @@ yell
 yelling
 yellow
 yellowish
-yells
 yer
 yes
 yesterday
@@ -11964,7 +11863,6 @@ yours
 yourself
 yourselves
 youth
-youths
 yugoslav
 yugoslavia
 zagreb

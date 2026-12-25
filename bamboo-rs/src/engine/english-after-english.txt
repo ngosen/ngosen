@@ -10,16 +10,16 @@ chair
 chairs
 chest
 chips
+cons
 corn
 deer
-es
 gary
 has
 hero
 his
 host
+ins
 its
-keen
 kits
 laps
 last
@@ -33,6 +33,8 @@ low
 luis
 mar
 mary
+mix
+moms
 must
 noon
 owns
@@ -46,6 +48,7 @@ sits
 surf
 tax
 this
+tops
 trust
 vast
 verse

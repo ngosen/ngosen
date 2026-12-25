@@ -1,8 +1,5 @@
-biens
 diets
 hues
 liens
-liest
 techs
 tues
-yest

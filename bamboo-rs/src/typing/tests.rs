@@ -318,12 +318,13 @@ fn teencode_leaves_a_word_the_user_added() {
     };
     let shown = |lists: &Lists, keys: &str| typed(&mut Typing::new(&settings, lists), keys);
     assert_eq!(shown(&shipped, "vior "), "viỏ ");
+    assert_eq!(shown(&shipped, "Vior "), "Viỏ ");
     for lists in [
         shipped.with_dictionary_edits("vior", ""),
         shipped.with_kept_words("vior"),
     ] {
         assert_eq!(shown(&lists, "vior "), "vior ");
-        assert_eq!(shown(&lists, "Vios "), "Vios ");
+        assert_eq!(shown(&lists, "Vior "), "Vior ");
         assert_eq!(shown(&lists, "zos "), "zó ");
     }
 }

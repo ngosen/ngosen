@@ -67,7 +67,7 @@ PREFIXES = """anti auto bio co counter cyber dis eco electro geo hyper inter mac
     non out over post pre pro re self semi sub super trans ultra un under""".split()
 # Foreign words, abbreviations and page markup.
 NOT_ENGLISH = set(
-    """altre ay bois cellpadding cellspacing cohors contre cordones cuarenta cuarta cuartel cuartillo cuarto distans fra guitares laevis multiforme objets
+    """altre ay bois cellpadding cellspacing cohors contre cordones cuarenta cuarta cuartel cuartilla cuartillo cuarto distans fra guitares laevis multiforme objets
     onlyinclude plainrowheaders postea prefrontals prog repens scaber sem sicles undocs""".split()
 )
 
@@ -169,9 +169,17 @@ def slips_in(typed):
     for keys in typed:
         for i, key in enumerate(keys):
             before, after = keys[:i], keys[i + 1 :]
-            slips |= {before + after, before + key + key + after, before + after[:1] + key + after[1:]}
+            slips |= {
+                before + after,
+                before + key + key + after,
+                before + after[:1] + key + after[1:],
+            }
             for other in beside(key):
-                slips |= {before + other + after, before + other + key + after, before + key + other + after}
+                slips |= {
+                    before + other + after,
+                    before + other + key + after,
+                    before + key + other + after,
+                }
     return slips
 
 

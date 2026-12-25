@@ -39,9 +39,9 @@ or
 ore
 pair
 par
+pas
 past
 per
-pets
 puts
 queens
 reef

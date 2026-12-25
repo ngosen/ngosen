@@ -34,7 +34,7 @@ WORD = re.compile(r"[^\W_]+(?:['’][^\W\d_]+)*")
 POSSESSIVE = re.compile(r"['’]s$")
 NOT_TEXT = re.compile(
     r"<!--.*?-->|<(ref|math|pre|source|syntaxhighlight|nowiki|gallery|code)\b[^>]*?(/>|>.*?</\1>)"
-    r"|<[^>]*>|^\{\|.*|^\|-.*|https?://\S+|\[\[(File|Image|Category|[a-z-]+):[^\]|]*",
+    r"|<[^>]*>|^\{\|[^\n]*|^\|-[^\n]*|https?://\S+|\[\[(File|Image|Category|[a-z-]+):[^\]|]*",
     re.S | re.M,
 )
 # Listings of Wikivoyage keep their text in templates, so only names are dropped.
@@ -93,7 +93,8 @@ def count_pages(job):
     path, start, end = job
     texts = []
     with open(path, "rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
-        # A page belongs to the part it starts in.
+        # A page belongs to the part it starts in, even when its tag runs into the next one.
+        end += len(b"<page>") - 1
         at = data.find(b"<page>", start, end)
         while at != -1:
             close = data.find(b"</page>", at)

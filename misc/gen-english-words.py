@@ -25,6 +25,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Typed on purpose: `sus` takes a tone, so `suss` is how people get it.
 LEFT_OUT = {"suss"}
+# Rare or French words whose keys are those of biến, liết, tiến and yết.
+NOT_MARK_LOOKALIKES = {"biens", "liest", "tiens", "yest"}
+# How often a name such as Barack has to appear for `Barrack` to become it.
+MIN_SHORTER_NAME = 2500
 # `les` is listed too, but whoever types `less` means that.
 MORE_COMMON = 3
 # An older spelling list, kept by users who edited the dictionary, still has the `ẻh` it composes.
@@ -97,7 +101,8 @@ def main():
         return shown not in listed or uses.get(word, lists.Uses()).lower >= often
 
     def shorter_name(word, shown):
-        return uses.get(shown, lists.Uses()).title > uses.get(word, lists.Uses()).title
+        often = max(MIN_SHORTER_NAME, uses.get(word, lists.Uses()).title)
+        return uses.get(shown, lists.Uses()).title > often
 
     changed = [(w, s) for w, s in shown_by_engine(words) if w != s and s.isascii()]
     doubled = re.compile(r"(.)\1")
@@ -121,9 +126,11 @@ def main():
     print(f"{len(kept)} words, {len(shorter)} shorter when capitalized")
     # data/english-common.txt leaves out rare words that look like slips, but these lists only keep a
     # Space from changing the word.
-    known = {word for word in spelled if uses.get(word, lists.Uses()).lower >= lists.MIN_COMMON[False]}
+    known = {
+        word for word in spelled if uses.get(word, lists.Uses()).lower >= lists.MIN_COMMON[False]
+    }
     retone_lookalikes(sorted(known.union(words)))
-    mark_lookalikes(sorted(known.union(common)))
+    mark_lookalikes(sorted(known.union(common) - NOT_MARK_LOOKALIKES))
 
 
 if __name__ == "__main__":

@@ -386,6 +386,28 @@ class GtkMacroPageTest(unittest.TestCase):
         page.add_button.emit("clicked")
         self.assertEqual(self.saved()[0], {"Key": "KG", "Value": "khô gà", "Scope": "Vietnamese"})
 
+    def test_a_new_macro_takes_the_scope_picked(self):
+        self.page.key_row.set_text("who")
+        self.page.value_row.set_text("WHO")
+        self.page.scope_row.set_selected(2)
+        self.page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[-1], {"Key": "who", "Value": "WHO", "Scope": "English"})
+        self.assertEqual(self.page.scope_row.get_selected(), 0)
+
+    def test_typing_the_key_of_a_macro_shows_its_scope_and_update_changes_it(self):
+        page = self.scoped_page()
+        page.key_row.set_text("WHO")
+        self.assertEqual(page.scope_row.get_selected(), 2)
+        page.value_row.set_text("WHO")
+        page.scope_row.set_selected(0)
+        page.add_button.emit("clicked")
+        self.assertEqual(self.saved()[1], {"Key": "WHO", "Value": "WHO"})
+
+    def test_a_row_names_a_scope_that_limits_it(self):
+        page = self.scoped_page()
+        rows = [row.get_subtitle() for row in page.list if getattr(row, "entry", None)]
+        self.assertEqual(rows, ["khô · Yours · Typing Vietnamese", "WHO · Yours · Typing English"])
+
     def test_the_files_text_keeps_every_scope(self):
         page = self.scoped_page()
         page.import_from(self.macro_file("kg:khô gà\nhn:Hà Nội\n"))

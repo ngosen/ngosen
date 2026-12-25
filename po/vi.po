@@ -3607,3 +3607,27 @@ msgstr "Gõ iphone17 vẫn ra iphone17, không thành iphoné7."
 #: settings-gui/core/catalog.py
 msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
 msgstr "Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ bạn tự thêm vào từ điển được giữ nguyên."
+
+#: settings-gui/core/macros.py
+msgid "Use when"
+msgstr "Dùng khi"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Use when:"
+msgstr "Dùng khi:"
+
+#: settings-gui/core/macros.py
+msgid "Typing Vietnamese"
+msgstr "Gõ tiếng Việt"
+
+#: settings-gui/core/macros.py
+msgid "Typing English"
+msgstr "Gõ tiếng Anh"
+
+#: settings-gui/core/macros.py
+msgid "“Typing English” is while Vietnamese is turned off."
+msgstr "“Gõ tiếng Anh” là lúc đang tắt tiếng Việt."
+
+#: settings-gui/core/macros.py
+msgid "On this install “Both” expands only while typing Vietnamese."
+msgstr "Ở máy này “Cả hai” chỉ bung khi gõ tiếng Việt."

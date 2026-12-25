@@ -65,6 +65,22 @@ def scope_of(entry):
     return scope if scope in SCOPES else SCOPES[0]
 
 
+SCOPE_TITLE = N_("Use when")
+SCOPE_LABELS = {
+    "Both": N_("Both"),
+    "Vietnamese": N_("Typing Vietnamese"),
+    "English": N_("Typing English"),
+}
+SCOPE_HINT = N_("“Typing English” is while Vietnamese is turned off.")
+# For an install that keeps macros off while Vietnamese is off: the engine then expands only the
+# macros set to English.
+SCOPE_HINT_KEPT_OFF = N_("On this install “Both” expands only while typing Vietnamese.")
+
+
+def scope_label(scope):
+    return _(SCOPE_LABELS[scope if scope in SCOPES else SCOPES[0]])
+
+
 def row(key, value, scope=None):
     """A macro row; the scope is written only when it limits the macro."""
     entry = {"Key": key, "Value": value}
@@ -99,12 +115,18 @@ class MacroTable:
         self.entries = []
         # Writing back a table that was not read would replace the user's macros.
         self.read_failed = False
+        self.expands_both_in_english = True
         self.saved_state = self.state()
+
+    def scope_hint(self):
+        return _(SCOPE_HINT if self.expands_both_in_english else SCOPE_HINT_KEPT_OFF)
 
     def load(self):
         config_data = self.dbus.get_config()
         if config_data:
             values = config_data.get("values", {})
+            kept_off = str(values.get("EnableMacroInOffMode", "True")).lower() == "false"
+            self.expands_both_in_english = not kept_off
             for key, default in DEFAULTS.items():
                 value = values.get(key, default)
                 if isinstance(default, bool):

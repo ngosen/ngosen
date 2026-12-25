@@ -251,6 +251,7 @@ namespace fcitx {
         bool gnomePortalAnswered() const;
         // For a desktop shortcut, which reaches the engine while no field may be focused. Returns whether
         // Vietnamese is on, or nothing when fcitx5 would not switch the field to Ngó Sen.
+        // A call soon after the last one is the shortcut repeating while held, and switches nothing.
         std::optional<bool> toggleFromShortcut();
 
         // For the settings window. Đoán dấu's table is "off" (never opened), "loaded" or "missing",
@@ -350,9 +351,12 @@ namespace fcitx {
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
-        bool                             toggleTapArmed_  = false;
-        uint64_t                         toggleTapTime_   = 0;
-        bool                             retypeOnRelease_ = false;
+        bool     toggleTapArmed_  = false;
+        uint64_t toggleTapTime_   = 0;
+        bool     retypeOnRelease_ = false;
+        // When the desktop shortcut last called, and what it was told.
+        uint64_t                         shortcutCallTime_ = 0;
+        std::optional<bool>              shortcutAnswer_;
         std::string                      currentConfigureApp_;
         std::unique_ptr<EventSourceTime> modePanelTimer_;
         std::unique_ptr<EventSourceTime> announceTimer_;
@@ -547,8 +551,9 @@ namespace fcitx {
         // Per-app switches are only read and written when the toggle key switches each app on its own.
         bool switchesEachApp() const;
         // A Vietnamese mode picked for an app turns Vietnamese on for all apps when they switch together.
-        void turnOnForPickedMode(NgoSenMode mode);
-        void toggleWithoutField();
+        void                turnOnForPickedMode(NgoSenMode mode);
+        void                toggleWithoutField();
+        std::optional<bool> switchFromShortcut();
         // The toggle key in an app the menu keeps in English.
         void explainPinnedOff(InputContext* ic, const std::string& app);
 

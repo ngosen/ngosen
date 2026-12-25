@@ -832,7 +832,8 @@ class DynamicSettingsPage(QWidget):
         # settings it shows or hides have to follow.
         follows = any(key in self._controls for key in (*DEPENDS, "ModeMenuKey", "ToggleScope"))
         # So can automatic capitals, from fcitx5's own config window.
-        follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
+        capitals = ("AutoCapitalizeAfterPunctuation", "CapitalizeStartOfText")
+        follows = follows or any(key in self._controls for key in capitals)
         notes = (self._custom_hint, self._retone_note, self._running_line)
         if all(note is None for note in notes) and not follows:
             return

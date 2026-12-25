@@ -16,6 +16,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
 - Ở trang **Gõ nhanh**, mỗi từ gõ tắt nay có **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (lúc tắt tiếng Việt). Từ đã thêm trước đó giữ **Cả hai**, riêng từ có ký hiệu giữ **Gõ tiếng Việt**. (#1649)
 - Ở trang **Gõ chữ**, **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** nay chỉ cách gán phím tắt đổi Anh/Việt cả khi không có ô gõ, như lúc chơi game, đúng với desktop đang dùng. (#1650)
+- Ở trang **Gõ nhanh**, viết hoa tự động nay tách thành **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**. Tắt mục đầu dòng thì chữ đầu ở ô trống, như ô tên đăng nhập, không bị viết hoa. Ai đang bật thì cả hai mục vẫn bật. (#1656)
 
 ### Thay đổi
 
@@ -25,6 +26,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ô địa chỉ email nay không còn bị tự viết hoa chữ đầu, khi app báo đó là ô email. (#1656)
 - Khôi phục bản sao lưu làm từ trước khi có **Dùng khi** thì từ gõ tắt có ký hiệu như `>=` vẫn chỉ bung khi **Gõ tiếng Việt**, như trước khi nâng cấp. (#1655)
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
 - Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)

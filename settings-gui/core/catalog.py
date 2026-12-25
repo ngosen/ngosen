@@ -93,6 +93,7 @@ SETTINGS_MAP = {
         N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
             "AutoCapitalizeAfterPunctuation",
+            "CapitalizeStartOfText",
         ],
     },
     SettingsCategory.ADVANCED: {
@@ -154,8 +155,8 @@ MORE = {
     "ChatShorthandInTerminals": N_(
         "Commands get them too. Two keys swapped or one too many are fixed when sure."
     ),
-    "AutoCapitalizeAfterPunctuation": N_(
-        "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an"
+    "CapitalizeStartOfText": N_(
+        "Not in address bars, email fields or some apps; on GNOME 47 and later, Chrome and similar apps skip an"
         " empty field."
     ),
     "ModeMenuKey": N_("OFF keeps the app in English even when other apps type Vietnamese."),
@@ -218,7 +219,10 @@ HINTS = {
         " as typed, but fair gives phải."
     ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
-    "AutoCapitalizeAfterPunctuation": N_("The first word in an empty field or on a new line too."),
+    "AutoCapitalizeAfterPunctuation": N_("The first word after . ! or ?"),
+    "CapitalizeStartOfText": N_(
+        "The first word in an empty field too. Leave it off if sign-in names get a capital."
+    ),
     "RetoneSelection": N_(
         "Select one word to change its tone. Press s again to get s back, or use Tab or Esc in Gõ Sen."
     ),
@@ -283,7 +287,8 @@ EXAMPLES = {
     "BracketTransform": "ch]a → chưa    m[f → mờ",
     "ShortFinals": "khoog → không    ah → anh",
     "ShortOnsets": "zi → đi    jos → gió",
-    "AutoCapitalizeAfterPunctuation": "ban. tooi → ban. Tôi    xin → Xin",
+    "AutoCapitalizeAfterPunctuation": "ban. tooi → ban. Tôi",
+    "CapitalizeStartOfText": "xin → Xin",
     "GuessDiacritics": "toi di hoc → toi đi học",
     "RetoneSelection": "nhanh + s → nhánh",
     "LockWordModifier": "tunx, Ctrl → tũn    is, Ctrl → í",
@@ -298,7 +303,7 @@ VNI_EXAMPLES = {
     "ShortOnsets": "zi → đi    fai3 → phải",
     # A slip with a tone digit in it is left alone, so the word fixed here has none.
     "ChatShorthandInTerminals": "cd ko → cd không    hoc5 snih → học sinh",
-    "AutoCapitalizeAfterPunctuation": "ban. to6i → ban. Tôi    xin → Xin",
+    "AutoCapitalizeAfterPunctuation": "ban. to6i → ban. Tôi",
     "RetoneSelection": "nhanh + 1 → nhánh",
     "LockWordModifier": "tun4, Ctrl → tũn",
 }

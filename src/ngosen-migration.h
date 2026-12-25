@@ -53,8 +53,8 @@ namespace ngosen {
     // Returns whether `settings` changed.
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved);
 
-    // A saved start-of-text switch turns Auto capitalize on, which now covers it.
-    void mergeCapitalizeStart(fcitx::RawConfig& settings);
+    // Settings from when one switch covered sentences and lines give the line switch the same value.
+    void splitCapitals(fcitx::RawConfig& settings);
 
     // The feature release (X.Y of `version`) to tell the user about, or nothing: a bug-fix release
     // and a fresh install are quiet. `saved` says the settings file existed. Updates `settings`.

@@ -1538,6 +1538,7 @@ class GtkQuickPageTest(unittest.TestCase):
             ("ShortFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
+            ("CapitalizeStartOfText", "quick"),
             ("LockWordModifier", "advanced"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
@@ -1557,15 +1558,16 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertEqual(row.get_subtitle(), "Typing iphone17 still gives iphone17, not iphoné7.")
         self.dbus.values["InputMethod"] = "Telex"
         self.assertTrue(quick.rows["W2U"].get_subtitle().endswith("\nnhw → như"))
-        row = quick.rows["AutoCapitalizeAfterPunctuation"]
+        row = quick.rows["CapitalizeStartOfText"]
         row.more_button.emit("clicked")
         self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
-        self.assertTrue(row.get_subtitle().endswith("\nban. tooi → ban. Tôi    xin → Xin"))
+        self.assertTrue(row.get_subtitle().endswith("\nxin → Xin"))
         self.dbus.values["InputMethod"] = "VNI"
         quick.refresh_status()
         # The rest of the hint, once asked for, stays while the keys follow the input method.
         self.assertIn("Not in address bars", row.get_subtitle().split("\n")[0])
-        self.assertTrue(row.get_subtitle().endswith("\nban. to6i → ban. Tôi    xin → Xin"))
+        row = quick.rows["AutoCapitalizeAfterPunctuation"]
+        self.assertTrue(row.get_subtitle().endswith("\nban. to6i → ban. Tôi"))
         advanced.refresh_status()
         self.assertTrue(
             advanced.rows["RetoneSelection"].get_subtitle().endswith("\nnhanh + 1 → nhánh")

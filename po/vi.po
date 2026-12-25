@@ -220,8 +220,12 @@ msgid "Key to Keep the Word as Typed"
 msgstr "Phím chốt chữ"
 
 #: src/ngosen-config.h:236
-msgid "Capitalize the start of a sentence or line"
-msgstr "Tự viết hoa đầu câu và đầu dòng"
+msgid "Capitalize the start of a sentence"
+msgstr "Tự viết hoa đầu câu"
+
+#: src/ngosen-config.h
+msgid "Capitalize the start of a line"
+msgstr "Tự viết hoa đầu dòng"
 
 #: src/ngosen-config.h:237
 msgid "Double Space to Period"
@@ -1315,7 +1319,7 @@ msgstr "Trang Gõ nhanh"
 
 #: settings-gui/core/whats_new_content.py
 msgid "w for ư, [ ] for ơ ư, two spaces for a period and automatic capitals moved from Typing to Quick typing. -- for — is in Macros and the key that keeps a word as typed in Fixing words, both on the Advanced page. Your settings stay as they were."
-msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgstr "Các mục Gõ w ra ư, Gõ [ ] ra ơ ư, Hai dấu cách ra dấu chấm và Tự viết hoa nay nằm ở trang Gõ nhanh. Hai gạch nối ra gạch dài nằm trong nhóm Gõ tắt, Phím chốt chữ trong nhóm Sửa chữ, cả hai ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
@@ -1870,8 +1874,8 @@ msgid "-- types an em dash (—). Off by default."
 msgstr "-- ra gạch dài (—). Mặc định tắt."
 
 #: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. Off by default."
-msgstr "Tự viết hoa sau . ! ? và Enter. Tắt sẵn."
+msgid "A capital letter after . ! or ? at the end of a sentence. Off by default."
+msgstr "Tự viết hoa sau dấu . ! hoặc ? cuối câu. Tắt sẵn."
 
 #: settings-gui/ui/whats_new_content.py
 msgid "$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."
@@ -3625,8 +3629,8 @@ msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex,
 msgstr "Trừ đầu chữ: w đứng riêng vẫn là w. Cả đầu chữ: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
 #: settings-gui/core/catalog.py
-msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr "Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
+msgid "Not in address bars, email fields or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr "Không áp dụng ở thanh địa chỉ, ô email và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
 
 #: settings-gui/core/catalog.py
 msgid "OFF keeps the app in English even when other apps type Vietnamese."
@@ -3649,8 +3653,12 @@ msgid "Tap the key alone to keep the word as shown, with no restore or macro."
 msgstr "Bấm rồi thả riêng phím để giữ nguyên từ, không khôi phục hay bung gõ tắt."
 
 #: settings-gui/core/catalog.py
-msgid "The first word in an empty field or on a new line too."
-msgstr "Cả chữ đầu ở ô trống hoặc đầu dòng mới."
+msgid "The first word after . ! or ?"
+msgstr "Chữ đầu tiên sau dấu . ! hoặc ?"
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field too. Leave it off if sign-in names get a capital."
+msgstr "Cả chữ đầu ở ô trống. Nên tắt nếu tên đăng nhập hay bị viết hoa."
 
 #: settings-gui/core/catalog.py
 msgid "To keep one as typed, turn off Expand for it in the macro list."

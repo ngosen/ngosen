@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=14
+SettingsVersion=15
 
 LearningAnnounced=False
 
@@ -67,8 +67,11 @@ ChatShorthandInTerminals=False
 # Values: Disabled | Shift | Ctrl | Alt
 LockWordModifier=Ctrl
 
-# Capitalize the start of a sentence or line
+# Capitalize the start of a sentence
 AutoCapitalizeAfterPunctuation=False
+
+# Capitalize the start of a line
+CapitalizeStartOfText=False
 
 # Double Space to Period
 DoubleSpaceToPeriod=False

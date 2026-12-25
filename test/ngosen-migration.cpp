@@ -265,7 +265,7 @@ namespace {
         ngosen::upgradeSettings(turnedOff, true);
         check("fixing typos turned off stays off", value(turnedOff, "FixTypos") == "False");
 
-        auto current = parse("SettingsVersion=14\n");
+        auto current = parse("SettingsVersion=15\n");
         ngosen::upgradeSettings(current, true);
         check("fixing typos left off in the current version stays off", value(current, "FixTypos") == "<missing>");
 
@@ -293,7 +293,7 @@ namespace {
         ngosen::upgradeSettings(chosen, true);
         check("macros turned on while in English stay on", value(chosen, "EnableMacroInOffMode") == "True");
 
-        auto current = parse("SettingsVersion=14\n");
+        auto current = parse("SettingsVersion=15\n");
         ngosen::upgradeSettings(current, true);
         check("macros while in English in the current version keep the default", value(current, "EnableMacroInOffMode") == "<missing>");
 
@@ -324,18 +324,22 @@ namespace {
         check("a fresh install keeps the built-in default", value(fresh, "GuessDiacritics") == "<missing>");
     }
 
-    void testCapitalizeStartJoinsAutoCapitalize() {
+    void testCapitalsSplitInTwo() {
+        const auto lines = [](const std::string& settings) {
+            auto saved = parse(settings);
+            ngosen::upgradeSettings(saved, true);
+            return value(saved, "CapitalizeStartOfText");
+        };
+        check("capitals on in version 14 keep lines too", lines("SettingsVersion=14\nAutoCapitalizeAfterPunctuation=True\n") == "True");
+        check("capitals off in version 14 leave lines off", lines("SettingsVersion=14\nAutoCapitalizeAfterPunctuation=False\n") == "False");
+        check("capitals never chosen leave lines off", lines("SettingsVersion=14\n") == "<missing>");
+        check("version 9, where a missing key meant on, keeps lines too", lines("SettingsVersion=9\n") == "True");
+        check("a line switch the merged version ignored is not trusted", lines("SettingsVersion=14\nAutoCapitalizeAfterPunctuation=True\nCapitalizeStartOfText=False\n") == "True");
+        check("lines turned off in this version stay off", lines("SettingsVersion=15\nAutoCapitalizeAfterPunctuation=True\n") == "<missing>");
+
         auto start = parse("SettingsVersion=5\nCapitalizeStartOfText=True\n");
-        check("settings from version 5 are upgraded", ngosen::upgradeSettings(start, true));
-        check("capitalizing the start keeps Auto capitalize on", value(start, "AutoCapitalizeAfterPunctuation") == "True");
-
-        auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
-        ngosen::upgradeSettings(off, true);
-        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") != "True");
-
-        auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
-        ngosen::upgradeSettings(current, true);
-        check("Auto capitalize turned off after the upgrade stays off", value(current, "AutoCapitalizeAfterPunctuation") == "False");
+        ngosen::upgradeSettings(start, true);
+        check("line capitals from before the merge stay on alone", value(start, "CapitalizeStartOfText") == "True" && value(start, "AutoCapitalizeAfterPunctuation") != "True");
     }
 
     void testReleaseAnnouncedOnce() {
@@ -439,7 +443,7 @@ int main() {
     testTypoFixingKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
     testChatShorthandKeptOnUpgrade();
-    testCapitalizeStartJoinsAutoCapitalize();
+    testCapitalsSplitInTwo();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

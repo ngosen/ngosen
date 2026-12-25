@@ -297,7 +297,14 @@
    [
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
-    "Capitalize the start of a sentence or line",
+    "Capitalize the start of a sentence",
+    "False",
+    {}
+   ],
+   [
+    "CapitalizeStartOfText",
+    "Boolean",
+    "Capitalize the start of a line",
     "False",
     {}
    ],

@@ -116,10 +116,24 @@ class MacroTable:
         # Writing back a table that was not read would replace the user's macros.
         self.read_failed = False
         self.expands_both_in_english = True
+        # A Ngó Sen from before macros had scopes, still running after an upgrade, saves none.
+        self.drops_scopes = False
         self.saved_state = self.state()
 
     def scope_hint(self):
+        if self.drops_scopes:
+            return _(
+                "The running Ngó Sen is older than this window. Restart fcitx5, then try again."
+            )
         return _(SCOPE_HINT if self.expands_both_in_english else SCOPE_HINT_KEPT_OFF)
+
+    def can_save_scope(self, scope):
+        return not self.drops_scopes or scope == SCOPES[0]
+
+    def is_outdated(self):
+        """Whether reading again would show more: the table was unreadable, or fcitx5 was restarted
+        into a Ngó Sen that keeps scopes."""
+        return self.read_failed or (self.drops_scopes and self.dbus.macro_symbols_scoped())
 
     def load(self):
         config_data = self.dbus.get_config()
@@ -139,6 +153,7 @@ class MacroTable:
             self.read_failed = False
         except sub_tables.ReadFailed:
             rows, self.read_failed = [], True
+        self.drops_scopes = not self.read_failed and not self.dbus.macro_symbols_scoped()
         self.entries = merge_keys(
             row(item.get("Key", ""), item.get("Value", ""), item.get("Scope"))
             for item in rows

@@ -188,6 +188,7 @@ class MacroEditorPage(BaseEditorPage):
         self._scope_is_of_row = False
         for scope in macros.SCOPES:
             self.input_scope.addItem(macros.scope_label(scope), scope)
+        self.input_scope.currentIndexChanged.connect(lambda _i: self._update_add_button_icon())
         scope_label = QLabel(_("Use when:"))
         scope_label.setBuddy(self.input_scope)
         input_layout.addWidget(scope_label, 2, 0)
@@ -763,9 +764,13 @@ class MacroEditorPage(BaseEditorPage):
 
     def read_again(self):
         # A reload would drop a change waiting to be saved.
-        if not self.macros.read_failed or self.is_modified():
+        if self.is_modified() or not self.macros.is_outdated():
             return False
+        scope_untouched = self.input_scope.currentIndex() == 0
         self.load_data()
+        # A newer engine may have given the macro being edited a scope.
+        if scope_untouched:
+            self._show_scope_of_key()
         return True
 
     def load_data(self):
@@ -1002,7 +1007,11 @@ class MacroEditorPage(BaseEditorPage):
         # Disable button if key is invalid, empty, or value is empty
         # A row added to a table that was not read could never be saved.
         self.btn_add.setEnabled(
-            not is_invalid and bool(key) and bool(val) and not self.macros.read_failed
+            not is_invalid
+            and bool(key)
+            and bool(val)
+            and not self.macros.read_failed
+            and self.macros.can_save_scope(self.input_scope.currentData())
         )
 
         found = self._find_row_by_key(key) is not None

@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import unittest
+from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app, shown
@@ -245,6 +246,40 @@ class FileTest(unittest.TestCase):
         page = MacroEditorPage(self.fake)
         page.load_data()
         self.assertEqual(page.scope_hint.text(), macros.SCOPE_HINT_KEPT_OFF)
+
+    def test_a_scope_waits_for_a_restart_when_the_running_engine_drops_it(self):
+        self.fake.symbols_scoped = False
+        errors = []
+        with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
+            page = MacroEditorPage(self.fake)
+        self.assertEqual(errors, [])
+        page.load_data()
+        self.assertIn("Restart fcitx5", page.scope_hint.text())
+        page.input_key.setText("who")
+        page.input_val.setText("WHO")
+        self.assertTrue(page.btn_add.isEnabled())
+        page.input_scope.setCurrentIndex(page.input_scope.findData("English"))
+        self.assertFalse(page.btn_add.isEnabled())
+        self.assertFalse(page.read_again())
+
+        self.fake.symbols_scoped = True
+        self.assertTrue(page.read_again())
+        self.assertEqual(page.scope_hint.text(), macros.SCOPE_HINT)
+        self.assertTrue(page.btn_add.isEnabled())
+        self.assertEqual(page.input_scope.currentData(), "English")
+
+    def test_a_restart_during_an_edit_shows_the_scope_the_new_engine_gave(self):
+        old = {"Key": ">=", "Value": "≥"}
+        self.fake = FakeDBusHandler(sub_configs={"ngosen-macro": [old]})
+        self.fake.symbols_scoped = False
+        page = MacroEditorPage(self.fake)
+        page.load_data()
+        page.on_row_selected(0, 1)
+
+        self.fake.symbols_scoped = True
+        self.fake.sub_configs["ngosen-macro"] = [{**old, "Scope": "Vietnamese"}]
+        self.assertTrue(page.read_again())
+        self.assertEqual(page.input_scope.currentData(), "Vietnamese")
 
     def test_a_scoped_file_is_written_for_unikey(self):
         page = self.scoped_page()

@@ -164,7 +164,12 @@ fn a_word_kept_as_english_offers_its_syllable_first() {
 fn a_picked_syllable_replaces_the_english_word_and_can_be_taken_back() {
     let dir = TempDir::new("english-syllable-pick");
     let store = open(&dir.learned());
-    for (keys, word, text) in [("is", "í", "í "), ("cai now", "nơ", "cai nơ ")] {
+    for (keys, word, text) in [
+        ("is", "í", "í "),
+        ("cai now", "nơ", "cai nơ "),
+        // Kept only for the English word before it, which the pick must not lose.
+        ("manage this", "thí", "manage thí "),
+    ] {
         let mut t = offering(&store);
         let mut shown = field(&mut t, keys);
         pick_into(&mut t, &mut shown, word);
@@ -172,7 +177,8 @@ fn a_picked_syllable_replaces_the_english_word_and_can_be_taken_back() {
         assert_eq!(t.take_back_pick(), Some(format!("{word} ")));
         assert_eq!(
             field(&mut t, " "),
-            format!("{} ", keys.rsplit(' ').next().unwrap())
+            format!("{} ", keys.rsplit(' ').next().unwrap()),
+            "{keys}"
         );
     }
 }

@@ -6,7 +6,7 @@
 
 use super::diacritics::{Diacritics, FirstWord, in_capitals};
 use super::offered::{english_words, is_built_in};
-use super::{BambooEngine, CountedOver, PickReplaced};
+use super::{BambooEngine, CountedOver, PickReplaced, PickedFrom};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -49,6 +49,8 @@ impl BambooEngine {
     /// With English words on, a box left empty gets listed ones. A word kept as English over a
     /// syllable offers that syllable first.
     pub fn suggestions(&mut self) -> Vec<String> {
+        // Read before the lists are made, so a forget in between makes them stale.
+        let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
         let kept_over = self.syllable_kept_as_english();
         let known = self.known_suggestions();
         if !known.is_empty() && kept_over.is_none() {
@@ -63,7 +65,6 @@ impl BambooEngine {
             self.suggested.truncate(SUGGESTIONS);
         }
         if !self.suggested.is_empty() {
-            let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
             self.suggested_for = (self.word_in_full().0, forgets);
         }
         self.suggested.clone()
@@ -214,8 +215,13 @@ impl BambooEngine {
             let d = self.diacritics.as_ref()?;
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
+        let word_before = self.word_before.clone();
         self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some((typed, keys_shown));
+        self.picked_from = Some(PickedFrom {
+            typed,
+            keys_shown,
+            word_before,
+        });
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
@@ -258,11 +264,12 @@ impl BambooEngine {
     /// what was typed before it. Returns what the field shows from the picked word to the cursor,
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
-        let (typed, keys_shown) = self.picked_from.take()?;
+        let from = self.picked_from.take()?;
         let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
-        self.rebuild_preedit(&typed);
-        if let Some(keys) = keys_shown {
+        self.rebuild_preedit(&from.typed);
+        self.word_before = from.word_before;
+        if let Some(keys) = from.keys_shown {
             // Rebuilding `gôg` keeps the word gô, which the keys never showed.
             self.kept = None;
             self.retype_keys(&keys, false);

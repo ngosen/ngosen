@@ -133,6 +133,12 @@ class SettingsTest(Case):
                 config = self.config(**{name: sentence, theirs: line})
                 self.assertEqual(config, {name: want[0], ours: want[1]})
 
+    def test_an_unknown_line_start_value_leaves_the_switch_here_alone(self):
+        name = "AutoCapitalizeAfterPunctuation"
+        found = self.load(windows(settings={name: "0", "CapitalizeLineStart": "7"}))
+        self.assertEqual(found["config"], {name: "False"})
+        self.assertEqual(found["meta"]["skipped"], 1)
+
     def test_chat_abbreviations_never_turned_off_there_are_on_here(self):
         name = "ChatShorthand"
         self.assertEqual(self.config(**{name: None}), {name: "True"})

@@ -180,14 +180,16 @@ def _settings(settings, program):
         else:
             config[ours] = known
     # Off there unless turned on, but on for many here.
-    capitals, lines = "AutoCapitalizeAfterPunctuation", "CapitalizeStartOfText"
+    capitals = "AutoCapitalizeAfterPunctuation"
+    line_start = "CapitalizeLineStart"
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
-    if "CapitalizeLineStart" in settings and settings["CapitalizeLineStart"] is None:
-        config[lines] = "False"
-    # Up to 1.7 one switch there covered the start of a line too.
-    if capitals in config:
-        config.setdefault(lines, config[capitals])
+    if line_start not in settings:
+        # Up to 1.7 one switch there covered the start of a line too.
+        if capitals in config:
+            config["CapitalizeStartOfText"] = config[capitals]
+    elif settings[line_start] is None:
+        config["CapitalizeStartOfText"] = "False"
     # Never changed there, so as that version had them; here they may be on.
     for name in ("ChatShorthand", "FixTypos"):
         if name in settings and settings[name] is None:

@@ -281,3 +281,25 @@ fn backspace_after_picking_offered_marks_brings_back_the_letters_typed() {
     assert_eq!(t.preedit(), "biet");
     assert!(holds(&t.suggestions(), "biết"));
 }
+
+#[test]
+fn a_plain_word_picked_is_not_read_with_marks_for_the_next() {
+    let dir = TempDir::new("offer-marks-picked");
+    let store = open(&dir.learned());
+    let mut t = offering_marks(&store, fixing_only());
+    let mut text = field(&mut t, "tooi co");
+    pick_into(&mut t, &mut text, "con");
+    assert_eq!(field(&mut t, "dieu"), "");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("diều"));
+}
+
+#[test]
+fn after_a_forget_a_word_is_offered_marks_as_a_first_one() {
+    let dir = TempDir::new("offer-marks-forget");
+    let store = open(&dir.learned());
+    let first = offered(offering_marks(&store, fixing_only()), "ha");
+    let mut t = offering_marks(&store, fixing_only());
+    field(&mut t, "hoom nay tooi ha");
+    store.forget().unwrap();
+    assert_eq!(t.suggestions(), first);
+}

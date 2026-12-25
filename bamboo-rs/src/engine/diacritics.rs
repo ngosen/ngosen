@@ -188,7 +188,7 @@ pub struct MarkedWord {
     pub whole: f64,
     /// The listed name the best spelling begins (`Việt Nam`), with capitals.
     pub name: Option<String>,
-    /// Whether the word starts a run.
+    /// Whether the word was read as a run's first, with no words before it.
     pub starts_run: bool,
 }
 
@@ -1875,8 +1875,14 @@ impl Diacritics {
         if words.is_empty() {
             return MarkedWord::default();
         }
-        for word in &context[context.len().saturating_sub(READ_BACK)..] {
-            typing.push(word);
+        for (k, word) in (context.iter().enumerate()).skip(context.len().saturating_sub(READ_BACK))
+        {
+            if self.kept_by_user(k, word) {
+                // Two readings that are the same keep the word as it is.
+                typing.push_either(word, word);
+            } else {
+                typing.push(word);
+            }
         }
         typing.push(typed);
         let best = typing.choices(1, false, style).pop();
@@ -1899,7 +1905,7 @@ impl Diacritics {
             marks,
             whole,
             name,
-            starts_run,
+            starts_run: context.is_empty(),
         }
     }
 
@@ -3486,9 +3492,13 @@ impl Diacritics {
                 && !self.picked.contains(&i)
         };
         let marked_before = self.typed.iter().enumerate().take(k).any(typed_marks);
-        self.picked.contains(&k)
-            || self.learning.keeps_as_typed(word)
+        self.kept_by_user(k, word)
             || self.is_plain_word(word) && (marked_before || self.plain_meant)
+    }
+
+    /// Whether the user picked the run's word at `k`, or put it back as typed often enough.
+    fn kept_by_user(&self, k: usize, word: &str) -> bool {
+        self.picked.contains(&k) || self.learning.keeps_as_typed(word)
     }
 
     /// The words the run shows before the one being typed, if they still count.

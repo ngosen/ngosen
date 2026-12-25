@@ -862,8 +862,8 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."),
-                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
+                _("Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."), std::vector<std::string>{"open", _("Show")},
+                neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
 #endif
@@ -890,18 +890,18 @@ namespace fcitx {
             if (options_.guessDiacritics) {
                 title = _("Đoán dấu adds marks as you type");
                 body  = _("Words typed without marks get them. In most apps, Backspace right after the space "
-                          "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
-                          "it learned, forget it or turn it off on the Typing page.");
+                                   "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
+                                   "it learned, forget it or turn it off on the Typing page.");
             } else if (options_.fixTypos) {
                 title = _("Ngó Sen fixes slipped keys as you type");
                 body  = _("Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space "
-                          "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
-                          "it learned, forget it or turn it off on the Typing page.");
+                                   "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
+                                   "it learned, forget it or turn it off on the Typing page.");
             } else {
                 title = _("Ngó Sen learns the words you type");
                 body  = _("It keeps the words you type with marks on this computer and changes none of them, so that adding marks and "
-                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the "
-                          "Typing page.");
+                                   "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the "
+                                   "Typing page.");
             }
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", title, body, std::vector<std::string>{"open", _("Show")}, neverExpire,

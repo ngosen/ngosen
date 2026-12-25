@@ -410,8 +410,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
-msgstr "Version 1.21: sửa lỗi gõ nhầm dấu hỏi và dấu ngã, giữ nguyên từ và tên tiếng Anh thường gặp. Xem thêm ở trang Có gì mới & mẹo."
+msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
+msgstr "Version 1.22: chọn lúc nào bung từng từ gõ tắt, xoá lùi về chữ trước để sửa tiếp. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1247,6 +1247,30 @@ msgstr "Đang bớt khoảng {} số phím so với gõ đủ chữ."
 #: settings-gui/core/page_status.py
 msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+msgid "A macro for English, Vietnamese or both"
+msgstr "Từ gõ tắt cho tiếng Anh, tiếng Việt hoặc cả hai"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Use when” sets each macro to expand while you type English, Vietnamese or both. Macro files saved by EVKey can be added too."
+msgstr "Ở trang Gõ nhanh, ô Dùng khi cho từng từ gõ tắt chỉ bung khi gõ tiếng Anh, chỉ khi gõ tiếng Việt hoặc cả hai. Trang này cũng nhập được tệp gõ tắt do EVKey lưu."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Go back and fix a word"
+msgstr "Quay lại sửa chữ trước"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Delete the space, or the words after it, and type on: marks and vowels change as if you had never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+msgstr "Xoá dấu cách hoặc cả chữ phía sau rồi gõ tiếp: dấu và nguyên âm đổi như khi gõ liền. Nếu xoá lùi qua nhiều hơn một dấu cách, app phải cho Ngó Sen đọc chữ trong ô."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals by sentence or by line"
+msgstr "Viết hoa đầu câu, đầu dòng"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Email fields no longer get a capital."
+msgstr "Tự viết hoa đầu câu và Tự viết hoa đầu dòng nay là hai mục riêng. Nếu bạn đang bật thì cả hai vẫn bật. Ô email không còn bị viết hoa chữ đầu."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Hỏi and ngã put right"

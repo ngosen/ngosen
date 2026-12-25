@@ -1,13 +1,11 @@
-Version 1.21.0 phát hành ngày 24/12/2026. Version này sửa lỗi gõ nhầm dấu hỏi và dấu ngã, giữ nguyên từ và tên tiếng Anh thường gặp, và sắp lại cửa sổ cài đặt.
+Version 1.22.0 phát hành ngày 25/12/2026. Version này cho chọn lúc nào bung từng từ gõ tắt, và sửa tiếp được chữ trước sau khi xoá lùi.
 
-- Gõ `chổ` rồi bấm dấu cách sẽ ra `chỗ`, bạn có thể bấm Backspace ngay sau đó để lấy lại chữ đã gõ (#1602).
-- Các từ tiếng Anh thường gặp như `is`, `now`, `virus` và tên viết hoa giữa câu như `Mary` được giữ nguyên khi bạn gõ (#1573, #1622).
-- Trang **Theo từng app** chuyển sang cột trái, nơi bạn có thể chọn app đang mở để chỉnh riêng Kiểu gõ và Bảng mã (#1589, #1597).
-- Cửa sổ cài đặt có chú thích ngắn hơn và có trang **Chữ đã học** riêng để bạn xem, quên, lưu và nhập chữ đã học (#1599, #1610).
-- Gõ Sen gõ đúng từ nhiều dấu như `đồng` trong game chạy qua Wine hoặc Proton (#1584).
-- Bạn có thể gõ tiếng Việt trong kitty trên X11 (#1608).
-
-Nếu dùng kitty trên X11, bạn cần đăng xuất rồi đăng nhập lại sau khi cập nhật.
+- Mỗi từ gõ tắt có ô **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (#1649).
+- Trang **Gõ nhanh** nhập được tệp gõ tắt do EVKey 6.2.1 lưu (#1662).
+- Xoá dấu cách, hoặc cả chữ phía sau, rồi gõ tiếp cho kết quả như gõ liền (#1632, #1644).
+- Gõ `w` vào chữ có vần `ông`, `ôc` đổi sang `ưng`, `ưc`: `cộng` thành `cựng` (#1637).
+- **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng, ô email không còn bị viết hoa chữ đầu (#1658).
+- Từ gõ tắt không còn bung trong ô mật khẩu (#1647).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 

@@ -17,6 +17,36 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.22",
+        "title": N_("A macro for English, Vietnamese or both"),
+        "how": N_(
+            "On the Quick typing page, “Use when” sets each macro to expand while you type English,"
+            " Vietnamese or both. Macro files saved by EVKey can be added too."
+        ),
+        "example": "WHO → World Health Organization",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.22",
+        "title": N_("Go back and fix a word"),
+        "how": N_(
+            "Delete the space, or the words after it, and type on: marks and vowels change as if you had"
+            " never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+        ),
+        "example": "cộng → cựng → cứng",
+        "target": None,
+    },
+    {
+        "version": "1.22",
+        "title": N_("Capitals by sentence or by line"),
+        "how": N_(
+            "Capitals after a full stop and at the start of a line are two settings again. If you had them"
+            " on, both stay on. Email fields no longer get a capital."
+        ),
+        "example": "",
+        "target": ("setting", "CapitalizeStartOfText"),
+    },
+    {
         "version": "1.21",
         "title": N_("Hỏi and ngã put right"),
         "how": N_(

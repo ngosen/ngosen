@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.22.0-1] — 25/12/2026
+Mỗi từ gõ tắt nay có thể chỉ bung khi gõ tiếng Anh hoặc chỉ khi gõ tiếng Việt. Xoá lùi về chữ trước rồi gõ tiếp cho kết quả như gõ liền. Viết hoa đầu câu và đầu dòng có hai mục riêng.
+Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.22.0-1).
+
 ### Thêm
 
 - Lõi gõ có thêm bộ đọc nét vuốt, để bàn phím Android và iOS dùng chung một bản. Trên Linux và Windows không có gì thay đổi. (#1652)

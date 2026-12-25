@@ -1054,6 +1054,66 @@ msgstr "Có {} mục bản Linux không dùng được nên đã bỏ qua."
 msgid "Added to Your words; Undo leaves them there."
 msgstr "Đã thêm vào Chữ của tôi; Hoàn tác không gỡ phần này."
 
+#: settings-gui/core/global_shortcut.py
+msgid ""
+"Each app is chosen, so apps with a choice of their own do not change when no text field has focus."
+" Choose All apps to switch those too, except apps set to OFF."
+msgstr ""
+"Bạn đang chọn Từng app, nên khi không ở trong ô gõ, app đã có lựa chọn riêng sẽ không đổi. Chọn Mọi app"
+" để đổi cả các app đó, trừ app đặt Tắt."
+
+#: settings-gui/core/global_shortcut.py
+msgid "The key works while a text field has focus. To switch in a game or on the desktop too, give a desktop shortcut this command."
+msgstr "Phím này chỉ có tác dụng khi đang ở trong ô gõ. Muốn đổi cả khi chơi game hay ở màn hình nền, hãy gán một phím tắt của desktop cho lệnh này."
+
+#: settings-gui/core/global_shortcut.py
+msgid "In niri, add this line inside binds { } in config.kdl:"
+msgstr "Trong niri, dán dòng này vào bên trong binds { } của config.kdl:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Hyprland, add this line to {file}:"
+msgstr "Trong Hyprland, dán dòng này vào {file}:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Sway, add this line to its config file, then run swaymsg reload:"
+msgstr "Trong Sway, dán dòng này vào file cấu hình rồi chạy swaymsg reload:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In System Settings, search for Shortcuts and add this command:"
+msgstr "Trong Thiết lập hệ thống, tìm Phím tắt rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts, and add this command:"
+msgstr "Trong Cài đặt, mở Bàn phím, vào Xem và tùy chỉnh Phím tắt, Phím tắt tự chọn rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In System Settings, open Keyboard, then Shortcuts, then Custom Shortcuts, and add this command:"
+msgstr "Trong Cài đặt Hệ thống, mở Bàn phím, vào Phím tắt, Phím tắt Tuỳ chọn rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "In Settings, open Keyboard, then Application Shortcuts, and add this command:"
+msgstr "Trong Cài đặt, mở Bàn phím, vào Phím tắt ứng dụng rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Add this command to the keyboard shortcuts of your desktop:"
+msgstr "Thêm lệnh này vào phần phím tắt bàn phím của desktop:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Avoid {keys}: Ngó Sen already uses them."
+msgstr "Tránh {keys} vì Ngó Sen đang dùng."
+
+#: settings-gui/core/global_shortcut.py
+msgid "Game"
+msgstr "Game"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Desktop shortcut"
+msgstr "Phím tắt toàn máy"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Copy"
+msgstr "Chép"
+
 #~ msgid "MAIN SHORTCUTS"
 #~ msgstr "PHÍM TẮT CHÍNH"
 

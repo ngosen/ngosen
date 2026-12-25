@@ -9,7 +9,14 @@ from core.text import fold
 
 SEARCH_WORDS = {
     "Mode": (N_("Sen"), N_("Preedit")),
-    "ToggleKey": (N_("English"), N_("Vietnamese"), "Ctrl+Shift"),
+    "ToggleKey": (
+        N_("English"),
+        N_("Vietnamese"),
+        "Ctrl+Shift",
+        "ngosen-toggle",
+        N_("Game"),
+        N_("Desktop shortcut"),
+    ),
     "AutoNonVnRestore": (N_("Spelling"), N_("English")),
     "FixMisspellings": (N_("Spelling"),),
     "FixTypos": (N_("Spelling"),),

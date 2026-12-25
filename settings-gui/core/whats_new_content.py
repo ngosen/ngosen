@@ -301,7 +301,7 @@ FEATURES = [
             "Vietnamese, even when no text field has focus."
         ),
         "example": "",
-        "target": None,
+        "target": ("setting", "ToggleKey"),
     },
     {
         "version": "1.12",

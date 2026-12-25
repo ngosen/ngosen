@@ -14,6 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
 - Ở trang **Gõ nhanh**, mỗi từ gõ tắt nay có **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (lúc tắt tiếng Việt). Từ đã thêm trước đó giữ **Cả hai**, riêng từ có ký hiệu giữ **Gõ tiếng Việt**. (#1649)
+- Ở trang **Gõ chữ**, **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** nay chỉ cách gán phím tắt đổi Anh/Việt cả khi không có ô gõ, như lúc chơi game, đúng với desktop đang dùng. (#1650)
 
 ### Thay đổi
 
@@ -28,6 +29,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Gõ tắt**: ô mật khẩu nay giữ nguyên nội dung bạn gõ, dù bật hay tắt chế độ gõ tiếng Việt. (#1647)
 - Khi bật **Gõ [ ] ra ơ ư** và tắt tiếng Việt, dấu ngoặc vuông nay giữ nguyên như đã gõ, và từ gõ tắt đứng ngay trước dấu ngoặc vẫn bung. (#1648)
 - Xoá lùi qua nhiều dấu cách hoặc cả chữ sau rồi gõ tiếp nay sửa được cả nguyên âm và `đ` của chữ trước: `cung ban`, xoá về `cung`, gõ `w` ra `cưng`. Ô nào không cho Ngó Sen đọc chữ thì vẫn như trước. (#1644)
+- Trên GNOME và Xfce, giữ phím tắt desktop đã gán cho `ngosen-toggle` nay chỉ đổi Anh/Việt một lần, không còn đổi qua đổi lại. (#1651)
 
 ## [1.21.0-1] — 24/12/2026
 Ngó Sen sửa lỗi gõ nhầm dấu hỏi và dấu ngã khi bấm dấu cách. Các từ và tên tiếng Anh thường gặp giữ nguyên như đã gõ. Cửa sổ cài đặt có chú thích ngắn hơn, đưa **Theo từng app** ra cột trái và tách **Chữ đã học** thành trang riêng. Version này sửa lỗi Gõ Sen trong game chạy qua Wine hoặc Proton và lỗi gõ tiếng Việt trong kitty trên X11.

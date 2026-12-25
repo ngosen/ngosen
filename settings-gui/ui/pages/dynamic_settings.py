@@ -47,7 +47,7 @@ from core.learned import Learned
 from core.settings_model import SettingsModel
 from i18n import _
 from qtpy.QtCore import QSize, Qt, QTimer
-from qtpy.QtGui import QIcon
+from qtpy.QtGui import QGuiApplication, QIcon
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
     QButtonGroup,
@@ -69,7 +69,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, key_savings, page_status, tray_image
+from core import convert, global_shortcut, key_savings, page_status, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
@@ -171,9 +171,7 @@ def with_hint_and_example(widget, key, shown, hint_text=None):
 def _offer_more(hint, short, more):
     """Ends a hint with a link that shows the rest of it in place."""
     plain = hint.textInteractionFlags()
-    hint.setTextFormat(Qt.RichText)
-    hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
-    hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+    _end_with_link(hint, short, "more", _("Learn more"))
     hint.search_text = short
     hint.search_more = more
 
@@ -184,6 +182,45 @@ def _offer_more(hint, short, more):
         hint.setTextInteractionFlags(plain)
 
     hint.linkActivated.connect(show_all)
+
+
+def _end_with_link(hint, text, target, name):
+    lines = html.escape(text).replace("\n", "<br>")
+    hint.setTextFormat(Qt.RichText)
+    hint.setText(f'{lines} <a href="{target}">{html.escape(name)}</a>')
+    hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+
+
+def _offer_guide(hint, short, model):
+    """Ends the hint of the switch key with a link to the desktop shortcut guide, then to copy it.
+
+    Returns what follows a change of the key while the guide is open.
+    """
+    shown = None
+
+    def show():
+        nonlocal shown
+        shown = global_shortcut.guide(model)
+        _end_with_link(hint, f"{short}\n{shown.text}\n{shown.command}", "copy", _("Copy"))
+
+    def activated(link):
+        if link == "more":
+            show()
+            return
+        QGuiApplication.clipboard().setText(shown.command)
+        # Said here: a message of the window would take the place of one with Undo.
+        _end_with_link(hint, f"{short}\n{shown.text}\n{shown.command}", "copy", _("Copied"))
+
+    _end_with_link(hint, short, "more", _("Learn more"))
+    hint.search_text = short
+    hint.search_more = global_shortcut.guide(model).text
+    hint.linkActivated.connect(activated)
+
+    def follow():
+        if shown is not None and shown != global_shortcut.guide(model):
+            show()
+
+    return follow
 
 
 class GroupHeader(QToolButton):
@@ -293,6 +330,8 @@ class DynamicSettingsPage(QWidget):
         self._tray_image_shows = []
         self._custom_hint = None
         self._toggle_offer = None
+        # Keeps an open desktop shortcut guide in step with the keys in use.
+        self._follow_toggle_key = lambda: None
         self._retone_note = None
         self._running_line = None
         self._convert_box = None
@@ -390,6 +429,7 @@ class DynamicSettingsPage(QWidget):
             self._tray_image_shows = []
             self._custom_hint = None
             self._toggle_offer = None
+            self._follow_toggle_key = lambda: None
             self._retone_note = None
             self._running_line = None
             self._savings_note = None
@@ -860,6 +900,7 @@ class DynamicSettingsPage(QWidget):
                 control.setCurrentIndex(control.findData(str(value)))
         if self._toggle_offer is not None:
             self._toggle_offer.setVisible(not self.model.toggle_is_ctrl_shift())
+        self._follow_toggle_key()
         self._show_mode()
         for show in self._tray_image_shows:
             show()
@@ -899,6 +940,9 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(editor)
         hint = HintLabel(_(HINTS[key]))
         mute(hint)
+        has_guide = global_shortcut.guide(model) is not None
+        follow_key = _offer_guide(hint, _(HINTS[key]), model) if has_guide else lambda: None
+        self._follow_toggle_key = follow_key
         layout.addWidget(hint)
 
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
@@ -921,6 +965,7 @@ class DynamicSettingsPage(QWidget):
             self.update_config(key, model.current[key])
             editor.set_key(model.shown_toggle_key(key))
             offer.setVisible(False)
+            follow_key()
 
         def changed(text):
             model.set_toggle_key(text, key)
@@ -928,6 +973,7 @@ class DynamicSettingsPage(QWidget):
             if model.toggle_is_ctrl_shift(key):
                 editor.set_key(model.shown_toggle_key(key))
             offer.setVisible(not model.toggle_is_ctrl_shift(key))
+            follow_key()
 
         editor.textChanged.connect(changed)
         use_ctrl_shift.clicked.connect(choose_ctrl_shift)

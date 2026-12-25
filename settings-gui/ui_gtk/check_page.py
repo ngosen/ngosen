@@ -44,7 +44,7 @@ def _button_row(*buttons, **box_args):
     return row
 
 
-def _copy(text):
+def copy_text(text):
     Gdk.Display.get_default().get_clipboard().set(text)
 
 
@@ -259,7 +259,7 @@ class CheckPage:
         return undo_and_check
 
     def copy_command(self, command):
-        _copy(command)
+        copy_text(command)
         self.notify(system_check.copied_text(command), None)
 
     def read_typing_log(self):
@@ -283,12 +283,12 @@ class CheckPage:
         return system_check.report(self.facts, self.findings, self.app_test)
 
     def copy_report(self):
-        _copy(self.report_text())
+        copy_text(self.report_text())
         self.notify(_("Copied the result."), None)
 
     def open_chat(self):
         # Messenger cannot be handed the text, so it waits on the clipboard.
-        _copy(self.report_text())
+        copy_text(self.report_text())
         self.notify(
             _("Copied the result. Paste it into the message and say what went wrong."), None
         )

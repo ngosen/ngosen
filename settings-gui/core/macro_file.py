@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Macro lists in the text file Unikey, EVKey and ibus-bamboo share: one `key:text` per line."""
+"""Macro lists in the text file Unikey, EVKey and ibus-bamboo read: one `key:text` per line."""
 
 import os
 from typing import NamedTuple
@@ -12,6 +12,10 @@ from core import macros
 
 # Unikey reads the version from this line; 1 means UTF-8 text.
 HEADER = ";DO NOT DELETE THIS LINE*** version=1 ***"
+# EVKey reads Unikey's files but writes its own: this starts the first line, `key||text` the rest.
+EVKEY_HEADER = "\x04<<"
+# EVKey keeps a macro's text on one line by writing this for each line break in it.
+EVKEY_LINE_BREAK = "\ufffe"
 FILE_NAME = "ngosen-macros.txt"
 FILTER = N_("Macro Lists (*.txt);;All Files (*)")
 FILTER_NAME = N_("Macro Lists (*.txt)")
@@ -53,10 +57,12 @@ def _decode(data, name):
 
 def parse(text):
     entries, skipped, scopes = [], [], {}
+    evkey = text.startswith(EVKEY_HEADER)
+    separator = "||" if evkey else ":"
     # splitlines() would also break at U+2028 and other separators a macro's text may hold.
     for number, line in enumerate(text.split("\n"), 1):
         line = line.strip()
-        header = number == 1 and "DO NOT DELETE THIS LINE" in line
+        header = number == 1 and (evkey or "DO NOT DELETE THIS LINE" in line)
         if not header and ":" not in line and line.split(" ")[0] == SCOPE_LINE:
             word, *keys = line.split()[1:] or [""]
             if word in SCOPE_WORDS:
@@ -64,11 +70,11 @@ def parse(text):
             continue
         if not line or header or line.startswith((";", "#")):
             continue
-        key, colon, value = line.partition(":")
+        key, found, value = line.partition(separator)
         key, value = key.strip(), value.strip()
         # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
-        control = any(ord(c) < 32 and c != "\t" for c in value)
-        if not colon or not key or not value or control or macros.is_invalid_key(key):
+        control = any((ord(c) < 32 and c != "\t") or c == EVKEY_LINE_BREAK for c in value)
+        if not found or not key or not value or control or macros.is_invalid_key(key):
             skipped.append(number)
             continue
         entries.append({"Key": key, "Value": value})

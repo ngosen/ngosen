@@ -981,7 +981,7 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
-        ngosen::mergeCapitalizeStart(migrated);
+        ngosen::splitCapitals(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
         // A restored backup carries the version it was made at; the upgrades must not run again.
@@ -1017,7 +1017,7 @@ namespace fcitx {
         o.chatShorthand                  = config_.chatShorthand.value();
         o.chatShorthandInTerminals       = config_.chatShorthandInTerminals.value();
         o.autoCapitalizeAfterPunctuation = config_.autoCapitalizeAfterPunctuation.value();
-        o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
+        o.capitalizeStartOfText          = config_.capitalizeStartOfText.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.shortFinals                    = config_.shortFinals.value();

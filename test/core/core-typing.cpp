@@ -195,11 +195,12 @@ namespace {
 
     // GTK apps reset the input context when Enter inserts a new line; resetAfter says after which key.
     std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false,
-                                       const std::string& program = {}, bool noAutoCapital = false) {
+                                       const std::string& program = {}, bool noAutoCapital = false, bool sentences = true, bool lines = true) {
         realMode = ngosen::Mode::Preedit;
         FakeLoop      loop;
         FakeResources resources;
-        resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
+        resources.mutableOptions().autoCapitalizeAfterPunctuation = sentences;
+        resources.mutableOptions().capitalizeStartOfText          = lines;
         Field field                                               = makeField("wayland", true, program);
         field.noAutoCapital                                       = noAutoCapital;
         auto                owned                                 = std::make_unique<FakeHost>(loop, field);
@@ -235,6 +236,24 @@ namespace {
         check(shell == "lscd. git", "auto-capitalize: commands in a terminal stay as typed", shell);
         const std::string refused = typeWithAutoCapitalize({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'}, SIZE_MAX, false, false, {}, true);
         check(refused == "ban. tôi", "auto-capitalize: off after '. ' in a field that asks for no capitals", refused);
+    }
+
+    void testCapitalSwitchesAreSeparate() {
+        using namespace ngosen::key;
+        const auto  sentencesOnly = [](const std::vector<uint32_t>& keys) { return typeWithAutoCapitalize(keys, SIZE_MAX, false, false, {}, false, true, false); };
+        const auto  linesOnly     = [](const std::vector<uint32_t>& keys) { return typeWithAutoCapitalize(keys, SIZE_MAX, false, false, {}, false, false, true); };
+        std::string text          = sentencesOnly({'b', 'a', 'n', Return, 't', 'o', 'o', 'i'});
+        check(text == "bantôi", "sentence capitals only: a new line stays lower case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'});
+        check(text == "ban. Tôi", "sentence capitals only: a letter after '. ' is upper case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, Return, 't', 'o', 'o', 'i'});
+        check(text == "ban.Tôi", "sentence capitals only: a sentence that ends the line starts the next one upper case", text);
+        text = sentencesOnly({'b', 'a', 'n', period, space, Return, 't', 'o', 'o', 'i'});
+        check(text == "ban. Tôi", "sentence capitals only: so does one with a space after it", text);
+        text = linesOnly({'b', 'a', 'n', Return, 't', 'o', 'o', 'i'});
+        check(text == "banTôi", "line capitals only: a letter after Enter is upper case", text);
+        text = linesOnly({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'});
+        check(text == "ban. tôi", "line capitals only: a letter after '. ' stays lower case", text);
     }
 
     // Types "viee" in Preedit, ends it the way named, then types "a"; returns what was committed and the preedit left.
@@ -11286,6 +11305,7 @@ int main() {
     testPreeditTelex();
     testPreeditEnterAfterCommit();
     testAutoCapitalize();
+    testCapitalSwitchesAreSeparate();
     testAutoCapitalizeByField();
     testResetAfterAppCommit();
     testLogHidesPasswords();

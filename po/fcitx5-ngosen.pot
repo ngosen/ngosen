@@ -163,7 +163,11 @@ msgid "Key to Keep the Word as Typed"
 msgstr ""
 
 #: src/ngosen-config.h:236
-msgid "Capitalize the start of a sentence or line"
+msgid "Capitalize the start of a sentence"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Capitalize the start of a line"
 msgstr ""
 
 #: src/ngosen-config.h:237
@@ -1472,8 +1476,8 @@ msgstr ""
 msgid "-- types an em dash (—). Off by default."
 msgstr ""
 
-#: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto Capitalize pauses it."
+#: settings-gui/core/whats_new_content.py
+msgid "A capital letter after . ! or ? at the end of a sentence. Off by default."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
@@ -3047,7 +3051,7 @@ msgid "Non-Start: w alone stays w. Everywhere: w alone gives ư too. With Telex,
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgid "Not in address bars, email fields or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -3071,7 +3075,11 @@ msgid "Tap the key alone to keep the word as shown, with no restore or macro."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "The first word in an empty field or on a new line too."
+msgid "The first word after . ! or ?"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "The first word in an empty field too. Leave it off if sign-in names get a capital."
 msgstr ""
 
 #: settings-gui/core/catalog.py

@@ -348,8 +348,9 @@ namespace fcitx {
         Option<bool>       chatShorthandInTerminals{this, "ChatShorthandInTerminals", _("Also in terminals, with slip fixes"), ngosen::defaultOptions.chatShorthandInTerminals};
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
-        Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence or line"),
+        Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence"),
                                                           ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
+        Option<bool>       capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the start of a line"), ngosen::defaultOptions.capitalizeStartOfText};
         Option<bool>       doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
         Option<bool>       doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
         Option<bool>       shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};

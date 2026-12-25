@@ -60,10 +60,8 @@ class SearchTest(unittest.TestCase):
             [r for r in self.results() if r.startswith("Fixing words")], self.results()
         )
         self.window.search_field.setText("address bars")
-        self.open_result("Capitalize the start of a sentence or line")
-        self.assertEqual(
-            self.window.focusWidget().text(), "Capitalize the start of a sentence or line"
-        )
+        self.open_result("Capitalize the start of a line")
+        self.assertEqual(self.window.focusWidget().text(), "Capitalize the start of a line")
 
     def test_a_group_name_opens_its_folded_group(self):
         self.window.search_field.setText("fixing words")

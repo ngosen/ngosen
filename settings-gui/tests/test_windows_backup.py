@@ -116,8 +116,9 @@ class SettingsTest(Case):
 
     def test_capitals_never_turned_on_there_are_off_here(self):
         name = "AutoCapitalizeAfterPunctuation"
-        self.assertEqual(self.config(**{name: None}), {name: "False"})
-        self.assertEqual(self.config(**{name: "1"}), {name: "True"})
+        lines = "CapitalizeStartOfText"
+        self.assertEqual(self.config(**{name: None}), {name: "False", lines: "False"})
+        self.assertEqual(self.config(**{name: "1"}), {name: "True", lines: "True"})
 
     def test_chat_abbreviations_never_turned_off_there_are_on_here(self):
         name = "ChatShorthand"

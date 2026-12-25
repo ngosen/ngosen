@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Nâng cấp xong mà chưa khởi động lại fcitx5, trang **Gõ nhanh** nhắc việc đó ngay dưới ô **Dùng khi**. Khởi động lại rồi mới thêm được từ với mức **Gõ tiếng Việt** hoặc **Gõ tiếng Anh**. (#1657)
 - Nâng cấp xong mà chưa khởi động lại fcitx5, nhập tệp gõ tắt hoặc khôi phục bản sao lưu có từ đặt riêng **Gõ tiếng Việt** hay **Gõ tiếng Anh** thì cửa sổ nhắc khởi động lại trước, để không mất mức đã đặt. (#1659)
 - Ở trang **Gõ chữ**, **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** nay chỉ cách gán phím tắt đổi Anh/Việt cả khi không có ô gõ, như lúc chơi game, đúng với desktop đang dùng. (#1650)
+- Ở trang **Gõ nhanh**, viết hoa tự động tách thành **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**; ai đang bật thì cả hai vẫn bật. Tắt mục đầu dòng thì chữ đầu ở ô trống, như ô tên đăng nhập, giữ chữ thường. (#1658)
 
 ### Thay đổi
 
@@ -27,6 +28,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ô địa chỉ email nay không còn bị tự viết hoa chữ đầu, khi app báo đó là ô email. (#1658)
 - Khôi phục bản sao lưu làm từ trước khi có **Dùng khi** thì từ gõ tắt có ký hiệu như `>=` vẫn chỉ bung khi **Gõ tiếng Việt**, như trước khi nâng cấp. (#1655)
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
 - Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)

@@ -487,7 +487,7 @@ TIPS = [
         "target": ("setting", "DoubleHyphenToEmDash"),
     },
     {
-        "text": N_("A capital letter after . ! ? and Enter. Off by default."),
+        "text": N_("A capital letter after . ! or ? at the end of a sentence. Off by default."),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
     },
     {

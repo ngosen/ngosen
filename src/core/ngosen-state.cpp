@@ -1627,6 +1627,7 @@ namespace ngosen {
 
         if (!shouldCapitalize_ && options.capitalizeStartOfText && !keyEvent.hasModifier() && currentSym >= ngosen::key::a && currentSym <= ngosen::key::z)
             shouldCapitalize_ = atStartOfLine();
+        const bool sentenceEnded = shouldCapitalize_;
         if (shouldCapitalize_) {
             if (currentSym >= ngosen::key::a && currentSym <= ngosen::key::z) {
                 auto upperSym = currentSym - (ngosen::key::a - ngosen::key::A);
@@ -1638,15 +1639,13 @@ namespace ngosen {
             }
         }
 
-        if (!options.autoCapitalizeAfterPunctuation)
-            return currentSym;
         switch (currentSym) {
             case ngosen::key::period:
             case ngosen::key::exclam:
-            case ngosen::key::question: isPrevPunctuation_ = true; break;
+            case ngosen::key::question: isPrevPunctuation_ = options.autoCapitalizeAfterPunctuation; break;
             case ngosen::key::Return:
             case ngosen::key::KP_Enter:
-                shouldCapitalize_  = true;
+                shouldCapitalize_  = options.capitalizeStartOfText || sentenceEnded || isPrevPunctuation_;
                 isPrevPunctuation_ = false;
                 break;
             case ngosen::key::space:

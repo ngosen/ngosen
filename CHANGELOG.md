@@ -25,6 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
 - Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)
 - **Gõ tắt**: ô mật khẩu nay giữ nguyên nội dung bạn gõ, dù bật hay tắt chế độ gõ tiếng Việt. (#1647)
+- Khi bật **Gõ [ ] ra ơ ư** và tắt tiếng Việt, dấu ngoặc vuông nay giữ nguyên như đã gõ, và từ gõ tắt đứng ngay trước dấu ngoặc vẫn bung. (#1648)
 - Xoá lùi qua nhiều dấu cách hoặc cả chữ sau rồi gõ tiếp nay sửa được cả nguyên âm và `đ` của chữ trước: `cung ban`, xoá về `cung`, gõ `w` ra `cưng`. Ô nào không cho Ngó Sen đọc chữ thì vẫn như trước. (#1644)
 
 ## [1.21.0-1] — 24/12/2026

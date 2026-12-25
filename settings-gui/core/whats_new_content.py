@@ -23,7 +23,7 @@ FEATURES = [
             "On the Quick typing page, “Use when” sets each macro to expand while you type English,"
             " Vietnamese or both. Macro files saved by EVKey can be added too."
         ),
-        "example": "WHO → World Health Organization",
+        "example": "usa → United States",
         "target": ("page", "macros"),
     },
     {

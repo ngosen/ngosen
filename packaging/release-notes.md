@@ -41,24 +41,19 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.21.0-1 được test ngày 24/12/2026 bằng các gói do CI build từ lần đẩy `b370345d` của PR phát hành #1625, còn lần đẩy sau chỉ thêm ghi chú test này và rút gọn một ví dụ ở trang Có gì mới.
+Version 1.22.0-1 được test ngày 25/12/2026 bằng các gói do CI build từ lần đẩy `e1f8a66e` của PR phát hành #1664, còn lần đẩy sau chỉ thêm ghi chú test này.
 
-Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 14 dòng có từ nhiều dấu, chữ nhầm hỏi/ngã, từ và tên tiếng Anh, và thao tác bấm Backspace rồi gõ tiếp.
+Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 21 dòng có từ nhiều dấu, chữ nhầm hỏi/ngã, từ và tên tiếng Anh, gõ tắt theo từng mức **Dùng khi**, và thao tác xoá lùi rồi gõ tiếp.
 
 - Ubuntu 26.04 (GNOME 50 Wayland, fcitx5 5.1.19, gói deb `resolute`): GNOME Text Editor, Firefox, LibreOffice Writer và Ptyxis.
 - CachyOS (KDE Plasma, fcitx5 5.1.23, gói Arch): KWrite, Firefox, kitty và Konsole trên Wayland, cùng KWrite, Firefox và kitty trên X11.
-- Nâng cấp từ 1.20.2-1: cả hai máy đều giữ nguyên cài đặt, gõ tắt và luật theo app.
+- Khi tắt tiếng Việt (GNOME Text Editor và KWrite): từ gõ tắt đặt **Gõ tiếng Anh** bung, từ đặt **Gõ tiếng Việt** giữ nguyên.
+- Nâng cấp từ 1.21.0-1: cả hai máy đều giữ nguyên cài đặt, gõ tắt và luật theo app.
 
-Kết quả: không app nào mất chữ hay rối chữ, và kitty trên X11 gõ được tiếng Việt sau khi đăng nhập lại.
+Kết quả: xoá lùi về chữ trước, đổi `ông` sang `ưng` và mức **Dùng khi** chạy đúng ở các app trên. Gõ tắt có ký hiệu như `>=` vẫn không bung trong terminal.
 
-Lỗi còn lại:
+Lỗi còn lại, đều có từ 1.21.0:
 
-- Firefox trên KDE Wayland đôi lúc không trả lại chữ đã gõ khi bấm Backspace sau khi sửa hỏi/ngã (6/18 lần khi gõ lặp `ddi choor`, dấu cách, Backspace) và có một lần không sửa `Choor`.
-- Phần lớn app chưa sửa chữ nhầm hỏi/ngã ngay trước Enter (`mowf sawnr` rồi Enter ra `mờ sẳn`).
-- `this` ở đầu dòng ra `thí` vì `thí` cũng là từ tiếng Việt.
-
-Chưa test với gói này: game chạy qua Wine hoặc Proton, voz.vn, Helium, Naver Whale, Yandex Browser, VNI, version IBus và `install.sh`.
-
-Người giữ dự án dùng Ngó Sen hằng ngày trên Kubuntu 26.04 (KDE Plasma Wayland). Kali và Debian 12 đã được gõ thử ở các version trước (Debian 12 với 1.8.1-1). Fedora 45, Fedora 43 và openSUSE chỉ được build và qua test lúc build, chưa ai gõ thử trên máy thật.
-
-Mọi gói, kể cả Debian 12, nay dùng lõi gõ Rust; lõi Go đã bỏ.
+- Firefox trên X11 đôi lúc mất dấu xuống dòng khi bấm Enter ngay sau chữ đang được sửa rồi gõ tiếp thật nhanh (2/9 lần, bản 1.21.0 là 5/9).
+- Phần lớn app chưa sửa chữ nhầm hỏi/ngã ngay trước Enter (`mowf sawnr` rồi Enter ra `mờ sản`).
+- `this` ở đầu dòng ra `thí` vì `thí` cũng là từ tiếng Việt, và `qq` ở đầu dòng ra `q`.

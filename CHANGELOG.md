@@ -25,6 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Khôi phục bản sao lưu làm từ trước khi có **Dùng khi** thì từ gõ tắt có ký hiệu như `>=` vẫn chỉ bung khi **Gõ tiếng Việt**, như trước khi nâng cấp. (#1655)
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
 - Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)
 - **Gõ tắt**: ô mật khẩu nay giữ nguyên nội dung bạn gõ, dù bật hay tắt chế độ gõ tiếng Việt. (#1647)

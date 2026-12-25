@@ -156,7 +156,11 @@ class ListsReachFcitx5Test(unittest.TestCase):
         self.assertEqual(saved[ADDON]["ModernStyle"], "False")
         self.assertEqual(saved[ADDON]["ToggleKey"], {"0": "Control+space"})
         expected = {
-            "ngosen-macro": {"Macro": {"0": {"Key": "vn", "Value": "Việt Nam"}}},
+            # The backup is from before macros had scopes, which the mark tells Ngó Sen.
+            "ngosen-macro": {
+                "Macro": {"0": {"Key": "vn", "Value": "Việt Nam"}},
+                "SymbolMacrosScoped": "False",
+            },
             "custom_keymap": {"CustomKeymap": {"0": {"Key": "z", "Value": "D_Đ"}}},
             "app_rules": {"Rules": {"0": {"App": "kate", "Mode": "Preedit"}}},
             "app_switches": {"Switches": {"0": {"App": "kate", "Vietnamese": "True"}}},

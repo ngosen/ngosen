@@ -55,6 +55,10 @@ int main() {
         check(rowOf(engine, "2") == "hn|Both", "a saved macro of letters expands in both", rowOf(engine, "2"));
         check(rowOf(engine, "3") == "c/o|English", "a scope someone chose is kept", rowOf(engine, "3"));
         check(holds("SymbolMacrosScoped=True") && holds("Scope=Vietnamese"), "the scopes are saved at once", saved());
+        fcitx::RawConfig shown;
+        engine.getSubConfig("ngosen-macro")->save(shown);
+        const auto* marked = shown.valueByPath("SymbolMacrosScoped");
+        check(marked != nullptr && *marked == "True", "the settings window can tell the table has its scopes", marked ? *marked : "(none)");
         check(holds("Key=<=") && holds("Value=≤") && holds("Value=\"giờ học\"") && holds("Value=\"Hà Nội\""), "every saved row is still in the file", saved());
     }
     {
@@ -69,6 +73,20 @@ int main() {
     {
         fcitx::NgoSenEngine later(&testInstance.instance);
         check(rowOf(later, "0") == "->|Both", "a macro of symbols added later still expands in both after a restart", rowOf(later, "0"));
+    }
+    {
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        // As the settings window restores a backup made before macros had scopes.
+        fcitx::RawConfig old;
+        old.setValueByPath("SymbolMacrosScoped", "False");
+        old.setValueByPath("Macro/0/Key", ">=");
+        old.setValueByPath("Macro/0/Value", "≥");
+        old.setValueByPath("Macro/1/Key", "hn");
+        old.setValueByPath("Macro/1/Value", "Hà Nội");
+        engine.setSubConfig("ngosen-macro", old);
+        check(rowOf(engine, "0") == ">=|Vietnamese", "a macro of symbols from an older backup stays in Vietnamese typing", rowOf(engine, "0"));
+        check(rowOf(engine, "1") == "hn|Both", "a macro of letters from an older backup expands in both", rowOf(engine, "1"));
+        check(holds("SymbolMacrosScoped=True") && holds("Scope=Vietnamese"), "the restored table is saved with its scopes", saved());
     }
     // VIQR takes ^ as a key, so a^ is one word to it and already expanded in English typing.
     std::ofstream(config / "ngosen.conf") << "InputMethod=VIQR\n";

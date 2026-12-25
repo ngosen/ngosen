@@ -139,6 +139,13 @@ class FakeDBusHandler:
             self.sub_configs[path] = copy.deepcopy(data_list)
         return True
 
+    def macro_symbols_scoped(self):
+        return getattr(self, "symbols_scoped", True)
+
+    def set_macros_saved_before_scopes(self, rows):
+        self.macros_saved_before_scopes = copy.deepcopy(rows)
+        return self.set_sub_config_list("ngosen-macro", "Macro", rows)
+
     def reload_addon_config(self):
         self.reloads.append("ngosen")
         return True

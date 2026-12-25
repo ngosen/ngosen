@@ -123,8 +123,8 @@ kho:
 ```
 git clone -b main https://github.com/ngosen/ngosen.git
 cd ngosen
-nix build              # dựng gói và chạy test, kết quả ở ./result
-nix flake check        # thêm bài thử nạp bộ gõ vào fcitx5 trên màn hình X ảo
+nix build              # dựng gói, không chạy test, kết quả ở ./result
+nix flake check        # chạy bộ test và thử nạp bộ gõ vào fcitx5 trên màn hình X ảo
 ```
 
 Muốn dùng bản vừa dựng thì trỏ input của cấu hình vào thư mục đó, phần còn lại giống mục Cài trong

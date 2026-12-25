@@ -219,9 +219,10 @@ int main() {
     startOnly.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(startOnly);
     check("line capitals work without sentence capitals", engine.options().capitalizeStartOfText && !engine.options().autoCapitalizeAfterPunctuation);
-    for (const char* version : {"5", "15"}) {
+    for (const char* version : {"", "5", "15"}) {
         fcitx::RawConfig sentencesOnly;
-        sentencesOnly.setValueByPath("SettingsVersion", version);
+        if (*version != 0)
+            sentencesOnly.setValueByPath("SettingsVersion", version);
         sentencesOnly.setValueByPath("CapitalizeStartOfText", "False");
         engine.setConfig(sentencesOnly);
         sentencesOnly.remove("CapitalizeStartOfText");
@@ -231,6 +232,7 @@ int main() {
     }
     for (const char* both : {"False", "True"}) {
         fcitx::RawConfig oneSwitch;
+        oneSwitch.setValueByPath("SettingsVersion", "14");
         oneSwitch.setValueByPath("AutoCapitalizeAfterPunctuation", both);
         engine.setConfig(oneSwitch);
         check(std::string("a backup from when one switch covered both restores both as ") + both, engine.options().capitalizeStartOfText == (std::string(both) == "True"));

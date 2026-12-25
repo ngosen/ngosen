@@ -54,7 +54,6 @@ namespace ngosen {
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved);
 
     // Settings from when one switch covered sentences and lines give the line switch the same value.
-    // A backup from Windows, where one switch still does both, has no version.
     void splitCapitals(fcitx::RawConfig& settings);
 
     // The feature release (X.Y of `version`) to tell the user about, or nothing: a bug-fix release

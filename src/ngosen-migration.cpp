@@ -200,10 +200,12 @@ namespace ngosen {
     }
 
     void splitCapitals(fcitx::RawConfig& settings) {
-        if (const auto* version = settings.valueByPath("SettingsVersion"); version != nullptr && !hadOneCapitalSwitch(std::atoi(version->c_str())))
+        if (const auto* version = settings.valueByPath("SettingsVersion"); version == nullptr || !hadOneCapitalSwitch(std::atoi(version->c_str())))
             return;
+        // The line switch had no effect in these versions, so a value left behind is stale.
+        settings.remove("CapitalizeStartOfText");
         const auto* sentences = settings.valueByPath("AutoCapitalizeAfterPunctuation");
-        if (sentences != nullptr && settings.valueByPath("CapitalizeStartOfText") == nullptr)
+        if (sentences != nullptr)
             settings.setValueByPath("CapitalizeStartOfText", std::string(*sentences));
     }
 
@@ -227,11 +229,7 @@ namespace ngosen {
             turnGuessingOff(settings);
         if (saved && from == 9)
             keepOn(settings, "AutoCapitalizeAfterPunctuation");
-        if (hadOneCapitalSwitch(from)) {
-            // The line switch had no effect in these versions, so a value left in the file is stale.
-            settings.remove("CapitalizeStartOfText");
-            splitCapitals(settings);
-        }
+        splitCapitals(settings);
         if (saved && from >= 2 && from < 11)
             keepOn(settings, "ChatShorthand");
         if (saved && from < 13)

@@ -297,7 +297,11 @@ class MacroPage:
     def refresh_status(self):
         """Shows why this page is not in use now, and reads an outdated table again."""
         if not self.table.is_modified() and self.table.is_outdated():
+            scope_untouched = self.scope_row.get_selected() == 0
             self.table.load()
+            # A newer engine may have given the macro being edited a scope.
+            if scope_untouched:
+                self._show_scope_of_key()
             self.refresh()
         model = page_status.read(self.table.dbus)
         if model and not self.table.is_modified():

@@ -185,10 +185,10 @@ class MacroEditorPage(BaseEditorPage):
         input_layout.addWidget(value_label, 1, 0)
         input_layout.addWidget(self.input_val, 1, 1)
         self.input_scope = NoWheelComboBox()
-        self.input_scope.currentIndexChanged.connect(lambda _i: self._update_add_button_icon())
         self._scope_is_of_row = False
         for scope in macros.SCOPES:
             self.input_scope.addItem(macros.scope_label(scope), scope)
+        self.input_scope.currentIndexChanged.connect(lambda _i: self._update_add_button_icon())
         scope_label = QLabel(_("Use when:"))
         scope_label.setBuddy(self.input_scope)
         input_layout.addWidget(scope_label, 2, 0)
@@ -766,7 +766,11 @@ class MacroEditorPage(BaseEditorPage):
         # A reload would drop a change waiting to be saved.
         if self.is_modified() or not self.macros.is_outdated():
             return False
+        scope_untouched = self.input_scope.currentIndex() == 0
         self.load_data()
+        # A newer engine may have given the macro being edited a scope.
+        if scope_untouched:
+            self._show_scope_of_key()
         return True
 
     def load_data(self):

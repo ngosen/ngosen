@@ -471,6 +471,18 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertTrue(page.add_button.get_sensitive())
         self.assertEqual(page.scope_row.get_selected(), 2)
 
+    def test_a_restart_during_an_edit_shows_the_scope_the_new_engine_gave(self):
+        old = {"Key": ">=", "Value": "≥"}
+        self.dbus = FakeDBusHandler(sub_configs={"ngosen-macro": [old]})
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        page._edit(page.table.entries[0])
+
+        self.dbus.symbols_scoped = True
+        self.dbus.sub_configs["ngosen-macro"] = [{**old, "Scope": "Vietnamese"}]
+        page.refresh_status()
+        self.assertEqual(page.scope_row.get_selected(), 1)
+
     def test_a_row_names_a_scope_that_limits_it(self):
         page = self.scoped_page()
         rows = [row.get_subtitle() for row in page.list if getattr(row, "entry", None)]

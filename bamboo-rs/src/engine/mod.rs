@@ -616,7 +616,7 @@ pub struct BambooEngine {
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
-    picked_from: Option<(String, Option<String>)>,
+    picked_from: Option<PickedFrom>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
     /// correction before and after the pick, put back with the pick.
     pick_replaced: Option<PickReplaced>,
@@ -629,6 +629,18 @@ pub struct BambooEngine {
 /// typed; the user's own macros expand at any mark.
 fn ends_chat_word(end: Option<char>) -> bool {
     end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
+}
+
+/// What was typed when a word was picked in its place.
+#[derive(Clone)]
+struct PickedFrom {
+    typed: String,
+    /// The keys, where the field showed them instead of the word.
+    keys_shown: Option<String>,
+    word_before: Option<String>,
+    inside_sentence: bool,
+    erased_words: bool,
+    may_start_sentence: bool,
 }
 
 /// A reopened word a pick replaced: what Backspace right after the pick puts back.
@@ -790,12 +802,17 @@ impl BambooEngine {
         let text = self
             .macro_table
             .get(key)
-            .filter(|_| self.macro_enabled && symbols)?;
+            .filter(|_| self.expands_macros() && symbols)?;
         Some(self.encode_text(&self.expand_macro(key, text)))
     }
 
+    /// A password is typed as it is, whatever it spells.
+    pub(crate) fn expands_macros(&self) -> bool {
+        self.macro_enabled && !self.private_field
+    }
+
     fn is_own_macro(&self, word: &str) -> bool {
-        self.macro_enabled && self.macro_table.get(word).is_some()
+        self.expands_macros() && self.macro_table.get(word).is_some()
     }
 
     /// What the chat abbreviation `word` stands for. One in capitals is a name of its own, as KO is.
@@ -886,7 +903,7 @@ impl BambooEngine {
     /// What `word` expands to when `end` ends it: the key typed after it, or None for Enter or
     /// Tab.
     fn expansion_of(&self, word: &str, end: Option<char>) -> Option<(String, Expansion)> {
-        if self.macro_enabled
+        if self.expands_macros()
             && let Some(text) = self.macro_table.get(word)
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));

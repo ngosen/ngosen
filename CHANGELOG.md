@@ -16,12 +16,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Từ gõ tắt mới thêm có ký hiệu như `>=` nay bung cả khi tắt tiếng Việt, như các từ gõ tắt khác. Từ gõ tắt có ký hiệu đã thêm trước đó vẫn chỉ bung khi gõ tiếng Việt. (#1645)
 - Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
+- Ví dụ của **Phím chốt chữ** nay chỉ thêm cách lấy chữ Việt trùng phím với từ tiếng Anh: gõ `is` (Telex) rồi nhấp `Ctrl` ra `í`. (#1646)
 
 ### Sửa
 
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)
 - Khi tắt tiếng Việt, từ gõ tắt có phím trùng phím dấu Telex như `usa` nay bung như các từ gõ tắt khác. (#1639)
+- **Gõ tắt**: ô mật khẩu nay giữ nguyên nội dung bạn gõ, dù bật hay tắt chế độ gõ tiếng Việt. (#1647)
 - Khi bật **Gõ [ ] ra ơ ư** và tắt tiếng Việt, dấu ngoặc vuông nay giữ nguyên như đã gõ, và từ gõ tắt đứng ngay trước dấu ngoặc vẫn bung. (#1648)
 - Xoá lùi qua nhiều dấu cách hoặc cả chữ sau rồi gõ tiếp nay sửa được cả nguyên âm và `đ` của chữ trước: `cung ban`, xoá về `cung`, gõ `w` ra `cưng`. Ô nào không cho Ngó Sen đọc chữ thì vẫn như trước. (#1644)
 

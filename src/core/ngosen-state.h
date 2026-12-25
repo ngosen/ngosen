@@ -541,11 +541,16 @@ namespace ngosen {
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        bool expandsMacrosWhileOff();
         bool showsNothingTyped(const Surrounding& s) const;
         bool isPlainLetter(const KeyEntry& key) const;
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;
+        }
+        // With Vietnamese off no word is in the preedit, whatever the field did before the switch.
+        bool wordInPreedit() const {
+            return mode() != ngosen::Mode::Off && opensInPreedit();
         }
         // The word being typed when it is in the preedit, which the field does not report.
         std::string preeditShown();

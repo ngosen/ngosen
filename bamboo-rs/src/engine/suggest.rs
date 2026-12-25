@@ -6,7 +6,7 @@
 
 use super::diacritics::{Diacritics, FirstWord, in_capitals};
 use super::offered::{english_words, is_built_in};
-use super::{BambooEngine, CountedOver, PickReplaced};
+use super::{BambooEngine, CountedOver, PickReplaced, PickedFrom};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -46,15 +46,25 @@ impl BambooEngine {
     /// take-back cannot rebuild, or while the field shows other than the word composed, unless it
     /// shows the keys and English words are on. A run's
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
-    /// With English words on, a box left empty gets listed ones.
+    /// With English words on, a box left empty gets listed ones. A word kept as English over a
+    /// syllable offers that syllable first.
     pub fn suggestions(&mut self) -> Vec<String> {
-        let words = self.known_suggestions();
-        if !words.is_empty() {
-            return words;
+        // Read before the lists are made, so a forget in between makes them stale.
+        let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
+        let kept_over = self.syllable_kept_as_english();
+        let known = self.known_suggestions();
+        if !known.is_empty() && kept_over.is_none() {
+            return known;
         }
-        self.suggested = self.listed_english_words();
+        if known.is_empty() {
+            self.suggested = self.listed_english_words();
+        }
+        if let Some(syllable) = kept_over {
+            self.suggested.retain(|w| *w != syllable);
+            self.suggested.insert(0, syllable);
+            self.suggested.truncate(SUGGESTIONS);
+        }
         if !self.suggested.is_empty() {
-            let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
             self.suggested_for = (self.word_in_full().0, forgets);
         }
         self.suggested.clone()
@@ -113,6 +123,23 @@ impl BambooEngine {
         self.suggested.clone()
     }
 
+    /// The syllable the keys compose where the field shows them as an English word: í for `is`.
+    fn syllable_kept_as_english(&self) -> Option<String> {
+        if !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || self.preedit_text != self.raw_text()
+            || self.types_macro()
+            || !self.keys_spell_english_over_syllable()
+            || !self.is_known_word(&self.preeditor)
+        {
+            return None;
+        }
+        let syllable = self.composed_text();
+        (!syllable.is_empty() && syllable != self.preedit_text).then_some(syllable)
+    }
+
     /// The words that begin with the keys the field shows, which compose no word.
     fn words_from_keys(&self) -> Vec<String> {
         let shown = &self.preedit_text;
@@ -153,7 +180,7 @@ impl BambooEngine {
 
     /// Whether the word typed so far is a macro of the user's, which Space expands.
     fn types_macro(&self) -> bool {
-        self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()
+        self.expands_macros() && self.macro_table.get(&self.macro_word()).is_some()
     }
 
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
@@ -188,8 +215,16 @@ impl BambooEngine {
             let d = self.diacritics.as_ref()?;
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
+        let from = PickedFrom {
+            typed,
+            keys_shown,
+            word_before: self.word_before.clone(),
+            inside_sentence: self.inside_sentence,
+            erased_words: self.erased_words,
+            may_start_sentence: self.may_start_sentence,
+        };
         self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some((typed, keys_shown));
+        self.picked_from = Some(from);
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
@@ -232,15 +267,21 @@ impl BambooEngine {
     /// what was typed before it. Returns what the field shows from the picked word to the cursor,
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
-        let (typed, keys_shown) = self.picked_from.take()?;
+        let from = self.picked_from.take()?;
         let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
-        self.rebuild_preedit(&typed);
-        if let Some(keys) = keys_shown {
+        self.rebuild_preedit(&from.typed);
+        if let Some(keys) = from.keys_shown {
             // Rebuilding `gôg` keeps the word gô, which the keys never showed.
             self.kept = None;
             self.retype_keys(&keys, false);
             self.preedit_text = keys;
+            // Only the user's own keys may be read as English for what stands before them: a
+            // rebuilt word has made-up ones.
+            self.word_before = from.word_before;
+            self.inside_sentence = from.inside_sentence;
+            self.erased_words = from.erased_words;
+            self.may_start_sentence = from.may_start_sentence;
         }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {

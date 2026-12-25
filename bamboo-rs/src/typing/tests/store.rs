@@ -1004,12 +1004,12 @@ fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
     assert_eq!(text, "nhịnh ");
     // Picked once, it is typed as it is spelled once the sentence ends and is learned.
     assert_eq!(field(&mut t, "ddaay. nhinhj "), "đây. nhịnh ");
-    // Keys that spell a listed English word are not offered as a syllable.
+    // Keys that spell a listed English word are not offered as such a syllable.
     let mut t = suggesting(&store);
-    for c in "her".chars() {
+    for c in "door".chars() {
         t.key(key_of(c));
     }
-    assert!(!t.suggestions().contains(&"hẻ".to_string()));
+    assert!(!t.suggestions().contains(&"dổ".to_string()));
 }
 
 #[test]

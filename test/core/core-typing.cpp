@@ -4361,6 +4361,16 @@ namespace {
         const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
         text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
         check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
+        Field password    = makeField("wayland", true, "org.kde.kwrite");
+        password.password = true;
+        text              = typedWhileOff(resources, password, {}, "ko ");
+        check(text == "ko ", "English mode: a password field gets an abbreviation as typed", text);
+        const std::string           typed = "ko ko ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, password, {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "ko ko ", "Vietnamese typing: a password field gets an abbreviation as typed", text);
+        text = ngosen::test::typeInApp(resources, makeField("wayland", true, "org.kde.kwrite"), {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == "không không ", "Vietnamese typing: a field after a password field expands an abbreviation", text);
 
         for (const bool terminal : {true, false}) {
             text = typedWhileOff(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = terminal}, "ko ");
@@ -4472,6 +4482,46 @@ namespace {
         const std::vector<uint32_t> keys(typed.begin(), typed.end());
         text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 20));
         check(text == "ok Hà Nội kính gửi ", "Vietnamese typing: only the macros for Vietnamese expand", text);
+    }
+
+    void testSymbolMacroInOff() {
+        const Field   editor = makeField("wayland", true, "org.kde.kwrite");
+        FakeResources resources;
+        resources.setMacros({{">=", "≥"}, {"g.h", "giờ học"}, {"x.aa", "xa"}});
+        std::string text = typedWhileOff(resources, editor, {}, "a >= b");
+        check(text == "a ≥ b", "English mode: a macro of symbols expands", text);
+        text = typedWhileOff(resources, editor, {}, "g.h x.aa ");
+        check(text == "giờ học xa ", "English mode: a macro with a symbol in it expands", text);
+        text = typedWhileOff(resources, makeField("wayland", true, "org.kde.konsole"), {}, ">= g.h ");
+        check(text == ">= g.h ", "English mode: a terminal keeps a macro of symbols as typed", text);
+        const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
+        text               = typedWhileOff(resources, editor, {}, "", keptOff, ">= ");
+        check(text == ">= ", "English mode: an app set to Off keeps a macro of symbols as typed", text);
+        Field password    = editor;
+        password.password = true;
+        text              = typedWhileOff(resources, password, {}, ">= ");
+        check(text == ">= ", "English mode: a password field keeps a macro of symbols as typed", text);
+        const Field blind = makeField("ibus", false, "org.kde.kwrite");
+        text              = typedWhileOff(resources, blind, {}, "x >= g.h ");
+        check(text == "x ≥ giờ học ", "English mode: a field that reports no text expands a macro of symbols", text);
+        const auto click = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(0);
+        };
+        text = typedWhileOff(resources, blind, {}, "x >=", click, " ");
+        check(text == " x >=", "English mode: a click away from the symbols leaves the text alone", text);
+
+        resources.setEnglishMacros({{"ok", "okay"}});
+        text = typedWhileOff(resources, editor, {}, ">= ok ");
+        check(text == ">= okay ", "English mode: a macro of symbols for Vietnamese stays as typed", text);
+        resources.setMacros({{"hn", "Hà Nội"}});
+        resources.setEnglishMacros({{">=", "≥"}});
+        text = typedWhileOff(resources, editor, {}, ">= ");
+        check(text == "≥ ", "English mode: a macro of symbols for English expands", text);
+        const std::string           typed = ">= ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        text = ngosen::test::typeInApp(resources, editor, {}, keys, std::vector<int>(keys.size(), 30));
+        check(text == ">= ", "Vietnamese typing: a macro of symbols for English stays as typed", text);
     }
 
     // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
@@ -6387,6 +6437,8 @@ namespace {
         expectTyped(resources, field, "bunx^^ ", "bunx ", "lock toggle: a second tap brings the keys back");
         expectTyped(resources, field, "bunx^^^ ", "bũn ", "lock toggle: a third tap brings the marks back");
         expectTyped(resources, field, "tieengs^^ ", "tieengs ", "lock toggle: a word shown with marks swaps to its keys");
+        expectTyped(resources, field, "is^ now^ ", "í nơ ", "lock: a word kept as English gives its syllable");
+        expectTyped(resources, field, "is^^ ", "is ", "lock toggle: the syllable goes back to the English word");
     }
 
     // Over GNOME's IBus bridge a slow app can apply our backspace after the commit sent behind it, which then
@@ -11334,6 +11386,7 @@ int main() {
     testMacroInOffMatchesKeysThatWouldCompose();
     testMacroInOffTakesBracketsAsTyped();
     testEachTypingHasItsOwnMacros();
+    testSymbolMacroInOff();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();

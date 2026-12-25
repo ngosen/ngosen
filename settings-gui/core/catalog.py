@@ -286,7 +286,7 @@ EXAMPLES = {
     "AutoCapitalizeAfterPunctuation": "ban. tooi → ban. Tôi    xin → Xin",
     "GuessDiacritics": "toi di hoc → toi đi học",
     "RetoneSelection": "nhanh + s → nhánh",
-    "LockWordModifier": "tunx, Ctrl → tũn",
+    "LockWordModifier": "tunx, Ctrl → tũn    is, Ctrl → í",
     "DoubleHyphenToEmDash": "a--b → a—b",
     "ConvertStripDiacritics": "Tiếng Việt → Tieng Viet",
 }

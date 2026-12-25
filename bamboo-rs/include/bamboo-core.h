@@ -63,8 +63,10 @@ extern char*     EngineSymbolMacro(uintptr_t engine, cchar* key);
 extern char*     LatexSymbol(cchar* command);
 extern char**    GetCharsetNames(void);
 // letterCase: 0 keep, 1 upper, 2 lower, 3 sentence, 4 title. Null for an unknown charset or case.
-extern char*     ConvertText(cchar* text, cchar* from, cchar* to, int letterCase, bool stripDiacritics);
-extern char**    GetInputMethodNames(void);
+extern char*  ConvertText(cchar* text, cchar* from, cchar* to, int letterCase, bool stripDiacritics);
+extern char** GetInputMethodNames(void);
+// Whether the input method takes every symbol of keys as a key of its own, as VIQR takes ^.
+extern bool      InputMethodTakesSymbols(cchar* name, cchar* keys);
 extern uintptr_t NewDictionary(uintptr_t fd);
 extern uintptr_t NewWordList(uintptr_t fd);
 extern void      EngineSetEnglishWords(uintptr_t engine, uintptr_t list);

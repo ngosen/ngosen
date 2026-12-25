@@ -255,6 +255,15 @@ namespace {
     }
 
     // Pinned so moving the replacement code keeps it.
+    void testRetypeAfterSymbolMacro() {
+        FakeResources resources;
+        resources.mutableOptions().enableMacro          = true;
+        resources.mutableOptions().enableMacroInOffMode = true;
+        resources.setMacros({{">=", "≥"}});
+        const std::string text = retypeInApp(resources, makeField("wayland", true), Mode::Sen, ">= chaof", {});
+        check(text == "≥ chào", "a macro of symbols in English drops the keys before it", text);
+    }
+
     void testRetypeWithNoWayToDelete() {
         FakeResources resources;
         resources.markSurroundingUntrusted("ibus", "qtapp");
@@ -717,6 +726,7 @@ int main() {
     testOffer();
     testOptionOff();
     testMacroInEnglishNeedsDeletion();
+    testRetypeAfterSymbolMacro();
     testFocusInDoesNotOffer();
     testOwnEnglish();
     testRetypeWithNoWayToDelete();

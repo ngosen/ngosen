@@ -862,8 +862,8 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."),
-                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
+                _("Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."), std::vector<std::string>{"open", _("Show")},
+                neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
 #endif

@@ -410,8 +410,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
-msgstr "Version 1.21: sửa lỗi gõ nhầm dấu hỏi và dấu ngã, giữ nguyên từ và tên tiếng Anh thường gặp. Xem thêm ở trang Có gì mới & mẹo."
+msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
+msgstr "Version 1.22: chọn khi nào từng từ gõ tắt bung, xoá lùi về chữ trước để sửa tiếp. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1247,6 +1247,38 @@ msgstr "Đang bớt khoảng {} số phím so với gõ đủ chữ."
 #: settings-gui/core/page_status.py
 msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+msgid "A macro for English, Vietnamese or both"
+msgstr "Chọn khi nào từ gõ tắt bung"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Use when” sets each macro to expand while you type English, Vietnamese or both. Macro files saved by EVKey can be added too."
+msgstr "Trong Gõ nhanh, đặt Dùng khi cho từng từ gõ tắt thành Cả hai, Gõ tiếng Việt hoặc Gõ tiếng Anh. Trang này nay nhập được tệp gõ tắt do EVKey 6.2.1 tự lưu."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Go back and fix a word"
+msgstr "Xoá lùi về chữ trước để sửa tiếp"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Delete the space, or the words after it, and type on: marks and vowels change as if you had never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+msgstr "Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. Nếu xoá lùi qua nhiều dấu cách hoặc cả chữ phía sau, app cần cho Ngó Sen đọc chữ trong ô."
+
+#: settings-gui/core/whats_new_content.py
+msgid "One key from ông to ưng"
+msgstr "Đổi vần ông, ôc bằng một phím"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept. No need to delete the vowel first."
+msgstr "Gõ w (Telex) hoặc 7 (VNI) để đổi vần ông, ôc sang ưng, ưc. Dấu thanh vẫn giữ nguyên và bạn có thể gõ ngay trên chữ đang có."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals by sentence or by line"
+msgstr "Tuỳ chọn riêng cho viết hoa đầu câu và đầu dòng"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Fields an app marks as email get no capital."
+msgstr "Tự viết hoa đầu câu và Tự viết hoa đầu dòng nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật. Chữ đầu giữ nguyên khi app báo đó là ô email."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Hỏi and ngã put right"

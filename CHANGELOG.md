@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.22.0-1] — 25/12/2026
+Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.
+Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.22.0-1).
+
 ### Thêm
 
 - Lõi gõ có thêm bộ đọc nét vuốt, để bàn phím Android và iOS dùng chung một bản. Trên Linux và Windows không có gì thay đổi. (#1652)

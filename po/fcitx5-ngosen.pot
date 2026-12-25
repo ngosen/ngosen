@@ -313,6 +313,38 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "A macro for English, Vietnamese or both"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Use when” sets each macro to expand while you type English, Vietnamese or both. Macro files saved by EVKey can be added too."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Go back and fix a word"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Delete the space, or the words after it, and type on: marks and vowels change as if you had never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "One key from ông to ưng"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type w (Telex) or 7 (VNI) on a word with ông or ôc and it takes ưng or ưc, with its tone kept. No need to delete the vowel first."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals by sentence or by line"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Fields an app marks as email get no capital."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "Hỏi and ngã put right"
 msgstr ""
 
@@ -373,7 +405,7 @@ msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, ma
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.21: mixed-up hỏi and ngã are fixed, and common English words and names stay as typed. See What's new for more."
+msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp

@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.21.0
+Version:        1.22.0
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -111,6 +111,9 @@ else
 fi
 
 %changelog
+* Fri Dec 25 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.22.0-1
+- Each macro can expand while typing English, Vietnamese or both (#1640, #1642, #1645, #1649), stays out of password fields (#1647), and expands with Vietnamese off when its keys look like Telex marks (#1639) or a bracket follows (#1648). Macro files saved by EVKey can be added (#1662). A word gone back to with Backspace takes more keys as if typed in one go (#1632), also across several spaces or the next word (#1644), and w turns ông and ôc into ưng and ưc (#1637). Sentence and line capitals are separate settings, and email fields get no capital (#1658). Holding the desktop shortcut switches languages once (#1651).
+
 * Thu Dec 24 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.21.0-1
 - Mixed-up hỏi and ngã are fixed at the space and Backspace gives the typed word back (#1602). Common English words and names stay as typed (#1573, #1581, #1587, #1622), and Teencode leaves English and plain words alone (#1600, #1614, #1617–#1620). The spelling list was rebuilt (#1592, #1611, #1616). The settings window has a Per app page with an input method and charset for each app (#1586, #1589, #1597), a Learned words page (#1599), shorter notes and a better search (#1583, #1590, #1593–#1595, #1598, #1603–#1606, #1610, #1613). Gõ Sen types words with several marks right in games run through Wine or Proton (#1584), in the address bar of Helium, Naver Whale and Yandex Browser on X11 (#1580), and on voz.vn (#1585). Vietnamese works in kitty on X11 after logging in again (#1608). Backspace after a fixed word works in LibreOffice Writer on GNOME (#1612).
 

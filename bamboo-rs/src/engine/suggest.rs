@@ -271,15 +271,17 @@ impl BambooEngine {
         let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&from.typed);
-        self.word_before = from.word_before;
-        self.inside_sentence = from.inside_sentence;
-        self.erased_words = from.erased_words;
-        self.may_start_sentence = from.may_start_sentence;
         if let Some(keys) = from.keys_shown {
             // Rebuilding `gôg` keeps the word gô, which the keys never showed.
             self.kept = None;
             self.retype_keys(&keys, false);
             self.preedit_text = keys;
+            // Only the user's own keys may be read as English for what stands before them: a
+            // rebuilt word has made-up ones.
+            self.word_before = from.word_before;
+            self.inside_sentence = from.inside_sentence;
+            self.erased_words = from.erased_words;
+            self.may_start_sentence = from.may_start_sentence;
         }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {

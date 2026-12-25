@@ -212,3 +212,14 @@ fn a_word_taken_back_still_starts_its_sentence() {
     field(&mut t, "o");
     assert_eq!(t.preedit(), direct.preedit());
 }
+
+#[test]
+fn a_word_rebuilt_without_its_keys_is_not_read_as_english() {
+    let dir = TempDir::new("english-rebuilt");
+    let store = open(&dir.learned());
+    let mut t = offering(&store);
+    let mut shown = field(&mut t, "manage bow");
+    pick_into(&mut t, &mut shown, "bởi");
+    t.take_back_pick();
+    assert_eq!(field(&mut t, "ost "), "bốt ");
+}

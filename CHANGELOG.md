@@ -29,6 +29,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ở trang **Gõ nhanh**, nay nhập được `evkmacro.txt` do EVKey 6.2.1 tự lưu, trước đây báo không tìm thấy từ gõ tắt nào. Từ gõ tắt có nội dung nhiều dòng thì bị bỏ qua, cửa sổ báo là dòng nào. (#1662)
 - Ô địa chỉ email nay không còn bị tự viết hoa chữ đầu, khi app báo đó là ô email. (#1658)
 - Khôi phục bản sao lưu làm từ trước khi có **Dùng khi** thì từ gõ tắt có ký hiệu như `>=` vẫn chỉ bung khi **Gõ tiếng Việt**, như trước khi nâng cấp. (#1655)
 - Bấm dấu cách rồi Backspace để gõ thêm phím nay cho kết quả như gõ liền. Ví dụ, `ddaay`, dấu cách, Backspace, `s` ra `đấy` thay vì `days`; thêm `w` vào `nguoif` ra `người`. Từ tiếng Anh như `down` vẫn nhận thêm chữ cái, thành `downs`. (#1632)

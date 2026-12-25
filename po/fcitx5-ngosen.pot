@@ -341,7 +341,7 @@ msgid "Capitals by sentence or by line"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Email fields no longer get a capital."
+msgid "Capitals after a full stop and at the start of a line are two settings again. If you had them on, both stay on. Fields an app marks as email get no capital."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

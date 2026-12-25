@@ -33,7 +33,7 @@ FEATURES = [
             "Delete the space, or the words after it, and type on: marks and vowels change as if you had"
             " never left the word. Going back past one space needs an app that lets Ngó Sen read the text."
         ),
-        "example": "cộng → cựng → cứng",
+        "example": "đây + s → đấy",
         "target": None,
     },
     {
@@ -51,7 +51,7 @@ FEATURES = [
         "title": N_("Capitals by sentence or by line"),
         "how": N_(
             "Capitals after a full stop and at the start of a line are two settings again. If you had them"
-            " on, both stay on. Email fields no longer get a capital."
+            " on, both stay on. Fields an app marks as email get no capital."
         ),
         "example": "",
         "target": ("setting", "CapitalizeStartOfText"),

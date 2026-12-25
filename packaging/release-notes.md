@@ -1,10 +1,10 @@
-Version 1.22.0 phát hành ngày 25/12/2026. Version này cho chọn lúc nào bung từng từ gõ tắt, và sửa tiếp được chữ trước sau khi xoá lùi.
+Version 1.22.0 phát hành ngày 25/12/2026. Bạn có thể chọn khi nào từng từ gõ tắt bung và xoá lùi về chữ trước để sửa tiếp.
 
-- Mỗi từ gõ tắt có ô **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (#1649).
-- Trang **Gõ nhanh** nhập được tệp gõ tắt do EVKey 6.2.1 lưu (#1662).
-- Xoá dấu cách, hoặc cả chữ phía sau, rồi gõ tiếp cho kết quả như gõ liền (#1632, #1644).
-- Gõ `w` vào chữ có vần `ông`, `ôc` đổi sang `ưng`, `ưc`: `cộng` thành `cựng` (#1637).
-- **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng, ô email không còn bị viết hoa chữ đầu (#1658).
+- Trong **Gõ nhanh**, đặt **Dùng khi** cho từng từ gõ tắt thành **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (#1649).
+- Trang **Gõ nhanh** nay nhập được tệp `evkmacro.txt` do EVKey 6.2.1 tự lưu (#1662).
+- Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. Nếu xoá lùi qua nhiều dấu cách hoặc cả chữ phía sau, app cần cho Ngó Sen đọc chữ trong ô (#1632, #1644).
+- Gõ `w` (Telex) hoặc `7` (VNI) để đổi vần `ông`, `ôc` sang `ưng`, `ưc` mà vẫn giữ dấu thanh (#1637).
+- **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật. Chữ đầu giữ nguyên khi app báo đó là ô email (#1658).
 - Từ gõ tắt không còn bung trong ô mật khẩu (#1647).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).

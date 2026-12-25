@@ -281,6 +281,24 @@ class FileTest(unittest.TestCase):
         self.assertTrue(page.read_again())
         self.assertEqual(page.input_scope.currentData(), "Vietnamese")
 
+    def test_a_file_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        self.fake.symbols_scoped = False
+        page = MacroEditorPage(self.fake)
+        page.load_data()
+        before = self.saved()
+        messages = []
+        page._page_message = lambda text, **_kw: messages.append(text)
+        page.import_from(self.file(";ngosen english who\nwho:WHO\nbt:biết\n"))
+        self.assertEqual(self.saved(), before)
+        self.assertEqual(messages, [macros.older_engine_text()])
+
+        page.import_from(self.file("who:WHO\nbt:biết\n"))
+        self.assertEqual(self.saved()["who"], "WHO")
+
+        self.fake.symbols_scoped = True
+        page.import_from(self.file(";ngosen english usa\nusa:United States\n"))
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"][-1]["Scope"], "English")
+
     def test_a_scoped_file_is_written_for_unikey(self):
         page = self.scoped_page()
         path = os.path.join(self.folder, "out.txt")

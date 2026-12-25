@@ -314,6 +314,8 @@ class MacroEditorPage(BaseEditorPage):
             self.export_to(path)
 
     def import_from(self, path):
+        # fcitx5 may have been restarted since the page last read the table.
+        self.read_again()
         if self.macros.read_failed:
             self._page_message(macros.read_failed_text(), error=True)
             return
@@ -324,6 +326,9 @@ class MacroEditorPage(BaseEditorPage):
             return
         before = self._shown_values()[1]
         merged = macro_file.merge(before, found.entries)
+        if not self.macros.can_save_scopes(merged.entries):
+            self._page_message(macros.older_engine_text(), error=True)
+            return
         details = macro_file.details_text(merged, found.skipped)
         action = None
         if merged.differing:

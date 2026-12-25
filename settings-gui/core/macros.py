@@ -122,13 +122,14 @@ class MacroTable:
 
     def scope_hint(self):
         if self.drops_scopes:
-            return _(
-                "The running Ngó Sen is older than this window. Restart fcitx5, then try again."
-            )
+            return older_engine_text()
         return _(SCOPE_HINT if self.expands_both_in_english else SCOPE_HINT_KEPT_OFF)
 
     def can_save_scope(self, scope):
         return not self.drops_scopes or scope == SCOPES[0]
+
+    def can_save_scopes(self, entries):
+        return all(self.can_save_scope(scope_of(entry)) for entry in entries)
 
     def is_outdated(self):
         """Whether reading again would show more: the table was unreadable, or fcitx5 was restarted
@@ -210,6 +211,10 @@ class MacroTable:
             return False
         self.saved_state = self.state()
         return True
+
+
+def older_engine_text():
+    return _("The running Ngó Sen is older than this window. Restart fcitx5, then try again.")
 
 
 def read_failed_text():

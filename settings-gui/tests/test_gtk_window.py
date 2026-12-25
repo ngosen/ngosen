@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import os
 import shutil
 import tempfile
@@ -482,6 +483,20 @@ class GtkMacroPageTest(unittest.TestCase):
         self.dbus.sub_configs["ngosen-macro"] = [{**old, "Scope": "Vietnamese"}]
         page.refresh_status()
         self.assertEqual(page.scope_row.get_selected(), 1)
+
+    def test_a_file_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        said = []
+        page.show_message = lambda text, undo: said.append(text)
+        before = [dict(row) for row in self.saved()]
+        page.import_from(self.macro_file(";ngosen english who\nwho:WHO\n"))
+        self.assertEqual(self.saved(), before)
+        self.assertEqual(said, [macros.older_engine_text()])
+
+        self.dbus.symbols_scoped = True
+        page.import_from(self.macro_file(";ngosen english who\nwho:WHO\n"))
+        self.assertEqual(self.saved()[-1], {"Key": "who", "Value": "WHO", "Scope": "English"})
 
     def test_a_row_names_a_scope_that_limits_it(self):
         page = self.scoped_page()
@@ -2089,6 +2104,22 @@ class GtkBackupTest(unittest.TestCase):
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], [])
+
+    def test_a_backup_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        rows = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"config": {"AutoNonVnRestore": "False"}, "macros": rows}, f)
+        before = [dict(row) for row in self.dbus.sub_configs["ngosen-macro"]]
+        self.dbus.symbols_scoped = False
+        self.window.restore_backup(self.path)
+        self.assertEqual(window_display.toast_text(self.window.toast), macros.older_engine_text())
+        self.assertEqual(self.dbus.sub_configs["ngosen-macro"], before)
+        self.assertNotEqual(self.dbus.values.get("AutoNonVnRestore"), "False")
+
+        # Without the table there is no telling which engine runs.
+        self.dbus.failing_tables = {"ngosen-macro"}
+        self.window.restore_backup(self.path)
+        self.assertEqual(window_display.toast_text(self.window.toast), macros.read_failed_text())
 
     def test_undoing_a_restore_brings_back_the_abbreviations_turned_off(self):
         dbus = ChatEngine(kept=["ko"])

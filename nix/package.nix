@@ -15,6 +15,8 @@
   python3,
   qt6,
   rustc,
+  # Off for users: compiling and running the tests about doubles every update.
+  withTests ? false,
 }:
 
 let
@@ -61,12 +63,12 @@ stdenv.mkDerivation {
   dontWrapQtApps = true;
 
   cmakeFlags = [
-    (lib.cmakeBool "BUILD_TESTING" true)
+    (lib.cmakeBool "BUILD_TESTING" withTests)
     (lib.cmakeBool "NGOSEN_BYTECOMPILE_PYTHON" false)
     (lib.cmakeFeature "NGOSEN_PYTHON" "${pythonEnv}/bin/python3")
   ];
 
-  doCheck = true;
+  doCheck = withTests;
 
   # The settings app looks for its translations and the system dictionary under /usr.
   postPatch = ''

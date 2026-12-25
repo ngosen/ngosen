@@ -109,11 +109,21 @@ impl Default for Params {
 }
 
 /// The centres of the letter keys `a` to `z` and the key width, in the path's pixels.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Keys {
     x: [f32; 26],
     y: [f32; 26],
     width: f32,
+}
+
+// By bits: an unplaced letter is NaN, which a float comparison never finds equal to itself.
+impl PartialEq for Keys {
+    fn eq(&self, other: &Keys) -> bool {
+        let bits = |v: &[f32; 26]| v.map(f32::to_bits);
+        bits(&self.x) == bits(&other.x)
+            && bits(&self.y) == bits(&other.y)
+            && self.width.to_bits() == other.width.to_bits()
+    }
 }
 
 impl Keys {
@@ -229,8 +239,7 @@ impl Lexicon {
     }
 }
 
-/// Weight of the log of the word ranking (`Typing::rank_words`) against the geometry score,
-/// tuned on the maintainer's strokes (0.25 to 0.45 scored alike).
+/// Weight of the log of the word ranking (`Typing::rank_words`) against the geometry score.
 pub const CONTEXT: f64 = 0.35;
 
 /// Stands in for a ranking of 0, a word the table has never seen after these words.
@@ -258,8 +267,7 @@ pub fn order(words: &[(&str, f32)], ranks: &[f64]) -> Vec<(usize, f64)> {
 }
 
 /// How often a word outside the syllables must occur in the word table to be swiped: kept to
-/// words people write among Vietnamese (google, zalo, ok), not the whole English list. Adding
-/// the 3,932 such words of the shipped lists left the maintainer's strokes scoring as before.
+/// words people write among Vietnamese (google, zalo, ok), not the whole English list.
 pub const EXTRA_MIN_COUNT: f64 = 1000.0;
 
 /// The word ranking a word the user typed by hand gets at least, for each time it was learned
@@ -909,6 +917,13 @@ fn walk<T>(xy: &[(f32, f32)], n: usize, at: impl Fn(usize, f32) -> T) -> Vec<T> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_with_a_letter_unplaced_equal_their_copy() {
+        let mut keys = Keys::new(40.0);
+        keys.place('a', 20.0, 27.0);
+        assert_eq!(keys, keys.clone());
+    }
 
     /// A QWERTY phone layout, keys 100 px wide and 150 px tall.
     fn qwerty() -> Keys {

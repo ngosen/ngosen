@@ -16,7 +16,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Từ gõ tắt mới thêm có ký hiệu như `>=` nay bung cả khi tắt tiếng Việt, như các từ gõ tắt khác. Từ gõ tắt có ký hiệu đã thêm trước đó vẫn chỉ bung khi gõ tiếng Việt. (#1645)
 - Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
+- Ví dụ của **Phím chốt chữ** nay chỉ thêm cách lấy chữ Việt trùng phím với từ tiếng Anh: gõ `is` (Telex) rồi nhấp `Ctrl` ra `í`. (#1646)
 
 ### Sửa
 

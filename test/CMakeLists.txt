@@ -112,6 +112,7 @@ set_tests_properties(default_app_mode_override PROPERTIES LABELS "integration;ap
 add_ngosen_headless_test(ctx_rule_cleanup ctx-rule-cleanup.cpp "integration;apprule")
 add_ngosen_headless_test(macro_scope_saved macro-scope-saved.cpp "integration")
 add_ngosen_headless_test(macro_scope_typing macro-scope-typing.cpp "integration")
+add_ngosen_headless_test(macro_symbol_scope_upgrade macro-symbol-scope-upgrade.cpp "integration")
 add_ngosen_headless_test(one_name_per_app one-name-per-app.cpp "integration;apprule")
 add_ngosen_headless_test(mode_menu_keys mode-menu-keys.cpp "integration;apprule")
 # Checks on the real clock that a menu left alone stays open.

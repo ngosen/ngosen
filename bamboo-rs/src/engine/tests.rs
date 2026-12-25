@@ -5189,7 +5189,7 @@ fn a_shorter_box_holds_the_first_words_of_a_longer_one() {
         let style = e.guess_style();
         for rows in 1..=suggest::SUGGESTIONS {
             let d = e.diacritics.as_ref().unwrap();
-            let some = d.suggestions(&typed, &keys, rows, style);
+            let some = d.suggestions(&d.words_before(style), &typed, &keys, rows, style);
             assert_eq!(some, all[..rows.min(all.len())], "{typed} {rows}");
         }
     }

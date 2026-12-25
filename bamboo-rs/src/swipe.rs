@@ -539,7 +539,7 @@ impl Decoder {
     }
 
     /// The forms `path` may mean, best first, at most [`Params::pool`]. Each point is x, y in
-    /// pixels and the time in ms.
+    /// pixels and the time in ms since the finger landed: an `f32` holds no ms of a device clock.
     pub fn decode(&self, path: &[[f32; 3]]) -> Vec<Candidate> {
         let p = &self.params;
         let w = self.keys.width;

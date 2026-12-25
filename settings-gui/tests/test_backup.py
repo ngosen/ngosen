@@ -101,6 +101,35 @@ class LoadTest(unittest.TestCase):
 
 
 class RoundTripTest(unittest.TestCase):
+    def test_macros_with_symbols_from_an_older_backup_go_through_the_upgrade(self):
+        older = [{"Key": ">=", "Value": "≥"}, {"Key": "hn", "Value": "Hà Nội"}]
+        target = fake_fcitx.FakeDBusHandler()
+        self.assertTrue(backup.apply(target, {"macros": older}))
+        self.assertEqual(target.macros_saved_before_scopes, older)
+
+    def test_macros_of_a_backup_with_scopes_come_back_as_saved(self):
+        rows = [{"Key": ">=", "Value": "≥"}, {"Key": "hn", "Value": "Hà Nội"}]
+        source = fake_fcitx.FakeDBusHandler(sub_configs={"ngosen-macro": rows})
+        target = fake_fcitx.FakeDBusHandler()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            backup.export(source, path)
+            self.assertTrue(backup.apply(target, backup.load(path)))
+        self.assertEqual(target.sub_configs["ngosen-macro"], rows)
+        self.assertFalse(hasattr(target, "macros_saved_before_scopes"))
+        # A backup made before the mark, told by a scope on one of its macros.
+        scoped = [*rows, {"Key": "who", "Value": "WHO", "Scope": "English"}]
+        self.assertTrue(backup.apply(target, {"macros": scoped}))
+        self.assertFalse(hasattr(target, "macros_saved_before_scopes"))
+
+    def test_a_damaged_mark_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write('{"macros": [], "macro_symbols_scoped": "yes"}')
+            with self.assertRaises(ValueError):
+                backup.load(path)
+
     def test_the_toggle_key_switches_come_back_with_the_rules(self):
         rules = [{"App": "firefox", "Mode": "5"}]
         switches = [{"App": "kate", "Vietnamese": "False"}]

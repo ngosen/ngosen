@@ -1094,7 +1094,12 @@ namespace fcitx {
             safeSaveAsIni(customKeymap_, CustomKeymapFile);
             refreshEngine();
         } else if (path == "ngosen-macro") {
-            macroTables_.load(config, true);
+            // A table restored from a backup made before scopes comes marked as not scoped yet.
+            const auto* scoped = config.valueByPath("SymbolMacrosScoped");
+            RawConfig   table  = config;
+            if (scoped != nullptr && *scoped == "False")
+                scopeSavedSymbolMacros(table);
+            macroTables_.load(table, true);
             safeSaveAsIni(macroTables_, MacroTableFile);
             loadMacroTables();
             syncOptions();

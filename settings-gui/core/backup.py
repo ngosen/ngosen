@@ -30,6 +30,10 @@ COMPONENTS = (
     "kept_shorthand",
     "learned",
 )
+# In a backup whose macros with symbols hold the scopes their user wants; the IBus edition writes
+# the same.
+MACRO_SYMBOLS_SCOPED = "macro_symbols_scoped"
+
 SUB_CONFIGS = {
     "macros": ("ngosen-macro", "Macro"),
     "keymaps": ("custom_keymap", "CustomKeymap"),
@@ -67,6 +71,8 @@ def export(dbus, path, with_learned=False):
         # A Ngó Sen without the table: the file leaves that table alone when restored.
         if rows is not None:
             backup[name] = rows
+    if "macros" in backup:
+        backup[MACRO_SYMBOLS_SCOPED] = True
     try:
         kept = ChatShorthand(dbus).kept()
     except CallError:
@@ -120,6 +126,8 @@ def load(path):
     scopes = [item["Scope"] for item in backup.get("macros", []) if "Scope" in item]
     if not all(scope in macros.SCOPES for scope in scopes):
         raise ValueError("the macros in the file are damaged")
+    if not isinstance(backup.get(MACRO_SYMBOLS_SCOPED, True), bool):
+        raise ValueError("the macros in the file are damaged")
     for name in APP_LISTS:
         apps = [item.get("App") for item in backup.get(name, [])]
         if not all(isinstance(app, str) and app.strip() and "\n" not in app for app in apps):
@@ -167,6 +175,13 @@ def _edition(backup):
     return meta.get("edition") if isinstance(meta, dict) else None
 
 
+def _has_macro_scopes(backup):
+    """Whether the backup was made once macros had scopes. The first backups with scopes had no
+    mark, so a scope on any macro tells too."""
+    marked = backup.get(MACRO_SYMBOLS_SCOPED) is True
+    return marked or any("Scope" in item for item in backup["macros"])
+
+
 def apply(dbus, backup):
     """Writes what the backup holds and leaves the rest alone. Returns False if a part failed."""
     ok = True
@@ -184,7 +199,9 @@ def apply(dbus, backup):
         # The IBus edition has no switches of its own, so this machine's stay.
         backup = {**backup, "switches": []}
     for name, (sub_path, root_key) in SUB_CONFIGS.items():
-        if name in backup:
+        if name == "macros" and name in backup and not _has_macro_scopes(backup):
+            ok = dbus.set_macros_saved_before_scopes(backup[name]) and ok
+        elif name in backup:
             ok = dbus.set_sub_config_list(sub_path, root_key, backup[name]) and ok
     if "dictionary" in backup:
         try:

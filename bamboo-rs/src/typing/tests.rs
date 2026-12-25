@@ -317,12 +317,12 @@ fn teencode_leaves_a_word_the_user_added() {
         ..Settings::default()
     };
     let shown = |lists: &Lists, keys: &str| typed(&mut Typing::new(&settings, lists), keys);
-    assert_eq!(shown(&shipped, "vios "), "vió ");
+    assert_eq!(shown(&shipped, "vior "), "viỏ ");
     for lists in [
-        shipped.with_dictionary_edits("vios", ""),
-        shipped.with_kept_words("vios"),
+        shipped.with_dictionary_edits("vior", ""),
+        shipped.with_kept_words("vior"),
     ] {
-        assert_eq!(shown(&lists, "vios "), "vios ");
+        assert_eq!(shown(&lists, "vior "), "vior ");
         assert_eq!(shown(&lists, "Vios "), "Vios ");
         assert_eq!(shown(&lists, "zos "), "zó ");
     }

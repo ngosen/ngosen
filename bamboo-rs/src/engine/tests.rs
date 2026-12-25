@@ -6477,7 +6477,7 @@ fn a_teencode_word_keeps_a_tone_changed_at_its_end() {
 #[test]
 fn teencode_keeps_a_listed_word_ending_in_two_tone_keys() {
     let dictionary = real_dictionary();
-    for keys in ["Kors", "vowers", "cerfs"] {
+    for keys in ["Kors", "towers", "serfs"] {
         let mut e = teencode_engine_on(&dictionary);
         type_keys(&mut e, keys);
         e.process_key_event(KEY_SPACE, 0);

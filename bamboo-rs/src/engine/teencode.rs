@@ -236,7 +236,7 @@ impl BambooEngine {
     }
 
     /// `keys` in lower case without the tone key the last one replaced (`gor` for `gofr`): a tone
-    /// changed once at the end of the word leaves no key over. Listed words such as `vowers` keep
+    /// changed once at the end of the word leaves no key over. Listed words such as `towers` keep
     /// their keys, as does a tone changed again: `cerfs` is English.
     fn without_replaced_tone(&self, keys: &[char]) -> String {
         let mut typed: String = keys.iter().map(char::to_ascii_lowercase).collect();

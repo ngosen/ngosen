@@ -2,12 +2,16 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Regenerates bamboo-rs/src/engine/english-words.txt from the hunspell en_US dictionary, or with
---common data/english-common.txt.
+"""Regenerates bamboo-rs/src/engine/english-words.txt, english-words-shorter-capitalized.txt,
+english-retone-lookalikes.txt and english-mark-lookalikes.txt from data/english-common.txt.
 
-A word goes in when Telex keys turn it into plain letters that differ from the keys. People also
-double a key on purpose to undo a tone (`off` for "of"), so a word is left out when it has a doubled
-letter and what Telex shows is English too.
+    misc/gen-english-words.py MWORDS COUNTS.tsv
+
+Both arguments are those of misc/gen-english-common.py, here to tell names from words.
+
+A word goes in english-words.txt when Telex keys turn it into plain letters that differ from the
+keys. People also double a key on purpose to undo a tone (`off` for "of"), so a word is left out when
+it has a doubled letter and what Telex shows is an English word about as common.
 """
 
 import os
@@ -15,67 +19,18 @@ import re
 import subprocess
 import sys
 import tempfile
+from importlib import import_module
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DICTIONARY = Path("/usr/share/hunspell/en_US.dic")
-SUFFIXES = ["s", "es", "ed", "d", "ing", "er", "ers", "ly", "y", "ies", "ier", "iest"]
-# hunspell -G drops the forms that are not words, so guessing too many costs only time.
-MORE_SUFFIXES = SUFFIXES + [
-    "est",
-    "ment",
-    "ments",
-    "ness",
-    "ion",
-    "ions",
-    "ation",
-    "ations",
-    "ings",
-    "ive",
-    "al",
-]
-WORD_LIST = Path("/usr/share/dict/words")
 # Typed on purpose: `sus` takes a tone, so `suss` is how people get it.
 LEFT_OUT = {"suss"}
+# `les` is listed too, but whoever types `less` means that.
+MORE_COMMON = 3
 # An older spelling list, kept by users who edited the dictionary, still has the `ẻh` it composes.
 OLDER_LISTS = {"ehr"}
 # `pas` is in the dictionary, but nobody types `pass` to get it.
 ALWAYS_IN = {"pass"}
-
-
-def hunspell_candidates(pattern=r"[a-z]{3,}", suffixes=SUFFIXES):
-    stems = set()
-    for line in DICTIONARY.read_text(errors="ignore").split("\n")[1:]:
-        word = line.split("/")[0].split("\t")[0]
-        if re.fullmatch(pattern, word):
-            stems.add(word)
-    words = set(stems)
-    for stem in stems:
-        for suffix in suffixes:
-            words.add(stem + suffix)
-            if stem[-1] in "ey":
-                words.add(stem[:-1] + suffix)
-    return words
-
-
-def candidates():
-    words = hunspell_candidates()
-    # The dictionary's stems miss irregular forms and words it builds from parts, like `disaster`.
-    for line in WORD_LIST.read_text(errors="ignore").split("\n"):
-        if re.fullmatch(r"[a-z]{3,}", line):
-            words.add(line)
-    return sorted(words)
-
-
-def english(words):
-    result = subprocess.run(
-        ["hunspell", "-d", "en_US", "-G"],
-        input="\n".join(words) + "\n",
-        text=True,
-        capture_output=True,
-        check=True,
-    )
-    return set(result.stdout.split())
 
 
 def printed_by_test(test, tag, words, release=False):
@@ -101,12 +56,12 @@ def shown_by_engine(words):
     return printed_by_test("print_shown_words", "SHOWN", words)
 
 
-def retone_lookalikes():
+def retone_lookalikes(words):
     """English words a space would turn into a Vietnamese word with its tone changed, like `parts`
-    into pát. Only hunspell is read, so /usr/share/dict/words can still measure what is missed."""
-    words = sorted(english(w for w in hunspell_candidates() if w[-1] in "sfrxj"))
+    into pát."""
     # Typing each word several times over is slow without optimizations.
-    found = printed_by_test("print_retone_lookalikes", "LOOKALIKE", words, release=True)
+    ending = [word for word in words if word[-1] in "sfrxj"]
+    found = printed_by_test("print_retone_lookalikes", "LOOKALIKE", ending, release=True)
     path = ROOT / "bamboo-rs/src/engine/english-retone-lookalikes.txt"
     listed = sorted(OLDER_LISTS.union(word for word, _ in found))
     path.write_text("".join(f"{word}\n" for word in listed))
@@ -115,10 +70,8 @@ def retone_lookalikes():
     print(f"{len(found)} words typed like a retoned Vietnamese word")
 
 
-def mark_lookalikes():
-    """English words a space would give the ê, â, ơ or ư of their rime, like `hues` into huế.
-    Read from data/english-common.txt so the list is the same on every machine."""
-    words = (ROOT / "data/english-common.txt").read_text().split()
+def mark_lookalikes(words):
+    """English words a space would give the ê, â, ơ or ư of their rime, like `hues` into huế."""
     found = printed_by_test("print_mark_lookalikes", "LOOKALIKE", words, release=True)
     path = ROOT / "bamboo-rs/src/engine/english-mark-lookalikes.txt"
     path.write_text("".join(f"{word}\n" for word, _ in found))
@@ -127,53 +80,50 @@ def mark_lookalikes():
     print(f"{len(found)} words typed like a Vietnamese word without its marks")
 
 
-def common_words():
-    """Every English word the dictionary knows, names in lower case, for data/english-common.txt.
-    The engine keeps a Backspace on a word shown as typed when the keys start one of these."""
-    words = english(hunspell_candidates(r"[a-z]{2,}", MORE_SUFFIXES))
-    words |= {w.lower() for w in english(hunspell_candidates(r"[A-Z][a-z]+", MORE_SUFFIXES))}
-    # The word list has the forms the guesses miss, like `admirable`; hunspell still decides.
-    listed = set(WORD_LIST.read_text(errors="ignore").split("\n"))
-    words |= english(w for w in listed if re.fullmatch(r"[a-z]{2,}", w))
-    words |= {w.lower() for w in english(w for w in listed if re.fullmatch(r"[A-Z][a-z]+", w))}
-    path = ROOT / "data/english-common.txt"
-    path.write_text("".join(f"{word}\n" for word in sorted(words)))
-    print(f"{len(words)} common words")
-
-
 def main():
-    # The common list follows the host's dictionaries, so it changes only when asked for.
-    if "--common" in sys.argv:
-        common_words()
-        return
-    words = sorted(english(candidates()))
+    moby, counted = sys.argv[1:]
+    lists = import_module("gen-english-common")
+    spelled, names = lists.read_moby(Path(moby))
+    texts = lists.read_counts(counted)[1]
+    uses = {word: lists.Uses(*map(sum, zip(*both))) for word, both in texts.items()}
+    common = (ROOT / "data/english-common.txt").read_text().split()
+    # A name typed in lower case is rare, so the names alone do not count as words here.
+    words = [word for word in common if len(word) > 2 and (word in spelled or word not in names)]
+    listed = set(words)
+
+    def meant(word, shown):
+        """Whether `word` is worth keeping though its doubled letter could undo a tone."""
+        often = MORE_COMMON * uses.get(shown, lists.Uses()).lower
+        return shown not in listed or uses.get(word, lists.Uses()).lower >= often
+
+    def shorter_name(word, shown):
+        return uses.get(shown, lists.Uses()).title > uses.get(word, lists.Uses()).title
+
     changed = [(w, s) for w, s in shown_by_engine(words) if w != s and s.isascii()]
-    shown_english = english([s for _, s in changed])
+    doubled = re.compile(r"(.)\1")
     kept = [
         word
         for word, shown in changed
         if word in ALWAYS_IN
-        or (
-            word not in LEFT_OUT
-            and len(word) > 3
-            and (shown not in shown_english or not re.search(r"(.)\1", word))
-        )
+        or word not in LEFT_OUT
+        and len(word) > 3
+        and (not doubled.search(word) or meant(word, shown))
     ]
     shown_of = dict(changed)
-    names = english([shown_of[word].capitalize() for word in kept])
     shorter = [
         word
         for word in kept
-        if word not in ALWAYS_IN
-        and re.search(r"(.)\1", word)
-        and shown_of[word].capitalize() in names
+        if word not in ALWAYS_IN and doubled.search(word) and shorter_name(word, shown_of[word])
     ]
     engine = ROOT / "bamboo-rs/src/engine"
     (engine / "english-words.txt").write_text("\n".join(kept) + "\n")
     (engine / "english-words-shorter-capitalized.txt").write_text("\n".join(shorter) + "\n")
     print(f"{len(kept)} words, {len(shorter)} shorter when capitalized")
-    retone_lookalikes()
-    mark_lookalikes()
+    # data/english-common.txt leaves out rare words that look like slips, but these lists only keep a
+    # Space from changing the word.
+    known = {word for word in spelled if uses.get(word, lists.Uses()).lower >= lists.MIN_COMMON[False]}
+    retone_lookalikes(sorted(known.union(words)))
+    mark_lookalikes(sorted(known.union(common)))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
+biens
 diets
-eur
 hues
 liens
-miens
+liest
 techs
 tues
-yens
+yest

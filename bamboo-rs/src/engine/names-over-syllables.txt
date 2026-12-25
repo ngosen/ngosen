@@ -18,6 +18,7 @@ dos
 dow
 eos
 eren
+est
 este
 eure
 exe
@@ -30,7 +31,6 @@ hee
 hero
 hits
 hix
-horn
 host
 ips
 isp
@@ -38,6 +38,7 @@ last
 laura
 lens
 les
+lisa
 list
 loes
 loir

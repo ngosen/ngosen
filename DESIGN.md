@@ -85,7 +85,9 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Chép kết quả copies the converted text. It is a page of its own, set once and rarely opened again.
 - Gõ nhanh: the macro switches, date and time formats, macro table and chat abbreviations come first.
   Macros can be brought in with Nhập từ tệp… and saved with Lưu ra tệp… (GTK: Nhập… and Lưu…). A new
-  macro is typed right above the list; the file buttons are below the table in Qt, before both in GTK. The
+  macro is typed right above the list, with Dùng khi (Cả hai, Gõ tiếng Việt, Gõ tiếng Anh) under its
+  two boxes; Qt shows it in a column, GTK on the rows it limits. The file buttons are below the table
+  in Qt, before both in GTK. The
   built-in chat abbreviations have a preview and a switch for terminals.
   Below them are Phím gõ, Gõ ngắn and Dấu câu và viết hoa. What keeps a word as typed is in Sửa chữ
   on Nâng cao.

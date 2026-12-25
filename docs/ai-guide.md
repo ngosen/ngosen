@@ -227,7 +227,8 @@ nhật ký gõ"). Other switches, such as "Tự viết hoa", are in the settings
   "Gõ chữ" shows how on the running desktop, with a copy button. Suggest `Alt+Z`; avoid `Ctrl+Shift+…` and
   `Ctrl+…`, which can also count as a tap of the switch key or of the key that keeps a word as typed. GNOME and
   Xfce run it again and again while the shortcut is held, so tap it. With "Phím chuyển áp dụng cho" set to
-  "Từng app" and no field focused, apps with a choice of their own keep it; "Mọi app" switches those too.
+  "Từng app" and no field focused, apps with a choice of their own keep it; "Mọi app" switches those too,
+  except apps set to OFF in the `` ` `` menu.
   When it cannot switch, it tries to show a desktop notification.
 - `ngosen-save-log`: saves the typing log for a bug report, like "Lưu nhật ký gõ" in the tray menu.
 - `fcitx5-ngosen-settings --page check`: opens the settings window on "Kiểm tra máy".

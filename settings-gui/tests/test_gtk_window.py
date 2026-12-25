@@ -216,28 +216,27 @@ class GtkWindowTest(unittest.TestCase):
             self.assertIn(HINTS["ToggleKey"], row.get_subtitle())
 
     def test_the_switch_key_offers_a_desktop_shortcut_to_copy(self):
-        said, copied = [], []
-        guide = global_shortcut.Guide("More & how:", 'Alt+Z { spawn "x"; }')
+        copied = []
+        first, second = (global_shortcut.Guide("More & how:", c) for c in ("Alt+Z", "Super+Z"))
         with (
-            mock.patch.object(global_shortcut, "guide", return_value=guide),
+            mock.patch.object(global_shortcut, "guide", return_value=first) as guide,
             mock.patch.object(pages, "copy_text", copied.append),
         ):
-            page = pages.TypingPage(
-                self.window.model,
-                lambda *_args: None,
-                notify=lambda text, undo: said.append((text, undo)),
-            )
+            page = pages.TypingPage(self.window.model, lambda *_args: None)
             row = page.rows["ToggleKey"]
-            self.assertNotIn("spawn", row.get_subtitle())
+            self.assertNotIn("Alt+Z", row.get_subtitle())
             row.more_button.emit("clicked")
-            self.assertEqual(
-                row.get_subtitle(), f"{HINTS['ToggleKey']}\nMore & how:\n{guide.command}"
-            )
+            self.assertEqual(row.get_subtitle(), f"{HINTS['ToggleKey']}\nMore & how:\nAlt+Z")
             self.assertEqual(row.more_button.get_tooltip_text(), "Copy command")
             self.assertEqual(copied, [])
             row.more_button.emit("clicked")
-        self.assertEqual(copied, [guide.command])
-        self.assertEqual(said, [("Copied: " + guide.command, None)])
+            self.assertEqual(row.more_button.get_tooltip_text(), "Copied")
+            # The open guide follows the switch key.
+            guide.return_value = second
+            page.hotkeys["ToggleKey"].emit("recorded", "Alt+Alt_L")
+            self.assertIn("Super+Z", row.get_subtitle())
+            row.more_button.emit("clicked")
+        self.assertEqual(copied, ["Alt+Z", "Super+Z"])
 
     def test_the_switch_key_offers_nothing_without_the_command(self):
         with mock.patch.object(global_shortcut, "guide", return_value=None):

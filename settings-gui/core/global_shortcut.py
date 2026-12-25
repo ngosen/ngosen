@@ -15,6 +15,7 @@ COMMAND = "ngosen-toggle"
 MODIFIERS = ("Control", "Alt", "Super", "Shift")
 
 NIRI, HYPRLAND, SWAY = "niri", "hyprland", "sway"
+SWAY_NAMES = {"Alt": "Mod1", "Super": "Mod4", "Ctrl": "Ctrl"}
 SOCKETS = {
     NIRI: "NIRI_SOCKET",
     HYPRLAND: "HYPRLAND_INSTANCE_SIGNATURE",
@@ -30,7 +31,7 @@ PLACES = {
     NIRI: N_("In niri, add this line inside binds { } in config.kdl:"),
     HYPRLAND: N_("In Hyprland, add this line to {file}:"),
     SWAY: N_("In Sway, add this line to its config file:"),
-    "KDE": N_("In System Settings, open Keyboard, then Shortcuts, and add a command:"),
+    "KDE": N_("In System Settings, search for Shortcuts and add this command:"),
     "GNOME": N_(
         "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts,"
         " and add this command:"
@@ -41,6 +42,9 @@ PLACES = {
     ),
     "XFCE": N_("In Settings, open Keyboard, then Application Shortcuts, and add this command:"),
 }
+# These run the command again and again while the shortcut is held.
+REPEATING = ("GNOME", "XFCE")
+TAP = N_("Tap the shortcut; holding it switches back and forth.")
 ANYWHERE = N_("Add this command to the keyboard shortcuts of your desktop:")
 
 
@@ -63,13 +67,18 @@ def _desktop(env):
     return next((desktop for desktop, socket in SOCKETS.items() if env.get(socket)), "")
 
 
-def _uses_lua(env):
+def _hyprland_config(env):
+    """The name of the config file Hyprland reads."""
+    if env.get("HYPRLAND_CONFIG"):
+        return os.path.basename(env["HYPRLAND_CONFIG"])
     config = env.get("XDG_CONFIG_HOME") or os.path.join(env.get("HOME", ""), ".config")
     folder = os.path.join(config, "hypr")
     # Hyprland reads the Lua file when both are there, and newer versions read nothing else.
-    return os.path.exists(os.path.join(folder, "hyprland.lua")) or not os.path.exists(
-        os.path.join(folder, "hyprland.conf")
+    lua, old = "hyprland.lua", "hyprland.conf"
+    only_old = not os.path.exists(os.path.join(folder, lua)) and os.path.exists(
+        os.path.join(folder, old)
     )
+    return old if only_old else lua
 
 
 def _modifiers_alone(hotkey):
@@ -104,23 +113,26 @@ def guide(model, env=os.environ, which=shutil.which):
     if not which(COMMAND):
         return None
     taken = _taken(model)
-    alt = {"Alt"} not in taken
+    free = [keys for keys in (("Alt",), ("Super",)) if set(keys) not in taken]
+    held = free[0] if free else ("Ctrl", "Alt")
     desktop = _desktop(env)
     place = _(PLACES.get(desktop, ANYWHERE))
     command = COMMAND
     # Held keys repeat in niri and Sway, which would switch back and forth.
     if desktop == NIRI:
-        command = f'{"Alt" if alt else "Super"}+Z repeat=false {{ spawn "{COMMAND}"; }}'
+        command = f'{"+".join(held)}+Z repeat=false {{ spawn "{COMMAND}"; }}'
     elif desktop == SWAY:
-        command = f"bindsym --no-repeat {'Mod1' if alt else 'Mod4'}+z exec {COMMAND}"
+        command = (
+            f"bindsym --no-repeat {'+'.join(SWAY_NAMES[key] for key in held)}+z exec {COMMAND}"
+        )
     elif desktop == HYPRLAND:
-        key = "ALT" if alt else "SUPER"
-        if _uses_lua(env):
-            place = place.format(file="hyprland.lua")
-            command = f'hl.bind("{key} + Z", hl.dsp.exec_cmd("{COMMAND}"))'
+        keys = [key.upper() for key in held]
+        config = _hyprland_config(env)
+        place = place.format(file=config)
+        if config.endswith(".lua"):
+            command = f'hl.bind("{" + ".join(keys)} + Z", hl.dsp.exec_cmd("{COMMAND}"))'
         else:
-            place = place.format(file="hyprland.conf")
-            command = f"bind = {key}, Z, exec, {COMMAND}"
+            command = f"bind = {' '.join(keys)}, Z, exec, {COMMAND}"
     text = [_(INTRO)]
     if taken:
         text.append(
@@ -128,5 +140,7 @@ def guide(model, env=os.environ, which=shutil.which):
                 keys=", ".join(_shown(keys) for keys in taken)
             )
         )
+    if desktop in REPEATING:
+        text.append(_(TAP))
     text.append(place)
     return Guide("\n".join(text), command)

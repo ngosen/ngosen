@@ -1071,8 +1071,12 @@ msgid "In Sway, add this line to its config file:"
 msgstr "Trong Sway, dán dòng này vào file cấu hình:"
 
 #: settings-gui/core/global_shortcut.py
-msgid "In System Settings, open Keyboard, then Shortcuts, and add a command:"
-msgstr "Trong Thiết lập hệ thống, mở Bàn phím, vào Phím tắt rồi thêm lệnh này:"
+msgid "In System Settings, search for Shortcuts and add this command:"
+msgstr "Trong Thiết lập hệ thống, tìm Phím tắt rồi thêm lệnh này:"
+
+#: settings-gui/core/global_shortcut.py
+msgid "Tap the shortcut; holding it switches back and forth."
+msgstr "Bấm phím tắt rồi thả ngay, giữ lâu thì đổi qua đổi lại."
 
 #: settings-gui/core/global_shortcut.py
 msgid "In Settings, open Keyboard, then View and Customize Shortcuts, then Custom Shortcuts, and add this command:"

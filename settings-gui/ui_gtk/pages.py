@@ -31,7 +31,6 @@ from core.catalog import (
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
 from core.learned import Learned
-from core.system_check import copied_text
 from gi.repository import Adw, Gtk
 from i18n import _
 
@@ -109,6 +108,9 @@ class SettingsPage:
         self.rows = {}
         self.hotkeys = {}
         self.offer = None
+        # The desktop shortcut guide once shown, and what keeps it in step with the switch key.
+        self.guide = None
+        self._follow_key = lambda: None
         self._following = False
         self.page = Adw.PreferencesPage(title=title, icon_name=icon)
         if category in PAGE_LINES:
@@ -274,21 +276,24 @@ class SettingsPage:
             button.set_tooltip_text(name)
             button.update_property([Gtk.AccessibleProperty.LABEL], [name])
 
-        def clicked(_button):
-            text, command = global_shortcut.guide(self.model)
-            if row.guide_shown:
-                copy_text(command)
-                self.notify(copied_text(command), None)
-                return
-            row.guide_shown = True
-            row.set_subtitle(f"{hint}\n{text}\n{command}")
+        def show():
+            self.guide = global_shortcut.guide(self.model)
+            row.set_subtitle(f"{hint}\n{self.guide.text}\n{self.guide.command}")
             look("edit-copy-symbolic", _("Copy command"))
 
-        row.guide_shown = False
+        def clicked(_button):
+            if self.guide is None:
+                show()
+                return
+            copy_text(self.guide.command)
+            # Said here: a toast would take the place of one with Undo.
+            look("object-select-symbolic", _("Copied"))
+
         look("help-about-symbolic", _("Learn more"))
         button.connect("clicked", clicked)
         row.more_button = button
         row.add_suffix(button)
+        self._follow_key = lambda: self.guide is not None and show()
 
     def _offer(self, key):
         # Upgrades kept Ctrl+Space; UniKey's key is one click away.
@@ -309,6 +314,7 @@ class SettingsPage:
             self.model.set_toggle_key(text, key)
             self.hotkeys[key].set_key(self.model.shown_toggle_key(key))
             self.offer.set_visible(not self.model.toggle_is_ctrl_shift(key))
+            self._follow_key()
         else:
             self.model.set_first_hotkey(key, text)
             self.hotkeys[key].set_key(self._first(key))
@@ -465,10 +471,8 @@ class TypingPage(SettingsPage):
         open_check=None,
         open_learned=None,
         other_methods=False,
-        notify=None,
     ):
         self.tip = tip
-        self.notify = notify
         self.open_learned = open_learned
         self.on_tip = on_tip
         self.open_check = open_check

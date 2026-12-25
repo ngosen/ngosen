@@ -529,28 +529,42 @@ class HintTest(unittest.TestCase):
         self.assertEqual(hint.text(), f"{short} {more}")
         self.assertEqual(hint.focusPolicy(), Qt.NoFocus)
 
+    def switch_key_hint(self, page):
+        return next(
+            x
+            for x in page.findChildren(QLabel)
+            if getattr(x, "search_text", None) == HINTS["ToggleKey"]
+        )
+
     def test_the_switch_key_offers_a_desktop_shortcut_to_copy(self):
-        said = []
         guide = global_shortcut.Guide("More & how:", 'Alt+Z { spawn "x"; }')
         with mock.patch.object(global_shortcut, "guide", return_value=guide):
-            page = DynamicSettingsPage(
-                FakeDBusHandler(), notify=lambda text, undo: said.append((text, undo))
-            )
-            short = HINTS["ToggleKey"]
-            hint = next(
-                x for x in page.findChildren(QLabel) if getattr(x, "search_text", None) == short
-            )
+            page = DynamicSettingsPage(FakeDBusHandler())
+            hint = self.switch_key_hint(page)
             self.assertNotIn("spawn", hint.text())
             hint.linkActivated.emit("more")
             self.assertIn("More &amp; how:", hint.text())
             self.assertIn("Alt+Z { spawn &quot;x&quot;; }", hint.text())
             hint.linkActivated.emit("copy")
         self.assertEqual(QApplication.clipboard().text(), guide.command)
-        self.assertEqual(said, [("Copied: " + guide.command, None)])
+        self.assertIn(">Copied</a>", hint.text())
+
+    def test_the_open_guide_follows_the_switch_key(self):
+        guides = [global_shortcut.Guide("How:", line) for line in ("Alt+Z", "Super+Z")]
+        with mock.patch.object(global_shortcut, "guide", return_value=guides[0]) as guide:
+            page = DynamicSettingsPage(FakeDBusHandler())
+            hint = self.switch_key_hint(page)
+            hint.linkActivated.emit("more")
+            guide.return_value = guides[1]
+            page.controls["ToggleKey"].textChanged.emit("Alt+Alt_L")
+            self.assertIn("Super+Z", hint.text())
+            self.assertNotIn("Alt+Z", hint.text())
+            hint.linkActivated.emit("copy")
+        self.assertEqual(QApplication.clipboard().text(), "Super+Z")
 
     def test_the_switch_key_offers_nothing_without_the_command(self):
         with mock.patch.object(global_shortcut, "guide", return_value=None):
-            page = DynamicSettingsPage(FakeDBusHandler(), notify=lambda text, undo: None)
+            page = DynamicSettingsPage(FakeDBusHandler())
         self.assertIn(HINTS["ToggleKey"], [x.text() for x in page.findChildren(QLabel)])
 
     def test_every_rest_of_a_hint_has_a_vietnamese_line(self):

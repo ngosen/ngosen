@@ -368,7 +368,6 @@ class NgoSenSettingsWindow(QMainWindow):
                 tip=whats_new_content.random_tip(),
                 on_tip=self.show_tips,
                 open_page=self.show_page,
-                notify=self.show_check_message,
             )
 
         def create_quick():

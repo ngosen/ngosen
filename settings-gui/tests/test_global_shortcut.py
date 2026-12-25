@@ -49,6 +49,17 @@ class GuideTest(unittest.TestCase):
                 self.assertEqual(shown.command, expected)
                 self.assertIn("hyprland.lua" if expected == lua else "hyprland.conf", shown.text)
 
+    def test_hyprland_with_a_config_of_its_own(self):
+        shown = guide("Hyprland", HYPRLAND_CONFIG="/etc/mine.conf")
+        self.assertEqual(shown.command, "bind = ALT, Z, exec, ngosen-toggle")
+        self.assertIn("mine.conf", shown.text)
+        self.assertIn("hl.bind", guide("Hyprland", HYPRLAND_CONFIG="/etc/mine.lua").command)
+
+    def test_only_desktops_that_repeat_the_command_say_to_tap(self):
+        for desktop, repeats in (("GNOME", True), ("XFCE", True), ("KDE", False), ("niri", False)):
+            with self.subTest(desktop=desktop):
+                self.assertEqual(global_shortcut.TAP in guide(desktop).text, repeats)
+
     def test_other_desktops_get_the_command_and_where_to_add_it(self):
         for desktop, place in (
             ("KDE", "In System Settings"),
@@ -92,10 +103,17 @@ class GuideTest(unittest.TestCase):
                 self.assertIn(" Mod4+z ", guide("sway", values).command)
                 self.assertIn('"SUPER + Z"', guide("Hyprland", values).command)
 
+    def test_alt_and_super_in_use_leave_ctrl_alt(self):
+        values = {"LockWordModifier": "Alt", "ToggleKey": {"0": "Super+Super_L"}}
+        self.assertTrue(guide("niri", values).command.startswith("Ctrl+Alt+Z "))
+        self.assertIn(" Ctrl+Mod1+z ", guide("sway", values).command)
+        self.assertIn('"CTRL + ALT + Z"', guide("Hyprland", values).command)
+
     def test_every_line_is_in_vietnamese(self):
         catalog = vietnamese_catalog()
         for text in (
             global_shortcut.INTRO,
+            global_shortcut.TAP,
             global_shortcut.ANYWHERE,
             *global_shortcut.PLACES.values(),
         ):

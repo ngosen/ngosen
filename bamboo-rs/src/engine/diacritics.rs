@@ -179,15 +179,17 @@ fn slips_apart(a: &str, b: &str) -> usize {
     d[a.len()][b.len()]
 }
 
-/// What the box offers for a run's first word typed without marks.
+/// What the box offers for a whole word typed without marks.
 #[derive(Default)]
-pub struct FirstWord {
+pub struct MarkedWord {
     /// Its spellings with marks, best first.
     pub marks: Vec<String>,
     /// The share of `Completer::whole_words`.
     pub whole: f64,
     /// The listed name the best spelling begins (`Việt Nam`), with capitals.
     pub name: Option<String>,
+    /// Whether the word starts a run.
+    pub starts_run: bool,
 }
 
 /// A change and where it sits in the field: `after` committed words lie between it and the
@@ -1490,6 +1492,11 @@ impl Diacritics {
         self.adds_marks = on;
     }
 
+    /// Whether words typed without marks get them in the field.
+    fn marks_words(&self) -> bool {
+        self.adds_marks && !self.changes_nothing
+    }
+
     /// Whether `keys` hold a key of the input method that is no letter, as a VNI digit: the field
     /// shows it apart from the word's letters.
     fn has_mark_key_apart(&self, keys: &str) -> bool {
@@ -1717,26 +1724,42 @@ impl Diacritics {
         self.completer = on.then(|| shared_completer(lock(&self.dictionary).table()));
     }
 
-    /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after the
-    /// words the run shows, by the table and what was learned; a run that ended leaves a sentence
-    /// start. Words have their tones placed as `style` says.
-    pub fn suggestions(&self, typed: &str, keys: &str, n: usize, style: ToneStyle) -> Vec<String> {
+    /// The words the run shows before the one being typed, as the box reads them; a run that ended
+    /// leaves a sentence start. Costly, so a key reads them once for all the box offers.
+    pub fn words_before(&self, style: ToneStyle) -> Vec<String> {
+        if self.completer.is_none() {
+            return Vec::new();
+        }
+        self.read_with_marks(self.shown_before(), style)
+    }
+
+    /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after
+    /// `before`, the run's `words_before`, by the table and what was learned. Words have their
+    /// tones placed as `style` says.
+    pub fn suggestions(
+        &self,
+        before: &[String],
+        typed: &str,
+        keys: &str,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
         let Some(completer) = &self.completer else {
             return Vec::new();
         };
         let learned = lock(&self.dictionary).snapshot();
-        let read = self.read_with_marks(self.shown_before(), style);
-        let context: Vec<&str> = read.iter().map(String::as_str).collect();
+        let context: Vec<&str> = before.iter().map(String::as_str).collect();
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
     }
 
     /// Up to `n` runs of up to `words` words that begin with a word begun as `typed`, with keys
-    /// `keys`, after the words the run shows, best first; a run that makes a listed name gets
-    /// its capitals (`viet` → `Việt Nam`).
+    /// `keys`, after `before`, the run's `words_before`, best first; a run that makes a listed
+    /// name gets its capitals (`viet` → `Việt Nam`).
     pub fn phrases(
         &self,
+        before: &[String],
         typed: &str,
         keys: &str,
         words: usize,
@@ -1750,8 +1773,7 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
-        let read = self.read_with_marks(self.shown_before(), style);
-        let mut context: Vec<&str> = read.iter().map(String::as_str).collect();
+        let mut context: Vec<&str> = before.iter().map(String::as_str).collect();
         // A first word left plain on purpose leads the table to runs it saw typed without marks.
         if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
             context.remove(0);
@@ -1814,33 +1836,47 @@ impl Diacritics {
             .collect()
     }
 
-    /// The spellings with marks of `typed`, a word without marks that starts a run, best first,
-    /// the share of `Completer::whole_words`, and the listed name the best one begins when the
-    /// next word is sure enough; none when the box offers no word of just those letters. Such a
-    /// word is left plain at its word end, so the box offers its marks instead.
-    pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> FirstWord {
+    /// The spellings with marks of `typed`, a word without marks after `before`, the run's
+    /// `words_before`: best first, with the share of `Completer::whole_words` and the listed name
+    /// the best one begins when the next word is sure enough. None when the box offers no word of
+    /// just those letters. A run's first word is left plain at its word end, so the box offers its
+    /// marks instead; a later one gets them there, so it is offered them only `within_run` and
+    /// while no marks are added.
+    pub fn marked_word(
+        &self,
+        before: &[String],
+        typed: &str,
+        within_run: bool,
+        style: ToneStyle,
+    ) -> MarkedWord {
         // A word taken back out of a run leaves it empty, and the next word starts it anew.
         let starts_run =
             (self.run.as_ref()).is_none_or(|run| self.over || self.starts_bare && run.is_empty());
-        let Some(completer) = self.completer.as_ref().filter(|_| starts_run) else {
-            return FirstWord::default();
+        let offered = starts_run || within_run && !self.marks_words();
+        let Some(completer) = self.completer.as_ref().filter(|_| offered) else {
+            return MarkedWord::default();
         };
         if without_diacritics(typed) != typed {
-            return FirstWord::default();
+            return MarkedWord::default();
         }
+        let context: Vec<&str> = if starts_run {
+            Vec::new()
+        } else {
+            before.iter().map(String::as_str).collect()
+        };
         let dictionary = lock(&self.dictionary);
         let learned = dictionary.snapshot();
         let table = Arc::clone(dictionary.table());
         let mut typing = dictionary.typing();
         drop(dictionary);
-        let Some((words, whole)) = completer.whole_words(&learned, &[], typed, style) else {
-            return FirstWord::default();
+        let Some((words, whole)) = completer.whole_words(&learned, &context, typed, style) else {
+            return MarkedWord::default();
         };
         if words.is_empty() {
-            return FirstWord {
-                whole,
-                ..FirstWord::default()
-            };
+            return MarkedWord::default();
+        }
+        for word in &context[context.len().saturating_sub(READ_BACK)..] {
+            typing.push(word);
         }
         typing.push(typed);
         let best = typing.choices(1, false, style).pop();
@@ -1859,14 +1895,19 @@ impl Diacritics {
                 }
             })
         });
-        FirstWord { marks, whole, name }
+        MarkedWord {
+            marks,
+            whole,
+            name,
+            starts_run,
+        }
     }
 
     /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
     /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
     /// an English word.
     pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
-        if self.changes_nothing || !self.adds_marks {
+        if !self.marks_words() {
             return false;
         }
         if composed == keys {
@@ -3419,7 +3460,7 @@ impl Diacritics {
         let mut read = shown.to_vec();
         let from = read.len().saturating_sub(READ_BACK);
         let any_plain = read[from..].iter().any(|w| without_diacritics(w) == *w);
-        if self.adds_marks && !self.changes_nothing || !any_plain || read.len() < 2 {
+        if self.marks_words() || !any_plain || read.len() < 2 {
             return read;
         }
         let words: Vec<&str> = shown[from..].iter().map(String::as_str).collect();

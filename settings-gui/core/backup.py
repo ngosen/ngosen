@@ -185,10 +185,12 @@ def _has_macro_scopes(backup):
 def refusal(dbus, backup):
     """Why the backup cannot be restored now, or empty. A running Ngó Sen from before macros had
     scopes would drop them without a word."""
-    if "macros" not in backup:
+    if all(macros.scope_of(entry) == macros.SCOPES[0] for entry in backup.get("macros", [])):
         return ""
     table = macros.MacroTable(dbus)
     table.load()
+    if table.read_failed:
+        return macros.read_failed_text()
     return "" if table.can_save_scopes(backup["macros"]) else macros.older_engine_text()
 
 

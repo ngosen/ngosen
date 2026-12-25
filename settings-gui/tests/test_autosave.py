@@ -154,7 +154,13 @@ class AutosaveTest(unittest.TestCase):
         self.assertEqual(fake.values["AutoNonVnRestore"], "True")
         self.assertIn(macros.older_engine_text(), window.message_label.text())
 
+        # Without the table there is no telling which engine runs.
+        fake.failing_tables = {"ngosen-macro"}
+        window.restore_backup(path)
+        self.assertIn(macros.read_failed_text(), window.message_label.text())
+
         # The new engine keeps them.
+        fake.failing_tables = set()
         fake.symbols_scoped = True
         window.restore_backup(path)
         self.assertEqual(fake.sub_configs["ngosen-macro"], rows)

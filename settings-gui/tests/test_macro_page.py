@@ -295,6 +295,10 @@ class FileTest(unittest.TestCase):
         page.import_from(self.file("who:WHO\nbt:biết\n"))
         self.assertEqual(self.saved()["who"], "WHO")
 
+        self.fake.symbols_scoped = True
+        page.import_from(self.file(";ngosen english usa\nusa:United States\n"))
+        self.assertEqual(self.fake.sub_configs["ngosen-macro"][-1]["Scope"], "English")
+
     def test_a_scoped_file_is_written_for_unikey(self):
         page = self.scoped_page()
         path = os.path.join(self.folder, "out.txt")

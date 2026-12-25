@@ -447,6 +447,8 @@ class MacroPage:
         self.use_file_button.set_visible(bool(self._differing))
 
     def import_from(self, path):
+        # fcitx5 may have been restarted since the page last read the table.
+        self.refresh_status()
         self._show_details()
         if self.table.read_failed:
             self._say(macros.read_failed_text())

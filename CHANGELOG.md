@@ -16,6 +16,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên Arch, gói AUR `fcitx5-ngosen-git` build mã mới nhất trên nhánh `next`, dành cho ai muốn thử trước khi phát hành. (#1629)
 - Ở trang **Gõ nhanh**, mỗi từ gõ tắt nay có **Dùng khi**: **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (lúc tắt tiếng Việt). Từ đã thêm trước đó giữ **Cả hai**, riêng từ có ký hiệu giữ **Gõ tiếng Việt**. (#1649)
 - Nâng cấp xong mà chưa khởi động lại fcitx5, trang **Gõ nhanh** nhắc việc đó ngay dưới ô **Dùng khi**. Khởi động lại rồi mới thêm được từ với mức **Gõ tiếng Việt** hoặc **Gõ tiếng Anh**. (#1657)
+- Nâng cấp xong mà chưa khởi động lại fcitx5, nhập tệp gõ tắt hoặc khôi phục bản sao lưu có từ đặt riêng **Gõ tiếng Việt** hay **Gõ tiếng Anh** thì cửa sổ nhắc khởi động lại trước, để không mất mức đã đặt. (#1659)
 - Ở trang **Gõ chữ**, **Tìm hiểu thêm** dưới **Phím chuyển Anh/Việt** nay chỉ cách gán phím tắt đổi Anh/Việt cả khi không có ô gõ, như lúc chơi game, đúng với desktop đang dùng. (#1650)
 
 ### Thay đổi

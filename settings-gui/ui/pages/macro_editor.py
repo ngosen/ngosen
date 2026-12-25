@@ -314,6 +314,8 @@ class MacroEditorPage(BaseEditorPage):
             self.export_to(path)
 
     def import_from(self, path):
+        # fcitx5 may have been restarted since the page last read the table.
+        self.read_again()
         if self.macros.read_failed:
             self._page_message(macros.read_failed_text(), error=True)
             return

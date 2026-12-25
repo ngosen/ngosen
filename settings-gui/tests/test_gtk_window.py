@@ -494,6 +494,10 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(self.saved(), before)
         self.assertEqual(said, [macros.older_engine_text()])
 
+        self.dbus.symbols_scoped = True
+        page.import_from(self.macro_file(";ngosen english who\nwho:WHO\n"))
+        self.assertEqual(self.saved()[-1], {"Key": "who", "Value": "WHO", "Scope": "English"})
+
     def test_a_row_names_a_scope_that_limits_it(self):
         page = self.scoped_page()
         rows = [row.get_subtitle() for row in page.list if getattr(row, "entry", None)]
@@ -2111,6 +2115,11 @@ class GtkBackupTest(unittest.TestCase):
         self.assertEqual(window_display.toast_text(self.window.toast), macros.older_engine_text())
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], before)
         self.assertNotEqual(self.dbus.values.get("AutoNonVnRestore"), "False")
+
+        # Without the table there is no telling which engine runs.
+        self.dbus.failing_tables = {"ngosen-macro"}
+        self.window.restore_backup(self.path)
+        self.assertEqual(window_display.toast_text(self.window.toast), macros.read_failed_text())
 
     def test_undoing_a_restore_brings_back_the_abbreviations_turned_off(self):
         dbus = ChatEngine(kept=["ko"])

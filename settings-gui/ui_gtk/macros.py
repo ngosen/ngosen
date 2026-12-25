@@ -295,8 +295,8 @@ class MacroPage:
             self.chat_offer.set_expanded(False)
 
     def refresh_status(self):
-        """Shows why this page is not in use now, and reads a table that could not be read before."""
-        if self.table.read_failed and not self.table.is_modified():
+        """Shows why this page is not in use now, and reads an outdated table again."""
+        if not self.table.is_modified() and self.table.is_outdated():
             self.table.load()
             self.refresh()
         model = page_status.read(self.table.dbus)
@@ -340,6 +340,7 @@ class MacroPage:
         self.add_button.add_css_class("suggested-action")
         self.add_button.connect("clicked", lambda _b: self._add())
         self.scope_row.add_suffix(self.add_button)
+        self.scope_row.connect("notify::selected", lambda *_a: self._check())
         self.key_row.connect("changed", lambda _r: self._show_scope_of_key())
         for row in (self.key_row, self.value_row):
             row.connect("changed", lambda _r: self._check())
@@ -551,7 +552,13 @@ class MacroPage:
         bad = macros.is_invalid_key(key)
         show_refusal(self.key_row, self.key_note, _(macros.INVALID_KEY) if bad else "")
         self.add_button.set_label(_("Update") if self._index(key) is not None else _("Add"))
-        self.add_button.set_sensitive(bool(key) and not bad and bool(self.value_row.get_text()))
+        scope = macros.SCOPES[self.scope_row.get_selected()]
+        self.add_button.set_sensitive(
+            bool(key)
+            and not bad
+            and bool(self.value_row.get_text())
+            and self.table.can_save_scope(scope)
+        )
 
     def _add(self):
         if not self.add_button.get_sensitive():

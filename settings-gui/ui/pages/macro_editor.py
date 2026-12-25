@@ -185,6 +185,7 @@ class MacroEditorPage(BaseEditorPage):
         input_layout.addWidget(value_label, 1, 0)
         input_layout.addWidget(self.input_val, 1, 1)
         self.input_scope = NoWheelComboBox()
+        self.input_scope.currentIndexChanged.connect(lambda _i: self._update_add_button_icon())
         self._scope_is_of_row = False
         for scope in macros.SCOPES:
             self.input_scope.addItem(macros.scope_label(scope), scope)
@@ -763,7 +764,7 @@ class MacroEditorPage(BaseEditorPage):
 
     def read_again(self):
         # A reload would drop a change waiting to be saved.
-        if not self.macros.read_failed or self.is_modified():
+        if self.is_modified() or not self.macros.is_outdated():
             return False
         self.load_data()
         return True
@@ -1002,7 +1003,11 @@ class MacroEditorPage(BaseEditorPage):
         # Disable button if key is invalid, empty, or value is empty
         # A row added to a table that was not read could never be saved.
         self.btn_add.setEnabled(
-            not is_invalid and bool(key) and bool(val) and not self.macros.read_failed
+            not is_invalid
+            and bool(key)
+            and bool(val)
+            and not self.macros.read_failed
+            and self.macros.can_save_scope(self.input_scope.currentData())
         )
 
         found = self._find_row_by_key(key) is not None

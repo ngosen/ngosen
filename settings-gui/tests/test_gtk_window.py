@@ -455,6 +455,22 @@ class GtkMacroPageTest(unittest.TestCase):
         page._edit(page.table.entries[1])
         self.assertEqual(page.scope_row.get_selected(), 1)
 
+    def test_a_scope_waits_for_a_restart_when_the_running_engine_drops_it(self):
+        self.dbus.symbols_scoped = False
+        page = window.Window(None, self.dbus).macros
+        self.assertIn("Restart fcitx5", page.scope_row.get_subtitle())
+        page.key_row.set_text("who")
+        page.value_row.set_text("WHO")
+        self.assertTrue(page.add_button.get_sensitive())
+        page.scope_row.set_selected(2)
+        self.assertFalse(page.add_button.get_sensitive())
+
+        self.dbus.symbols_scoped = True
+        page.refresh_status()
+        self.assertEqual(page.scope_row.get_subtitle(), macros.SCOPE_HINT)
+        self.assertTrue(page.add_button.get_sensitive())
+        self.assertEqual(page.scope_row.get_selected(), 2)
+
     def test_a_row_names_a_scope_that_limits_it(self):
         page = self.scoped_page()
         rows = [row.get_subtitle() for row in page.list if getattr(row, "entry", None)]

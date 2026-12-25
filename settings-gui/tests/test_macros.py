@@ -24,6 +24,15 @@ class MacroTableTest(unittest.TestCase):
         self.assertEqual(table.entries, [{"Key": "kg", "Value": "khô gà"}])
         self.assertFalse(table.is_modified())
 
+    def test_a_table_that_cannot_be_read_does_not_blame_an_old_engine(self):
+        fake = FakeDBusHandler({}, {"ngosen-macro": []})
+        fake.failing_tables = {"ngosen-macro"}
+        fake.symbols_scoped = False
+        table = macros.MacroTable(fake)
+        table.load()
+        self.assertTrue(table.read_failed)
+        self.assertFalse(table.drops_scopes)
+
     def test_keys_that_differ_in_case_are_one_macro(self):
         # The engine matches macro keys in any case, so only one of them could ever fire.
         fake = FakeDBusHandler(

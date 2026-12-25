@@ -699,6 +699,10 @@ class NgoSenSettingsWindow(QMainWindow):
         except (OSError, ValueError) as e:
             self._show_message(_("Failed to open backup file:\n") + str(e), error=True)
             return
+        refusal = backup.refusal(self.dbus_handler, data)
+        if refusal:
+            self._show_message(refusal, error=True)
+            return
         self._replace_all(
             lambda: backup.apply(self.dbus_handler, data),
             backup.restored_line(path, data),

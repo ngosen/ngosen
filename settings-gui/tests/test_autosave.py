@@ -13,6 +13,8 @@ from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
 from support import FakeDBusHandler, app
 from ui.main_window import NgoSenSettingsWindow
 
+from core import macros
+
 AUTO_RESTORE = "Auto Restore Invalid Words"
 
 
@@ -138,6 +140,24 @@ class AutosaveTest(unittest.TestCase):
         fake.kept = {"ae"}
         window.btn_undo.click()
         self.assertEqual(fake.kept, {"ae"})
+
+    def test_a_backup_with_scopes_waits_for_a_restart_when_the_running_engine_drops_them(self):
+        path = os.path.join(self.data_home, "b.json")
+        rows = [{"Key": "who", "Value": "WHO", "Scope": "English"}]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"config": {"AutoNonVnRestore": "False"}, "macros": rows}, f)
+        fake = FakeDBusHandler({"AutoNonVnRestore": "True"}, {"ngosen-macro": []})
+        fake.symbols_scoped = False
+        window = self.open_window(fake)
+        window.restore_backup(path)
+        self.assertEqual(fake.sub_configs["ngosen-macro"], [])
+        self.assertEqual(fake.values["AutoNonVnRestore"], "True")
+        self.assertIn(macros.older_engine_text(), window.message_label.text())
+
+        # The new engine keeps them.
+        fake.symbols_scoped = True
+        window.restore_backup(path)
+        self.assertEqual(fake.sub_configs["ngosen-macro"], rows)
 
     def test_a_restore_with_no_way_back_writes_nothing(self):
         path = os.path.join(self.data_home, "b.json")

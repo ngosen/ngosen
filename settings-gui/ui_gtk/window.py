@@ -430,6 +430,10 @@ class Window(Adw.ApplicationWindow):
         except (OSError, ValueError) as e:
             self._show(Adw.Toast(title=_("Failed to open backup file:\n").strip() + " " + str(e)))
             return
+        refusal = backup.refusal(self.dbus, data)
+        if refusal:
+            self._show(Adw.Toast(title=refusal))
+            return
         self._replace_all(
             lambda: backup.apply(self.dbus, data),
             backup.restored_line(path, data),

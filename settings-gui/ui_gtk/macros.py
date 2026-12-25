@@ -458,6 +458,9 @@ class MacroPage:
             return
         before = [dict(e) for e in self.table.entries]
         merged = macro_file.merge(before, found.entries)
+        if not self.table.can_save_scopes(merged.entries):
+            self._say(macros.older_engine_text())
+            return
         if not merged.added:
             self._say(macro_file.nothing_new_text(path))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)

@@ -324,6 +324,9 @@ class MacroEditorPage(BaseEditorPage):
             return
         before = self._shown_values()[1]
         merged = macro_file.merge(before, found.entries)
+        if not self.macros.can_save_scopes(merged.entries):
+            self._page_message(macros.older_engine_text(), error=True)
+            return
         details = macro_file.details_text(merged, found.skipped)
         action = None
         if merged.differing:

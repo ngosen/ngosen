@@ -182,6 +182,16 @@ def _has_macro_scopes(backup):
     return marked or any("Scope" in item for item in backup["macros"])
 
 
+def refusal(dbus, backup):
+    """Why the backup cannot be restored now, or empty. A running Ngó Sen from before macros had
+    scopes would drop them without a word."""
+    if "macros" not in backup:
+        return ""
+    table = macros.MacroTable(dbus)
+    table.load()
+    return "" if table.can_save_scopes(backup["macros"]) else macros.older_engine_text()
+
+
 def apply(dbus, backup):
     """Writes what the backup holds and leaves the rest alone. Returns False if a part failed."""
     ok = True

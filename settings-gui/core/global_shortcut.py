@@ -28,7 +28,7 @@ INTRO = N_(
 )
 EACH_APP = N_(
     "Each app is chosen, so apps with a choice of their own do not change when no text field has"
-    " focus. Choose All apps to switch those too."
+    " focus. Choose All apps to switch those too, except apps set to OFF."
 )
 # Where each desktop adds a shortcut that runs a command.
 PLACES = {

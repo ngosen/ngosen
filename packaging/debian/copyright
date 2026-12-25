@@ -23,6 +23,13 @@ Copyright: 2018 Luong Thanh Lam <ltlam93@gmail.com>
            2026 Ngó Sen contributors
 License: LGPL-2.1-or-later
 
+Files: bamboo-rs/src/swipe.rs
+Copyright: 2026 Ngó Sen contributors
+           2026 Phil Trinh
+License: LGPL-2.1-or-later and Expat
+Comment: The geometry follows the swipe decoder of VietTelex
+ (https://github.com/ptrinh/VietTelex), rewritten in Rust.
+
 Files: misc/check-word-endings.py
        misc/gen-english-words.py
        misc/gen-english-over-syllables.py

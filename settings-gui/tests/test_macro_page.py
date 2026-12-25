@@ -219,6 +219,26 @@ class FileTest(unittest.TestCase):
         self.assertEqual(self.fake.sub_configs["ngosen-macro"][1], {"Key": "who", "Value": "WHO"})
         self.assertEqual(page.table.item(1, SCOPE).text(), "Both")
 
+    def test_correcting_a_new_key_keeps_the_scope_picked(self):
+        page = self.page
+        page.input_key.setText("whoo")
+        page.input_scope.setCurrentIndex(page.input_scope.findData("English"))
+        page.input_key.setText("who")
+        self.assertEqual(page.input_scope.currentData(), "English")
+
+    def test_leaving_the_key_of_a_macro_drops_the_scope_it_showed(self):
+        page = self.scoped_page()
+        page.input_key.setText("who")
+        page.input_key.setText("whom")
+        self.assertEqual(page.input_scope.currentData(), "Both")
+
+    def test_picking_a_row_shows_its_scope_though_its_key_is_already_typed(self):
+        page = self.scoped_page()
+        page.input_key.setText("who")
+        page.upsert_row("who", "WHO", scope="Vietnamese")
+        page.on_row_selected(1, 1)
+        self.assertEqual(page.input_scope.currentData(), "Vietnamese")
+
     def test_an_install_that_keeps_macros_off_in_english_says_what_both_does(self):
         self.assertEqual(self.page.scope_hint.text(), macros.SCOPE_HINT)
         self.fake = FakeDBusHandler({"EnableMacroInOffMode": "False"}, {"ngosen-macro": []})

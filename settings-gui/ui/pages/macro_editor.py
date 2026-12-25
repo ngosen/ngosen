@@ -185,6 +185,7 @@ class MacroEditorPage(BaseEditorPage):
         input_layout.addWidget(value_label, 1, 0)
         input_layout.addWidget(self.input_val, 1, 1)
         self.input_scope = NoWheelComboBox()
+        self._scope_is_of_row = False
         for scope in macros.SCOPES:
             self.input_scope.addItem(macros.scope_label(scope), scope)
         scope_label = QLabel(_("Use when:"))
@@ -978,10 +979,15 @@ class MacroEditorPage(BaseEditorPage):
         self.input_key.setFocus()
 
     def _show_scope_of_key(self):
-        # Update then keeps the scope of a macro whose key was typed, unless the user picks another.
+        """Shows the scope of the macro whose key is typed, so Update keeps it unless it is changed."""
         row = self._find_row_by_key(self.input_key.text().strip())
-        scope = self.table.item(row, KEY).data(SCOPE_ROLE) if row is not None else None
-        self.input_scope.setCurrentIndex(max(self.input_scope.findData(scope), 0))
+        if row is not None:
+            scope = self.table.item(row, KEY).data(SCOPE_ROLE)
+            self.input_scope.setCurrentIndex(max(self.input_scope.findData(scope), 0))
+        elif self._scope_is_of_row:
+            self.input_scope.setCurrentIndex(0)
+        # A scope picked for a new key stays while that key is corrected.
+        self._scope_is_of_row = row is not None
 
     def _update_add_button_icon(self):
         """Changes the Add button icon to Update if key exists and handles validation."""
@@ -1019,6 +1025,8 @@ class MacroEditorPage(BaseEditorPage):
         val_item = self.table.item(row, VALUE)
         if val_item:
             self.input_val.setText(val_item.text())
+        # A key that was already typed sends no change.
+        self._show_scope_of_key()
         self.update_button_states()
 
     def update_button_states(self):

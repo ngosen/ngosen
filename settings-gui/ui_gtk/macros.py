@@ -331,6 +331,7 @@ class MacroPage:
         self.value_row = Adw.EntryRow(title=_("Full text (e.g. khô gà)"))
         without_auto_capitals(self.value_row)
         self.value_row.add_css_class("typed-input")
+        self._scope_is_of_row = False
         self.scope_row = Adw.ComboRow(
             title=_(macros.SCOPE_TITLE),
             model=Gtk.StringList.new([macros.scope_label(scope) for scope in macros.SCOPES]),
@@ -535,12 +536,15 @@ class MacroPage:
         )
 
     def _show_scope_of_key(self):
-        # Update then keeps the scope of a macro whose key was typed, unless the user picks another.
+        """Shows the scope of the macro whose key is typed, so Update keeps it unless it is changed."""
         index = self._index(self.key_row.get_text())
-        scope = (
-            macros.scope_of(self.table.entries[index]) if index is not None else macros.SCOPES[0]
-        )
-        self.scope_row.set_selected(macros.SCOPES.index(scope))
+        if index is not None:
+            scope = macros.scope_of(self.table.entries[index])
+            self.scope_row.set_selected(macros.SCOPES.index(scope))
+        elif self._scope_is_of_row:
+            self.scope_row.set_selected(0)
+        # A scope picked for a new key stays while that key is corrected.
+        self._scope_is_of_row = index is not None
 
     def _check(self):
         key = self.key_row.get_text()
@@ -577,6 +581,8 @@ class MacroPage:
     def _edit(self, entry):
         self.key_row.set_text(entry["Key"])
         self.value_row.set_text(entry["Value"])
+        # A key that was already typed sends no change.
+        self._show_scope_of_key()
         self.editor_group.set_description(
             _(chat_shorthand.BUILTIN_HINT) if entry.get("builtin") else None
         )

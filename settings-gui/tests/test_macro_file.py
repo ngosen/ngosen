@@ -69,7 +69,11 @@ class ReadTest(unittest.TestCase):
 
     def test_a_text_of_several_lines_survives_a_file(self):
         entries = [
-            {"Key": "stk", "Value": "VCB 0123\n\nNội dung: tên + số 😊\n- hết", "Scope": "Vietnamese"},
+            {
+                "Key": "stk",
+                "Value": "VCB 0123\n\nNội dung: tên + số 😊\n- hết",
+                "Scope": "Vietnamese",
+            },
             {"Key": "kg", "Value": "khô gà"},
         ]
         path = os.path.join(self.folder.name, "macros.txt")

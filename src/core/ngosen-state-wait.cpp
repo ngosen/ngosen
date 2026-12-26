@@ -527,7 +527,8 @@ namespace ngosen {
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
         // Another selection, even if the user comes back to the same one later.
-        if (askedSelection_ && std::minmax(host_->surrounding().cursor(), host_->surrounding().anchor()) != std::pair(askedSelection_->from, askedSelection_->to))
+        const Surrounding& now = host_->surrounding();
+        if (askedSelection_ && (std::min(now.cursor(), now.anchor()) != askedSelection_->from || std::max(now.cursor(), now.anchor()) != askedSelection_->to))
             askedSelection_.reset();
         noteStillReport();
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())

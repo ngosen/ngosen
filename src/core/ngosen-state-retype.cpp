@@ -84,6 +84,7 @@ namespace ngosen {
         ResetEngine(bambooEngine_.handle());
         // Its own engine, so Đoán dấu never learns keys typed while Vietnamese was off.
         CGoObject engine(newBambooEngine());
+        EngineSetMacroTable(engine.handle(), macrosHere(false));
         setOption(engine.handle());
         for (const char c : typed) {
             const bool               processed = EngineProcessKeyEvent(engine.handle(), static_cast<unsigned char>(c), 0) != 0U;
@@ -111,6 +112,7 @@ namespace ngosen {
         if (isCommandLine() && !engine_->options().guessInTerminals)
             return typed;
         CGoObject engine(newBambooEngine());
+        EngineSetMacroTable(engine.handle(), macrosHere(false));
         setOption(engine.handle());
         EngineSetDiacritics(engine.handle(), diacritics);
         const ngosen::UniqueCPtr<char> guessed(EngineRestoreText(engine.handle(), typed.c_str()));

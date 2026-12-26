@@ -302,7 +302,7 @@ namespace fcitx {
         // A macro set for English expands there even for those who keep the others to Vietnamese.
         const bool both    = config_.enableMacroInOffMode.value();
         const auto english = [both](const ngosenMacro& macro) { return *macro.scope == MacroScope::English || (both && *macro.scope == MacroScope::Both); };
-        const auto oneLine = [](const ngosenMacro& macro) { return macro.value->find('\n') == std::string::npos; };
+        const auto oneLine = [](const ngosenMacro& macro) { return macro.value->find_first_of("\r\n") == std::string::npos; };
         macroTableObject_.reset(newMacroTable(macroTables_, vietnamese));
         englishMacroTableObject_.reset(newMacroTable(macroTables_, english));
         oneLineMacroTableObject_.reset(newMacroTable(macroTables_, [&](const ngosenMacro& macro) { return vietnamese(macro) && oneLine(macro); }));

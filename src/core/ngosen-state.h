@@ -92,9 +92,10 @@ namespace ngosen {
         // A new engine for this field's input method, which the caller owns.
         uintptr_t newBambooEngine() const;
         // Gives this field's engine Đoán dấu while it is on, typing Vietnamese, in a field that shows its text.
-        void syncDiacritics();
-        void syncShorthand();
-        void syncMacros();
+        void      syncDiacritics();
+        void      syncShorthand();
+        void      syncMacros();
+        uintptr_t macrosHere(bool english) const;
 
         /**
          * @brief Main key event handler.
@@ -1237,6 +1238,7 @@ namespace ngosen {
         bool         inEditorTerminal() const;
         bool         typesCommands() const;
         void         checkFirstLetters();
+        bool         hidesFirstLetter() const;
         void         resetLetterCheckOnFieldChange();
         std::string  xtermText_; ///< surrounding text last reported while keepsOnlyCommits() held
         // A commit waiting for the app to start a composition on its preedit.

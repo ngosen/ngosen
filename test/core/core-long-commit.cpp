@@ -56,6 +56,7 @@ namespace {
         field.surroundingText = true;
         field.preedit         = true;
         field.relayedByShell  = relayedByShell;
+        field.appNameCurrent  = true;
         return field;
     }
 
@@ -181,10 +182,28 @@ namespace {
 
         // Leaves focus and comes back in the same context, where the field then shows this text.
         void refocus(Mode mode, const std::string& shows) {
-            host->setHasFocus(false);
-            state->deactivate(true);
+            leave();
             host->setHasFocus(true);
             state->activate(mode, true);
+            host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
+            state->surroundingUpdated();
+        }
+
+        void leave() {
+            host->setHasFocus(false);
+            state->deactivate(true);
+        }
+
+        void comeBack(const std::string& shows) {
+            host->setHasFocus(true);
+            state->activate(Mode::Sen, true);
+            host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
+            state->surroundingUpdated();
+        }
+
+        // The field reports what it was sent so far.
+        void showsSent() {
+            const std::string shows = sent();
             host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
             state->surroundingUpdated();
         }
@@ -244,6 +263,176 @@ namespace {
             const auto again = run.state->convertSelection();
             run.loop.pump(1000);
             check(again == ngosen::ConvertResult::Busy && run.sent().size() >= text.size(), "Convert: a second one waits for the first", run.sent());
+        }
+        // convertCase 1 changes the text, so ask the core what a finished conversion sends.
+        const std::string whole = [&] {
+            Converting run(makeField("dbus", "gedit"), text);
+            return run.sent();
+        }();
+        for (const Field& field : {gnomeChrome, makeField("wayland", "google-chrome")}) {
+            Converting run(field, text);
+            run.showsSent();
+            run.press('z');
+            run.leave();
+            run.loop.pump(1500);
+            check(run.sent().size() < whole.size(), field.frontend + ", Convert: leaving the field stops it", run.sent());
+            run.comeBack(run.sent());
+            const auto again = run.state->convertSelection();
+            run.loop.pump(1000);
+            check(again == ngosen::ConvertResult::Converted && run.sent() == whole, field.frontend + ", Convert: the key pressed again sends the rest", run.sent());
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, field.frontend + ", Convert: the rest goes out once");
+        }
+        {
+            Converting run(gnomeChrome, text);
+            run.showsSent();
+            run.refocus(Mode::Sen, "ô khác");
+            run.loop.pump(500);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: a quick switch to another field loses nothing", run.sent());
+        }
+        {
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest, "Convert: a field without the sent part is asked about first");
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == part + whole, "Convert: a part the field never showed is sent again", run.sent());
+        }
+        {
+            // The last part lands before focus leaves, and its report comes too late.
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: a part reported late is not sent again", run.sent());
+        }
+        {
+            // Two tabs of a browser are one app.
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("tab khác");
+            run.state->convertSelection();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("tab thứ ba");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest && run.sent() == part, "Convert: each field is asked about anew", run.sent());
+        }
+        {
+            Field early          = gnomeChrome;
+            early.appNameCurrent = false;
+            Converting run(early, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.host->setField(gnomeChrome);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: an app named only later gets the rest after the part it was sent", run.sent());
+        }
+        {
+            const std::string spaced = std::string(3950, 'x') + "\u00a0" + std::string(10, 'y') + " " + std::string(3000, 'z');
+            Converting        run(gnomeChrome, spaced);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(part);
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent().size() == spaced.size(), "Convert: a non-breaking space does not hide the part", run.sent());
+        }
+        {
+            // GNOME Shell without its extension names no app.
+            Converting run(makeField("ibus", "gnome-shell", true), text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("ô khác");
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, "Convert: an app without a name gets the rest only after the part it was sent");
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: and then it does", run.sent());
+        }
+        {
+            // The framework names the next app before the first one lost its focus.
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.host->setField(makeField("ibus", "slack", true));
+            run.loop.pump(1500);
+            run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, "Convert: the rest is not kept under the next app's name");
+        }
+        {
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            auto                owned = std::make_unique<FakeHost>(run.loop, makeField("ibus", "slack", true));
+            FakeHost*           other = owned.get();
+            ngosen::TypingState chat(&run.resources, std::move(owned));
+            const auto          there = chat.convertSelection();
+            check(there == ngosen::ConvertResult::NoSelection && other->commits().empty(), "Convert: the rest does not go to another app");
+        }
+        {
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            const std::string second = "b" + text;
+            run.host->setSurrounding(second, 0, static_cast<unsigned int>(ngosen::utf8::length(second)));
+            run.state->convertSelection();
+            const std::string sent = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest, "Convert: a field without the sent part is asked about first");
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            const std::string afterFirst = run.sent();
+            run.state->convertSelection();
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(afterFirst == sent + "B" + whole && run.sent() == afterFirst + whole, "Convert: a second interruption keeps the first rest", run.sent());
+        }
+        {
+            // The app reports the deletion first, and the text before the selection ends as the part does.
+            Converting run(gnomeChrome, text);
+            run.loop.pump(1000);
+            const std::string part   = run.host->commits().front();
+            const std::string before = part.substr(part.rfind('\n'));
+            const auto        length = [](const std::string& s) { return static_cast<unsigned int>(ngosen::utf8::length(s)); };
+            run.host->setSurrounding(before + text, length(before), length(before + text));
+            const std::string first = run.sent();
+            run.state->convertSelection();
+            run.host->setSurrounding(before, static_cast<unsigned int>(ngosen::utf8::length(before)));
+            run.state->surroundingUpdated();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(before);
+            run.state->convertSelection();
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == first + part + whole, "Convert: a report of the deletion alone does not show the part", run.sent());
+        }
+        {
+            Converting run(gnomeChrome, std::string(3000, 'x') + " " + std::string(3000, 'y') + "\n");
+            run.showsSent();
+            run.loop.pump(60);
+            run.showsSent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(run.sent());
+            const auto again = run.state->convertSelection();
+            check(run.host->commits().size() == 2 && again == ngosen::ConvertResult::NoSelection, "Convert: a part that ends in a line break is seen", run.sent());
         }
         {
             Converting run(makeField("dbus", "gedit"), text);

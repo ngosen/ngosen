@@ -89,8 +89,9 @@ namespace ngosen::test {
         // Wide fixing has its own tests in the Rust core; these pin what normal fixing does.
         options_.wideFixing = false;
 
-        char* empty[] = {nullptr};
-        macroTable_   = NewMacroTable(empty);
+        char* empty[]      = {nullptr};
+        macroTable_        = NewMacroTable(empty);
+        oneLineMacroTable_ = NewMacroTable(empty);
         // Read once: tests build many of these, and the lists never change.
         // The engine loads the system dictionary even with the custom dictionary off.
         static const uintptr_t dictionary    = systemDictionary();
@@ -106,9 +107,11 @@ namespace ngosen::test {
     }
 
     namespace {
-        uintptr_t tableOf(const std::vector<std::pair<std::string, std::string>>& macros) {
+        uintptr_t tableOf(const std::vector<std::pair<std::string, std::string>>& macros, bool oneLineOnly = false) {
             std::vector<char*> pairs;
             for (const auto& [key, value] : macros) {
+                if (oneLineOnly && value.find('\n') != std::string::npos)
+                    continue;
                 pairs.push_back(const_cast<char*>(key.c_str()));   //NOLINT
                 pairs.push_back(const_cast<char*>(value.c_str())); //NOLINT
             }
@@ -120,11 +123,15 @@ namespace ngosen::test {
     void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
         DeleteObject(macroTable_);
         macroTable_ = tableOf(macros);
+        DeleteObject(oneLineMacroTable_);
+        oneLineMacroTable_ = tableOf(macros, true);
     }
 
     void FakeResources::setEnglishMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
         DeleteObject(englishMacroTable_);
         englishMacroTable_ = tableOf(macros);
+        DeleteObject(oneLineEnglishMacroTable_);
+        oneLineEnglishMacroTable_ = tableOf(macros, true);
     }
 
     void FakeResources::learnDiacriticsInto(const std::string& path) {
@@ -153,6 +160,8 @@ namespace ngosen::test {
     FakeResources::~FakeResources() {
         DeleteObject(macroTable_);
         DeleteObject(englishMacroTable_);
+        DeleteObject(oneLineMacroTable_);
+        DeleteObject(oneLineEnglishMacroTable_);
         DeleteObject(diacritics_);
         DeleteObject(ownShorthand_);
     }

@@ -78,6 +78,9 @@ namespace ngosen::test {
         // Saves what Đoán dấu learned since the last call; false when it learned nothing.
         bool learnedDiacritics();
         // Replaces the macro table; call before building a TypingState.
+        uintptr_t oneLineMacroTable(bool english) const override {
+            return english && englishMacroTable_ != 0 ? oneLineEnglishMacroTable_ : oneLineMacroTable_;
+        }
         void setMacros(const std::vector<std::pair<std::string, std::string>>& macros);
         // Gives English typing a macro table of its own.
         void setEnglishMacros(const std::vector<std::pair<std::string, std::string>>& macros);
@@ -98,15 +101,17 @@ namespace ngosen::test {
       private:
         Options                  options_;
         std::vector<KeymapEntry> customKeymap_;
-        uintptr_t                dictionary_        = 0;
-        uintptr_t                macroTable_        = 0;
-        uintptr_t                englishMacroTable_ = 0;
-        uintptr_t                englishWords_      = 0;
-        uintptr_t                keepWords_         = 0;
-        uintptr_t                chatShorthand_     = 0;
-        uintptr_t                ownShorthand_      = 0;
-        uintptr_t                diacritics_        = 0;
-        uintptr_t                shipped_           = 0;
+        uintptr_t                dictionary_               = 0;
+        uintptr_t                macroTable_               = 0;
+        uintptr_t                englishMacroTable_        = 0;
+        uintptr_t                oneLineMacroTable_        = 0;
+        uintptr_t                oneLineEnglishMacroTable_ = 0;
+        uintptr_t                englishWords_             = 0;
+        uintptr_t                keepWords_                = 0;
+        uintptr_t                chatShorthand_            = 0;
+        uintptr_t                ownShorthand_             = 0;
+        uintptr_t                diacritics_               = 0;
+        uintptr_t                shipped_                  = 0;
         Recorder                 recorder_;
     };
 

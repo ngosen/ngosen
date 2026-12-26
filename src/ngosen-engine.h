@@ -221,6 +221,7 @@ namespace fcitx {
          */
         uintptr_t macroTable() const override;
         uintptr_t englishMacroTable() const override;
+        uintptr_t oneLineMacroTable(bool english) const override;
 
         uintptr_t englishWords() const override {
             return englishWords_.handle();
@@ -310,6 +311,8 @@ namespace fcitx {
         ngosenMacroTable                            macroTables_;
         ngosen::CGoObject                           macroTableObject_;
         ngosen::CGoObject                           englishMacroTableObject_;
+        ngosen::CGoObject                           oneLineMacroTableObject_;
+        ngosen::CGoObject                           oneLineEnglishMacroTableObject_;
         bool                                        hasEnglishMacro_ = false;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;

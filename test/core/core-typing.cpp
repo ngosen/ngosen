@@ -8049,6 +8049,38 @@ namespace {
         check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
     }
 
+    // A shell runs a text of several lines as commands, so there the abbreviation stays as typed.
+    void testMacroOfSeveralLines() {
+        const auto typed = [](const Field& field, const ngosen::test::AppQuirks& quirks = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
+            return typedShort(
+                mode, "stk hn ",
+                [](FakeResources& r) {
+                    r.mutableOptions().enableMacro          = true;
+                    r.mutableOptions().enableMacroInOffMode = true;
+                    r.setMacros({{"stk", "one\ntwo"}, {"hn", "Hanoi"}});
+                },
+                60, field, quirks);
+        };
+        const std::string expanded = "one\ntwo Hanoi ";
+        const std::string kept     = "stk Hanoi ";
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit, ngosen::Mode::Off}) {
+            const std::string text = typed(makeField("wayland", true), {}, mode);
+            check(text == expanded, "a macro of several lines expands in a text field", text);
+        }
+        std::string text = typed(makeField("wayland", true, "code"));
+        check(text == expanded, "a macro of several lines expands in a code editor's text", text);
+        text = typed(makeField("wayland", true, "code"), {.keepsOnlyCommits = true});
+        check(text == kept, "a macro of several lines stays as typed in a code editor's terminal", text);
+        text = typed(makeField("wayland", true, "org.kde.konsole"));
+        check(text == kept, "a macro of several lines stays as typed in Konsole", text);
+        text = typed(makeField("wayland", true, "org.kde.konsole"), {}, ngosen::Mode::Preedit);
+        check(text == kept, "a macro of several lines stays as typed in Konsole with a preedit", text);
+        Field terminal    = makeField("wayland", true);
+        terminal.terminal = true;
+        text              = typed(terminal);
+        check(text.rfind("stk ", 0) == 0 && text.find("one") == std::string::npos, "a macro of several lines stays as typed in a field that says it is a terminal", text);
+    }
+
     void testXtermLearnedApp() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
         const std::string expected = "đây là tiếng việt ";
@@ -11588,6 +11620,7 @@ int main() {
     testDroppedDeletionKeptAcrossFocus();
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
+    testMacroOfSeveralLines();
     testXtermLearnedApp();
     testWebTerminalNames();
     testDeleteIsNoXtermLetter();

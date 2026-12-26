@@ -254,7 +254,7 @@ namespace fcitx {
         return cachedValue;
     }
 
-    // The macros of the scopes that `expands` accepts.
+    // The macros that `expands` accepts.
     template <typename Expands>
     static inline uintptr_t newMacroTable(const ngosenMacroTable& macroTable, Expands expands) {
         const auto&          macros = *macroTable.macros;
@@ -266,7 +266,7 @@ namespace fcitx {
             // External C API doesn't use const, but doesn't modify data
             charArray.push_back(const_cast<char*>(macro.key->data()));   //NOLINT
             charArray.push_back(const_cast<char*>(macro.value->data())); //NOLINT
-            keep.push_back(expands(*macro.scope) ? 1 : 0);
+            keep.push_back(expands(macro) ? 1 : 0);
         }
         charArray.push_back(nullptr);
         return NewMacroTableOf(charArray.data(), keep.data());
@@ -298,10 +298,15 @@ namespace fcitx {
     }
 
     void NgoSenEngine::loadMacroTables() {
-        macroTableObject_.reset(newMacroTable(macroTables_, [](MacroScope scope) { return scope != MacroScope::English; }));
+        const auto vietnamese = [](const ngosenMacro& macro) { return *macro.scope != MacroScope::English; };
         // A macro set for English expands there even for those who keep the others to Vietnamese.
-        const bool both = config_.enableMacroInOffMode.value();
-        englishMacroTableObject_.reset(newMacroTable(macroTables_, [both](MacroScope scope) { return scope == MacroScope::English || (both && scope == MacroScope::Both); }));
+        const bool both    = config_.enableMacroInOffMode.value();
+        const auto english = [both](const ngosenMacro& macro) { return *macro.scope == MacroScope::English || (both && *macro.scope == MacroScope::Both); };
+        const auto oneLine = [](const ngosenMacro& macro) { return macro.value->find('\n') == std::string::npos; };
+        macroTableObject_.reset(newMacroTable(macroTables_, vietnamese));
+        englishMacroTableObject_.reset(newMacroTable(macroTables_, english));
+        oneLineMacroTableObject_.reset(newMacroTable(macroTables_, [&](const ngosenMacro& macro) { return vietnamese(macro) && oneLine(macro); }));
+        oneLineEnglishMacroTableObject_.reset(newMacroTable(macroTables_, [&](const ngosenMacro& macro) { return english(macro) && oneLine(macro); }));
         const auto& macros = *macroTables_.macros;
         hasEnglishMacro_   = std::any_of(macros.begin(), macros.end(), [](const ngosenMacro& macro) { return *macro.scope == MacroScope::English; });
     }
@@ -330,6 +335,13 @@ namespace fcitx {
             return 0;
         }
         return englishMacroTableObject_.handle();
+    }
+
+    uintptr_t NgoSenEngine::oneLineMacroTable(bool english) const {
+        if (config_.inputMethod.value().empty()) {
+            return 0;
+        }
+        return english ? oneLineEnglishMacroTableObject_.handle() : oneLineMacroTableObject_.handle();
     }
 
     TypingStateProperty::TypingStateProperty(std::unique_ptr<ngosen::TypingState> state) : state_(std::move(state)) {}

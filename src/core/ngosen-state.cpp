@@ -178,7 +178,9 @@ namespace ngosen {
     // address or a password keeps its letters.
     // A new engine starts with the macros for Vietnamese, so this runs before each key, not on a mode change.
     void TypingState::syncMacros() {
-        const uintptr_t wanted = mode() == ngosen::Mode::Off ? engine_->englishMacroTable() : engine_->macroTable();
+        const bool      english = mode() == ngosen::Mode::Off;
+        const bool      inShell = typesCommands() || keepsOnlyCommits();
+        const uintptr_t wanted  = inShell ? engine_->oneLineMacroTable(english) : english ? engine_->englishMacroTable() : engine_->macroTable();
         if (wanted == macros_)
             return;
         EngineSetMacroTable(bambooEngine_.handle(), wanted);

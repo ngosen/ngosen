@@ -1450,7 +1450,7 @@ namespace fcitx {
             case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
             case ngosen::ConvertResult::NoSelection:
                 // A selection too long for Wayland looks the same as none.
-                if (ngosen::isStartsWith(ic->frontend(), "wayland"))
+                if (isStartsWith(ic->frontend(), "wayland"))
                     tip = _("Select the text to convert, then press the key again. Convert text longer than about 3,000 letters one part at a time.");
                 else
                     tip = _("Select the text to convert, then press the key again.");

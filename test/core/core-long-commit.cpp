@@ -298,6 +298,67 @@ namespace {
             check(run.sent() == part + whole, "Convert: a part the field never showed is sent again", run.sent());
         }
         {
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            auto                owned = std::make_unique<FakeHost>(run.loop, makeField("ibus", "slack", true));
+            FakeHost*           other = owned.get();
+            ngosen::TypingState chat(&run.resources, std::move(owned));
+            const auto          there = chat.convertSelection();
+            check(there == ngosen::ConvertResult::NoSelection && other->commits().empty(), "Convert: the rest does not go to another app");
+        }
+        {
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            const std::string second = "b" + text;
+            run.host->setSurrounding(second, 0, static_cast<unsigned int>(ngosen::utf8::length(second)));
+            run.state->convertSelection();
+            const std::string sent = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            const std::string afterFirst = run.sent();
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(afterFirst == sent + "B" + whole && run.sent() == afterFirst + whole, "Convert: a second interruption keeps the first rest", run.sent());
+        }
+        {
+            // The app reports the deletion first, and the text before the selection ends as the part does.
+            Converting run(gnomeChrome, text);
+            run.loop.pump(1000);
+            const std::string part   = run.host->commits().front();
+            const std::string before = part.substr(part.rfind('\n'));
+            const auto        length = [](const std::string& s) { return static_cast<unsigned int>(ngosen::utf8::length(s)); };
+            run.host->setSurrounding(before + text, length(before), length(before + text));
+            const std::string first = run.sent();
+            run.state->convertSelection();
+            run.host->setSurrounding(before, static_cast<unsigned int>(ngosen::utf8::length(before)));
+            run.state->surroundingUpdated();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(before);
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == first + part + whole, "Convert: a report of the deletion alone does not show the part", run.sent());
+        }
+        {
+            Converting run(gnomeChrome, std::string(3000, 'x') + " " + std::string(3000, 'y') + "\n");
+            run.showsSent();
+            run.loop.pump(60);
+            run.showsSent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(run.sent());
+            const auto again = run.state->convertSelection();
+            check(run.host->commits().size() == 2 && again == ngosen::ConvertResult::NoSelection, "Convert: a part that ends in a line break is seen", run.sent());
+        }
+        {
             Converting run(makeField("dbus", "gedit"), text);
             check(run.host->commits().size() == 1, "D-Bus: a long selection stays one commit", run.sent());
         }

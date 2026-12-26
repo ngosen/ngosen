@@ -522,7 +522,7 @@ namespace ngosen {
         reportSinceEdit_             = true;
         reportSincePart_             = true;
         // Once focus leaves, the report may be of another field.
-        if (!convertPart_.empty() && host_->hasFocus() && !longCommitRefocused_ && commitPartShown())
+        if (!convertPart_.empty() && host_->hasFocus() && !longCommitRefocused_ && convertPartShown())
             convertPart_.clear();
         editShowsHalf_              = editHalfText_ && host_->surrounding().text() == *editHalfText_;
         sinceFocus_.spaceAtEndShown = sinceFocus_.spaceAtEndShown || showsSpaceAtEnd(host_->surrounding());
@@ -1276,6 +1276,8 @@ namespace ngosen {
         commitRest_.erase(0, end);
         // Keys typed meanwhile follow the converted text.
         convertPart_ = part.substr(0, convertLeft_);
+        if (!convertPart_.empty())
+            beforeConvertPart_ = textBeforeCursor(host_->surrounding());
         convertLeft_ -= convertPart_.size();
         // Some apps report only the line the cursor is on.
         constexpr size_t EndBytes = 32;
@@ -1372,7 +1374,7 @@ namespace ngosen {
         longCommitWait_          = false;
         longCommitRefocused_     = false;
         if (!converted.empty())
-            engine_->keepConversionRest(std::move(converted));
+            engine_->keepConversionRest(host_->field().frontend, host_->field().program, std::move(converted));
     }
 
     // Outside Gõ Sen no replay can handle a key, and a passed one was handled already: both go out as typed.

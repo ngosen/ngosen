@@ -91,27 +91,39 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        commitConverted(converted.get());
+        commitConverted(converted.get(), s.isValid() ? s.text().substr(0, byteOffset(s.text(), std::min(s.cursor(), s.anchor()))) : std::string());
         return ConvertResult::Converted;
     }
 
-    void TypingState::commitConverted(const std::string& text) {
+    void TypingState::commitConverted(const std::string& text, const std::string& before) {
         const std::string part = startLongCommit(text);
         if (longCommitWait_) {
-            convertLeft_ = commitRest_.size();
-            convertPart_ = part;
+            convertLeft_       = commitRest_.size();
+            convertPart_       = part;
+            beforeConvertPart_ = before;
         }
         host_->commitText(part);
         countCommit(text);
     }
 
     ConvertResult TypingState::sendConversionRest() {
-        const std::string rest = engine_->takeConversionRest();
+        const std::string rest = engine_->takeConversionRest(host_->field().frontend, host_->field().program);
         if (rest.empty())
             return ConvertResult::NoSelection;
         reset();
-        commitConverted(rest);
+        commitConverted(rest, textBeforeCursor(host_->surrounding()));
         return ConvertResult::Converted;
+    }
+
+    // Stricter than commitPartShown, as text taken for shown is not kept. The text before the selection can end
+    // as the part does, and a report of the deletion alone shows only that text.
+    bool TypingState::convertPartShown() const {
+        const std::string before = textBeforeCursor(host_->surrounding());
+        if (before.empty() || before == beforeConvertPart_)
+            return false;
+        // The app may report only the end of a long text.
+        const size_t size = std::min(before.size(), convertPart_.size());
+        return before.compare(before.size() - size, size, convertPart_, convertPart_.size() - size, size) == 0;
     }
 
 } // namespace ngosen

@@ -75,13 +75,19 @@ namespace ngosen {
         }
 
         // The end of a converted text whose field lost focus while it was sent. The text it replaced is gone,
-        // so it waits here for the convert key pressed again, in any field as the app may open a new one.
-        void keepConversionRest(std::string rest) {
-            conversionRest_ = std::move(rest);
+        // so it waits here for the convert key pressed again in that app, which may open a new field for it.
+        void keepConversionRest(const std::string& frontend, const std::string& program, std::string rest) {
+            apps_[{frontend, program}].conversionRests.push_back(std::move(rest));
             conversionInterrupted();
         }
-        std::string takeConversionRest() {
-            return std::exchange(conversionRest_, {});
+        // The last one kept comes first, as the notice was about it.
+        std::string takeConversionRest(const std::string& frontend, const std::string& program) {
+            const auto app = apps_.find({frontend, program});
+            if (app == apps_.end() || app->second.conversionRests.empty())
+                return {};
+            std::string rest = std::move(app->second.conversionRests.back());
+            app->second.conversionRests.pop_back();
+            return rest;
         }
 
         // Apps whose fields mishandled a deletion through their surrounding text. Kept for this session
@@ -148,12 +154,12 @@ namespace ngosen {
         // What an app showed in this session. The same app can delete differently over IBus and over
         // Wayland, so the frontend is part of the key.
         struct AppHistory {
-            bool surroundingUntrusted = false;
-            bool copyFitted           = false;
-            bool keepsOnlyCommits     = false;
+            bool                     surroundingUntrusted = false;
+            bool                     copyFitted           = false;
+            bool                     keepsOnlyCommits     = false;
+            std::vector<std::string> conversionRests;
         };
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
-        std::string                                               conversionRest_;
     };
 
 } // namespace ngosen

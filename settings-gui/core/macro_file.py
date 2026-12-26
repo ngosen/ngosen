@@ -1,7 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Macro lists in the text file Unikey, EVKey and ibus-bamboo read: one `key:text` per line."""
+"""Macro lists in the text file Unikey, EVKey and ibus-bamboo read: one `key:text` per line.
+
+A text of several lines stays on its line, with EVKey's mark for each line break.
+"""
 
 import os
 from typing import NamedTuple
@@ -68,12 +71,15 @@ def parse(text):
             if word in SCOPE_WORDS:
                 scopes.update({key.lower(): SCOPE_WORDS[word] for key in keys})
             continue
-        if not line or header or line.startswith((";", "#")):
+        if not line or header or line.startswith(";"):
             continue
         key, found, value = line.partition(separator)
-        key, value = key.strip(), value.strip()
+        # A macro in EVKey, where a key may begin with #; anything else after one is a comment.
+        if line.startswith("#") and (not found or any(c.isspace() for c in key)):
+            continue
+        key, value = key.strip(), value.replace(EVKEY_LINE_BREAK, "\n").strip()
         # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
-        control = any((ord(c) < 32 and c != "\t") or c == EVKEY_LINE_BREAK for c in value)
+        control = any(ord(c) < 32 and c not in "\t\n" for c in value)
         if not found or not key or not value or control or macros.is_invalid_key(key):
             skipped.append(number)
             continue
@@ -133,7 +139,9 @@ def _scope_lines(entries):
 
 def write(path, entries):
     lines = [HEADER, *_scope_lines(entries)]
-    lines += [f"{entry['Key']}:{entry['Value']}" for entry in entries]
+    for entry in entries:
+        text = EVKEY_LINE_BREAK.join(entry["Value"].replace("\r\n", "\n").split("\n"))
+        lines.append(f"{entry['Key']}:{text}")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 

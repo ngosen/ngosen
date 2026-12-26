@@ -60,8 +60,31 @@ class ReadTest(unittest.TestCase):
         )
         self.assertEqual(found.skipped, [])
 
-    def test_an_evkey_text_with_line_breaks_is_reported(self):
-        found = macro_file.parse(EVKEY + "sig||one\ufffetwo\r\nko||không\r\n")
+    def test_reads_the_line_breaks_of_evkey(self):
+        found = macro_file.parse(EVKEY + "sig||one\ufffe\ufffetwo\r\nko||không\r\n")
+        self.assertEqual(
+            found.entries, [{"Key": "sig", "Value": "one\n\ntwo"}, {"Key": "ko", "Value": "không"}]
+        )
+        self.assertEqual(found.skipped, [])
+
+    def test_a_text_of_several_lines_survives_a_file(self):
+        entries = [
+            {"Key": "stk", "Value": "VCB 0123\n\nNội dung: tên + số 😊\n- hết", "Scope": "Vietnamese"},
+            {"Key": "kg", "Value": "khô gà"},
+        ]
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, entries)
+        found = macro_file.read(path)
+        self.assertEqual(found.entries, entries)
+        self.assertEqual(found.skipped, [])
+
+    def test_windows_line_breaks_in_a_text_are_written_once(self):
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, [{"Key": "a", "Value": "one\r\ntwo"}])
+        self.assertEqual(macro_file.read(path).entries, [{"Key": "a", "Value": "one\ntwo"}])
+
+    def test_reports_a_macro_whose_key_begins_with_a_hash(self):
+        found = macro_file.parse("# ghi chú: của tôi\n#kg:khô gà\nko:không\n")
         self.assertEqual(found.entries, [{"Key": "ko", "Value": "không"}])
         self.assertEqual(found.skipped, [2])
 

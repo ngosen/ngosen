@@ -28,6 +28,7 @@ SWITCHES = (
     "ChatShorthand",
     "GuessDiacritics",
     "FixTypos",
+    "FixMisspellings",
     "LearnDiacritics",
     "ConvertStripDiacritics",
 )

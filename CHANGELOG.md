@@ -31,7 +31,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Nhập được tệp gõ tắt đuôi `.tsv` do Ngó Sen cho Windows lưu, khi bảng có mẫu dài hoặc có emoji. Trước đây cửa sổ báo không thấy từ gõ tắt nào. (#1681)
 - Trên NixOS, cài và cập nhật nhanh hơn: máy bạn không còn phải build và chạy bộ test của Ngó Sen. (#1667)
 - Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ riêng **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**, khi bản Windows đã tách hai mục này. (#1669)
-- Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ cả **Ưu tiên từ tiếng Anh trùng phím**. (#1691)
+- Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ cả **Ưu tiên từ tiếng Anh trùng phím** và **Sửa lỗi hỏi, ngã**. (#1691, #1693)
 - Gõ tắt hoặc chuyển mã một đoạn quá dài (trên 4.000 byte, cỡ 3.000 chữ cái) không còn làm Chrome trên Wayland tắt đột ngột: Ngó Sen gửi đoạn đó thành nhiều phần. (#1671)
 - Chuyển mã một đoạn dài mà chuyển sang ô khác giữa chừng không còn mất phần chưa chuyển: Ngó Sen báo, bạn quay lại cuối đoạn rồi bấm lại phím để chèn nốt. (#1683)
 - Trong Chrome trên Wayland (cả KDE lẫn GNOME), chuyển mã khi bôi đen quá dài (trên 4.000 byte, cỡ 3.000 chữ cái, như sau Ctrl+A) không còn làm mất chữ: Ngó Sen báo để bạn chuyển từng phần. (#1685, #1688)

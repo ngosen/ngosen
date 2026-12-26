@@ -62,6 +62,7 @@ class SettingsTest(Case):
             ("ShortFinals", "1", "ShortFinals", "True"),
             ("ShortOnsets", "1", "ShortOnsets", "True"),
             ("PreferEnglish", "1", "PreferEnglish", "True"),
+            ("FixMisspellings", "0", "FixMisspellings", "False"),
             ("Macros", "1", "EnableMacro", "True"),
             ("CapitalizeMacros", "0", "CapitalizeMacro", "False"),
             ("W2U", "non-start", "W2U", "Non-Start"),

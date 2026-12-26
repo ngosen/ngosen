@@ -16,6 +16,7 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 use ngosen_bamboo::typing::{Guessing, Key, Lists, Settings, Store, Typing};
+use timsen::ToneStyle;
 
 /// Telex keys of each vowel, then the vowel without a tone and with huyền, sắc, hỏi, ngã, nặng.
 const VOWELS: [(&str, &str); 12] = [
@@ -202,6 +203,45 @@ struct Group {
     wrong: Vec<Wrong>,
 }
 
+/// `text` with each tone where the old style puts it: hoá and hóa are one word, and people write
+/// both.
+fn in_old_style(text: &str) -> String {
+    text.split_inclusive(|c: char| !c.is_alphabetic())
+        .map(|part| {
+            let word = part.trim_end_matches(|c: char| !c.is_alphabetic());
+            let lower = word.to_lowercase();
+            let old = timsen::with_style(&lower, ToneStyle::Old);
+            if old == lower {
+                return part.to_string();
+            }
+            let cased = word.chars().zip(old.chars()).map(|(was, c)| {
+                if was.is_uppercase() {
+                    c.to_uppercase().next().unwrap()
+                } else {
+                    c
+                }
+            });
+            cased.collect::<String>() + &part[word.len()..]
+        })
+        .collect()
+}
+
+#[test]
+fn a_tone_on_either_vowel_is_the_same_word() {
+    for (new, old) in [
+        ("hoá", "hóa"),
+        ("Khoẻ,", "Khỏe,"),
+        ("HOÁ", "HÓA"),
+        ("hoà-bình", "hòa-bình"),
+    ] {
+        assert_eq!(in_old_style(new), old);
+        assert_eq!(in_old_style(old), old);
+    }
+    for word in ["quý", "hoán", "Hoa", "didn't", "ALİ", ""] {
+        assert_eq!(in_old_style(word), word);
+    }
+}
+
 fn type_group(lists: &Lists, table: &Store, setting: Setting, text: &str) -> Group {
     let mut group = Group::default();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
@@ -223,7 +263,7 @@ fn type_group(lists: &Lists, table: &Store, setting: Setting, text: &str) -> Gro
             continue;
         }
         for i in 0..meant.len() {
-            if meant[i] != got[i] {
+            if in_old_style(meant[i]) != in_old_style(got[i]) {
                 half.wrong += 1;
                 group.wrong.push(Wrong {
                     meant: meant[i].to_string(),

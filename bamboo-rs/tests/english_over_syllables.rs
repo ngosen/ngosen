@@ -136,5 +136,5 @@ fn a_name_keeps_its_doubled_letter() {
         "Russia larry Mississippi "
     );
     // The shorter word is the common one, so the doubled key still undoes the tone.
-    assert_eq!(typed("off thiss "), "of this ");
+    assert_eq!(typed("tesst thiss "), "test this ");
 }

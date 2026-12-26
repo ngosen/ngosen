@@ -10,6 +10,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `nor`, `Arizona` nay giữ nguyên, trước đây ra `nỏ`, `Aiona`. (#1668)
+
+### Sửa
+
+- Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
+- Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
+
 ## [1.22.0-1] — 25/12/2026
 Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.
 Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.22.0-1).
@@ -27,7 +36,6 @@ Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 
 ### Thay đổi
 
-- Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `nor`, `Arizona` nay giữ nguyên, trước đây ra `nỏ`, `Aiona`. (#1668)
 - Từ gõ tắt mới thêm có ký hiệu như `>=` nay bung cả khi tắt tiếng Việt, như các từ gõ tắt khác. Từ gõ tắt có ký hiệu đã thêm trước đó vẫn chỉ bung khi gõ tiếng Việt. (#1645)
 - Gõ `w` (Telex) hoặc `7` (VNI) vào chữ có vần `ông`, `ôc` nay đổi sang `ưng`, `ưc`: `công` thành `cưng`, `cộng` thành `cựng` rồi gõ `s` ra `cứng`. Dùng được cả khi vừa xoá dấu cách sau chữ. (#1637)
 - Ví dụ của **Phím chốt chữ** nay chỉ thêm cách lấy chữ Việt trùng phím với từ tiếng Anh: gõ `is` (Telex) rồi nhấp `Ctrl` ra `í`. (#1646)

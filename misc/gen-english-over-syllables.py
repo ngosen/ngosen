@@ -78,9 +78,7 @@ ONLY_AFTER_ENGLISH = {"reef", "rows", "sins"}
 # Vietnamese text has the English word at most twice as often as the syllable, so the syllable comes
 # first. Left out: words whose keys are not how the syllable is typed (`refers` for rế), and `room`, which
 # news and forum posts borrow (`hết room`).
-SYLLABLE_FIRST = set(
-    "choir cost horn keen keeps meets nor now pas runs see seen sons tree".split()
-)
+SYLLABLE_FIRST = set("choir cost horn keen keeps meets nor now pas runs see seen sons tree".split())
 # Everyday words that Vietnamese text borrows (`check hàng`), yet what follows them as English is still
 # English: an encyclopedia uses them less than people do.
 ADDED_SURE = set(

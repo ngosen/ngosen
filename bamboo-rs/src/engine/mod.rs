@@ -2100,6 +2100,7 @@ impl BambooEngine {
             let own = self.is_own_word(&word.to_lowercase());
             let by_keys = typed && !written && !picked && !swiped;
             d.set_leaving_next_typed(by_keys && (put_back || own));
+            d.set_next_not_as_keys(by_keys && self.syllable_comes_first(word));
             // One commit may hold several words, as when keys typed without a Space are split.
             let own_words = (diacritics::words_of(&s).into_iter())
                 .map(str::to_lowercase)
@@ -2678,6 +2679,18 @@ impl BambooEngine {
         true
     }
 
+    /// Whether the keys typed show as the syllable `composed` though they spell an English word that
+    /// Đoán dấu finds likelier: the user did not ask for English first.
+    fn syllable_comes_first(&self, composed: &str) -> bool {
+        let keys = self.raw_text();
+        // At its end the word's keys hold the one that ended it.
+        let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        self.auto_non_vn_restore
+            && !self.prefers_english
+            && composed != keys
+            && syllable_in_use(&keys.to_lowercase())
+    }
+
     /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
     /// typed; once they show, they stay until the composed word is as sure.
     /// `composed` is the word as the rules show it now.
@@ -2696,13 +2709,8 @@ impl BambooEngine {
         let lower: Vec<char> = keys.to_lowercase().chars().collect();
         let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
         let undone = showing && doubled && !has_any_vietnamese_rune(composed);
-        // The table would keep these English, which the user did not ask for.
-        let syllable_first = self.auto_non_vn_restore
-            && !self.prefers_english
-            && composed != keys
-            && syllable_in_use(&keys.to_lowercase());
         self.keys_by_context = !self.private_field
-            && !syllable_first
+            && !self.syllable_comes_first(composed)
             && (undone
                 || (self.diacritics.as_ref())
                     .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))

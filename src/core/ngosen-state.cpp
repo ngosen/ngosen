@@ -1754,10 +1754,11 @@ namespace ngosen {
         });
     }
 
-    // Calc reports a cell only on a key, so nothing would end the wait there.
+    // Calc reports a cell only on a key, so nothing would end the wait there. Through GNOME Shell a forwarded Enter
+    // reaches the app after a commit sent just behind it.
     bool TypingState::keysWaitForEnter() const {
         const auto& field = host_->field();
-        return !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
+        return field.frontend == "ibus" || (!ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field));
     }
 
     // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it; after

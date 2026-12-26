@@ -10,7 +10,7 @@
 
 use std::cell::OnceCell;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use bamboo_core::advanced::encode;
 use bamboo_core::{
@@ -316,7 +316,8 @@ const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 // English words about as common as the syllable their keys compose (`this` and thí): they stay
 // English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
-const ENGLISH_SURE: &str = include_str!("english-sure.txt");
+static ENGLISH_SURE: LazyLock<Packed> =
+    LazyLock::new(|| include_str!("english-sure.txt").lines().collect());
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
@@ -993,10 +994,8 @@ impl BambooEngine {
     }
 
     fn follows_english_word(&self) -> bool {
-        (self.word_before.as_deref()).is_some_and(|before| {
-            let before = before.to_lowercase();
-            ENGLISH_SURE.lines().any(|english| english == before)
-        })
+        (self.word_before.as_deref())
+            .is_some_and(|before| ENGLISH_SURE.contains(&before.to_lowercase()))
     }
 
     fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {

@@ -33,13 +33,14 @@ const BEFORE_SYLLABLE: [(&str, &str); 18] = [
 
 /// English words whose syllable is a word people type with these very keys, so it comes first unless
 /// the user prefers English. Not `taxi` or `virus`: nobody types tãi or víu so.
-const SYLLABLES_IN_USE: [&str; 18] = [
-    "best", "boom", "born", "box", "days", "er", "gas", "how", "if", "is", "most", "of", "or",
-    "room", "test", "tips", "turn", "us",
+/// Nor `gas` or `test`, which Vietnamese text borrows far more than it writes gá or tét.
+const SYLLABLES_IN_USE: [&str; 16] = [
+    "best", "boom", "born", "box", "days", "er", "how", "if", "is", "most", "of", "or", "room",
+    "tips", "turn", "us",
 ];
 
 /// Keys that compose the syllable, with the words beyond ENGLISH_SURE that ask for English.
-const BEFORE_ENGLISH: [(&str, &str); 27] = [
+const BEFORE_ENGLISH: [(&str, &str); 25] = [
     ("best", "bán giải mục phẩm sách thưởng top world án"),
     ("boom", "boom chơi cược game quả sách đặt"),
     ("born", "american hát new"),
@@ -52,11 +53,6 @@ const BEFORE_ENGLISH: [(&str, &str); 27] = [
     ("cost", "a giá mana phí"),
     ("days", "bài fifa hát pha sunny"),
     ("er", "der det ist laser lỗi"),
-    (
-        "gas",
-        "bán bình bơm bếp có cấp dùng dẫn dụng giá hàng hết hơi khí khóa kiệm liệu loại lò lượng mùi nạp \
-         ngắt phí pv rò rỉ súng thay thiếu van xì đốt đổi ống",
-    ),
     ("horn", "a golden"),
     ("how", "hỏi s so wiki"),
     ("if", "câu hàm lệnh so"),
@@ -82,11 +78,6 @@ const BEFORE_ENGLISH: [(&str, &str); 27] = [
     ),
     ("see", "i ll t"),
     ("seen", "bị chưa t ve đã"),
-    (
-        "test",
-        "alpha automation bao biết buổi bài bản bộ chạy các cách cần hiện hành hãy ielts khi kit làm lại máy \
-         mẫu mềm nên phải pháp que quả stress trình triple video việc được đang đã đề để đồ",
-    ),
     (
         "tips",
         "bán chia chọn các dụng khảo loại những sẻ số thêm top vài một",

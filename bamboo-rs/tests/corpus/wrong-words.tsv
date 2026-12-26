@@ -22,11 +22,9 @@ default	english	see	sê	see
 default	english	soon	sôn	soon
 default	english	is	í	is
 default	english	too	tô	too
-default	tech	test	tét	test
 default	tech	nest	nét	nest
 default	tech	list	lít	list
 default	tech	too	tô	too
-default	tech	test	tét	test
 default	tech	docs	dóc	docs
 default	tech	list	lít	list
 default	tech	host	hót	host
@@ -96,11 +94,9 @@ teencode	english	see	sê	see
 teencode	english	soon	sôn	soon
 teencode	english	is	í	is
 teencode	english	too	tô	too
-teencode	tech	test	tét	test
 teencode	tech	nest	nét	nest
 teencode	tech	list	lít	list
 teencode	tech	too	tô	too
-teencode	tech	test	tét	test
 teencode	tech	docs	dóc	docs
 teencode	tech	list	lít	list
 teencode	tech	host	hót	host

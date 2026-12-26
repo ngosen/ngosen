@@ -74,17 +74,19 @@ fn a_common_english_word_stays_as_typed() {
 
 #[test]
 fn the_syllable_comes_first_unless_english_is_preferred() {
-    assert_eq!(typed("is ows quen Test banhs "), "í ớ quen Tét bánh ");
+    assert_eq!(typed("is ows quen Tips banhs "), "í ớ quen Típ bánh ");
     assert_eq!(typed("this is one of us "), "thí is one of us ");
     assert_eq!(typed("most of. Best of "), "mót of. Bét of ");
-    assert_eq!(typed("beeps gas hoo hets room "), "bếp gas hô hét rôm ");
-    assert_eq!(typed("heets room bafi test "), "hết room bài test ");
+    assert_eq!(typed("hoo hets room "), "hô hét rôm ");
+    assert_eq!(typed("heets room soos tips "), "hết room số tips ");
     assert_eq!(typed("iss tesst uss orff "), "is test us orff ");
 }
 
 #[test]
 fn a_word_whose_keys_type_no_syllable_in_use_stays_english_either_way() {
-    for keys in ["down ", "door\n", "rooms ", "taxi ", "virus ", "refers "] {
+    for keys in [
+        "down ", "door\n", "rooms ", "gas ", "test ", "taxi ", "virus ", "refers ",
+    ] {
         assert_eq!(typed(keys), keys);
         assert_eq!(preferring_english(keys), keys);
     }

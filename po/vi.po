@@ -164,10 +164,6 @@ msgid "The selected text is the same in both charsets. Check the charsets on the
 msgstr "Chữ bôi đen giống nhau ở cả hai bảng mã. Xem lại bảng mã ở trang Chuyển mã."
 
 #: src/ngosen-engine.cpp
-msgid "Select the text to convert, then press the key again."
-msgstr "Bôi đen chữ cần chuyển mã rồi bấm lại phím."
-
-#: src/ngosen-engine.cpp
 msgid "Finish the word being typed, then press the key again."
 msgstr "Gõ xong chữ đang gõ rồi bấm lại phím."
 

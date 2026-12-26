@@ -83,6 +83,56 @@ fn the_syllable_comes_first_unless_english_is_preferred() {
 }
 
 #[test]
+fn the_syllable_comes_first_while_marks_are_added() {
+    let table = shipped_table();
+    let typed = |adds_marks, prefers_english, keys: &str| {
+        let settings = Settings {
+            prefers_english,
+            ..Settings::default()
+        };
+        let mut typing = Typing::new(&settings, &shipped_lists());
+        typing.set_guessing(Guessing {
+            adds_marks,
+            changes_nothing: false,
+            ..Guessing::default()
+        });
+        typing.set_store(Some(&table));
+        let mut text = field(&mut typing, keys);
+        if let Some((old, new)) = typing.take_change() {
+            text = text.strip_suffix(&old).unwrap().to_string() + &new;
+        }
+        text
+    };
+    for (keys, syllable) in [
+        ("best", "bét"),
+        ("boom", "bôm"),
+        ("born", "bỏn"),
+        ("box", "bõ"),
+        ("days", "dáy"),
+        ("er", "ẻ"),
+        ("how", "hơ"),
+        ("if", "ì"),
+        ("is", "í"),
+        ("most", "mót"),
+        ("of", "ò"),
+        ("or", "ỏ"),
+        ("room", "rôm"),
+        ("tips", "típ"),
+        ("turn", "tủn"),
+        ("us", "ú"),
+    ] {
+        // Fixing typos alone, too, may change a word after its Space.
+        for adds_marks in [true, false] {
+            let typed = |prefers_english| typed(adds_marks, prefers_english, &format!("{keys} "));
+            assert_eq!(typed(false), format!("{syllable} "));
+            assert_eq!(typed(true), format!("{keys} "));
+        }
+    }
+    assert_eq!(typed(true, false, "Is "), "Í ");
+    assert_eq!(typed(true, false, "he is "), "he is ");
+}
+
+#[test]
 fn a_word_whose_keys_type_no_syllable_in_use_stays_english_either_way() {
     for keys in [
         "down ", "door\n", "rooms ", "gas ", "test ", "taxi ", "virus ", "refers ",

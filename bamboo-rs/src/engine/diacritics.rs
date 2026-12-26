@@ -781,6 +781,7 @@ pub struct Diacritics {
     unweighed_misspelt: Vec<String>,
     /// The next word pushed is left as typed.
     leave_next_typed: bool,
+    next_not_as_keys: bool,
     /// The words of the commit being taken in that are left as typed, in lowercase.
     leave_words: Vec<String>,
     /// How many words of the run came before the last commit's: their own end is past, so no
@@ -1185,6 +1186,7 @@ impl Diacritics {
             misspelt_keys: None,
             unweighed_misspelt: Vec::new(),
             leave_next_typed: false,
+            next_not_as_keys: false,
             leave_words: Vec::new(),
             own_ends: 0,
             rule_keys: Vec::new(),
@@ -1386,6 +1388,12 @@ impl Diacritics {
     /// Whether the word about to be committed is left as typed: no fix or guess changes it.
     pub(crate) fn set_leaving_next_typed(&mut self, leave: bool) {
         self.leave_next_typed = leave;
+    }
+
+    /// Whether the word about to be committed is never read as its keys, even where they spell a
+    /// likelier English word.
+    pub(crate) fn set_next_not_as_keys(&mut self, on: bool) {
+        self.next_not_as_keys = on;
     }
 
     /// The words of the text about to be committed that are left as typed, in lowercase.
@@ -2916,6 +2924,8 @@ impl Diacritics {
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
+        let not_as_keys = std::mem::take(&mut self.next_not_as_keys);
+        let raw = raw.filter(|_| !not_as_keys);
         let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.
         let learned_only = self.run_margin.is_some() && run.learned_only(word);

@@ -74,6 +74,7 @@ namespace ngosen {
         bool        preeditFallback  = false; // the host may type a word in the preedit when deleting in the field fails
         bool        appNameCurrent   = false; // program names the app focused now, not the one before
         bool        relayedByShell   = false; // GNOME Shell passes the app's edits on through mutter
+        bool        unnamedClient    = false; // an old fcitx5 does not say which IBus client this is; it may be GNOME Shell
         bool        shellPressesKeys = false; // GNOME Shell can press keys for us that reach the app like typed ones
         int         caretWidth       = 0;     // size of the cursor rectangle the app last reported, in pixels
         int         caretHeight      = 0;

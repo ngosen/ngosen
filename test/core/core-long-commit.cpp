@@ -390,6 +390,7 @@ namespace {
             run.comeBack("");
             const std::string second = "b" + text;
             run.host->setSurrounding(second, 0, static_cast<unsigned int>(ngosen::utf8::length(second)));
+            run.host->setPrimary(second);
             run.state->convertSelection();
             const std::string sent = run.sent();
             run.leave();

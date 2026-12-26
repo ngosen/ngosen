@@ -228,11 +228,19 @@ fn an_apostrophe_gives_back_the_english_word_before_it() {
         ("must've ", "must've "),
         // Without the apostrophe, and in a quote, the syllable stands.
         ("there ", "thể "),
-        ("'cos thees' ", "'có thế' "),
-        ("'hans' ", "'hán' "),
+        ("'khos there' ", "'khó thể' "),
+        ("anh 'khos there', ", "anh 'khó thể', "),
+        ("'cos' there's ", "'có' there's "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");
     }
+}
+
+#[test]
+fn a_macro_goes_before_the_english_word_at_an_apostrophe() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("must", "macro-must")], false)));
+    assert_eq!(typed(&mut t, "you must' "), "you macro-must' ");
 }
 
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts

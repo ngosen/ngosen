@@ -428,6 +428,7 @@ class MacroPage:
     def _file_dialog(self, title):
         lists = Gtk.FileFilter(name=_(macro_file.FILTER_NAME))
         lists.add_suffix("txt")
+        lists.add_suffix("tsv")
         filters = Gio.ListStore.new(Gtk.FileFilter)
         filters.append(lists)
         return Gtk.FileDialog(title=title, modal=True, filters=filters, default_filter=lists)

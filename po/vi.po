@@ -3181,12 +3181,12 @@ msgid "Expand {}"
 msgstr "Bung {}"
 
 #: settings-gui/core/macro_file.py
-msgid "Macro Lists (*.txt);;All Files (*)"
-msgstr "Danh sách gõ tắt (*.txt);;Tất cả tệp (*)"
+msgid "Macro Lists (*.txt *.tsv);;All Files (*)"
+msgstr "Danh sách gõ tắt (*.txt *.tsv);;Tất cả tệp (*)"
 
 #: settings-gui/core/macro_file.py
-msgid "Macro Lists (*.txt)"
-msgstr "Danh sách gõ tắt (*.txt)"
+msgid "Macro Lists (*.txt, *.tsv)"
+msgstr "Danh sách gõ tắt (*.txt, *.tsv)"
 
 #: settings-gui/core/macro_file.py
 msgid "Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer."

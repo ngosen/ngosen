@@ -2579,11 +2579,11 @@ msgid "Expand {}"
 msgstr ""
 
 #: settings-gui/core/macro_file.py
-msgid "Macro Lists (*.txt);;All Files (*)"
+msgid "Macro Lists (*.txt *.tsv);;All Files (*)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py
-msgid "Macro Lists (*.txt)"
+msgid "Macro Lists (*.txt, *.tsv)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py

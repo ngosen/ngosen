@@ -20,8 +20,8 @@ EVKEY_HEADER = "\x04<<"
 # EVKey keeps a macro's text on one line by writing this for each line break in it.
 EVKEY_LINE_BREAK = "\ufffe"
 FILE_NAME = "ngosen-macros.txt"
-FILTER = N_("Macro Lists (*.txt);;All Files (*)")
-FILTER_NAME = N_("Macro Lists (*.txt)")
+FILTER = N_("Macro Lists (*.txt *.tsv);;All Files (*)")
+FILTER_NAME = N_("Macro Lists (*.txt, *.tsv)")
 HINT = N_("Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer.")
 EMPTY_HINT = N_("Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file.")
 # A line that limits the keys after its scope word to one kind of typing. It holds no colon, so
@@ -77,6 +77,9 @@ def parse(text):
         # A macro in EVKey, where a key may begin with #; anything else after one is a comment.
         if line.startswith("#") and (not found or any(c.isspace() for c in key)):
             continue
+        if not evkey and (not found or "\t" in key.strip()):
+            # Ngó Sen for Windows saves a table too long for Unikey with a tab after each key.
+            key, found, value = line.partition("\t")
         key, value = key.strip(), value.strip().replace(EVKEY_LINE_BREAK, "\n")
         # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
         control = any(ord(c) < 32 and c not in "\t\n" for c in value)

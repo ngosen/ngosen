@@ -24,6 +24,7 @@ using ngosen::Mode;
 using ngosen::test::AppQuirks;
 using ngosen::test::FakeApp;
 using ngosen::test::FakeHost;
+using ngosen::test::FakeKey;
 using ngosen::test::FakeLoop;
 using ngosen::test::FakeResources;
 
@@ -69,7 +70,7 @@ namespace {
         return quirks;
     }
 
-    // ~ sends the next key 2 ms after the one before it.
+    // ~ sends the next key 2 ms after the one before it, and ` waits 10 ms more.
     std::string typed(const Field& field, const AppQuirks& quirks, Mode mode, const std::string& keys, const std::string& expansion) {
         realMode = mode;
         realtextLen.store(0);
@@ -85,6 +86,10 @@ namespace {
         for (size_t i = 0; i < keys.size(); ++i) {
             if (keys[i] == '~')
                 continue;
+            if (keys[i] == '`') {
+                loop.pump(10);
+                continue;
+            }
             app->type(keys[i] == '\n' ? ngosen::key::Return : static_cast<uint32_t>(keys[i]));
             loop.pump(i + 1 < keys.size() && keys[i + 1] == '~' ? 2 : 50);
         }
@@ -109,11 +114,22 @@ namespace {
         got = typed(gnomeChrome, gnome(), Mode::Off, "mq ~d~d~i~ ", text);
         check(got == text + " ddi ", "GNOME, Vietnamese off: keys typed at once stay as typed", got);
         got = typed(gnomeChrome, gnome(), Mode::Preedit, "mq ~d~d~i~ ", text);
-        check(got == text + " đi ", "GNOME, Preedit: keys typed at once make a word", got);
+        check(got == text + " ddi ", "GNOME, Preedit: keys typed at once stay as typed", got);
+        got = typed(gnomeChrome, gnome(), Mode::Preedit, "mq ~a~\n~b", text);
+        check(got == text + " a\nb", "GNOME, Preedit: Enter typed at once goes out between the letters", got);
+        for (int wait = 1; wait <= 8; ++wait) {
+            got = typed(gnomeChrome, gnome(), Mode::Sen, "mq\n~" + std::string(static_cast<size_t>(wait), '`') + "a", text);
+            check(got == text + "\na", "GNOME: Enter that ends the macro goes out before a key " + std::to_string(wait) + "0 ms later", got);
+        }
         AppQuirks busy = gnome();
         busy.turnMs    = 35;
         got            = typed(gnomeChrome, busy, Mode::Sen, "mq ", text);
         check(got == text + " ", "GNOME while busy: no part replaces the one before it", got);
+        got = typed(gnomeChrome, busy, Mode::Off, "mq ~a~b~c~d", text);
+        check(got == text + " abcd", "GNOME while busy, Vietnamese off: no letter replaces the one before it", got);
+        const std::string lines = std::string(3999, 'x') + "\n" + std::string(3000, 'y');
+        got                     = typed(gnomeChrome, busy, Mode::Sen, "mq ", lines);
+        check(got == lines + " ", "GNOME while busy: a line break at the end of a part keeps it", got);
 
         AppQuirks kwin;
         kwin.longestCommit = WaylandTextBytes;
@@ -140,14 +156,31 @@ namespace {
         FakeHost*                            host = nullptr;
         std::unique_ptr<ngosen::TypingState> state;
 
-        Converting(const Field& field, const std::string& selected) {
-            realMode                               = Mode::Sen;
+        Converting(const Field& field, const std::string& selected, Mode mode = Mode::Sen) {
+            realMode                               = mode;
             resources.mutableOptions().convertCase = 1;
             auto owned                             = std::make_unique<FakeHost>(loop, field);
             host                                   = owned.get();
             state                                  = std::make_unique<ngosen::TypingState>(&resources, std::move(owned));
             host->setSurrounding(selected, 0, static_cast<unsigned int>(ngosen::utf8::length(selected)));
             state->convertSelection();
+        }
+
+        void press(char c) {
+            FakeKey down(static_cast<uint32_t>(c));
+            state->keyEvent(down);
+            FakeKey up(static_cast<uint32_t>(c), true);
+            state->keyEvent(up);
+        }
+
+        // Leaves focus and comes back in the same context, where the field then shows this text.
+        void refocus(Mode mode, const std::string& shows) {
+            host->setHasFocus(false);
+            state->deactivate(true);
+            host->setHasFocus(true);
+            state->activate(mode, true);
+            host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
+            state->surroundingUpdated();
         }
 
         std::string sent() const {
@@ -176,14 +209,22 @@ namespace {
         }
         {
             Converting run(gnomeChrome, text);
-            run.host->setHasFocus(false);
-            run.state->deactivate(true);
-            run.host->setHasFocus(true);
-            run.state->activate(Mode::Sen, true);
-            run.host->setSurrounding("ô khác", 6);
-            run.state->surroundingUpdated();
+            run.press('z');
+            run.refocus(Mode::Sen, "ô khác");
             run.loop.pump(500);
             check(run.sent().size() <= WaylandTextBytes, "Convert: the rest does not go to another field of the same context", run.sent());
+            run.press('d');
+            run.press('d');
+            run.loop.pump(500);
+            check(run.sent().find('z') == std::string::npos, "Convert: nor do the keys held behind it", run.sent());
+        }
+        {
+            Converting run(gnomeChrome, text, Mode::Preedit);
+            for (size_t part = 0; part < 4; ++part) {
+                run.refocus(Mode::Preedit, run.host->commits().back());
+                run.loop.pump(60);
+            }
+            check(run.sent().size() >= text.size(), "Convert, Preedit: a field that takes focus back gets the rest", run.sent());
         }
         {
             Converting run(gnomeChrome, text);

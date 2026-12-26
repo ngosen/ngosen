@@ -1366,9 +1366,9 @@ namespace ngosen {
         }
         if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
-        if (longCommitWait_ && mode() != ngosen::Mode::Sen) {
+        if (longCommitWait_) {
             if (!keyEvent.isRelease() && !keyEvent.isModifier())
-                holdKeyForLongCommit(keyEvent, keyEvent.sym(), false);
+                holdKeyForLongCommit(keyEvent, trackCapitalization(keyEvent), false);
             return;
         }
         settleBeforeKey();
@@ -1391,11 +1391,6 @@ namespace ngosen {
         if (!ngosen::key::isBackspace(currentSym) || keyEvent.hasModifier() || (deleting && !ownBackspace)) {
             lastWord_.clear();
             changedEarlierWords_ = false;
-        }
-        if (longCommitWait_) {
-            if (!keyEvent.isRelease() && !keyEvent.isModifier())
-                holdKeyForLongCommit(keyEvent, currentSym, false);
-            return;
         }
         if (holdKeyBehindHeldKey(keyEvent, currentSym))
             return;

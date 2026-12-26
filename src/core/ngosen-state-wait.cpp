@@ -1255,14 +1255,15 @@ namespace ngosen {
         return part;
     }
 
-    // Ends after a space or a line break if it can, so no emoji or stacked mark is cut in two.
+    // Ends after a space if it can, so no emoji or stacked mark is cut in two.
     std::string TypingState::takeLongCommitPart() {
         size_t end = commitRest_.size();
         if (end > MaxCommitBytes) {
-            size_t space = commitRest_.rfind(' ', MaxCommitBytes - 1);
-            if (space == std::string::npos)
-                space = commitRest_.rfind('\n', MaxCommitBytes - 1);
-            end = space != std::string::npos ? space + 1 : MaxCommitBytes;
+            const size_t space = commitRest_.rfind(' ', MaxCommitBytes - 1);
+            end                = space != std::string::npos ? space + 1 : MaxCommitBytes;
+            // The field could not tell a part that ends in a line break from the one before it.
+            while (space == std::string::npos && end > 1 && commitRest_[end - 1] == '\n')
+                --end;
             while (end > 1 && end < commitRest_.size() && (static_cast<unsigned char>(commitRest_[end]) & 0xC0) == 0x80)
                 --end;
         }
@@ -1293,25 +1294,26 @@ namespace ngosen {
             return false;
         }
         // mutter replaces a part still waiting for its turn with the next one.
-        const bool needsShown = longCommitRefocused_ || (!commitPartEnd_.empty() && ngosen::keepsLastEditPerTurn(host_->field()));
-        const bool shown      = !needsShown || commitPartShown();
-        const bool waits      = !host_->hasFocus() || !composedCommit_.empty() || (!shown && monotonicUs() < commitPartAtUs_ + PartShownWaitUs);
-        if (!waits && !commitRest_.empty()) {
-            if (longCommitRefocused_ && !shown) {
-                dropLongCommit();
-                return false;
-            }
-            longCommitRefocused_ = false;
-            sendCommitPart(takeLongCommitPart());
-        } else if (!waits) {
-            commitPartEnd_.clear();
-            longCommitRefocused_ = false;
-            longCommitWait_      = false;
-            releaseKeysAfterLongCommit();
-            if (!longCommitWait_ && heldPresses_.empty())
-                return false;
-            longCommitWait_ = true;
+        const bool shown = commitPartShown() || (!longCommitRefocused_ && !ngosen::keepsLastEditPerTurn(host_->field()));
+        if (!host_->hasFocus() || !composedCommit_.empty() || (!shown && monotonicUs() < commitPartAtUs_ + PartShownWaitUs)) {
+            longCommitTimer_->rearm(monotonicUs() + LongCommitTurnUs);
+            return true;
         }
+        if (longCommitRefocused_ && !shown) {
+            dropLongCommit();
+            return false;
+        }
+        longCommitRefocused_ = false;
+        // A held Enter goes out before the keys typed after it.
+        if (commitRest_.empty() && mode() != ngosen::Mode::Sen && !held_enter_pending_ && !buffered_keys_.empty())
+            queueKeysAsTyped();
+        else if (commitRest_.empty()) {
+            longCommitWait_ = false;
+            releaseKeysAfterLongCommit();
+            return longCommitWait_;
+        }
+        if (!commitRest_.empty())
+            sendCommitPart(takeLongCommitPart());
         longCommitTimer_->rearm(monotonicUs() + LongCommitTurnUs);
         return true;
     }
@@ -1322,21 +1324,29 @@ namespace ngosen {
             return;
         if (!buffered_keys_.empty() || enter_after_replacement_)
             replayBufferedKeys();
-        else if (!heldPresses_.empty())
-            dispatchHeldPress();
     }
 
-    void TypingState::dispatchHeldPress() {
-        HeldPress key = heldPresses_.front();
-        heldPresses_.erase(heldPresses_.begin());
-        if (!key.passed())
-            handleKey(key);
-        if (key.accepted())
+    // Letters become the next part, and a key that types nothing goes out alone.
+    void TypingState::queueKeysAsTyped() {
+        const auto typesNothing = [this](const KeyEntry& key) {
+            const bool shortcut = (key.state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+            return shortcut || static_cast<unsigned char>(host_->keyText(key.sym).c_str()[0]) < 0x20 || host_->keyText(key.sym) == "\x7f";
+        };
+        const auto end = std::find_if(buffered_keys_.begin(), buffered_keys_.end(), typesNothing);
+        for (auto key = buffered_keys_.begin(); key != end; ++key)
+            commitRest_ += host_->keyText(key->sym);
+        if (end != buffered_keys_.begin()) {
+            buffered_keys_.erase(buffered_keys_.begin(), end);
             return;
-        if (typesText(key, key.appSym()))
-            commit(host_->keyText(key.appSym()));
+        }
+        const KeyEntry key = buffered_keys_.front();
+        buffered_keys_.erase(buffered_keys_.begin());
+        if (const auto edit = replayedEditKey(key.sym, key.state))
+            forwardTap(*edit);
         else
-            forwardKeyTap({.sym = key.appSym(), .state = key.states(), .code = key.code()});
+            forwardKeyTap(key);
+        // The key changes the text before the cursor, so the next one has no part to look for.
+        commitPartAtUs_ = 0;
     }
 
     void TypingState::dropLongCommit() {
@@ -1344,25 +1354,20 @@ namespace ngosen {
             return;
         NGOSEN_WARN("Focus left before the end of a long commit, " + std::to_string(commitRest_.size()) + " bytes dropped");
         commitRest_.clear();
-        commitPartEnd_.clear();
-        heldPresses_.clear();
-        longCommitWait_      = false;
-        longCommitRefocused_ = false;
+        buffered_keys_.clear();
+        enter_after_replacement_ = false;
+        longCommitWait_          = false;
+        longCommitRefocused_     = false;
     }
 
-    // A passed key was handled already and goes out unchanged.
+    // Outside Gõ Sen no replay can handle a key, and a passed one was handled already: both go out as typed.
     void TypingState::holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed) {
+        const bool asTyped = passed || mode() != ngosen::Mode::Sen;
         keyEvent.accept();
-        if (passed && typesText(keyEvent, currentSym)) {
+        if (asTyped && buffered_keys_.empty() && typesText(keyEvent, currentSym))
             commitRest_ += host_->keyText(currentSym);
-            return;
-        }
-        if (buffered_keys_.size() + heldPresses_.size() >= MAX_BUFFERED_KEYS)
-            return;
-        if (mode() == ngosen::Mode::Sen)
-            buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = passed || actsOnField(keyEvent, currentSym)});
-        else
-            heldPresses_.emplace_back(keyEvent, passed);
+        else if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
+            buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = asTyped || actsOnField(keyEvent, currentSym)});
     }
 
 } // namespace ngosen

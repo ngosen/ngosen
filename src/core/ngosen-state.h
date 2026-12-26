@@ -17,7 +17,6 @@
 #include "ngosen-go-object.h"
 #include "ngosen-globals.h"
 #include "ngosen-engine-resources.h"
-#include "ngosen-held-press.h"
 #include "ngosen-host.h"
 #include "ngosen-key.h"
 #include "ngosen-surrounding-check.h"
@@ -1256,8 +1255,6 @@ namespace ngosen {
         bool                           reportSincePart_     = false;
         bool                           longCommitWait_      = false; ///< commitRest_, or the keys held behind it, are still to go
         bool                           longCommitRefocused_ = false; ///< focus came back since the last part, maybe to another field
-        // Outside Gõ Sen a key held behind a long commit is handled anew, one per turn.
-        std::vector<ngosen::HeldPress> heldPresses_;
         bool                           needsParts(const std::string& text) const;
         std::string                    startLongCommit(const std::string& text);
         std::string                    takeLongCommitPart();
@@ -1265,7 +1262,7 @@ namespace ngosen {
         bool                           commitPartShown() const;
         bool                           longCommitStep();
         void                           releaseKeysAfterLongCommit();
-        void                           dispatchHeldPress();
+        void                           queueKeysAsTyped();
         void                           dropLongCommit();
         void                           holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed);
         uint64_t                       splitEditWaitUs() const;

@@ -43,7 +43,8 @@ namespace ngosen {
             stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)
             dropWaitsAfterFocusMove();
-        if (!bounce)
+        // Preedit and Off fields get the rest of a long commit after a bounce too.
+        if (lastDeactivateTime_ <= 0 || now - lastDeactivateTime_ >= FocusBounceMs)
             dropLongCommit();
         // Only a new report can tell whether this is the field the parts went to.
         if (longCommitWait_) {

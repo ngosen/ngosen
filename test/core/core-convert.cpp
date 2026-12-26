@@ -100,24 +100,21 @@ namespace {
         {
             Setup s;
             s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("TiÕng");
             expect(s, "selected left to right", ConvertResult::Converted, {"Tiếng"}, {{-5, 5}});
         }
         {
             Setup s;
             s.host().setSurrounding("a TiÕng b", 2, 7);
+            s.host().setPrimary("TiÕng");
             expect(s, "selected right to left", ConvertResult::Converted, {"Tiếng"}, {{0, 5}});
-        }
-        {
-            Setup s;
-            s.host().setSurrounding("a TiÕng b", 7, 2);
-            s.host().setPrimary("something older");
-            expect(s, "reported selection wins over the primary one", ConvertResult::Converted, {"Tiếng"}, {{-5, 5}});
         }
         {
             Setup s;
             s.options().convertCase            = 1;
             s.options().convertStripDiacritics = true;
             s.host().setSurrounding("Hµ Néi", 6, 0);
+            s.host().setPrimary("Hµ Néi");
             expect(s, "letter case and diacritics", ConvertResult::Converted, {"HA NOI"}, {{-6, 6}});
         }
     }
@@ -141,6 +138,58 @@ namespace {
             s.host().setSurrounding("abc", 9, 0);
             s.host().setPrimary("ViÖt");
             expect(s, "a selection past the text is not trusted", ConvertResult::Converted, {"Việt"}, {});
+        }
+    }
+
+    // Chromium on Wayland reports nothing more once 4000 bytes are selected, so its last report is of a shorter
+    // selection. fcitx5 then holds no primary selection, as that is too long for it too.
+    void selectionTooLong() {
+        const Deletes whole = {{-5, 5}};
+        {
+            Setup s;
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("");
+            expect(s, "a reported selection fcitx5 does not hold", ConvertResult::ConfirmLong, {}, {});
+            expect(s, "and confirmed", ConvertResult::Converted, {"Tiếng"}, whole);
+        }
+        {
+            Setup s;
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("something else");
+            expect(s, "a reported selection unlike the primary one", ConvertResult::ConfirmLong, {}, {});
+        }
+        {
+            Setup s;
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("");
+            s.state().convertSelection();
+            s.host().setSurrounding("a TiÕng b", 9, 2);
+            expect(s, "each selection is asked about anew", ConvertResult::ConfirmLong, {}, {});
+        }
+        {
+            Setup s;
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("");
+            s.state().convertSelection();
+            s.type("x");
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            expect(s, "a key typed in between asks anew", ConvertResult::ConfirmLong, s.host().commits(), s.host().deletes());
+        }
+        {
+            // An editor on a web page puts a blank line between paragraphs in the primary selection only.
+            Setup s;
+            s.host().setSurrounding("TiÕng\nViÖt\u00a0", 11, 0);
+            s.host().setPrimary("TiÕng\n\nViÖt ");
+            expect(s, "other white space in the primary selection", ConvertResult::Converted, {"Tiếng\nViệt\u00a0"}, {{-11, 11}});
+        }
+        {
+            // fcitx5 may hold the primary selection of another app there.
+            Field field    = makeField();
+            field.frontend = "dbus";
+            Setup s(field);
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("something older");
+            expect(s, "not on Wayland", ConvertResult::Converted, {"Tiếng"}, whole);
         }
     }
 
@@ -206,6 +255,7 @@ namespace {
 int main() {
     reportedSelection();
     primarySelection();
+    selectionTooLong();
     nothingToDo();
     if (failures != 0) {
         std::cerr << failures << " failed\n";

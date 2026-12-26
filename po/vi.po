@@ -172,6 +172,14 @@ msgid "Finish the word being typed, then press the key again."
 msgstr "Gõ xong chữ đang gõ rồi bấm lại phím."
 
 #: src/ngosen-engine.cpp
+msgid "Select the text to convert, then press the key again. Convert text longer than about 3,000 letters one part at a time."
+msgstr "Bôi đen chữ cần chuyển mã rồi bấm lại phím. Đoạn dài hơn khoảng 3.000 chữ cái thì chuyển từng phần."
+
+#: src/ngosen-engine.cpp
+msgid "Not converted: more text may be selected than the app reports, and the rest would be lost. Select less than about 3,000 letters. If you did, press the key again."
+msgstr "Chưa chuyển: có thể đoạn bôi đen dài hơn phần app báo, chuyển luôn sẽ mất phần còn lại. Hãy bôi đen dưới khoảng 3.000 chữ cái. Nếu đoạn đã ngắn, bấm lại phím để chuyển."
+
+#: src/ngosen-engine.cpp
 msgid "The converted text is not before the cursor. Press the key again to add the rest of it here."
 msgstr "Trước con trỏ không thấy đoạn đã chuyển. Bấm lại phím lần nữa nếu muốn chèn phần còn lại vào đây."
 

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "bamboo-core.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ngosen {
 
@@ -48,6 +50,11 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
+        // Empty when the name may be shared by apps or left over from the one before.
+        std::string namedApp(const Field& field) {
+            return field.appNameCurrent && !namesNoApp(field) ? field.program : std::string();
+        }
+
     } // namespace
 
     ConvertResult TypingState::convertSelection() {
@@ -69,11 +76,11 @@ namespace ngosen {
             selected = host_->primarySelection();
             if (!selected.empty() && !primaryAtCursor(s, selected)) {
                 NGOSEN_INFO("Convert: the primary selection is not at the cursor");
-                return ConvertResult::NoSelection;
+                return sendConversionRest();
             }
         }
         if (selected.empty())
-            return ConvertResult::NoSelection;
+            return sendConversionRest();
 
         const Options&   o = engine_->options();
         UniqueCPtr<char> converted(ConvertText(selected.c_str(), o.convertFrom.c_str(), o.convertTo.c_str(), o.convertCase, o.convertStripDiacritics));
@@ -91,9 +98,55 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        host_->commitText(startLongCommit(converted.get()));
-        countCommit(converted.get());
+        commitConverted(converted.get());
         return ConvertResult::Converted;
+    }
+
+    void TypingState::commitConverted(const std::string& text) {
+        const std::string part = startLongCommit(text);
+        if (longCommitWait_) {
+            convertLeft_ = commitRest_.size();
+            convertPart_ = part;
+            convertApp_  = namedApp(host_->field());
+        }
+        host_->commitText(part);
+        countCommit(text);
+    }
+
+    ConvertResult TypingState::sendConversionRest() {
+        const Surrounding s     = host_->surrounding();
+        const auto        shows = [&s](const std::string& part) { return s.isValid() && s.cursor() == s.anchor() && showsEndOf(s, part); };
+        const auto*       kept  = engine_->conversionRest(host_->field().frontend, namedApp(host_->field()), shows);
+        if (kept == nullptr)
+            return ConvertResult::NoSelection;
+        // It may be another tab or chat of the same app.
+        const bool shown = shows(kept->sent);
+        if (!shown && !std::exchange(askedForRest_, true))
+            return ConvertResult::ConfirmRest;
+        // Sending a part twice beats losing it.
+        const std::string text = shown ? kept->rest : kept->sent + kept->rest;
+        engine_->forgetConversionRest(kept);
+        askedForRest_ = false;
+        reset();
+        commitConverted(text);
+        return ConvertResult::Converted;
+    }
+
+    bool TypingState::showsEndOf(const Surrounding& s, const std::string& sent) {
+        // endsBeforeCursor reads a non-breaking space in the field as a plain one.
+        std::string part = sent;
+        for (size_t at = 0; (at = part.find("\u00a0", at)) != std::string::npos;)
+            part.replace(at, 2, " ");
+        constexpr size_t EndBytes = 64;
+        size_t           from     = part.size() > EndBytes ? part.size() - EndBytes : 0;
+        while (from < part.size() && (static_cast<unsigned char>(part[from]) & 0xC0) == 0x80)
+            ++from;
+        if (endsBeforeCursor(s, part.substr(from), false))
+            return true;
+        // Some apps report only the line the cursor is on.
+        constexpr size_t  LineBytes = 8;
+        const std::string line      = part.substr(part.rfind('\n') + 1);
+        return line.size() >= LineBytes && utf8::length(textBeforeCursor(s)) == utf8::length(line) && endsBeforeCursor(s, line, false);
     }
 
 } // namespace ngosen

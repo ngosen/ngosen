@@ -2855,6 +2855,14 @@ namespace {
         check(moved == "lbỗ", "ibus: Left typed during a timed wait moves the cursor after the commit", moved);
     }
 
+    // Under GNOME Shell the app takes an Enter forwarded after an edit later than a commit sent just behind it.
+    void testLetterAfterForwardedEnterStaysBelow() {
+        const std::vector<uint32_t>   keys{'n', 'h', 'a', 'f', ngosen::key::Return, 'a'};
+        const ngosen::test::AppQuirks quirks{.reportDelayMs = 60, .showsEnter = true, .keyLagMs = 4};
+        const std::string             text = ngosen::test::typeInApp(makeField("ibus", true, "firefox"), quirks, keys, std::vector<int>(keys.size(), 5));
+        check(text == "nhà\na", "ibus: a letter typed after an Enter the edit held stays on the next line", text);
+    }
+
     void testBackspaceDuringTimedWaitFollowsCommit() {
         const std::string once = typeInSilentIbusField({'l', 'o', 'o', 'x', 0xff08, 'a'}, {100, 100, 100, 2, 100, 100});
         check(once == "la", "ibus: a backspace typed during a timed wait deletes the new letter", once);
@@ -11404,6 +11412,7 @@ int main() {
     testKeyTypedBeforeCommitArrived();
     testGnomeKeyDuringTimedWaitJoinsCommit();
     testEnterDuringTimedWaitFollowsCommit();
+    testLetterAfterForwardedEnterStaysBelow();
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testFirstPageEditHoldsKeys();

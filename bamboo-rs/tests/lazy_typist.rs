@@ -209,7 +209,11 @@ fn in_old_style(text: &str) -> String {
     text.split_inclusive(|c: char| !c.is_alphabetic())
         .map(|part| {
             let word = part.trim_end_matches(|c: char| !c.is_alphabetic());
-            let old = timsen::with_style(&word.to_lowercase(), ToneStyle::Old);
+            let lower = word.to_lowercase();
+            let old = timsen::with_style(&lower, ToneStyle::Old);
+            if old == lower {
+                return part.to_string();
+            }
             let cased = word.chars().zip(old.chars()).map(|(was, c)| {
                 if was.is_uppercase() {
                     c.to_uppercase().next().unwrap()
@@ -233,7 +237,7 @@ fn a_tone_on_either_vowel_is_the_same_word() {
         assert_eq!(in_old_style(new), old);
         assert_eq!(in_old_style(old), old);
     }
-    for word in ["quý", "hoán", "Hoa", "didn't", ""] {
+    for word in ["quý", "hoán", "Hoa", "didn't", "ALİ", ""] {
         assert_eq!(in_old_style(word), word);
     }
 }

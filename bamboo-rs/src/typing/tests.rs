@@ -230,7 +230,8 @@ fn an_apostrophe_gives_back_the_english_word_before_it() {
         ("there ", "thể "),
         ("'khos there' ", "'khó thể' "),
         ("anh 'khos there', ", "anh 'khó thể', "),
-        ("'cos' there's ", "'có' there's "),
+        ("'it's khos there' ", "'it's khó thể' "),
+        ("'khos'⌫ there' ", "'khó thể' "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");
     }

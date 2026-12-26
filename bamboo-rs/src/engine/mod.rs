@@ -445,7 +445,8 @@ pub struct BambooEngine {
     pub(crate) my_words: Option<Arc<Learning>>,
     /// Whether the field shows text of the same sentence before the word being typed.
     inside_sentence: bool,
-    /// A `'` typed before a word has not been closed.
+    /// A `'` was typed before a word on this line. A later one may close the quote or stand in a
+    /// word such as `it's`, so nothing ends this earlier.
     quote_open: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
@@ -2445,7 +2446,7 @@ impl BambooEngine {
             self.word_before = None;
         }
         if key_char(key_val) == '\'' {
-            self.quote_open = between_words && !self.quote_open;
+            self.quote_open |= between_words;
         }
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();

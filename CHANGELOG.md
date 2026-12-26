@@ -16,7 +16,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ riêng **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**, khi bản Windows đã tách hai mục này. (#1669)
 - Gõ tắt hoặc chuyển mã một đoạn quá dài (trên 4.000 byte, cỡ 3.000 chữ cái) không còn làm Chrome trên Wayland tắt đột ngột: Ngó Sen gửi đoạn đó thành nhiều phần. (#1671)
 - Chuyển mã một đoạn dài mà chuyển sang ô khác giữa chừng không còn mất phần chưa chuyển: Ngó Sen báo, bạn quay lại cuối đoạn rồi bấm lại phím để chèn nốt. (#1683)
-- Trong Chrome trên Wayland, chuyển mã khi bôi đen quá dài (trên 4.000 byte, cỡ 3.000 chữ cái, như sau Ctrl+A) không còn làm mất chữ: Ngó Sen báo để bạn chuyển từng phần. (#PRNUM)
+- Trong Chrome trên Wayland, chuyển mã khi bôi đen quá dài (trên 4.000 byte, cỡ 3.000 chữ cái, như sau Ctrl+A) không còn làm mất chữ: Ngó Sen báo để bạn chuyển từng phần. (#1685)
 - Bản IBus trên GNOME: gõ nhanh qua Enter trong Firefox, chữ đầu dòng sau nay nằm đúng dòng, trước đây có lúc nhảy lên cuối dòng trên. (#1682)
 
 ## [1.22.0-1] — 25/12/2026

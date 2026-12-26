@@ -526,6 +526,9 @@ namespace ngosen {
         // The page moved on, so the same text later is another line.
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
+        // Another selection, even if the user comes back to the same one later.
+        if (askedSelection_ && std::minmax(host_->surrounding().cursor(), host_->surrounding().anchor()) != std::pair(askedSelection_->from, askedSelection_->to))
+            askedSelection_.reset();
         noteStillReport();
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());

@@ -63,6 +63,7 @@ namespace ngosen {
         NoSelection, // nothing selected, or the app tells nothing of the selection
         Busy,        // a word is still in the preedit
         ConfirmRest, // nothing selected, and the rest of the last conversion may belong to another field
+        ConfirmLong, // the selection may be longer than the part the app reports, and converting would lose the rest
         Refused,     // a password field, or a charset the core does not know
     };
 
@@ -1276,6 +1277,14 @@ namespace ngosen {
         void                           dropLongCommit();
         void                           holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed);
         uint64_t                       splitEditWaitUs() const;
+        struct AskedSelection {
+            std::string  text;
+            unsigned int from;
+            unsigned int to;
+            uint64_t     key; ///< keyCount_ then
+        };
+        std::optional<AskedSelection> askedSelection_; ///< the selection ConfirmLong was about
+        bool                          confirmedSelection(const Surrounding& s, const std::string& selected);
 
         // One debug line per replacement: how it deleted, what it waited for first, how it ended.
         void        startReplaceLog(const char* wait);

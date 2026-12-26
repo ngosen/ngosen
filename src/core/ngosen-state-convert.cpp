@@ -50,6 +50,15 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
+        // An editor on a web page can put other white space in the primary selection than it reports.
+        std::string withoutSpaces(std::string text) {
+            for (const std::string_view space : {"\u00a0", "\u200b", "\u2028", "\u2029", "\ufffc"})
+                for (size_t at = 0; (at = text.find(space, at)) != std::string::npos;)
+                    text.erase(at, space.size());
+            text.erase(std::remove_if(text.begin(), text.end(), [](unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }), text.end());
+            return text;
+        }
+
         // Empty when the name may be shared by apps or left over from the one before.
         std::string namedApp(const Field& field) {
             return field.appNameCurrent && !namesNoApp(field) ? field.program : std::string();
@@ -90,6 +99,8 @@ namespace ngosen {
         }
         if (selected == converted.get())
             return ConvertResult::Unchanged;
+        if (reported && !confirmedSelection(s, selected))
+            return ConvertResult::ConfirmLong;
 
         reset();
         // GTK 4 on Wayland types a commit next to the selection rather than over it.
@@ -100,6 +111,23 @@ namespace ngosen {
         }
         commitConverted(converted.get());
         return ConvertResult::Converted;
+    }
+
+    // Chromium on Wayland reports nothing more once 4000 bytes are selected, so its last report is of a shorter
+    // selection, and a commit would replace the whole one. It drops the old primary selection before it offers
+    // the new one, which is too long for fcitx5, so fcitx5 then holds none. A user can turn the primary
+    // selection off, so the key pressed again goes ahead.
+    bool TypingState::confirmedSelection(const Surrounding& s, const std::string& selected) {
+        // Elsewhere fcitx5 may hold the primary selection of another app.
+        if (!dropsCommitsWithoutFocus(host_->field()) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
+            return true;
+        const unsigned int from  = std::min(s.cursor(), s.anchor());
+        const unsigned int to    = std::max(s.cursor(), s.anchor());
+        const auto         asked = std::exchange(askedSelection_, AskedSelection{selected, from, to, keyCount_});
+        if (!asked || asked->text != selected || asked->from != from || asked->to != to || asked->key != keyCount_)
+            return false;
+        askedSelection_.reset();
+        return true;
     }
 
     void TypingState::commitConverted(const std::string& text) {

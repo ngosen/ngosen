@@ -170,6 +170,7 @@ namespace {
             host                                   = owned.get();
             state                                  = std::make_unique<ngosen::TypingState>(&resources, std::move(owned));
             host->setSurrounding(selected, 0, static_cast<unsigned int>(ngosen::utf8::length(selected)));
+            host->setPrimary(selected);
             state->convertSelection();
         }
 

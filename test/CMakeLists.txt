@@ -163,6 +163,8 @@ add_ngosen_headless_test(sen_buffered_key_replay
     sen-buffered-key-replay.cpp "integration;sen")
 add_ngosen_headless_test(held_key_repeat
     held-key-repeat.cpp "integration;sen")
+add_ngosen_headless_test(convert_key_repeat
+    convert-key-repeat.cpp "integration")
 add_ngosen_headless_test(sen_half_updated_snapshot
     sen-half-updated-snapshot.cpp "integration;sen")
 add_ngosen_headless_test(sen_half_updated_mid_word

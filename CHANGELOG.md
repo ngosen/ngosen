@@ -14,6 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trên NixOS, cài và cập nhật nhanh hơn: máy bạn không còn phải build và chạy bộ test của Ngó Sen. (#1667)
 - Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ riêng **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**, khi bản Windows đã tách hai mục này. (#1669)
+- Gõ tắt hoặc chuyển mã một đoạn quá dài (trên 4.000 byte, cỡ 3.000 chữ cái) không còn làm Chrome trên Wayland tắt đột ngột: Ngó Sen gửi đoạn đó thành nhiều phần. (#1671)
 
 ## [1.22.0-1] — 25/12/2026
 Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.

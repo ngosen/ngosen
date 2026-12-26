@@ -401,6 +401,10 @@ namespace ngosen {
         held_enter_timer_ = host_->startTimer(held_enter_due_us_, 1000, [this](ngosen::Timer& timer) {
             if (!held_enter_pending_)
                 return false;
+            if (longCommitWait_) {
+                timer.rearm(ngosen::monotonicUs() + EnterAfterCommitUs);
+                return true;
+            }
             // GNOME Shell loses a forwarded Enter while the user still holds Enter down, so the release sends it.
             // Not every app reports releases; by the time key repeat starts the Enter goes out anyway.
             if (held_enter_release_ && ngosen::monotonicUs() < held_enter_due_us_ + HeldEnterReleaseWaitUs) {
@@ -414,7 +418,7 @@ namespace ngosen {
     }
 
     void TypingState::sendHeldEnter() {
-        if (!held_enter_pending_)
+        if (!held_enter_pending_ || longCommitWait_)
             return;
         held_enter_pending_ = false;
         held_enter_timer_.reset();
@@ -1237,7 +1241,11 @@ namespace ngosen {
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
+        const bool        sendingBefore   = longCommitWait_;
         handleKey(keyEvent);
+        // The app would take a key that goes on ahead of the rest of the text.
+        if (!sendingBefore && longCommitWait_ && !keyEvent.accepted() && !keyEvent.isRelease() && !keyEvent.isModifier())
+            holdKeyForLongCommit(keyEvent, keyEvent.sym(), true);
         if (typedKey)
             noteBackspaceRun(keyEvent, beforeBackspace);
         if (std::exchange(retypeAtRelease_, false))
@@ -1358,6 +1366,11 @@ namespace ngosen {
         }
         if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
+        if (longCommitWait_) {
+            if (!keyEvent.isRelease() && !keyEvent.isModifier())
+                holdKeyForLongCommit(keyEvent, trackCapitalization(keyEvent), false);
+            return;
+        }
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncOwnTyping();
@@ -2378,7 +2391,7 @@ namespace ngosen {
     void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         lockedWord_.reset();
-        if (is_deleting_.load(std::memory_order_acquire)) {
+        if (is_deleting_.load(std::memory_order_acquire) || longCommitWait_) {
             return;
         }
         keys_after_focus_back_ = false;

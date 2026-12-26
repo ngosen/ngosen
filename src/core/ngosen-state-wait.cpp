@@ -1299,7 +1299,9 @@ namespace ngosen {
             longCommitTimer_->rearm(monotonicUs() + LongCommitTurnUs);
             return true;
         }
-        if (longCommitRefocused_ && !shown) {
+        // A few letters could end another field's text too.
+        constexpr size_t SameFieldBytes = 8;
+        if (longCommitRefocused_ && (!shown || commitPartEnd_.size() < SameFieldBytes)) {
             dropLongCommit();
             return false;
         }
@@ -1364,10 +1366,13 @@ namespace ngosen {
     void TypingState::holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed) {
         const bool asTyped = passed || mode() != ngosen::Mode::Sen;
         keyEvent.accept();
-        if (asTyped && buffered_keys_.empty() && typesText(keyEvent, currentSym))
+        if (asTyped && buffered_keys_.empty() && !held_enter_pending_ && typesText(keyEvent, currentSym))
             commitRest_ += host_->keyText(currentSym);
         else if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
-            buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = asTyped || actsOnField(keyEvent, currentSym)});
+            buffered_keys_.push_back({.sym         = currentSym,
+                                      .state       = keyEvent.states(),
+                                      .code        = keyEvent.code(),
+                                      .actsOnField = (passed && !typesText(keyEvent, currentSym)) || actsOnField(keyEvent, currentSym)});
     }
 
 } // namespace ngosen

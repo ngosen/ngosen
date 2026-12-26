@@ -108,6 +108,8 @@ namespace {
         check(got == text + "\n", "GNOME: Enter waits for the whole expansion", got);
         got = typed(gnomeChrome, gnome(), Mode::Preedit, "mq\n", text);
         check(got == text + "\n", "GNOME, Preedit: Enter waits for the whole expansion", got);
+        got = typed(gnomeChrome, gnome(), Mode::Preedit, "mq\n~a ", text);
+        check(got == text + "\na ", "GNOME, Preedit: Enter that ends the macro goes out before the next key", got);
         got = typed(gnomeChrome, gnome(), Mode::Off, "mq ~a~b", text);
         check(got == text + " ab", "GNOME, Vietnamese off: keys typed at once follow the expansion", got);
 
@@ -217,6 +219,13 @@ namespace {
             run.press('d');
             run.loop.pump(500);
             check(run.sent().find('z') == std::string::npos, "Convert: nor do the keys held behind it", run.sent());
+        }
+        {
+            const std::string lines = "\n" + std::string(3997, 'x') + "\ny" + std::string(3000, '\n') + "z";
+            Converting        run(gnomeChrome, lines);
+            run.refocus(Mode::Sen, "ALREADY");
+            run.loop.pump(500);
+            check(run.host->commits().size() == 1, "Convert: one matching letter does not make it the same field", run.sent());
         }
         {
             Converting run(gnomeChrome, text, Mode::Preedit);

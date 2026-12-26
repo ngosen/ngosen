@@ -176,8 +176,8 @@ msgid "Not converted: more text may be selected than the app reports, and the re
 msgstr "Chưa chuyển: có thể đoạn bôi đen dài hơn phần app báo, chuyển luôn sẽ mất phần còn lại. Hãy bôi đen dưới khoảng 1.000 chữ cái. Nếu đoạn đã ngắn, bấm lại phím để chuyển."
 
 #: src/ngosen-engine.cpp
-msgid "The app does not say whether this long text is still selected. If it is, press the key again to convert it."
-msgstr "App không báo đoạn dài này có còn được bôi đen không. Nếu còn, bấm lại phím để chuyển."
+msgid "The app does not say whether this text is still selected. If it is, press the key again to convert it."
+msgstr "App không báo đoạn này có còn được bôi đen không. Nếu còn, bấm lại phím để chuyển."
 
 #: src/ngosen-engine.cpp
 msgid "The converted text is not before the cursor. Press the key again to add the rest of it here."

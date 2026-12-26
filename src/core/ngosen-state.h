@@ -64,7 +64,7 @@ namespace ngosen {
         Busy,        // a word is still in the preedit
         ConfirmRest, // nothing selected, and the rest of the last conversion may belong to another field
         ConfirmLong, // the selection may be longer than the part the app reports, and converting would lose the rest
-        ConfirmUnreported, // a long primary selection the app's last report may be older than
+        ConfirmUnreported, // a primary selection the app's last report may be older than
         Refused,     // a password field, or a charset the core does not know
     };
 

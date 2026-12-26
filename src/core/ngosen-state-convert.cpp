@@ -50,15 +50,17 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
-        // GTK 4 on Wayland reports nothing while over 4000 bytes are selected. The report from before then shows
-        // near 4000 bytes around the cursor, all inside the selection or up to its end.
+        // GTK 4 does not report what Ctrl+A selects, nor on Wayland any selection over 4000 bytes, so its last
+        // report has the cursor where it was before. That report shows the whole text, or near 4000 bytes of it.
         bool mayPredate(const Surrounding& s, const std::string& primary) {
             constexpr size_t ReportBytes = 4000;
             constexpr size_t CutBytes    = 16; // lost at both ends to whole characters
-            if (primary.size() <= ReportBytes || !s.isValid())
+            if (!s.isValid() || !utf8::validate(s.text()))
                 return false;
             const std::string& text = s.text();
-            if (text.size() < ReportBytes - CutBytes || !utf8::validate(text))
+            if (text == primary)
+                return true;
+            if (primary.size() <= ReportBytes || text.size() < ReportBytes - CutBytes)
                 return false;
             const std::string before = text.substr(0, byteOffset(text, s.cursor()));
             return (!before.empty() && isEndsWith(primary, before)) || primary.find(text) != std::string::npos;

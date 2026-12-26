@@ -10,6 +10,7 @@
 #include "ngosen-globals.h"
 #include "ngosen-state.h"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -233,8 +234,8 @@ namespace {
         return text;
     }
 
-    // GTK 4 on Wayland reports nothing while over 4000 bytes are selected, so its last report has the cursor
-    // where it was before, in a part of the text near 4000 bytes long.
+    // GTK 4 does not report what Ctrl+A selects, nor on Wayland any selection over 4000 bytes, so its last report
+    // has the cursor where it was before.
     void selectionNotReported() {
         const std::string all  = numbered("ViÖt", 1001, 1500);
         const std::string done = numbered("Việt", 1001, 1500);
@@ -248,8 +249,11 @@ namespace {
             // A text this long goes out in parts.
             check(s.state().convertSelection() == ConvertResult::Converted, what + ", confirmed: converted");
             const Commits& sent = s.host().commits();
-            check(sent.size() == 1 && sent[0].size() > 2000 && converted.compare(0, sent[0].size(), sent[0]) == 0 && s.host().deletes().empty(), what + ", confirmed: text");
+            check(sent.size() == 1 && sent[0].size() >= std::min<size_t>(converted.size(), 2000) && converted.compare(0, sent[0].size(), sent[0]) == 0 &&
+                      s.host().deletes().empty(),
+                  what + ", confirmed: text");
         };
+        asks("a short text, all selected", "ViÖt nam", 8, "ViÖt nam", "Việt nam");
         asks("all selected with the cursor at the end", end, 400 * 9, all, done);
         asks("all selected with the cursor in the middle", mid, 200 * 9, all, done);
         asks("selected back from the middle", numbered("ViÖt", 1301, 1500) + numbered("kh¸c", 1501, 1700), 200 * 9, all, done);
@@ -285,11 +289,11 @@ namespace {
         }
         {
             // Firefox keeps the primary selection after Right moves the cursor past it, and fcitx5 keeps
-            // its copy of an X11 one after the app drops it.
+            // its copy of an X11 one after the app drops it. GTK 4 looks the same after Ctrl+A, so it is asked about.
             Setup s;
             s.host().setSurrounding("TiÕng ViÖt hay", 14);
             s.host().setPrimary("TiÕng ViÖt hay");
-            expect(s, "primary selection left behind", ConvertResult::NoSelection, {}, {});
+            expect(s, "primary selection left behind", ConvertResult::ConfirmUnreported, {}, {});
         }
         {
             Setup s;

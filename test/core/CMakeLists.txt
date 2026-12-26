@@ -18,6 +18,14 @@ target_link_libraries(core_slip_search PRIVATE ngosen_core)
 add_test(NAME core_slip_search COMMAND core_slip_search)
 set_tests_properties(core_slip_search PROPERTIES LABELS "unit;core" TIMEOUT 60 ENVIRONMENT "DISPLAY=")
 
+add_executable(core_long_commit core-long-commit.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
+target_compile_definitions(core_long_commit PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
+    NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"
+    NGOSEN_TEST_KEEP_WORDS="${PROJECT_SOURCE_DIR}/data/keep-words.txt")
+target_link_libraries(core_long_commit PRIVATE ngosen_core)
+add_test(NAME core_long_commit COMMAND core_long_commit)
+set_tests_properties(core_long_commit PROPERTIES LABELS "unit;core" TIMEOUT 60 ENVIRONMENT "DISPLAY=")
+
 add_executable(core_replay_fold core-replay-fold.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
 target_compile_definitions(core_replay_fold PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
     NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"

@@ -280,6 +280,10 @@ namespace ngosen {
         return field.frontend == "wayland" || field.frontend == "wayland_v2";
     }
 
+    bool limitsCommitSize(const Field& field) {
+        return dropsCommitsWithoutFocus(field) || keepsLastEditPerTurn(field);
+    }
+
     bool keepsFocusWhenEmptied(const Field& field) {
         // Gnumeric's cell editor drops a forwarded Backspace while it starts, and reports nothing that
         // sets it apart. Newer builds name themselves by their app ID.

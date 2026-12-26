@@ -1249,6 +1249,24 @@ namespace ngosen {
         void                           dropComposedCommit();
         bool                           composedEndedByUs_ = false; ///< commitBuffer ended the word while its commit waited
         bool                           composedCommitStep();
+        // The rest of a commit too long for one message, sent a part at a time.
+        std::string                    commitRest_;
+        std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
+        std::unique_ptr<ngosen::Timer> longCommitTimer_;
+        uint64_t                       commitPartAtUs_      = 0;
+        bool                           reportSincePart_     = false;
+        bool                           longCommitWait_      = false; ///< commitRest_, or the keys held behind it, are still to go
+        bool                           longCommitRefocused_ = false; ///< focus came back since the last part, maybe to another field
+        bool                           needsParts(const std::string& text) const;
+        std::string                    startLongCommit(const std::string& text);
+        std::string                    takeLongCommitPart();
+        void                           sendCommitPart(const std::string& text);
+        bool                           commitPartShown() const;
+        bool                           longCommitStep();
+        void                           releaseKeysAfterLongCommit();
+        void                           queueKeysAsTyped();
+        void                           dropLongCommit();
+        void                           holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed);
         uint64_t                       splitEditWaitUs() const;
 
         // One debug line per replacement: how it deleted, what it waited for first, how it ended.

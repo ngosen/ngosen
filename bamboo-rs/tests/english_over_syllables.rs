@@ -125,6 +125,15 @@ fn only_the_word_right_before_counts() {
 }
 
 #[test]
+fn everyday_words_vietnamese_borrows_count_as_english() {
+    assert_eq!(
+        typed("check has share this baking as "),
+        "check has share this baking as "
+    );
+    assert_eq!(typed("check hangf "), "check hàng ");
+}
+
+#[test]
 fn backspace_asks_for_the_syllable_after_an_english_word_too() {
     assert_eq!(typed("think this⌫s "), "think thí ");
 }

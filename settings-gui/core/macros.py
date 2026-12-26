@@ -93,16 +93,20 @@ def row(key, value, scope=None):
 SUMMARY_CHARS = 32
 
 
+def plain_breaks(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def has_lines(text):
-    return "\n" in text
+    return "\n" in plain_breaks(text)
 
 
 def lines_text(text):
-    return _("{} lines").format(text.count("\n") + 1)
+    return _("{} lines").format(plain_breaks(text).count("\n") + 1)
 
 
 def first_line(text):
-    return next((line.strip() for line in text.split("\n") if line.strip()), "")
+    return next((line.strip() for line in plain_breaks(text).split("\n") if line.strip()), "")
 
 
 def summary(text):

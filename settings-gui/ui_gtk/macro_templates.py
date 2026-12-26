@@ -197,8 +197,6 @@ class MacroTemplatesPage:
 
     def take_over(self, old):
         """Goes on from the page this one replaces: its drafts, its search and the macro shown."""
-        # Taking the old page out moves its focus, and it must not save over what was put back.
-        old.replaced = True
         self.templates.adopt(old.templates)
         self.search.set_text(old.search.get_text())
         self._fill()

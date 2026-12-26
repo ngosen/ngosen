@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import tempfile
 import unittest
+from unittest import mock
 
 # isort: off
 import window_display
@@ -130,6 +131,23 @@ class GtkMacroTemplatesTest(unittest.TestCase):
         settle(400)
         self.assertEqual([e["Key"] for e in self.saved()], ["kg", "stk"])
         self.assertEqual(self.window.templates._typed_text(), "một\nhai")
+
+    def test_drafts_outlive_a_reload_without_fcitx5(self):
+        self.open("stk").open_new("KG", "một ký")
+        with mock.patch.object(window.SettingsModel, "load", return_value=False):
+            self.window.reload()
+        self.assertTrue(self.window._on_close(self.window))
+        self.window.reload()
+        self.assertEqual([d.value for d in self.window.templates.templates.unsaved()], ["một ký"])
+
+    def test_a_file_that_differs_leads_to_its_choice(self):
+        self.open("stk")
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+            file.write("kg:kính gửi\n")
+            file.flush()
+            self.macros.import_from(file.name)
+        self.assertEqual(self.shown(), "quick")
+        self.assertTrue(self.macros.use_file_button.get_visible())
 
     def test_macros_added_from_a_file_show_at_once(self):
         page = self.open("stk")

@@ -35,6 +35,8 @@ class MacroPage:
         self.open_templates = open_templates
         # Called after a file changed the macros.
         self.on_added = None
+        # Called when an added file leaves something to check or choose on this page.
+        self.on_details = None
         # The text typed before the box showed a macro of several lines, which it cannot edit.
         self._set_aside = None
         # Set while the page itself changes the text box.
@@ -464,6 +466,8 @@ class MacroPage:
         self.details_row.set_title(text)
         self.details_row.set_visible(bool(text))
         self.use_file_button.set_visible(bool(self._differing))
+        if text and self.on_details:
+            self.on_details()
 
     def import_from(self, path):
         # fcitx5 may have been restarted since the page last read the table.

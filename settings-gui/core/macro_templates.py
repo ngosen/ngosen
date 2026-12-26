@@ -21,8 +21,7 @@ def unsaved_text(keys):
 
 def clean(text):
     """The text as saved: plain line breaks, none around it, and no character D-Bus refuses."""
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    return "".join(c for c in text if ord(c) >= 32 or c in "\t\n").strip()
+    return "".join(c for c in macros.plain_breaks(text) if ord(c) >= 32 or c in "\t\n").strip()
 
 
 def length_text(text):
@@ -45,6 +44,17 @@ class Draft:
 
     def _fill(self, entry):
         self.key, self.value, self.scope = entry["Key"], entry["Value"], macros.scope_of(entry)
+
+    def follow(self, entry):
+        """Takes what changed elsewhere, except in the parts edited here."""
+        old = self.saved
+        self.saved = dict(entry)
+        if self.key == old["Key"]:
+            self.key = entry["Key"]
+        if self.value == old["Value"]:
+            self.value = entry["Value"]
+        if self.scope == macros.scope_of(old):
+            self.scope = macros.scope_of(entry)
 
     def entry(self):
         value = clean(self.value)
@@ -80,7 +90,7 @@ class Templates:
             draft = old.pop(entry["Key"].lower(), None) or Draft(entry)
             if draft.saved != entry:
                 if draft.is_changed():
-                    draft.saved = dict(entry)
+                    draft.follow(entry)
                 else:
                     draft.show(entry)
             drafts.append(draft)
@@ -97,9 +107,11 @@ class Templates:
         for theirs in other.unsaved():
             mine = self.find(theirs.saved["Key"]) if theirs.saved else None
             if mine is None:
-                mine = Draft()
-                self.drafts.append(mine)
-            mine.key, mine.value, mine.scope = theirs.key, theirs.value, theirs.scope
+                theirs.saved = theirs.opened = None
+                self.drafts.append(theirs)
+            else:
+                theirs.follow(mine.saved)
+                self.drafts[self.drafts.index(mine)] = theirs
 
     def find(self, key):
         key = key.strip().lower()

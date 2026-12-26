@@ -85,6 +85,8 @@ class Window(Adw.ApplicationWindow):
         self.toasts.set_child(self.stack)
         self.pages = []
         self.templates = None
+        # Holds what is typed and not saved while fcitx5 cannot be read.
+        self.waiting_templates = None
         self.subpage_titles = {}
         self.search_pages = []
         self.page_titles = {}
@@ -138,7 +140,11 @@ class Window(Adw.ApplicationWindow):
         self.model = SettingsModel(self.dbus)
         self.typing = self.quick = self.advanced = self.convert = None
         self.macros = self.dictionary = self.keymap = self.per_app = self.learned = None
-        old_templates, self.templates = self.templates, None
+        old_templates, self.templates = self.templates or self.waiting_templates, None
+        if old_templates:
+            # Taking the old page out moves its focus, and it must not save over what was put back.
+            old_templates.replaced = True
+        self.waiting_templates = old_templates
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
@@ -171,7 +177,9 @@ class Window(Adw.ApplicationWindow):
             self.templates = MacroTemplatesPage(
                 self.macros, lambda text, undo: self.show_check_message(text, undo, brief=True)
             )
+            self.waiting_templates = None
             self.macros.on_added = self.templates.refresh_status
+            self.macros.on_details = self._show_file_details
             if old_templates:
                 self.templates.take_over(old_templates)
             self.advanced = AdvancedPage(self.model, self.save, open_page=self.show_page)
@@ -221,6 +229,11 @@ class Window(Adw.ApplicationWindow):
         self.show_page("templates")
         return self.templates
 
+    def _show_file_details(self):
+        if self.stack.get_visible_child_name() == "templates":
+            self.show_page("quick")
+            _focus_when_opened(self.macros.details_row)
+
     def _go_back(self):
         if self.stack.get_visible_child_name() == "templates" and self.templates:
             if self.templates.back():
@@ -232,7 +245,8 @@ class Window(Adw.ApplicationWindow):
 
     def _on_close(self, _window):
         """Asks before closing over a template that could not be saved."""
-        unsaved = self.templates.unsaved_keys() if self.templates else []
+        templates = self.templates or self.waiting_templates
+        unsaved = templates.unsaved_keys() if templates else []
         if not unsaved:
             return False
         dialog = Adw.AlertDialog(

@@ -148,6 +148,30 @@ class MacroTemplatesPageTest(unittest.TestCase):
             asked.assert_called_once()
             self.assertEqual(event.isAccepted(), answer)
 
+    def test_a_paste_into_an_empty_table_waits_until_it_is_left(self):
+        self.quick.put([])
+        self.quick.input_key.setText("hen")
+        self.quick.input_val.setText("một\nhai")
+        self.assertEqual(self.saved(), [])
+        page = self.window.templates
+        for text in ("ba\nbốn", "năm"):
+            page.commit()
+            page.text.setPlainText(text)
+        page.commit()
+        self.window.message_bar.undo_button.click()
+        self.assertEqual(self.saved(), [])
+
+    def test_renaming_keeps_no_break_spaces(self):
+        self.quick.put([{"Key": "a", "Value": "một\u00a0hai\nba"}])
+        page = self.open("a")
+        page.key.clear()
+        QTest.keyClicks(page.key, "b")
+        page.commit()
+        self.assertEqual(self.saved(), [{"Key": "b", "Value": "một\u00a0hai\nba"}])
+        page.text.insertPlainText("x")
+        page.commit()
+        self.assertEqual(self.saved()[0]["Value"], "xmột\u00a0hai\nba")
+
     def test_a_paste_keeps_what_waits_to_be_saved(self):
         page = self.open("kg")
         page.text.setPlainText("a" * 2100)

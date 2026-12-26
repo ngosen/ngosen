@@ -139,6 +139,19 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(typed.value, "đang gõ")
         self.assertIn(new, self.templates.drafts)
 
+    def test_a_change_elsewhere_reaches_the_parts_not_edited_here(self):
+        for rebuilt in (False, True):
+            self.setUp()
+            self.templates.find("kg").key = "stk"
+            self.store.saved[0] = {"Key": "kg", "Value": "mới", "Scope": "English"}
+            if rebuilt:
+                old, self.templates = self.templates, Templates(self.store)
+                self.templates.adopt(old)
+            else:
+                self.templates.sync()
+            draft = self.templates.find("kg")
+            self.assertEqual((draft.key, draft.value, draft.scope), ("stk", "mới", "English"))
+
     def test_a_page_built_again_takes_the_drafts_over(self):
         self.templates.find("kg").value = "đang gõ"
         self.templates.add("moi", "")
@@ -157,5 +170,6 @@ class TemplatesTest(unittest.TestCase):
 class SummaryTest(unittest.TestCase):
     def test_a_text_of_several_lines_shows_its_first_and_how_many(self):
         self.assertEqual(macros.summary("khô gà"), "khô gà")
+        self.assertEqual(macros.summary("một\rhai\r\nba"), "một (3 lines)")
         self.assertEqual(macros.summary(BANK["Value"]), "VCB 0123 (2 lines)")
         self.assertEqual(macros.summary("a" * 40 + "\n\nb"), "a" * 32 + "… (3 lines)")

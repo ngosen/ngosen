@@ -160,7 +160,7 @@ class MacroTemplatesPage(BaseEditorPage):
         without_auto_capitals(self.key)
         self.key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
         self.key_label.setBuddy(self.key)
-        self.key.textEdited.connect(lambda _text: self._on_typed())
+        self.key.textEdited.connect(self._on_key_typed)
         self.key.editingFinished.connect(self.commit)
         self.key_note = self._problem_line()
         pane.addWidget(self.key_label)
@@ -178,7 +178,7 @@ class MacroTemplatesPage(BaseEditorPage):
         self.text.setTabChangesFocus(True)
         self.text.setMinimumSize(180, 120)
         self.text_label.setBuddy(self.text)
-        self.text.textChanged.connect(self._on_typed)
+        self.text.textChanged.connect(self._on_text_typed)
         self.text.installEventFilter(self)
         pane.addWidget(self.text, 1)
         self.text_note = self._problem_line()
@@ -259,11 +259,13 @@ class MacroTemplatesPage(BaseEditorPage):
             self._pick(item.data(DRAFT))
 
     def _pick(self, draft):
-        self.commit()
-        self.draft = draft
+        if draft is not self.draft:
+            self.commit()
+            self.draft = draft
+            if draft is not None:
+                # Undo goes back to here.
+                draft.opened = draft.saved
         if draft is not None:
-            # Undo goes back to here.
-            draft.opened = draft.saved
             for row in range(self.list.count()):
                 if self.list.item(row).data(DRAFT) is draft:
                     with QSignalBlocker(self.list):
@@ -275,7 +277,7 @@ class MacroTemplatesPage(BaseEditorPage):
         with QSignalBlocker(self.key), QSignalBlocker(self.text), QSignalBlocker(self.scope):
             if self.key.text() != (draft.key if draft else ""):
                 self.key.setText(draft.key if draft else "")
-            if self.text.toPlainText() != (draft.value if draft else ""):
+            if self._typed_text() != (draft.value if draft else ""):
                 self.text.setPlainText(draft.value if draft else "")
             self.scope.setCurrentIndex(macros.SCOPES.index(draft.scope) if draft else 0)
         usable = draft is not None and not self.source.macros.read_failed
@@ -308,12 +310,20 @@ class MacroTemplatesPage(BaseEditorPage):
 
     # Editing
 
-    def _on_typed(self):
-        if self.draft is None:
-            return
-        self.draft.key = self.key.text()
-        self.draft.value = self.text.toPlainText()
-        self._show_state()
+    def _typed_text(self):
+        # toPlainText() would turn no-break spaces into plain ones.
+        text = self.text.document().toRawText()
+        return text.replace("\u2029", "\n").replace("\u2028", "\n")
+
+    def _on_key_typed(self, text):
+        if self.draft is not None:
+            self.draft.key = text
+            self._show_state()
+
+    def _on_text_typed(self):
+        if self.draft is not None:
+            self.draft.value = self._typed_text()
+            self._show_state()
 
     def _on_scope(self):
         if self.draft is not None:

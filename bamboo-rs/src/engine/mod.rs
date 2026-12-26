@@ -317,6 +317,8 @@ const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 // English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
 const ENGLISH_SURE: &str = include_str!("english-sure.txt");
+// English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
+const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
 const ONSETS: [&str; 28] = [
     "ngh", "ng", "nh", "gh", "kh", "ph", "th", "tr", "ch", "qu", "gi", "b", "c", "d", "đ", "g",
@@ -1665,11 +1667,24 @@ impl BambooEngine {
         }
     }
 
+    /// Whether an apostrophe makes the keys the start of a word such as `didn't`.
+    fn keys_start_contraction(&self) -> bool {
+        self.auto_non_vn_restore
+            && !self.syllable_meant
+            && BEFORE_APOSTROPHE.contains(&self.raw_text().to_lowercase().as_str())
+            && !self.is_own_macro(&self.last_spaced_word())
+    }
+
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // A swiped word is the decoder's pick from the dictionary: no rule replaces it.
         if self.commits_swipe.is_some() {
             self.preeditor.process_key(key, Mode::English);
             return (format!("{old_text}{key}"), true);
+        }
+        if key == '\'' && self.keys_start_contraction() {
+            let keys = self.raw_text();
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{keys}{key}"), true);
         }
         self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.

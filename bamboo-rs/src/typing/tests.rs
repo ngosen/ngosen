@@ -217,6 +217,24 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
     }
 }
 
+#[test]
+fn an_apostrophe_gives_back_the_english_word_before_it() {
+    for (keys, text) in [
+        ("didn't ", "didn't "),
+        ("Isn't ", "Isn't "),
+        ("hasn't ", "hasn't "),
+        ("There's ", "There's "),
+        ("anh there're ", "anh there're "),
+        ("must've ", "must've "),
+        // Without the apostrophe, and in a quote, the syllable stands.
+        ("there ", "thể "),
+        ("'cos thees' ", "'có thế' "),
+        ("'hans' ", "'hán' "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
 // it and the word as spelled, then the same for the syllable Enter keeps, for misc/gen-english-over-syllables.py.
 #[test]

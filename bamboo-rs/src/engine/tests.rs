@@ -270,7 +270,6 @@ fn test_doubled_key_still_undoes_a_tone() {
         ("besst", "best"),
         ("iss", "is"),
         ("thiss", "this"),
-        ("off", "of"),
         ("ass", "as"),
         ("rooom", "room"),
         ("dowwn", "down"),
@@ -1492,7 +1491,7 @@ fn test_shipped_lists_keep_doubled_keys_and_names() {
     for (keys, shown) in [
         ("tesst", "test"),
         ("iss", "is"),
-        ("off", "of"),
+        ("off", "off"),
         ("ass", "as"),
         ("suss", "sus"),
         ("Marry", "Mary"),

@@ -202,6 +202,45 @@ struct Group {
     wrong: Vec<Wrong>,
 }
 
+/// `word` with the tone of a final oa, oe or uy on its first vowel: hoá and hóa are one word, and
+/// people write both.
+fn tone_moved(word: &str) -> String {
+    const ENDINGS: [(&str, char, &str); 3] = [
+        ("oáoàoảoãoạ", 'a', "óòỏõọ"),
+        ("oéoèoẻoẽoẹ", 'e', "óòỏõọ"),
+        ("uýuỳuỷuỹuỵ", 'y', "úùủũụ"),
+    ];
+    let end = word.trim_end_matches(|c: char| !c.is_alphabetic()).len();
+    let (letters, rest) = word.split_at(end);
+    let mut last_two = letters.char_indices().rev().take(2);
+    let (Some((_, last)), Some((at, first))) = (last_two.next(), last_two.next()) else {
+        return word.to_string();
+    };
+    for (endings, plain, toned) in ENDINGS {
+        let endings: Vec<char> = endings.chars().collect();
+        let place = endings.chunks(2).position(|pair| pair == [first, last]);
+        // The u of quý belongs to the onset.
+        if let Some(place) = place
+            && !letters[..at].ends_with(['q', 'Q'])
+        {
+            let tone = toned.chars().nth(place).unwrap();
+            return format!("{}{tone}{plain}{rest}", &letters[..at]);
+        }
+    }
+    word.to_string()
+}
+
+#[test]
+fn a_tone_on_either_vowel_is_the_same_word() {
+    for (new, old) in [("hoá", "hóa"), ("Khoẻ,", "Khỏe,"), ("thuỷ.", "thủy.")] {
+        assert_eq!(tone_moved(new), old);
+        assert_eq!(tone_moved(old), old);
+    }
+    for word in ["quý", "hoán", "hoa", "á", ""] {
+        assert_eq!(tone_moved(word), word);
+    }
+}
+
 fn type_group(lists: &Lists, table: &Store, setting: Setting, text: &str) -> Group {
     let mut group = Group::default();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
@@ -223,7 +262,7 @@ fn type_group(lists: &Lists, table: &Store, setting: Setting, text: &str) -> Gro
             continue;
         }
         for i in 0..meant.len() {
-            if meant[i] != got[i] {
+            if tone_moved(meant[i]) != tone_moved(got[i]) {
                 half.wrong += 1;
                 group.wrong.push(Wrong {
                     meant: meant[i].to_string(),

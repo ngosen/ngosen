@@ -10,7 +10,7 @@ english-retone-lookalikes.txt and english-mark-lookalikes.txt from data/english-
 Both arguments are those of misc/gen-english-common.py, here to tell names from words.
 
 A word goes in english-words.txt when Telex keys turn it into plain letters that differ from the
-keys. People also double a key on purpose to undo a tone (`off` for "of"), so a word is left out when
+keys. People also double a key on purpose to undo a tone (`tesst` for "test"), so a word is left out when
 it has a doubled letter and what Telex shows is an English word about as common.
 """
 
@@ -33,8 +33,9 @@ MIN_SHORTER_NAME = 2500
 MORE_COMMON = 3
 # An older spelling list, kept by users who edited the dictionary, still has the `ẻh` it composes.
 OLDER_LISTS = {"ehr"}
-# `pas` is in the dictionary, but nobody types `pass` to get it.
-ALWAYS_IN = {"pass"}
+# `pas` is in the dictionary, but nobody types `pass` to get it. `of` stays as typed, so nobody has to
+# double its f.
+ALWAYS_IN = {"off", "pass"}
 
 
 def printed_by_test(test, tag, words, release=False):

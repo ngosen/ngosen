@@ -317,6 +317,8 @@ const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 // English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
 const ENGLISH_SURE: &str = include_str!("english-sure.txt");
+// English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
+const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
 const ONSETS: [&str; 28] = [
     "ngh", "ng", "nh", "gh", "kh", "ph", "th", "tr", "ch", "qu", "gi", "b", "c", "d", "đ", "g",
@@ -443,6 +445,9 @@ pub struct BambooEngine {
     pub(crate) my_words: Option<Arc<Learning>>,
     /// Whether the field shows text of the same sentence before the word being typed.
     inside_sentence: bool,
+    /// A `'` was typed before a word on this line. A later one may close the quote or stand in a
+    /// word such as `it's`, so nothing ends this earlier.
+    quote_open: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
     /// The next word may start a sentence: one was ended, or Backspace took away text already in
@@ -681,6 +686,7 @@ impl BambooEngine {
             fix_misspellings: false,
             my_words: None,
             inside_sentence: false,
+            quote_open: false,
             erased_words: false,
             may_start_sentence: false,
             fixing_typos: true,
@@ -1665,6 +1671,15 @@ impl BambooEngine {
         }
     }
 
+    /// Whether an apostrophe makes the keys the start of a word such as `didn't`. One that may
+    /// close a quote leaves the syllable.
+    fn keys_start_contraction(&self) -> bool {
+        self.auto_non_vn_restore
+            && !self.syllable_meant
+            && !self.quote_open
+            && BEFORE_APOSTROPHE.contains(&self.raw_text().to_lowercase().as_str())
+    }
+
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // A swiped word is the decoder's pick from the dictionary: no rule replaces it.
         if self.commits_swipe.is_some() {
@@ -1691,6 +1706,11 @@ impl BambooEngine {
         let typed_key = self.typed_macro_key();
         let looked_up = typed_key.as_deref().unwrap_or(old_text);
         let expansion = self.expansion_of(looked_up, Some(key)).or(correction);
+        if expansion.is_none() && key == '\'' && self.keys_start_contraction() {
+            let keys = self.raw_text();
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{keys}{key}"), true);
+        }
         let misspelt = match expansion {
             None => self.fixed_misspelling(Some(key)),
             Some(_) => None,
@@ -2425,6 +2445,9 @@ impl BambooEngine {
         {
             self.word_before = None;
         }
+        if key_char(key_val) == '\'' {
+            self.quote_open |= between_words;
+        }
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();
             // With Ctrl it takes the whole word, which has just been committed.
@@ -2547,6 +2570,7 @@ impl BambooEngine {
                 Some(key) => self.note_sentence(&key.to_string()),
                 None if matches!(key_val, KEY_RETURN | KEY_KP_ENTER) => {
                     self.inside_sentence = false;
+                    self.quote_open = false;
                     self.may_start_sentence = true;
                 }
                 None => {}
@@ -2894,6 +2918,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.hold_rebuilt_word(None);
         self.inside_sentence = false;
+        self.quote_open = false;
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -3136,12 +3161,14 @@ impl BambooEngine {
             self.inside_sentence,
             self.erased_words,
             self.may_start_sentence,
+            self.quote_open,
         );
         self.reset();
         (
             self.inside_sentence,
             self.erased_words,
             self.may_start_sentence,
+            self.quote_open,
         ) = sentence;
     }
 
@@ -3169,6 +3196,7 @@ impl BambooEngine {
 
     pub fn reset(&mut self) {
         self.inside_sentence = false;
+        self.quote_open = false;
         self.erased_words = false;
         self.may_start_sentence = false;
         self.next_tap = None;

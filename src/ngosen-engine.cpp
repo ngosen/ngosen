@@ -1484,6 +1484,10 @@ namespace fcitx {
                         "key again.");
                 timeoutMs = 10000;
                 break;
+            case ngosen::ConvertResult::ConfirmUnreported:
+                tip       = _("The app does not say whether this long text is still selected. If it is, press the key again to convert it.");
+                timeoutMs = 10000;
+                break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }
         showConvertTip(tip, timeoutMs);

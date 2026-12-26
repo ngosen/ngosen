@@ -50,6 +50,20 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
+        // GTK 4 on Wayland reports nothing while over 4000 bytes are selected. The report from before then shows
+        // near 4000 bytes around the cursor, all inside the selection or up to its end.
+        bool mayPredate(const Surrounding& s, const std::string& primary) {
+            constexpr size_t ReportBytes = 4000;
+            constexpr size_t CutBytes    = 16; // lost at both ends to whole characters
+            if (primary.size() <= ReportBytes || !s.isValid())
+                return false;
+            const std::string& text = s.text();
+            if (text.size() < ReportBytes - CutBytes || !utf8::validate(text))
+                return false;
+            const std::string before = text.substr(0, byteOffset(text, s.cursor()));
+            return (!before.empty() && isEndsWith(primary, before)) || primary.find(text) != std::string::npos;
+        }
+
         // An editor on a web page can put other white space in the primary selection than it reports.
         std::string withoutSpaces(std::string text) {
             for (const std::string_view space : {"\u00a0", "\u200b", "\u2028", "\u2029", "\ufffc"})
@@ -85,7 +99,12 @@ namespace ngosen {
             selected = host_->primarySelection();
             if (!selected.empty() && !primaryAtCursor(s, selected)) {
                 NGOSEN_INFO("Convert: the primary selection is not at the cursor");
-                return sendConversionRest();
+                const ConvertResult rest = sendConversionRest();
+                if (rest != ConvertResult::NoSelection || !mayPredate(s, selected))
+                    return rest;
+                // The app may have let go of it since, so only a second press converts it.
+                if (!pressedAgain(s, selected))
+                    return ConvertResult::ConfirmUnreported;
             }
         }
         if (selected.empty())
@@ -122,6 +141,11 @@ namespace ngosen {
         const Field field = host_->field();
         if (!(limitsCommitSize(field) || field.unnamedClient) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
             return true;
+        return pressedAgain(s, selected);
+    }
+
+    // Whether the last press asked about this very selection, and nothing was typed or clicked since.
+    bool TypingState::pressedAgain(const Surrounding& s, const std::string& selected) {
         const unsigned int from  = std::min(s.cursor(), s.anchor());
         const unsigned int to    = std::max(s.cursor(), s.anchor());
         const auto         asked = std::exchange(askedSelection_, AskedSelection{selected, from, to, keyCount_});

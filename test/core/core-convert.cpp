@@ -225,6 +225,58 @@ namespace {
         }
     }
 
+    // Lines `first` to `last`, each with a number of its own: 9 characters for ViÖt, 10 bytes.
+    std::string numbered(const std::string& word, int first, int last) {
+        std::string text;
+        for (int i = first; i <= last; ++i)
+            text += word + std::to_string(i) + "\n";
+        return text;
+    }
+
+    // GTK 4 on Wayland reports nothing while over 4000 bytes are selected, so its last report has the cursor
+    // where it was before, in a part of the text near 4000 bytes long.
+    void selectionNotReported() {
+        const std::string all  = numbered("ViÖt", 1001, 1500);
+        const std::string done = numbered("Việt", 1001, 1500);
+        const std::string end  = numbered("ViÖt", 1101, 1500);
+        const std::string mid  = numbered("ViÖt", 1051, 1450);
+        const auto        asks = [&](const std::string& what, const std::string& text, unsigned int cursor, const std::string& primary, const std::string& converted) {
+            Setup s;
+            s.host().setSurrounding(text, cursor);
+            s.host().setPrimary(primary);
+            expect(s, what, ConvertResult::ConfirmUnreported, {}, {});
+            // A text this long goes out in parts.
+            check(s.state().convertSelection() == ConvertResult::Converted, what + ", confirmed: converted");
+            const Commits& sent = s.host().commits();
+            check(sent.size() == 1 && sent[0].size() > 2000 && converted.compare(0, sent[0].size(), sent[0]) == 0 && s.host().deletes().empty(), what + ", confirmed: text");
+        };
+        asks("all selected with the cursor at the end", end, 400 * 9, all, done);
+        asks("all selected with the cursor in the middle", mid, 200 * 9, all, done);
+        asks("selected back from the middle", numbered("ViÖt", 1301, 1500) + numbered("kh¸c", 1501, 1700), 200 * 9, all, done);
+        {
+            Setup s;
+            s.host().setSurrounding("", 0);
+            s.host().setPrimary(all);
+            expect(s, "an empty field", ConvertResult::NoSelection, {}, {});
+        }
+        {
+            Setup s;
+            s.host().setSurrounding("ViÖt nam", 8);
+            s.host().setPrimary(all);
+            expect(s, "a text too short to hold the selection", ConvertResult::NoSelection, {}, {});
+        }
+        {
+            Setup s;
+            s.host().setSurrounding(end, 400 * 9);
+            s.host().setPrimary(all);
+            s.state().convertSelection();
+            s.host().setSurrounding(end, 9);
+            s.state().surroundingUpdated();
+            s.host().setSurrounding(end, 400 * 9);
+            expect(s, "a click in between asks anew", ConvertResult::ConfirmUnreported, {}, {});
+        }
+    }
+
     void nothingToDo() {
         {
             Setup s;
@@ -288,6 +340,7 @@ int main() {
     reportedSelection();
     primarySelection();
     selectionTooLong();
+    selectionNotReported();
     nothingToDo();
     if (failures != 0) {
         std::cerr << failures << " failed\n";

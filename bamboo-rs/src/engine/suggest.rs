@@ -60,21 +60,21 @@ impl BambooEngine {
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks,
     /// as every such word does with `set_offering_marks`.
     /// With English words on, a box left empty gets listed ones. A word kept as English over a
-    /// syllable offers that syllable first.
+    /// syllable offers that syllable first, and a syllable shown over an English word that word.
     pub fn suggestions(&mut self) -> Vec<String> {
         // Read before the lists are made, so a forget in between makes them stale.
         let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
-        let kept_over = self.syllable_kept_as_english();
+        let other = (self.syllable_kept_as_english()).or_else(|| self.english_under_syllable());
         let known = self.known_suggestions();
-        if !known.is_empty() && kept_over.is_none() {
+        if !known.is_empty() && other.is_none() {
             return known;
         }
         if known.is_empty() {
             self.suggested = self.listed_english_words();
         }
-        if let Some(syllable) = kept_over {
-            self.suggested.retain(|w| *w != syllable);
-            self.suggested.insert(0, syllable);
+        if let Some(other) = other {
+            self.suggested.retain(|w| *w != other);
+            self.suggested.insert(0, other);
             self.suggested.truncate(SUGGESTIONS);
         }
         if !self.suggested.is_empty() {
@@ -154,6 +154,22 @@ impl BambooEngine {
         }
         let syllable = self.composed_text();
         (!syllable.is_empty() && syllable != self.preedit_text).then_some(syllable)
+    }
+
+    /// The English word the keys spell where the field shows the syllable they compose: `now` for nơ.
+    fn english_under_syllable(&self) -> Option<String> {
+        if !self.suggesting
+            || self.diacritics.is_none()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || self.preedit_text != self.composed_text()
+            || self.types_macro()
+            || !self.keys_spell_either()
+        {
+            return None;
+        }
+        let english = self.raw_text();
+        (english != self.preedit_text).then_some(english)
     }
 
     /// The words that begin with the keys the field shows, which compose no word.

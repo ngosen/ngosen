@@ -58,7 +58,7 @@ fn typed(keys: &str) -> String {
 
 #[test]
 fn a_common_english_word_stays_as_typed() {
-    for keys in ["is ", "of ", "Now ", "HERE ", "tooi is ddi "] {
+    for keys in ["is ", "of ", "If ", "HERE ", "tooi is ddi "] {
         let want = keys.replace("tooi", "tôi").replace("ddi", "đi");
         assert_eq!(typed(keys), want);
     }
@@ -98,11 +98,11 @@ fn the_word_before_asks_for_the_syllable() {
         typing.set_store(Some(&table));
         typing
     };
-    assert_eq!(field(&mut typing(), "banhs test "), "bánh tét ");
-    assert_eq!(field(&mut typing(), "chayj test "), "chạy test ");
+    assert_eq!(field(&mut typing(), "vuwowngs virus "), "vướng víu ");
+    assert_eq!(field(&mut typing(), "chayj virus "), "chạy virus ");
     let mut private = typing();
     private.set_private();
-    assert_eq!(field(&mut private, "banhs test "), "bánh test ");
+    assert_eq!(field(&mut private, "vuwowngs virus "), "vướng virus ");
 }
 
 #[test]
@@ -140,10 +140,26 @@ fn a_loanword_in_a_vietnamese_sentence_leaves_the_particle() {
 }
 
 #[test]
-fn nor_after_a_word_for_it_is_the_crossbow() {
-    assert_eq!(typed("cais nor "), "cái nỏ ");
-    assert_eq!(typed("Nooji nor "), "Nội nor ");
-    assert_eq!(typed("neither this nor that "), "neither this nor that ");
+fn the_word_before_asks_for_a_syllable_rarer_than_the_english_word() {
+    assert_eq!(typed("con reset banhs test "), "con rết bánh tét ");
+    assert_eq!(typed("em is nawmf if phaans room "), "em í nằm ì phấn rôm ");
+    assert_eq!(typed("hoofn visa hori visa "), "hồn vía hỏi visa ");
+    assert_eq!(typed("heets visa nuts reset "), "hết visa nút reset ");
+}
+
+#[test]
+fn a_syllable_about_as_common_as_the_english_word_comes_first() {
+    assert_eq!(
+        typed("now tree seen nor thawts now "),
+        "nơ trê sên nỏ thắt nơ "
+    );
+    assert_eq!(
+        typed("right now neither this nor that "),
+        "right now neither this nor that "
+    );
+    assert_eq!(typed("I see "), "I see ");
+    assert_eq!(typed("ddax seen gias cost "), "đã seen giá cost ");
+    assert_eq!(typed("norr cais norr noww "), "nor cái nor now ");
 }
 
 #[test]

@@ -717,9 +717,9 @@ namespace {
             FakeResources resources;
             resources.mutableOptions().enableMacro = true;
             resources.setMacros({{"stk", "one\ntwo"}});
-            Field field            = makeField("wayland", true);
-            field.program          = program;
-            const std::string text = retypeInApp(resources, field, Mode::Sen, "stk ddi ", {ngosen::key::Return});
+            Field field                = makeField("wayland", true);
+            field.program              = program;
+            const std::string text     = retypeInApp(resources, field, Mode::Sen, "stk ddi ", {ngosen::key::Return});
             const std::string expected = program == "org.kde.konsole" ? "stk đi " : "one\ntwo đi ";
             check(text == expected, "retyping a macro of several lines in " + program, text);
         }

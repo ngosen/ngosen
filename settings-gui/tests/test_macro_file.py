@@ -145,6 +145,16 @@ class ReadTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No macros found in “notes.txt”"):
             macro_file.read(self.file(b"shopping list\nmilk\n", "notes.txt"))
 
+    def test_a_file_of_only_unusable_lines_names_them(self):
+        with self.assertRaisesRegex(ValueError, "No macros found.* 1, 2"):
+            macro_file.read(self.file("#a:một\n#b:hai\n".encode()))
+
+    def test_line_breaks_around_a_text_come_back(self):
+        path = os.path.join(self.folder.name, "out.txt")
+        entries = [{"Key": "a", "Value": "\n  one\ntwo\n"}]
+        macro_file.write(path, entries)
+        self.assertEqual(macro_file.read(path).entries, entries)
+
 
 class ScopeTest(unittest.TestCase):
     SCOPED = [

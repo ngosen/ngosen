@@ -77,10 +77,10 @@ def parse(text):
         # A macro in EVKey, where a key may begin with #; anything else after one is a comment.
         if line.startswith("#") and (not found or any(c.isspace() for c in key)):
             continue
-        key, value = key.strip(), value.replace(EVKEY_LINE_BREAK, "\n").strip()
+        key, value = key.strip(), value.strip().replace(EVKEY_LINE_BREAK, "\n")
         # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
         control = any(ord(c) < 32 and c not in "\t\n" for c in value)
-        if not found or not key or not value or control or macros.is_invalid_key(key):
+        if not found or not key or not value.strip() or control or macros.is_invalid_key(key):
             skipped.append(number)
             continue
         entries.append({"Key": key, "Value": value})
@@ -97,12 +97,11 @@ def read(path):
     name = os.path.basename(path)
     found = parse(_decode(data, name))
     if not found.entries:
-        raise ValueError(
-            _(
-                "No macros found in “{}”. Each line needs the form abbreviation:full text,"
-                " for example hn:Hà Nội."
-            ).format(name)
-        )
+        text = _(
+            "No macros found in “{}”. Each line needs the form abbreviation:full text,"
+            " for example hn:Hà Nội."
+        ).format(name)
+        raise ValueError(" ".join(filter(None, [text, _skipped_text(found.skipped)])))
     return found
 
 
@@ -157,6 +156,12 @@ def added_text(name, merged):
     return _("Added {} macros from “{}”.").format(merged.added, name)
 
 
+def _skipped_text(skipped):
+    if not skipped:
+        return ""
+    return _("Skipped lines that hold no macro: {}.").format(_some(skipped))
+
+
 def details_text(merged, skipped):
     """What the user may want to check after adding a file: kept texts and unusable lines."""
     parts = []
@@ -164,7 +169,7 @@ def details_text(merged, skipped):
         keys = [entry["Key"] for entry in merged.differing]
         parts.append(_("Kept your text where the file differs: {}.").format(_some(keys)))
     if skipped:
-        parts.append(_("Skipped lines that hold no macro: {}.").format(_some(skipped)))
+        parts.append(_skipped_text(skipped))
     return " ".join(parts)
 
 

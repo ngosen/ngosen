@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ngosen {
 
@@ -115,16 +116,27 @@ namespace ngosen {
     ConvertResult TypingState::sendConversionRest() {
         const Surrounding s     = host_->surrounding();
         const auto        shows = [&s](const std::string& part) { return s.isValid() && s.cursor() == s.anchor() && showsEndOf(s, part); };
-        const auto        kept  = engine_->takeConversionRest(host_->field().frontend, namedApp(host_->field()), shows);
-        if (!kept)
+        const auto*       kept  = engine_->conversionRest(host_->field().frontend, namedApp(host_->field()), shows);
+        if (kept == nullptr)
             return ConvertResult::NoSelection;
-        reset();
+        // It may be another tab or chat of the same app.
+        const bool shown = shows(kept->sent);
+        if (!shown && !std::exchange(askedForRest_, true))
+            return ConvertResult::ConfirmRest;
         // Sending a part twice beats losing it.
-        commitConverted(shows(kept->sent) ? kept->rest : kept->sent + kept->rest);
+        const std::string text = shown ? kept->rest : kept->sent + kept->rest;
+        engine_->forgetConversionRest(kept);
+        askedForRest_ = false;
+        reset();
+        commitConverted(text);
         return ConvertResult::Converted;
     }
 
-    bool TypingState::showsEndOf(const Surrounding& s, const std::string& part) {
+    bool TypingState::showsEndOf(const Surrounding& s, const std::string& sent) {
+        // endsBeforeCursor reads a non-breaking space in the field as a plain one.
+        std::string part = sent;
+        for (size_t at = 0; (at = part.find("\u00a0", at)) != std::string::npos;)
+            part.replace(at, 2, " ");
         constexpr size_t EndBytes = 64;
         size_t           from     = part.size() > EndBytes ? part.size() - EndBytes : 0;
         while (from < part.size() && (static_cast<unsigned char>(part[from]) & 0xC0) == 0x80)
@@ -134,7 +146,7 @@ namespace ngosen {
         // Some apps report only the line the cursor is on.
         constexpr size_t  LineBytes = 8;
         const std::string line      = part.substr(part.rfind('\n') + 1);
-        return line.size() >= LineBytes && textBeforeCursor(s).size() == line.size() && endsBeforeCursor(s, line, false);
+        return line.size() >= LineBytes && utf8::length(textBeforeCursor(s)) == utf8::length(line) && endsBeforeCursor(s, line, false);
     }
 
 } // namespace ngosen

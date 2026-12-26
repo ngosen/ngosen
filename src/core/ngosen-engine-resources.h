@@ -13,9 +13,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
-#include <iterator>
 #include <map>
-#include <optional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -93,16 +91,15 @@ namespace ngosen {
         }
         // Prefers the one whose sent part the field shows, then the last one kept, as the notice was about it.
         // Without the sent part in sight, only a name tells that this is the app the text came from.
-        std::optional<ConversionRest> takeConversionRest(const std::string& frontend, const std::string& program, const std::function<bool(const std::string&)>& shows) {
-            const auto sameApp = [&](const ConversionRest& r) { return r.frontend == frontend && r.program == program; };
-            auto       found   = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return sameApp(r) && shows(r.sent); });
+        const ConversionRest* conversionRest(const std::string& frontend, const std::string& program, const std::function<bool(const std::string&)>& shows) const {
+            const auto mayBeApp = [&](const ConversionRest& r) { return r.frontend == frontend && (r.program == program || r.program.empty() || program.empty()); };
+            auto       found    = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return mayBeApp(r) && shows(r.sent); });
             if (found == conversionRests_.rend() && !program.empty())
-                found = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), sameApp);
-            if (found == conversionRests_.rend())
-                return std::nullopt;
-            ConversionRest rest = std::move(*found);
-            conversionRests_.erase(std::next(found).base());
-            return rest;
+                found = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return r.frontend == frontend && r.program == program; });
+            return found == conversionRests_.rend() ? nullptr : &*found;
+        }
+        void forgetConversionRest(const ConversionRest* rest) {
+            conversionRests_.erase(conversionRests_.begin() + (rest - conversionRests_.data()));
         }
 
         // Apps whose fields mishandled a deletion through their surrounding text. Kept for this session

@@ -172,6 +172,10 @@ msgid "Finish the word being typed, then press the key again."
 msgstr "Gõ xong chữ đang gõ rồi bấm lại phím."
 
 #: src/ngosen-engine.cpp
+msgid "The converted text is not before the cursor. Press the key again to add the rest of it here."
+msgstr "Trước con trỏ không thấy đoạn đã chuyển. Bấm lại phím lần nữa nếu muốn chèn phần còn lại vào đây."
+
+#: src/ngosen-engine.cpp
 msgid "The rest of the text was not converted, as the cursor left the field. Click where the converted text ends, then press the key again to add it."
 msgstr "Chưa chuyển hết vì con trỏ đã rời ô. Bấm chuột vào cuối đoạn đã chuyển rồi bấm lại phím để chèn nốt."
 

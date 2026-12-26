@@ -62,6 +62,7 @@ namespace ngosen {
         Unchanged,   // the text is the same after conversion
         NoSelection, // nothing selected, or the app tells nothing of the selection
         Busy,        // a word is still in the preedit
+        ConfirmRest, // nothing selected, and the rest of the last conversion may belong to another field
         Refused,     // a password field, or a charset the core does not know
     };
 
@@ -1263,6 +1264,7 @@ namespace ngosen {
         std::string                    takeLongCommitPart();
         void                           commitConverted(const std::string& text);
         ConvertResult                  sendConversionRest();
+        bool                           askedForRest_ = false; ///< the next convert key puts the rest here
         static bool                    showsEndOf(const Surrounding& s, const std::string& part);
         void                           sendCommitPart(const std::string& text);
         bool                           commitPartShown() const;

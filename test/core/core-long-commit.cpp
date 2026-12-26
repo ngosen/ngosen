@@ -294,6 +294,7 @@ namespace {
             run.leave();
             run.loop.pump(1500);
             run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest, "Convert: a field without the sent part is asked about first");
             run.state->convertSelection();
             run.loop.pump(1000);
             check(run.sent() == part + whole, "Convert: a part the field never showed is sent again", run.sent());
@@ -307,6 +308,42 @@ namespace {
             run.state->convertSelection();
             run.loop.pump(1000);
             check(run.sent() == whole, "Convert: a part reported late is not sent again", run.sent());
+        }
+        {
+            // Two tabs of a browser are one app.
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("tab khác");
+            run.state->convertSelection();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("tab thứ ba");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest && run.sent() == part, "Convert: each field is asked about anew", run.sent());
+        }
+        {
+            Field early          = gnomeChrome;
+            early.appNameCurrent = false;
+            Converting run(early, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.host->setField(gnomeChrome);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: an app named only later gets the rest after the part it was sent", run.sent());
+        }
+        {
+            const std::string spaced = std::string(3950, 'x') + "\u00a0" + std::string(10, 'y') + " " + std::string(3000, 'z');
+            Converting        run(gnomeChrome, spaced);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(part);
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent().size() == spaced.size(), "Convert: a non-breaking space does not hide the part", run.sent());
         }
         {
             // GNOME Shell without its extension names no app.
@@ -353,9 +390,11 @@ namespace {
             run.leave();
             run.loop.pump(1500);
             run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::ConfirmRest, "Convert: a field without the sent part is asked about first");
             run.state->convertSelection();
             run.loop.pump(1000);
             const std::string afterFirst = run.sent();
+            run.state->convertSelection();
             run.state->convertSelection();
             run.loop.pump(1000);
             check(afterFirst == sent + "B" + whole && run.sent() == afterFirst + whole, "Convert: a second interruption keeps the first rest", run.sent());
@@ -375,6 +414,7 @@ namespace {
             run.leave();
             run.loop.pump(1500);
             run.comeBack(before);
+            run.state->convertSelection();
             run.state->convertSelection();
             run.loop.pump(1000);
             check(run.sent() == first + part + whole, "Convert: a report of the deletion alone does not show the part", run.sent());

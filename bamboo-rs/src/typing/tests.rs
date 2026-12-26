@@ -217,6 +217,39 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
     }
 }
 
+#[test]
+fn an_apostrophe_gives_back_the_english_word_before_it() {
+    for (keys, text) in [
+        ("didn't ", "didn't "),
+        ("Isn't ", "Isn't "),
+        ("hasn't ", "hasn't "),
+        ("There's ", "There's "),
+        ("anh there're ", "anh there're "),
+        ("must've ", "must've "),
+        // Without the apostrophe, and in a quote, the syllable stands.
+        ("there ", "thể "),
+        ("'khos there' ", "'khó thể' "),
+        ("anh 'khos there', ", "anh 'khó thể', "),
+        ("'it's khos there' ", "'it's khó thể' "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_syllable_stays_in_a_quote_whose_end_was_erased() {
+    // The app erases the quote, so the text committed here still has it.
+    let committed = typed(&mut telex(), "'khos'⌫ there' ");
+    assert_eq!(committed, "'khó' thể' ");
+}
+
+#[test]
+fn a_macro_goes_before_the_english_word_at_an_apostrophe() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("must", "macro-must")], false)));
+    assert_eq!(typed(&mut t, "you must' "), "you macro-must' ");
+}
+
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
 // it and the word as spelled, then the same for the syllable Enter keeps, for misc/gen-english-over-syllables.py.
 #[test]

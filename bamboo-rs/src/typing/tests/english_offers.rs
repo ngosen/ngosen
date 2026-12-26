@@ -6,7 +6,12 @@ use super::store::{TempDir, field, guessing, marking, open, pick_into};
 use super::*;
 
 fn offering(store: &Store) -> Typing {
+    offering_with(store, false)
+}
+
+fn offering_with(store: &Store, prefers_english: bool) -> Typing {
     let mut t = guessing(store);
+    t.engine.prefers_english = prefers_english;
     t.set_guessing(Guessing::default());
     t.set_suggesting(true);
     t.set_offering_english(true);
@@ -15,7 +20,11 @@ fn offering(store: &Store) -> Typing {
 
 /// What the box offers with `keys` typed in a new field.
 fn offered(store: &Store, keys: &str) -> Vec<String> {
-    let mut t = offering(store);
+    offered_with(store, false, keys)
+}
+
+fn offered_with(store: &Store, prefers_english: bool, keys: &str) -> Vec<String> {
+    let mut t = offering_with(store, prefers_english);
     field(&mut t, keys);
     t.suggestions()
 }
@@ -149,14 +158,14 @@ fn a_word_kept_as_english_offers_its_syllable_first() {
         // Kept only for the English word before it.
         ("manage this", "thí"),
     ] {
-        let words = offered(&store, keys);
+        let words = offered_with(&store, true, keys);
         assert_eq!(words.first().map(String::as_str), Some(syllable), "{keys}");
         assert_eq!(words.iter().filter(|w| *w == syllable).count(), 1, "{keys}");
     }
-    assert!(offered(&store, "is").contains(&"issue".to_string()));
+    assert!(offered_with(&store, true, "is").contains(&"issue".to_string()));
     // The dictionary lacks đue and dổ.
     for (keys, syllable) in [("dude", "đue"), ("door", "dổ")] {
-        let words = offered(&store, keys);
+        let words = offered_with(&store, true, keys);
         assert!(!words.contains(&syllable.to_string()), "{keys}: {words:?}");
     }
 }
@@ -169,6 +178,7 @@ fn a_syllable_over_an_english_word_offers_that_word_first() {
         ("now", "now"),
         ("Now", "Now"),
         ("this", "this"),
+        ("is", "is"),
         // The word before asked for the syllable.
         ("con reset", "reset"),
     ] {
@@ -202,7 +212,7 @@ fn a_picked_syllable_replaces_the_english_word_and_can_be_taken_back() {
         // Kept only for the English word before it, which the pick must not lose.
         ("manage this", "thí", "manage thí "),
     ] {
-        let mut t = offering(&store);
+        let mut t = offering_with(&store, true);
         let mut shown = field(&mut t, keys);
         pick_into(&mut t, &mut shown, word);
         assert_eq!(shown, text);

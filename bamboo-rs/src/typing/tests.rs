@@ -34,6 +34,13 @@ fn telex() -> Typing {
     typing(Settings::default())
 }
 
+fn preferring_english() -> Settings {
+    Settings {
+        prefers_english: true,
+        ..Settings::default()
+    }
+}
+
 /// Syllables of the older spelling list, which users who edited the dictionary keep a copy of.
 const OLDER_SYLLABLES: &str = "pẻ\ntẻm\nỏe\nzô\nẻh";
 
@@ -55,7 +62,7 @@ fn composed_before(lists: &Lists, word: &str, end: char) -> String {
 fn shown_in_teencode(lists: &Lists, word: &str, teencode: bool) -> String {
     let settings = Settings {
         teencode,
-        ..Settings::default()
+        ..preferring_english()
     };
     typed(&mut Typing::new(&settings, lists), &format!("{word} "))
 }
@@ -68,7 +75,7 @@ fn english_over_syllables_lists_words_that_would_get_marks() {
     let lists = Lists::new(ENGLISH, KEEP);
     let older = lists.with_dictionary_edits(OLDER_SYLLABLES, "");
     for word in words {
-        let mut t = Typing::new(&Settings::default(), &lists);
+        let mut t = Typing::new(&preferring_english(), &lists);
         assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
         assert!(
             !composed_before(&older, word, '⏎').is_ascii(),
@@ -192,7 +199,14 @@ fn backspace_after_a_doubled_key_shows_what_is_committed() {
 
 #[test]
 fn words_vietnamese_text_borrows_stay_in_lower_case() {
-    for keys in ["honor ", "Honor ", "con virus ", "reset ", "tips ", "visa "] {
+    for keys in [
+        "honor ",
+        "Honor ",
+        "con virus ",
+        "reset ",
+        "sense ",
+        "visa ",
+    ] {
         assert_eq!(typed(&mut telex(), keys), keys);
     }
     assert_eq!(typed(&mut telex(), "hoonr heenr "), "hổn hển ");
@@ -208,7 +222,7 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
         ("hostt⌫ ", "hót "),
         ("listt⌫ ", "lít "),
         // A word kept before the key too many is kept again.
-        ("testt⌫ ", "test "),
+        ("pestt⌫ ", "pest "),
         ("doort⌫ ", "door "),
         ("anh Maryt⌫ ", "anh Mary "),
         ("hosst ", "host "),

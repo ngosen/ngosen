@@ -303,6 +303,10 @@ msgstr "Bật"
 msgid "Auto Restore Invalid Words"
 msgstr "Tự khôi phục từ gõ sai"
 
+#: src/ngosen-config.h
+msgid "Prefer English words with the same keys"
+msgstr "Ưu tiên từ tiếng Anh trùng phím"
+
 #: src/ngosen-config.h:240
 msgid "Use oà, uý (Instead Of òa, úy)"
 msgstr "Bỏ dấu kiểu mới (oà, uý)"
@@ -3719,6 +3723,14 @@ msgstr "Cả chữ đầu ở ô trống. Nên tắt nếu tên đăng nhập ha
 #: settings-gui/core/catalog.py
 msgid "To keep one as typed, turn off Expand for it in the macro list."
 msgstr "Chữ nào không muốn bung thì tắt Bung ở chữ đó trong bảng gõ tắt."
+
+#: settings-gui/core/catalog.py
+msgid "is and of stay English. Off gives í and ò first."
+msgstr "is, of giữ tiếng Anh. Tắt thì ra í, ò trước."
+
+#: settings-gui/core/catalog.py
+msgid "Only for Telex: VNI types marks with digits, so is stays is."
+msgstr "Chỉ dùng cho Telex: VNI bỏ dấu bằng số nên is vẫn là is."
 
 #: settings-gui/core/catalog.py
 msgid "Typing google still gives google, not gôgle."

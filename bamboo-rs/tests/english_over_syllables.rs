@@ -56,11 +56,39 @@ fn typed(keys: &str) -> String {
     )
 }
 
+fn preferring_english(keys: &str) -> String {
+    let settings = Settings {
+        prefers_english: true,
+        ..Settings::default()
+    };
+    field(&mut Typing::new(&settings, &shipped_lists()), keys)
+}
+
 #[test]
 fn a_common_english_word_stays_as_typed() {
     for keys in ["is ", "of ", "If ", "HERE ", "tooi is ddi "] {
         let want = keys.replace("tooi", "tôi").replace("ddi", "đi");
-        assert_eq!(typed(keys), want);
+        assert_eq!(preferring_english(keys), want);
+    }
+}
+
+#[test]
+fn the_syllable_comes_first_unless_english_is_preferred() {
+    assert_eq!(typed("is ows quen Tips banhs "), "í ớ quen Típ bánh ");
+    assert_eq!(typed("this is one of us "), "thí is one of us ");
+    assert_eq!(typed("most of. Best of "), "mót of. Bét of ");
+    assert_eq!(typed("hoo hets room "), "hô hét rôm ");
+    assert_eq!(typed("heets room soos tips "), "hết room số tips ");
+    assert_eq!(typed("iss tesst uss orff "), "is test us orff ");
+}
+
+#[test]
+fn a_word_whose_keys_type_no_syllable_in_use_stays_english_either_way() {
+    for keys in [
+        "down ", "door\n", "rooms ", "gas ", "test ", "taxi ", "virus ", "refers ",
+    ] {
+        assert_eq!(typed(keys), keys);
+        assert_eq!(preferring_english(keys), keys);
     }
 }
 
@@ -71,9 +99,9 @@ fn keys_typed_on_compose_the_syllable_again() {
 
 #[test]
 fn backspace_then_the_key_again_asks_for_the_syllable() {
-    assert_eq!(typed("is⌫s of⌫f "), "í ò ");
+    assert_eq!(preferring_english("is⌫s of⌫f "), "í ò ");
     // A word typed afresh is English again.
-    assert_eq!(typed("is⌫⌫is "), "is ");
+    assert_eq!(preferring_english("is⌫⌫is "), "is ");
 }
 
 #[test]
@@ -141,8 +169,14 @@ fn a_loanword_in_a_vietnamese_sentence_leaves_the_particle() {
 
 #[test]
 fn the_word_before_asks_for_a_syllable_rarer_than_the_english_word() {
-    assert_eq!(typed("con reset banhs test "), "con rết bánh tét ");
-    assert_eq!(typed("em is nawmf if phaans room "), "em í nằm ì phấn rôm ");
+    assert_eq!(
+        preferring_english("con reset banhs test "),
+        "con rết bánh tét "
+    );
+    assert_eq!(
+        preferring_english("em is nawmf if phaans room "),
+        "em í nằm ì phấn rôm "
+    );
     assert_eq!(typed("hoofn visa hori visa "), "hồn vía hỏi visa ");
     assert_eq!(typed("heets visa nuts reset "), "hết visa nút reset ");
 }

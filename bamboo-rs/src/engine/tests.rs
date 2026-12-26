@@ -1725,6 +1725,8 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
         "toms",
     ];
     let mut e = engine_keeping_words("Telex", &kept);
+    // Otherwise `iss` is how to type `is`.
+    e.prefers_english = true;
     for keys in [
         "cassis",
         "ruffianisms",

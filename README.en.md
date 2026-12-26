@@ -53,10 +53,10 @@ Qt version on KDE Plasma:
   choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
-  default settings on 9,884 common English words: 94.3% are correct before Space and 97.5% after Space.
-  Very common English words whose keys spell a rare Vietnamese syllable stay English too (`is`, `of`,
-  `if`), unless the word before calls for the syllable (`em í`, `con rết`); to get it elsewhere, delete the last key and type it again (`is`, Backspace, `s` → `í`).
-  A syllable about as common as the English word comes first (`now` → `nơ`), except after an English word (`right now`); `noww` gives `now`.
+  default settings on 9,974 common English words: 94.1% are correct before Space and 97.5% after Space.
+  English words that share keys with Vietnamese syllables come out as Vietnamese by default (`is` → `í`,
+  `of` → `ò`), except after an English word (`he is`, `right now`). To prefer English, turn on
+  **Prefer English words with the same keys** under **Advanced**. Words like `door` and `virus` always stay English.
   Right after an English word, words such as `this`, `has` and `last` stay English as well (`I think this`).
   Most of the remaining 2.5%, typed alone, match the keystrokes for a Vietnamese word: `this` → `thí`,
   `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `list` → `lít`;
@@ -65,7 +65,7 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
-  An English word kept as typed turns into the Vietnamese word of the same Telex keys: `is` → `í`, `if` → `ì`.
+  An English word kept as typed turns into the Vietnamese word of the same Telex keys: `virus` → `víu`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
   (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
   (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading from a version before 1.15.3 turned it off

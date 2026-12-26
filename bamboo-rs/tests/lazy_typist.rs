@@ -155,11 +155,13 @@ fn line_keys(line: &str) -> String {
 struct Setting {
     adds_marks: bool,
     teencode: bool,
+    prefers_english: bool,
 }
 
 fn type_keys(lists: &Lists, table: &Store, setting: Setting, keys: &str) -> String {
     let settings = Settings {
         teencode: setting.teencode,
+        prefers_english: setting.prefers_english,
         ..Settings::default()
     };
     let adds_marks = setting.adds_marks;
@@ -363,8 +365,13 @@ fn type_at_each_setting(folder: &Path) -> String {
         teencode: true,
         ..Setting::default()
     };
+    let prefers_english = Setting {
+        prefers_english: true,
+        ..Setting::default()
+    };
     let settings = [
         ("default", Setting::default()),
+        ("prefers English", prefers_english),
         ("adding marks", adding_marks),
         ("teencode", teencode),
     ];

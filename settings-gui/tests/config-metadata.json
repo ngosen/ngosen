@@ -379,6 +379,13 @@
     {}
    ],
    [
+    "PreferEnglish",
+    "Boolean",
+    "Prefer English words with the same keys",
+    "False",
+    {}
+   ],
+   [
     "TrayIconSize",
     "Enum",
     "Tray Icon Size",

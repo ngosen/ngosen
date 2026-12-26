@@ -18,6 +18,7 @@ SEARCH_WORDS = {
         N_("Desktop shortcut"),
     ),
     "AutoNonVnRestore": (N_("Spelling"), N_("English")),
+    "PreferEnglish": (N_("Spelling"),),
     "FixMisspellings": (N_("Spelling"),),
     "FixTypos": (N_("Spelling"),),
     "EnableDictionary": (N_("Spelling"),),

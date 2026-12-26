@@ -1592,7 +1592,7 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertEqual(
             advanced.rows["LockWordModifier"].get_subtitle(),
             "Tap the key alone to keep the word as shown, with no restore or macro."
-            "\ntunx, Ctrl → tũn    is, Ctrl → í",
+            "\ntunx, Ctrl → tũn    virus, Ctrl → víu",
         )
         row = advanced.rows["AutoNonVnRestore"]
         self.assertEqual(row.get_subtitle(), "Typing google still gives google, not gôgle.")

@@ -119,7 +119,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
   (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
-- In Telex, common English words stay as typed (`is`, `if`, `of`). For the Vietnamese word of the same keys (`í`, `ì`, `ò`),
+- In Telex, `is`, `of`, `if` and 13 other English words that share keys with a Vietnamese syllable give the
+  syllable (`í`, `ò`, `ì`), except after an English word (`he is`). Double the last key for the English word (`iss`), or turn on
+  "Ưu tiên từ tiếng Anh trùng phím" (Prefer English words with the same keys) under "Sửa chữ" on "Nâng cao".
+- Words such as `door`, `virus`, `gas` and `test` stay English either way. For the Vietnamese word of the same keys (`víu`),
   tap `Ctrl` right after the word, or erase its last letter and type it again.
 - A common misspelling stays as written (`phaafm` gives `phầm`), so that it need not be typed again. With
   **Sửa chữ gõ sai** on it may become the word the keys were likely meant for (`phần`).

@@ -21,6 +21,7 @@ use bamboo_core::{
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
+use crate::syllable::misspells_syllable;
 use crate::text::{
     Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
@@ -1024,7 +1025,12 @@ impl BambooEngine {
             let particle = before.after_vietnamese
                 && PARTICLES.contains(&keys)
                 && EVERYDAY_LOANWORDS.contains(&word.as_str());
-            !particle && ENGLISH_SURE.contains(&word)
+            // A word that spells no syllable, as the name Windows, is foreign too.
+            let foreign = ENGLISH_SURE.contains(&word)
+                || syllable_in_use(keys)
+                    && !has_any_vietnamese_rune(&word)
+                    && misspells_syllable(&word);
+            !particle && foreign
         })
     }
 

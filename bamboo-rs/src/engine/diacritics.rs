@@ -1390,8 +1390,8 @@ impl Diacritics {
         self.leave_next_typed = leave;
     }
 
-    /// Whether the word about to be committed is never read as its keys, even where they spell a
-    /// likelier English word.
+    /// Whether the word about to be committed, with none before it, is never read as its keys, even
+    /// where they spell a likelier English word.
     pub(crate) fn set_next_not_as_keys(&mut self, on: bool) {
         self.next_not_as_keys = on;
     }
@@ -2924,7 +2924,10 @@ impl Diacritics {
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
-        let not_as_keys = std::mem::take(&mut self.next_not_as_keys);
+        // After other words the table can tell which reading is meant.
+        let not_as_keys = std::mem::take(&mut self.next_not_as_keys)
+            && run.is_empty()
+            && run.context().is_empty();
         let raw = raw.filter(|_| !not_as_keys);
         let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.

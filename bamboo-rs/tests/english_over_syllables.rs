@@ -82,26 +82,52 @@ fn the_syllable_comes_first_unless_english_is_preferred() {
     assert_eq!(typed("iss tesst uss orff "), "is test us orff ");
 }
 
+/// Types `keys` with the table, which may change a word after its Space.
+fn typed_with(table: &Store, adds_marks: bool, prefers_english: bool, keys: &str) -> String {
+    let settings = Settings {
+        prefers_english,
+        ..Settings::default()
+    };
+    let mut typing = Typing::new(&settings, &shipped_lists());
+    typing.set_guessing(Guessing {
+        adds_marks,
+        changes_nothing: false,
+        ..Guessing::default()
+    });
+    typing.set_store(Some(table));
+    let mut text = String::new();
+    for key in keys.split_inclusive(' ') {
+        text += &field(&mut typing, key);
+        if let Some((old, new)) = typing.take_change() {
+            text = text.strip_suffix(&old).unwrap().to_string() + &new;
+        }
+    }
+    text
+}
+
+#[test]
+fn a_word_after_a_foreign_name_stays_english() {
+    let table = shipped_table();
+    for keys in [
+        "Windows is great ",
+        "Fedora is running ",
+        "Linux or macOS ",
+        "ubuntu is running ",
+    ] {
+        assert_eq!(typed(keys), keys);
+        for adds_marks in [true, false] {
+            assert_eq!(typed_with(&table, adds_marks, false, keys), keys);
+        }
+    }
+    // The tone may stand on either vowel of a Vietnamese word.
+    assert_eq!(typed("hoaf is khoer is "), "hoà í khoẻ í ");
+}
+
 #[test]
 fn the_syllable_comes_first_while_marks_are_added() {
     let table = shipped_table();
     let typed = |adds_marks, prefers_english, keys: &str| {
-        let settings = Settings {
-            prefers_english,
-            ..Settings::default()
-        };
-        let mut typing = Typing::new(&settings, &shipped_lists());
-        typing.set_guessing(Guessing {
-            adds_marks,
-            changes_nothing: false,
-            ..Guessing::default()
-        });
-        typing.set_store(Some(&table));
-        let mut text = field(&mut typing, keys);
-        if let Some((old, new)) = typing.take_change() {
-            text = text.strip_suffix(&old).unwrap().to_string() + &new;
-        }
-        text
+        typed_with(&table, adds_marks, prefers_english, keys)
     };
     for (keys, syllable) in [
         ("best", "bét"),

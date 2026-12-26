@@ -83,6 +83,48 @@ fn the_syllable_comes_first_unless_english_is_preferred() {
 }
 
 #[test]
+fn the_syllable_comes_first_while_marks_are_added() {
+    let table = shipped_table();
+    let typed = |prefers_english, keys: &str| {
+        let settings = Settings {
+            prefers_english,
+            ..Settings::default()
+        };
+        let mut typing = Typing::new(&settings, &shipped_lists());
+        typing.set_guessing(Guessing {
+            adds_marks: true,
+            changes_nothing: false,
+            ..Guessing::default()
+        });
+        typing.set_store(Some(&table));
+        field(&mut typing, keys)
+    };
+    for (keys, syllable) in [
+        ("best", "bét"),
+        ("boom", "bôm"),
+        ("born", "bỏn"),
+        ("box", "bõ"),
+        ("days", "dáy"),
+        ("er", "ẻ"),
+        ("how", "hơ"),
+        ("if", "ì"),
+        ("is", "í"),
+        ("most", "mót"),
+        ("of", "ò"),
+        ("or", "ỏ"),
+        ("room", "rôm"),
+        ("tips", "típ"),
+        ("turn", "tủn"),
+        ("us", "ú"),
+    ] {
+        assert_eq!(typed(false, &format!("{keys} ")), format!("{syllable} "));
+        assert_eq!(typed(true, &format!("{keys} ")), format!("{keys} "));
+    }
+    assert_eq!(typed(false, "Is "), "Í ");
+    assert_eq!(typed(false, "he is "), "he is ");
+}
+
+#[test]
 fn a_word_whose_keys_type_no_syllable_in_use_stays_english_either_way() {
     for keys in [
         "down ", "door\n", "rooms ", "gas ", "test ", "taxi ", "virus ", "refers ",

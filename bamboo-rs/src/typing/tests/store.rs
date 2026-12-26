@@ -809,8 +809,12 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
     assert!(score("majo", 'r') > 0.0, "majo r");
     // A tone the field never showed is no mark shown: `is` and `arm` show as typed, on the way
     // to `issue` and `arms`.
+    let settings = Settings {
+        prefers_english: true,
+        ..Settings::default()
+    };
     for typed in ["is", "arm"] {
-        let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
         t.set_guessing(marking());
         t.set_store(Some(&store));
         field(&mut t, typed);

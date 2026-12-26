@@ -1387,7 +1387,7 @@ namespace {
                                                                                           {"toi di hoc ", "toi đi học "},
                                                                                           {"owr SER ", "ở SẺ "},
                                                                                           {"test ", "test "},
-                                                                                          {"best ", "best "},
+                                                                                          {"best ", "bét "},
                                                                                           {"cais rest nayf ", "cái rét này "},
                                                                                           {"cais essen nayf ", "cái essen này "},
                                                                                           {"ist ", "ít "},

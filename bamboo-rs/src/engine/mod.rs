@@ -2696,7 +2696,13 @@ impl BambooEngine {
         let lower: Vec<char> = keys.to_lowercase().chars().collect();
         let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
         let undone = showing && doubled && !has_any_vietnamese_rune(composed);
+        // The table would keep these English, which the user did not ask for.
+        let syllable_first = self.auto_non_vn_restore
+            && !self.prefers_english
+            && composed != keys
+            && syllable_in_use(&keys.to_lowercase());
         self.keys_by_context = !self.private_field
+            && !syllable_first
             && (undone
                 || (self.diacritics.as_ref())
                     .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))

@@ -135,12 +135,14 @@ fn a_loanword_in_a_vietnamese_sentence_leaves_the_particle() {
     assert_eq!(typed("beeps gas as "), "bếp gas á ");
     assert_eq!(typed("ddoongf crypto has "), "đồng crypto há ");
     assert_eq!(typed("the gas has "), "the gas has ");
-    assert_eq!(typed("nhuwngx share this "), "những share this ");
+    assert_eq!(typed("chayj command as "), "chạy command as ");
+    assert_eq!(typed("Nooji airport has "), "Nội airport has ");
 }
 
 #[test]
-fn nor_after_a_vietnamese_word_is_the_crossbow() {
+fn nor_after_a_word_for_it_is_the_crossbow() {
     assert_eq!(typed("cais nor "), "cái nỏ ");
+    assert_eq!(typed("Nooji nor "), "Nội nor ");
     assert_eq!(typed("neither this nor that "), "neither this nor that ");
 }
 

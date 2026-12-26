@@ -318,11 +318,15 @@ const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
 static ENGLISH_SURE: LazyLock<Packed> =
     LazyLock::new(|| include_str!("english-sure.txt").lines().collect());
-// Keys of á and há, which end Vietnamese sentences, also after a borrowed word: `bếp gas á`.
+// Keys of á and há, which end Vietnamese sentences, also after an everyday borrowed word: `bếp gas
+// á`, but `chạy command as root`.
 const PARTICLES: [&str; 2] = ["as", "has"];
-// English words that never come right after a Vietnamese one, where their keys mean the syllable:
-// cái nỏ.
-const NEVER_AFTER_VIETNAMESE: [&str; 1] = ["nor"];
+const EVERYDAY_LOANWORDS: [&str; 12] = [
+    "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
+    "store",
+];
+// Words that stand before nỏ, whose keys spell nor.
+const BEFORE_CROSSBOW: [&str; 8] = ["cái", "cây", "chiếc", "bắn", "giương", "dây", "lẫy", "mũi"];
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
@@ -646,7 +650,7 @@ fn ends_chat_word(end: Option<char>) -> bool {
 #[derive(Clone)]
 pub(crate) struct WordBefore {
     word: String,
-    /// The word before it has Vietnamese marks, so an English word here may be a borrowed one.
+    /// The word before it has Vietnamese marks, so a loanword here is in a Vietnamese sentence.
     after_vietnamese: bool,
 }
 
@@ -1002,19 +1006,23 @@ impl BambooEngine {
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
                 || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word(&keys))
             && !self.is_own_macro(composed)
-            && !(NEVER_AFTER_VIETNAMESE.contains(&keys.as_str()) && self.follows_vietnamese_word())
+            && !(keys == "nor" && self.follows_crossbow_word())
             && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
     fn follows_english_word(&self, keys: &str) -> bool {
         (self.word_before.as_ref()).is_some_and(|before| {
-            !(before.after_vietnamese && PARTICLES.contains(&keys))
-                && ENGLISH_SURE.contains(&before.word.to_lowercase())
+            let word = before.word.to_lowercase();
+            let particle = before.after_vietnamese
+                && PARTICLES.contains(&keys)
+                && EVERYDAY_LOANWORDS.contains(&word.as_str());
+            !particle && ENGLISH_SURE.contains(&word)
         })
     }
 
-    fn follows_vietnamese_word(&self) -> bool {
-        (self.word_before.as_ref()).is_some_and(|before| has_any_vietnamese_rune(&before.word))
+    fn follows_crossbow_word(&self) -> bool {
+        (self.word_before.as_ref())
+            .is_some_and(|before| BEFORE_CROSSBOW.contains(&before.word.to_lowercase().as_str()))
     }
 
     fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {
@@ -2006,7 +2014,8 @@ impl BambooEngine {
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
-            let after_vietnamese = self.follows_vietnamese_word();
+            let after_vietnamese = (self.word_before.as_ref())
+                .is_some_and(|before| has_any_vietnamese_rune(&before.word));
             self.word_before = match words.as_slice() {
                 [word] if s.strip_suffix(' ') == Some(*word) => Some(WordBefore {
                     word: word.to_string(),

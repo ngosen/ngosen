@@ -231,10 +231,16 @@ fn an_apostrophe_gives_back_the_english_word_before_it() {
         ("'khos there' ", "'khó thể' "),
         ("anh 'khos there', ", "anh 'khó thể', "),
         ("'it's khos there' ", "'it's khó thể' "),
-        ("'khos'⌫ there' ", "'khó thể' "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");
     }
+}
+
+#[test]
+fn a_syllable_stays_in_a_quote_whose_end_was_erased() {
+    // The app erases the quote, so the text committed here still has it.
+    let committed = typed(&mut telex(), "'khos'⌫ there' ");
+    assert_eq!(committed, "'khó' thể' ");
 }
 
 #[test]

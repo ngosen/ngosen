@@ -425,9 +425,10 @@ class MacroPage:
         self._differing = []
         return group
 
-    def _file_dialog(self, title):
-        lists = Gtk.FileFilter(name=_(macro_file.FILTER_NAME))
-        lists.add_suffix("txt")
+    def _file_dialog(self, title, name, *suffixes):
+        lists = Gtk.FileFilter(name=name)
+        for suffix in suffixes:
+            lists.add_suffix(suffix)
         filters = Gio.ListStore.new(Gtk.FileFilter)
         filters.append(lists)
         return Gtk.FileDialog(title=title, modal=True, filters=filters, default_filter=lists)
@@ -441,7 +442,9 @@ class MacroPage:
             use(file.get_path())
 
     def choose_import(self):
-        dialog = self._file_dialog(_("Add Macros From a File"))
+        dialog = self._file_dialog(
+            _("Add Macros From a File"), _(macro_file.OPEN_FILTER_NAME), "txt", "tsv"
+        )
         dialog.open(
             self.list.get_root(),
             None,
@@ -449,7 +452,7 @@ class MacroPage:
         )
 
     def choose_export(self):
-        dialog = self._file_dialog(_("Save Macros to a File"))
+        dialog = self._file_dialog(_("Save Macros to a File"), _(macro_file.FILTER_NAME), "txt")
         dialog.set_initial_name(macro_file.FILE_NAME)
         dialog.save(
             self.list.get_root(),

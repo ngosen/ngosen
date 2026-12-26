@@ -2583,7 +2583,15 @@ msgid "Macro Lists (*.txt);;All Files (*)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt *.tsv);;All Files (*)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
 msgid "Macro Lists (*.txt)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt, *.tsv)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py

@@ -67,6 +67,35 @@ class ReadTest(unittest.TestCase):
         )
         self.assertEqual(found.skipped, [])
 
+    def test_reads_the_tab_file_of_ngosen_for_windows(self):
+        rows = {
+            "warn": "DO NOT DELETE THIS LINE 😊",
+            "g.h": "Git: Hub",
+            "hn": "Hà Nội",
+            "mau": "Dạ:\n\n1\t2",
+            "vui": ": 😊",
+            "muc": "  - thụt vào ",
+            "tab": "    ",
+        }
+        text = "".join(
+            f"{k}\t{v}\r\n".replace("\n", "\ufffe", v.count("\n")) for k, v in rows.items()
+        )
+        read = macro_file.read(self.file((text + "#no\tx\r\n").encode(), "Ngosen-Macros.TSV"))
+        self.assertEqual({e["Key"]: e["Value"] for e in read.entries}, rows)
+        self.assertEqual(read.skipped, [8])
+
+    def test_a_file_saved_here_under_the_windows_suffix_comes_back(self):
+        path = os.path.join(self.folder.name, "macros.tsv")
+        macro_file.write(path, [{"Key": "hn", "Value": "Hà Nội"}])
+        self.assertEqual(macro_file.read(path).entries, [{"Key": "hn", "Value": "Hà Nội"}])
+
+    def test_a_tab_ends_no_key_in_a_unikey_file(self):
+        read = macro_file.parse("hn:Hà Nội\nhn\tbad key:Not Hà Nội\nko\t:\tkhông\n")
+        self.assertEqual(
+            [(e["Key"], e["Value"]) for e in read.entries], [("hn", "Hà Nội"), ("ko", "không")]
+        )
+        self.assertEqual(read.skipped, [2])
+
     def test_a_text_of_several_lines_survives_a_file(self):
         entries = [
             {

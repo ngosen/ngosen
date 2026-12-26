@@ -372,7 +372,7 @@ class MacroPage:
         )
         self.templates_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.templates_row.connect(
-            "activated", lambda _r: self.open_templates and self.open_templates()
+            "activated", lambda _r: self.open_templates and self.open_templates().open_first()
         )
         group.add(self.templates_row)
         return group

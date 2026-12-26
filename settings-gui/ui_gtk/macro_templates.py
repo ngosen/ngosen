@@ -65,7 +65,7 @@ class MacroTemplatesPage:
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(NARROW))
         narrow.add_setter(self.split, "collapsed", True)
         self.page.add_breakpoint(narrow)
-        self.page.connect("unmap", lambda _w: self.commit())
+        self.page.connect("unmap", lambda _w: self._leave())
         self.refresh_status()
 
     def _list_pane(self):
@@ -323,6 +323,12 @@ class MacroTemplatesPage:
             self.draft.scope = macros.SCOPES[self.scope_row.get_selected()]
             self.commit()
 
+    def _leave(self):
+        self.commit()
+        if not self.replaced:
+            self.templates.drop_blank()
+            self._fill()
+
     def commit(self):
         """Saves the draft shown once it is whole; it is not saved while a key is being typed."""
         draft = self.draft
@@ -396,6 +402,11 @@ class MacroTemplatesPage:
         self._show()
         self.split.set_show_content(True)
         self.text.grab_focus()
+
+    def open_first(self):
+        """Starts a macro when there is none to show."""
+        if self.source.can_read() and not self.templates.drafts:
+            self.open_new()
 
     def open_new(self, key="", value="", scope=None):
         self.commit()

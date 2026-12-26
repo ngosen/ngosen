@@ -194,8 +194,14 @@ class GtkMacroTemplatesTest(unittest.TestCase):
         self.assertTrue(page.key_row.get_sensitive())
         self.assertIsNotNone(page.key_row.get_focus_child())
         self.window.show_page("quick")
+        settle()
         self.assertEqual(self.saved(), [])
         self.assertEqual(page.unsaved_keys(), [])
+        self.macros._put([dict(BANK)])
+        self.macros.templates_row.emit("activated")
+        settle(200)
+        self.assertEqual([d.key for d in page.templates.drafts], ["stk"])
+        self.assertEqual(page.key_row.get_text(), "stk")
 
     def test_macros_added_from_a_file_show_at_once(self):
         page = self.open("stk")

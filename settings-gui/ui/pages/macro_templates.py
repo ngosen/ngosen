@@ -345,6 +345,9 @@ class MacroTemplatesPage(BaseEditorPage):
 
     def hideEvent(self, event):
         self.commit()
+        # Minimizing the window hides the page too, but does not leave it.
+        if not event.spontaneous():
+            self.templates.drop_blank()
         super().hideEvent(event)
 
     def showEvent(self, event):

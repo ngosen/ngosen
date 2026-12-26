@@ -521,11 +521,8 @@ namespace ngosen {
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
         reportSincePart_             = true;
-        // Once focus leaves, the report may be of another field.
-        if (!convertPart_.empty() && host_->hasFocus() && !longCommitRefocused_ && convertPartShown())
-            convertPart_.clear();
-        editShowsHalf_              = editHalfText_ && host_->surrounding().text() == *editHalfText_;
-        sinceFocus_.spaceAtEndShown = sinceFocus_.spaceAtEndShown || showsSpaceAtEnd(host_->surrounding());
+        editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
+        sinceFocus_.spaceAtEndShown  = sinceFocus_.spaceAtEndShown || showsSpaceAtEnd(host_->surrounding());
         // The page moved on, so the same text later is another line.
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
@@ -1276,8 +1273,6 @@ namespace ngosen {
         commitRest_.erase(0, end);
         // Keys typed meanwhile follow the converted text.
         convertPart_ = part.substr(0, convertLeft_);
-        if (!convertPart_.empty())
-            beforeConvertPart_ = textBeforeCursor(host_->surrounding());
         convertLeft_ -= convertPart_.size();
         // Some apps report only the line the cursor is on.
         constexpr size_t EndBytes = 32;
@@ -1366,15 +1361,15 @@ namespace ngosen {
         if (!longCommitWait_)
             return;
         NGOSEN_WARN("Focus left before the end of a long commit, " + std::to_string(commitRest_.size()) + " bytes dropped");
-        // A part the field never showed may be lost too: sending it twice beats losing it.
-        std::string converted = std::exchange(convertPart_, {}) + commitRest_.substr(0, std::exchange(convertLeft_, 0));
+        std::string rest = commitRest_.substr(0, std::exchange(convertLeft_, 0));
         commitRest_.clear();
         buffered_keys_.clear();
         enter_after_replacement_ = false;
         longCommitWait_          = false;
         longCommitRefocused_     = false;
-        if (!converted.empty())
-            engine_->keepConversionRest(host_->field().frontend, host_->field().program, std::move(converted));
+        if (!rest.empty())
+            engine_->keepConversionRest({host_->field().frontend, convertApp_, std::move(convertPart_), std::move(rest)});
+        convertPart_.clear();
     }
 
     // Outside Gõ Sen no replay can handle a key, and a passed one was handled already: both go out as typed.

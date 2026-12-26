@@ -10,8 +10,12 @@
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <functional>
+#include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -22,6 +26,14 @@ namespace ngosen {
     struct KeymapEntry {
         std::string key;
         std::string value;
+    };
+
+    // What a conversion had yet to send when its field lost focus. The text it replaced is gone.
+    struct ConversionRest {
+        std::string frontend;
+        std::string program; ///< empty when the framework could not name the app
+        std::string sent;    ///< the last part sent, which the field may not have taken
+        std::string rest;
     };
 
     // What every input field's typing logic shares through the engine: settings and the tables the
@@ -74,19 +86,22 @@ namespace ngosen {
             return anyPtyHidesInput();
         }
 
-        // The end of a converted text whose field lost focus while it was sent. The text it replaced is gone,
-        // so it waits here for the convert key pressed again in that app, which may open a new field for it.
-        void keepConversionRest(const std::string& frontend, const std::string& program, std::string rest) {
-            apps_[{frontend, program}].conversionRests.push_back(std::move(rest));
+        // Kept for the convert key pressed again in that app, which may open a new field for it.
+        void keepConversionRest(ConversionRest rest) {
+            conversionRests_.push_back(std::move(rest));
             conversionInterrupted();
         }
-        // The last one kept comes first, as the notice was about it.
-        std::string takeConversionRest(const std::string& frontend, const std::string& program) {
-            const auto app = apps_.find({frontend, program});
-            if (app == apps_.end() || app->second.conversionRests.empty())
-                return {};
-            std::string rest = std::move(app->second.conversionRests.back());
-            app->second.conversionRests.pop_back();
+        // Prefers the one whose sent part the field shows, then the last one kept, as the notice was about it.
+        // Without the sent part in sight, only a name tells that this is the app the text came from.
+        std::optional<ConversionRest> takeConversionRest(const std::string& frontend, const std::string& program, const std::function<bool(const std::string&)>& shows) {
+            const auto sameApp = [&](const ConversionRest& r) { return r.frontend == frontend && r.program == program; };
+            auto       found   = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return sameApp(r) && shows(r.sent); });
+            if (found == conversionRests_.rend() && !program.empty())
+                found = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), sameApp);
+            if (found == conversionRests_.rend())
+                return std::nullopt;
+            ConversionRest rest = std::move(*found);
+            conversionRests_.erase(std::next(found).base());
             return rest;
         }
 
@@ -154,12 +169,12 @@ namespace ngosen {
         // What an app showed in this session. The same app can delete differently over IBus and over
         // Wayland, so the frontend is part of the key.
         struct AppHistory {
-            bool                     surroundingUntrusted = false;
-            bool                     copyFitted           = false;
-            bool                     keepsOnlyCommits     = false;
-            std::vector<std::string> conversionRests;
+            bool surroundingUntrusted = false;
+            bool copyFitted           = false;
+            bool keepsOnlyCommits     = false;
         };
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
+        std::vector<ConversionRest>                               conversionRests_;
     };
 
 } // namespace ngosen

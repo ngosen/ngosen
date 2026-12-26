@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "bamboo-core.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
@@ -46,6 +47,11 @@ namespace ngosen {
             const std::string after = s.text().substr(byteOffset(s.text(), s.cursor()));
             // A long selection can run past the part of the text the app sends.
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
+        }
+
+        // Empty when the name may be shared by apps or left over from the one before.
+        std::string namedApp(const Field& field) {
+            return field.appNameCurrent && !namesNoApp(field) ? field.program : std::string();
         }
 
     } // namespace
@@ -91,39 +97,44 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        commitConverted(converted.get(), s.isValid() ? s.text().substr(0, byteOffset(s.text(), std::min(s.cursor(), s.anchor()))) : std::string());
+        commitConverted(converted.get());
         return ConvertResult::Converted;
     }
 
-    void TypingState::commitConverted(const std::string& text, const std::string& before) {
+    void TypingState::commitConverted(const std::string& text) {
         const std::string part = startLongCommit(text);
         if (longCommitWait_) {
-            convertLeft_       = commitRest_.size();
-            convertPart_       = part;
-            beforeConvertPart_ = before;
+            convertLeft_ = commitRest_.size();
+            convertPart_ = part;
+            convertApp_  = namedApp(host_->field());
         }
         host_->commitText(part);
         countCommit(text);
     }
 
     ConvertResult TypingState::sendConversionRest() {
-        const std::string rest = engine_->takeConversionRest(host_->field().frontend, host_->field().program);
-        if (rest.empty())
+        const Surrounding s     = host_->surrounding();
+        const auto        shows = [&s](const std::string& part) { return s.isValid() && s.cursor() == s.anchor() && showsEndOf(s, part); };
+        const auto        kept  = engine_->takeConversionRest(host_->field().frontend, namedApp(host_->field()), shows);
+        if (!kept)
             return ConvertResult::NoSelection;
         reset();
-        commitConverted(rest, textBeforeCursor(host_->surrounding()));
+        // Sending a part twice beats losing it.
+        commitConverted(shows(kept->sent) ? kept->rest : kept->sent + kept->rest);
         return ConvertResult::Converted;
     }
 
-    // Stricter than commitPartShown, as text taken for shown is not kept. The text before the selection can end
-    // as the part does, and a report of the deletion alone shows only that text.
-    bool TypingState::convertPartShown() const {
-        const std::string before = textBeforeCursor(host_->surrounding());
-        if (before.empty() || before == beforeConvertPart_)
-            return false;
-        // The app may report only the end of a long text.
-        const size_t size = std::min(before.size(), convertPart_.size());
-        return before.compare(before.size() - size, size, convertPart_, convertPart_.size() - size, size) == 0;
+    bool TypingState::showsEndOf(const Surrounding& s, const std::string& part) {
+        constexpr size_t EndBytes = 64;
+        size_t           from     = part.size() > EndBytes ? part.size() - EndBytes : 0;
+        while (from < part.size() && (static_cast<unsigned char>(part[from]) & 0xC0) == 0x80)
+            ++from;
+        if (endsBeforeCursor(s, part.substr(from), false))
+            return true;
+        // Some apps report only the line the cursor is on.
+        constexpr size_t  LineBytes = 8;
+        const std::string line      = part.substr(part.rfind('\n') + 1);
+        return line.size() >= LineBytes && textBeforeCursor(s).size() == line.size() && endsBeforeCursor(s, line, false);
     }
 
 } // namespace ngosen

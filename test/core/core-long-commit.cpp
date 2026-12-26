@@ -56,6 +56,7 @@ namespace {
         field.surroundingText = true;
         field.preedit         = true;
         field.relayedByShell  = relayedByShell;
+        field.appNameCurrent  = true;
         return field;
     }
 
@@ -296,6 +297,37 @@ namespace {
             run.state->convertSelection();
             run.loop.pump(1000);
             check(run.sent() == part + whole, "Convert: a part the field never showed is sent again", run.sent());
+        }
+        {
+            // The last part lands before focus leaves, and its report comes too late.
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: a part reported late is not sent again", run.sent());
+        }
+        {
+            // GNOME Shell without its extension names no app.
+            Converting run(makeField("ibus", "gnome-shell", true), text);
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("ô khác");
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, "Convert: an app without a name gets the rest only after the part it was sent");
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: and then it does", run.sent());
+        }
+        {
+            // The framework names the next app before the first one lost its focus.
+            Converting run(gnomeChrome, text);
+            run.leave();
+            run.host->setField(makeField("ibus", "slack", true));
+            run.loop.pump(1500);
+            run.comeBack("");
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, "Convert: the rest is not kept under the next app's name");
         }
         {
             Converting run(gnomeChrome, text);

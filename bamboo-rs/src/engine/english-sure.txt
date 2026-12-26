@@ -269,6 +269,7 @@ adopts
 adorable
 adore
 adorned
+ads
 adult
 adultery
 adulthood
@@ -334,6 +335,7 @@ affecting
 affection
 affections
 affects
+affiliate
 affiliated
 affiliates
 affiliation
@@ -1786,6 +1788,7 @@ blocked
 blocking
 blocks
 bloggers
+blogging
 blogs
 blond
 blonde
@@ -2085,6 +2088,7 @@ brock
 broke
 broken
 broker
+brokers
 broncos
 bronx
 bronze
@@ -2696,6 +2700,7 @@ cheating
 check
 checked
 checking
+checkout
 checkpoint
 checkpoints
 checks
@@ -3853,6 +3858,8 @@ couple
 coupled
 couples
 coupling
+coupon
+coupons
 courage
 courageous
 courier
@@ -3919,6 +3926,7 @@ crawling
 crawls
 crazy
 cream
+creamy
 create
 created
 creates
@@ -4032,6 +4040,8 @@ crust
 crustaceans
 crying
 crypt
+crypto
+cryptocurrency
 cryptography
 crystalline
 crystals
@@ -4117,6 +4127,7 @@ cuts
 cutter
 cutting
 cyanide
+cyber
 cycle
 cycles
 cyclic
@@ -5105,6 +5116,7 @@ dowry
 doyle
 dozen
 dozens
+dr
 draco
 dracula
 draft
@@ -6562,6 +6574,7 @@ flooded
 flooding
 floods
 floor
+flooring
 floors
 flop
 floppy
@@ -7661,6 +7674,7 @@ hearts
 hearty
 heat
 heated
+heater
 heathen
 heather
 heating
@@ -7855,6 +7869,7 @@ homeland
 homeless
 homemade
 homeowner
+homeowners
 homer
 homes
 homestay
@@ -9224,6 +9239,7 @@ lasers
 last
 lasted
 lasting
+lastly
 lasts
 latch
 late
@@ -9267,6 +9283,7 @@ lavender
 lavish
 law
 lawful
+lawmakers
 lawn
 laws
 lawson
@@ -9357,6 +9374,8 @@ lemmon
 lemon
 lemonade
 lend
+lender
+lenders
 lending
 lends
 length
@@ -9678,6 +9697,7 @@ lublin
 lucid
 lucius
 luck
+luckily
 lucky
 lucrative
 luggage
@@ -10034,6 +10054,7 @@ median
 mediated
 mediation
 medical
+medicare
 medication
 medications
 medicinal
@@ -10370,6 +10391,7 @@ momentary
 moments
 momentum
 mommy
+moms
 monad
 monarch
 monarchs
@@ -10508,6 +10530,8 @@ moves
 movie
 movies
 moving
+mr
+mrs
 much
 mucus
 mud
@@ -10888,6 +10912,7 @@ noticeably
 noticed
 notices
 noticing
+notifications
 notified
 notify
 noting
@@ -12923,6 +12948,7 @@ quickly
 quiet
 quieter
 quietly
+quilt
 quincy
 quinn
 quintet
@@ -13265,6 +13291,7 @@ referenced
 references
 referencing
 referendum
+referral
 referred
 referring
 refers
@@ -14320,6 +14347,7 @@ sealed
 sealing
 seals
 seaman
+seamless
 seaplane
 seaport
 search
@@ -14668,6 +14696,7 @@ shooting
 shootings
 shootout
 shoots
+shoppers
 shopping
 shops
 shore
@@ -16362,6 +16391,7 @@ thames
 than
 thank
 thankful
+thankfully
 thanksgiving
 that
 thatched
@@ -16811,6 +16841,7 @@ traversed
 traverses
 traversing
 travis
+tray
 treacherous
 treachery
 tread
@@ -16993,6 +17024,7 @@ tutorials
 tutti
 twain
 tweeted
+tweets
 twelfth
 twelve
 twenties
@@ -17461,6 +17493,7 @@ very
 vessel
 vessels
 vested
+vet
 veteran
 veterans
 veterinary
@@ -17695,6 +17728,7 @@ warns
 warp
 warrant
 warrants
+warranty
 warrior
 warship
 warships
@@ -17724,6 +17758,7 @@ waterford
 waterfront
 watering
 waterloo
+waterproof
 waters
 watershed
 waterway
@@ -18040,6 +18075,7 @@ workflow
 workforce
 working
 workings
+workout
 workplace
 works
 workshop

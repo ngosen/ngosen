@@ -125,10 +125,37 @@ fn only_the_word_right_before_counts() {
 }
 
 #[test]
+fn a_word_encyclopedias_favour_leaves_the_syllable() {
+    assert_eq!(typed("reef raf rows vaof "), "rề rà rớ vào ");
+    assert_eq!(typed("coral reef "), "coral reef ");
+}
+
+#[test]
+fn names_and_technical_words_stay_as_typed() {
+    for keys in [
+        "Lisa ",
+        "pest ",
+        "sass ",
+        "heroku ",
+        "terraform ",
+        "sofa\n",
+        "donors\n",
+    ] {
+        assert_eq!(typed(keys), keys);
+    }
+    // The second s takes the tone back.
+    assert_eq!(typed("ddi xe buss "), "đi xe bus ");
+}
+
+#[test]
 fn everyday_words_vietnamese_borrows_count_as_english() {
     assert_eq!(
         typed("check has share this baking as "),
         "check has share this baking as "
+    );
+    assert_eq!(
+        typed("The coupon has cyber arm "),
+        "The coupon has cyber arm "
     );
     assert_eq!(typed("check hangf "), "check hàng ");
 }

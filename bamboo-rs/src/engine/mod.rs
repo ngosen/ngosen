@@ -48,7 +48,7 @@ mod swipe;
 mod teencode;
 mod word_before;
 
-use word_before::{asks_for_english, asks_for_syllable};
+use word_before::{asks_for_english, asks_for_syllable, syllable_in_use};
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
@@ -496,6 +496,8 @@ pub struct BambooEngine {
     /// shows the word without them.
     stray_keys: usize,
     pub(crate) auto_non_vn_restore: bool,
+    /// Keys such as `is` stay English wherever nothing before them asks for í.
+    pub(crate) prefers_english: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
     pub(crate) auto_capitalize_macro: bool,
@@ -722,6 +724,7 @@ impl BambooEngine {
             without_stray_key: None,
             stray_keys: 0,
             auto_non_vn_restore: true,
+            prefers_english: false,
             dd_free_style: true,
             macro_enabled: false,
             auto_capitalize_macro: false,
@@ -997,15 +1000,17 @@ impl BambooEngine {
     fn english_over_syllable(&self, typed: &str, composed: &str) -> bool {
         let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
+        let over = listed(ENGLISH_OVER_SYLLABLES) && !self.follows_word(&keys, asks_for_syllable);
+        let syllable_first = over && !self.prefers_english && syllable_in_use(&keys);
         // Keyboards capitalize the first word of a sentence themselves.
         let capital_marks_name = self.inside_sentence
             && !self.may_start_sentence
             && LetterCase::of(typed) == LetterCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
-            && (listed(ENGLISH_OVER_SYLLABLES) && !self.follows_word(&keys, asks_for_syllable)
+            && (over && !syllable_first
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
-                || listed(ENGLISH_AFTER_ENGLISH)
+                || (syllable_first || listed(ENGLISH_AFTER_ENGLISH))
                     && (self.is_own_macro(&keys)
                         || self.follows_english_word(&keys)
                         || self.follows_word(&keys, asks_for_english)))
@@ -1567,7 +1572,15 @@ impl BambooEngine {
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
         // A kept word was meant as typed, though Telex reads its doubled key as an undone tone.
-        (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || self.keep_guard.contains(&lower))
+        // Yet doubling the tone key is how to type `is` while `is` gives í.
+        let shown = shown.to_lowercase();
+        let undoes_syllable = !self.prefers_english
+            && lower.len() == shown.len() + 1
+            && lower.starts_with(&shown)
+            && syllable_in_use(&shown)
+            && !self.own_words.contains(&lower);
+        let kept = self.keep_guard.contains(&lower) && !undoes_syllable;
+        (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
     }

@@ -613,6 +613,13 @@ pub extern "C" fn EngineSetDropKeptTail(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.drop_kept_tail = on != 0);
 }
 
+/// Whether keys that spell both an English word and a syllable, such as `is` and í, stay English
+/// where nothing before them tells. Off until asked for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetPrefersEnglish(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.prefers_english = on != 0);
+}
+
 /// Whether a common misspelling of hỏi and ngã (`chổ`) becomes the word meant (`chỗ`) when
 /// `EngineSetDropKeptTail` lets the key ending it do so. Off until asked for. The user's own words
 /// of the Đoán dấu handle, 0 for none, stay.

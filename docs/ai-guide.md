@@ -96,8 +96,9 @@ invalid words) on.
 - **Tự khôi phục từ gõ sai** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
   keys typed, so `windows` stays `windows`. A common misspelling keeps its marks: `phaafm` gives
   `phầm`, unless **Sửa chữ gõ sai** is on and reads it as a slip.
-  To keep an English word that is also valid Telex, type its tone key twice: `thiss` gives `this`. Words
-  starting with `/` stay as typed (`/cost`, `cd /usr/share`).
+  To keep an English word that is also valid Telex, type its tone key twice: `thiss` gives `this`.
+  **Ưu tiên từ tiếng Anh trùng phím** (Prefer English words with the same keys), off by default, keeps `is`, `of` and
+  `test` in English without that. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
 - **Phím chốt chữ** ("Phím chốt chữ: nhấp Ctrl", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always

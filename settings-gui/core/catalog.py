@@ -101,6 +101,7 @@ SETTINGS_MAP = {
         FIXING_GROUP: [
             "GuessDiacritics",
             "AutoNonVnRestore",
+            "PreferEnglish",
             "RetoneSelection",
             "LockWordModifier",
         ],
@@ -201,6 +202,7 @@ HINTS = {
     "ChatShorthand": N_("Backspace right after the space gives back what you typed."),
     "ChatShorthandInTerminals": N_("For chatting in a terminal app, in Gõ Sen."),
     "AutoNonVnRestore": N_("Typing google still gives google, not gôgle."),
+    "PreferEnglish": N_("is and of stay English. Off gives í and ò first."),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown, with no restore or macro."
     ),
@@ -269,6 +271,7 @@ HINTS = {
 VNI_HINTS = {
     # google comes out right in VNI with or without the setting.
     "AutoNonVnRestore": N_("Typing iphone17 still gives iphone17, not iphoné7."),
+    "PreferEnglish": N_("Only for Telex: VNI types marks with digits, so is stays is."),
     "RetoneSelection": N_(
         "Select one word to change its tone. Press 1 again to get 1 back, or use Tab or Esc in Gõ Sen."
     ),
@@ -296,7 +299,8 @@ EXAMPLES = {
     "CapitalizeStartOfText": "xin → Xin",
     "GuessDiacritics": "toi di hoc → toi đi học",
     "RetoneSelection": "nhanh + s → nhánh",
-    "LockWordModifier": "tunx, Ctrl → tũn    is, Ctrl → í",
+    "PreferEnglish": "is → is    em is → em í",
+    "LockWordModifier": "tunx, Ctrl → tũn    virus, Ctrl → víu",
     "DoubleHyphenToEmDash": "a--b → a—b",
     "ConvertStripDiacritics": "Tiếng Việt → Tieng Viet",
 }
@@ -310,6 +314,7 @@ VNI_EXAMPLES = {
     "ChatShorthandInTerminals": "cd ko → cd không    hoc5 snih → học sinh",
     "AutoCapitalizeAfterPunctuation": "ban. to6i → ban. Tôi",
     "RetoneSelection": "nhanh + 1 → nhánh",
+    "PreferEnglish": "is → is    now → now",
     "LockWordModifier": "tun4, Ctrl → tũn",
 }
 
@@ -359,6 +364,7 @@ def offered_values(key, enum, current):
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
+    "PreferEnglish": ("AutoNonVnRestore", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),

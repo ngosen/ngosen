@@ -30,7 +30,11 @@ int main() {
     context->updateSurroundingText();
 
     int        failures = 0;
-    const auto press    = [&](bool repeat, size_t commits, const std::string& what) {
+    const auto release  = [&]() {
+        fcitx::KeyEvent event(context.get(), fcitx::Key(FcitxKey_j, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), true);
+        engine.keyEvent(entry, event);
+    };
+    const auto press = [&](bool repeat, size_t commits, const std::string& what) {
         fcitx::KeyStates states{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt};
         if (repeat)
             states |= fcitx::KeyState::Repeat;
@@ -44,6 +48,9 @@ int main() {
     press(false, 0, "the first press only asks");
     for (int i = 0; i < 3; ++i)
         press(true, 0, "a repeat does not confirm");
+    // GNOME Shell does not mark repeats; they come without a release in between.
+    press(false, 0, "an unmarked repeat does not confirm");
+    release();
     press(false, 1, "the second press converts");
     press(true, 1, "a repeat after it does nothing");
     return failures == 0 ? 0 : 1;

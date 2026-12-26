@@ -367,6 +367,7 @@ namespace fcitx {
         EventDispatcher clickDispatcher_;
         // Replaced by the next tip, so pressing the key repeatedly shows one.
         uint32_t                  convertNotificationId_   = 0;
+        uint64_t                  convertKeyAtUs_          = 0;     ///< when it last went down, 0 once released
         bool                      convertKeyTaken_         = false; ///< whether the last press of the convert key was ours
         uint32_t                  pinnedOffNotificationId_ = 0;
         std::string               iconCacheName_;

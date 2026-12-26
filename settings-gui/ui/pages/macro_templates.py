@@ -26,7 +26,7 @@ from qtpy.QtWidgets import (
 
 from core import macro_templates, macros
 from ui import brand
-from ui.components import NoWheelComboBox, without_auto_capitals
+from ui.components import NoWheelComboBox, for_macros, without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import HintLabel
 from ui.typography import mute, page_title
@@ -157,7 +157,7 @@ class MacroTemplatesPage(BaseEditorPage):
         pane = QVBoxLayout()
         self.key_label = _plain(_("Abbreviation:"))
         self.key = QLineEdit()
-        without_auto_capitals(self.key)
+        for_macros(without_auto_capitals(self.key))
         self.key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
         self.key_label.setBuddy(self.key)
         self.key.textEdited.connect(self._on_key_typed)
@@ -174,7 +174,7 @@ class MacroTemplatesPage(BaseEditorPage):
         mute(self.count)
         line.addWidget(self.count)
         pane.addLayout(line)
-        self.text = QPlainTextEdit()
+        self.text = for_macros(QPlainTextEdit())
         self.text.setTabChangesFocus(True)
         self.text.setMinimumSize(180, 120)
         self.text_label.setBuddy(self.text)

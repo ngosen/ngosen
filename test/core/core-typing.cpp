@@ -8083,6 +8083,12 @@ namespace {
             text = typed(makeField(frontend, true, "io.github.ngosen.NgoSen.Settings"));
             check(text == kept, "a macro of several lines stays as typed where macros are written", text);
         }
+        Field qtModule = makeField("dbus", true, "python3.14");
+        text           = typed(qtModule);
+        check(text == expanded, "a macro of several lines expands in another Python app", text);
+        qtModule.macroTextBox = true;
+        text                  = typed(qtModule);
+        check(text == kept, "a macro of several lines stays as typed in a box marked for macros", text);
         text = typed(makeField("wayland", true, "firefox"));
         check(text == expanded, "a macro of several lines expands in a page's text box", text);
         text = typed(makeField("wayland", true, "firefox"), {.keepsOnlyCommits = true});

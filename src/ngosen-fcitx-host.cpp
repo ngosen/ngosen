@@ -189,8 +189,10 @@ namespace ngosen {
         f.sensitive        = caps.test(fcitx::CapabilityFlag::Sensitive);
         f.noAutoCapital    = asksForNoCapitals(caps, f.frontend);
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
-        f.caretWidth       = ic_->cursorRect().width();
-        f.caretHeight      = ic_->cursorRect().height();
+        // The settings window asks for both cases at once, as no other app does: fcitx5-qt reports it as python3.
+        f.macroTextBox = caps.test(fcitx::CapabilityFlag::Uppercase) && caps.test(fcitx::CapabilityFlag::Lowercase);
+        f.caretWidth   = ic_->cursorRect().width();
+        f.caretHeight  = ic_->cursorRect().height();
         if (f.program != ic_->program())
             f.reportedProgram = ic_->program();
         // A client of fcitx5's own IBus server names itself; one GNOME Shell relays gets GNOME's id for the app.

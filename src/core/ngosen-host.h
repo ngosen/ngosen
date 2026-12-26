@@ -69,6 +69,7 @@ namespace ngosen {
         bool        sensitive        = false; // the app asks for what is typed not to be kept, as in a private window
         bool        noAutoCapital    = false; // the app asks for no capitals the user did not type
         bool        terminal         = false; // the field is a terminal, which erases a character for each DEL committed
+        bool        macroTextBox     = false; // the settings window writes a macro here
         bool        sendsNoKeys      = false; // keys the input method sends never reach the app; it deletes only through text
         bool        preeditFallback  = false; // the host may type a word in the preedit when deleting in the field fails
         bool        appNameCurrent   = false; // program names the app focused now, not the one before

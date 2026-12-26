@@ -5,6 +5,8 @@
 Reusable UI components.
 """
 
+import os
+
 from core.hotkeys import (
     HOTKEY_SYM_MAP,
     MODIFIER_ORDER,
@@ -47,6 +49,16 @@ def without_auto_capitals(line_edit):
         line_edit.inputMethodHints() | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
     )
     return line_edit
+
+
+def for_macros(box):
+    """Keeps macros of several lines from expanding in a box a macro is written in."""
+    # fcitx5-qt's module names this window python3 to the engine, which knows the box by a pair of hints no
+    # other app asks for together. Elsewhere the engine sees the window's own name, and a screen keyboard
+    # would try to follow them.
+    if "fcitx" in os.environ.get("QT_IM_MODULE", "") + os.environ.get("QT_IM_MODULES", ""):
+        box.setInputMethodHints(box.inputMethodHints() | Qt.ImhUppercaseOnly | Qt.ImhLowercaseOnly)
+    return box
 
 
 class NoWheelComboBox(QComboBox):

@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `nor`, `Arizona` nay giữ nguyên, trước đây ra `nỏ`, `Aiona`. (#1668)
 - Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)
+- Khi đang soạn gõ tắt trong cửa sổ cài đặt, mẫu nhiều dòng khác không bung chen vào giữa nữa. Từ gõ tắt một dòng vẫn bung. (#1678)
 
 ### Sửa
 

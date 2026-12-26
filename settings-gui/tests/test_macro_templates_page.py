@@ -9,9 +9,10 @@ from unittest import mock
 from qtpy.QtCore import Qt
 from qtpy.QtGui import QCloseEvent
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QAbstractButton
+from qtpy.QtWidgets import QAbstractButton, QPlainTextEdit
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import main_window
+from ui.components import for_macros
 from ui.pages.macro_editor import KEY, VALUE
 
 BANK = {"Key": "stk", "Value": "VCB 0123\nNGUYEN VAN A"}
@@ -211,6 +212,13 @@ class MacroTemplatesPageTest(unittest.TestCase):
         self.quick.btn_templates.click()
         self.assertEqual([d.key for d in page.templates.drafts], ["stk"])
         self.assertEqual(page.key.text(), "stk")
+
+    def test_macro_boxes_are_marked_for_fcitx5s_module(self):
+        both = Qt.ImhUppercaseOnly | Qt.ImhLowercaseOnly
+        for module, marked in (("fcitx", True), ("", False)):
+            with mock.patch.dict(os.environ, QT_IM_MODULE=module, QT_IM_MODULES=""):
+                hints = for_macros(QPlainTextEdit()).inputMethodHints()
+            self.assertEqual(hints & both == both, marked)
 
     def test_renaming_keeps_no_break_spaces(self):
         self.quick.put([{"Key": "a", "Value": "một\u00a0hai\nba"}])

@@ -185,6 +185,12 @@ class GtkMacroTemplatesTest(unittest.TestCase):
             with open(file.name) as kept:
                 self.assertEqual(kept.read(), "kg:khô gà\n")
 
+    def test_fcitx5_hears_the_name_of_the_window(self):
+        # The engine keeps texts of several lines from expanding here by this name.
+        GLib.set_prgname("main.py")
+        window.App(self.dbus)
+        self.assertEqual(GLib.get_prgname(), "io.github.ngosen.NgoSen.Settings")
+
     def test_with_no_macros_the_page_starts_one(self):
         self.window.present()
         self.macros._put([])

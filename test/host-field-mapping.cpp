@@ -59,6 +59,19 @@ namespace {
             check("flag " + expected + " maps alone, got " + describe(f), describe(f) == expected);
             check("frontend and program are copied", f.frontend == "dbus" && f.program == "gedit");
         }
+        using fcitx::CapabilityFlag;
+        using fcitx::CapabilityFlags;
+        const std::vector<std::pair<CapabilityFlags, bool>> boxes = {
+            {CapabilityFlags{CapabilityFlag::Uppercase, CapabilityFlag::Lowercase}, true},
+            {CapabilityFlags{CapabilityFlag::Uppercase}, false},
+            {CapabilityFlags{CapabilityFlag::Lowercase}, false},
+            {CapabilityFlags(), false},
+        };
+        for (const auto& [caps, marked] : boxes) {
+            TestInputContext box(&testInstance.instance, "python3.14", "dbus");
+            box.setCapabilityFlags(caps);
+            check("only both cases at once mark the settings window's macro boxes", ngosen::FcitxHost(&box, &testInstance.instance).field().macroTextBox == marked);
+        }
         TestInputContext context(&testInstance.instance, "chromium", "dbus");
         context.setCursorRect(fcitx::Rect(168, 86, 169, 103));
         const auto caret = ngosen::FcitxHost(&context, &testInstance.instance).field();

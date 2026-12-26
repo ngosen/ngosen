@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from core import chat_shorthand, macro_file, macro_templates, macros, page_status
 from ui import brand
-from ui.components import NoWheelComboBox, without_auto_capitals
+from ui.components import NoWheelComboBox, for_macros, without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import (
     CardWidget,
@@ -166,12 +166,12 @@ class MacroEditorPage(BaseEditorPage):
 
         input_layout = QGridLayout()
         self.input_key = QLineEdit()
-        without_auto_capitals(self.input_key)
+        for_macros(without_auto_capitals(self.input_key))
         self.input_key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
         self.input_key.setClearButtonEnabled(True)
 
         self.input_val = QLineEdit()
-        without_auto_capitals(self.input_val)
+        for_macros(without_auto_capitals(self.input_val))
         self.input_val.setPlaceholderText(_("Full text (e.g. khô gà)"))
         self.input_val.setClearButtonEnabled(True)
         self.input_val.returnPressed.connect(self.on_add)

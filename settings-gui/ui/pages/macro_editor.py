@@ -399,6 +399,9 @@ class MacroEditorPage(BaseEditorPage):
     def put(self, entries):
         return self._put_own(entries)
 
+    def can_read(self):
+        return not self.macros.read_failed
+
     def can_save_scope(self, scope):
         return not self.macros.read_failed and self.macros.can_save_scope(scope)
 
@@ -1025,7 +1028,8 @@ class MacroEditorPage(BaseEditorPage):
             return
         key = self.input_key.text().strip()
         if self._set_aside is not None:
-            self._open_lines_of(self._find_row_by_key(key))
+            row = self._find_row_by_key(key)
+            self._open_lines_of(row, self.input_scope.currentData())
             return
         val = self.input_val.text().strip()
 
@@ -1067,7 +1071,7 @@ class MacroEditorPage(BaseEditorPage):
         self.input_val.clear()
         self.input_scope.setCurrentIndex(0)
 
-    def _open_lines_of(self, row):
+    def _open_lines_of(self, row, scope=None):
         """Opens a macro of several lines where all of it shows; False for any other row."""
         if row is None or self._builtin(row) or not macros.has_lines(self._text_of(row)):
             return False
@@ -1075,7 +1079,7 @@ class MacroEditorPage(BaseEditorPage):
             return False
         key = self.table.item(row, KEY).text()
         self._clear_editor()
-        self.open_templates().open_key(key)
+        self.open_templates().open_key(key, scope=scope)
         return True
 
     def _show_lines_of_key(self, row):

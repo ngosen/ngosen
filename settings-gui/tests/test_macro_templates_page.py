@@ -161,6 +161,22 @@ class MacroTemplatesPageTest(unittest.TestCase):
         self.window.message_bar.undo_button.click()
         self.assertEqual(self.saved(), [])
 
+    def test_undo_keys_stay_within_a_template(self):
+        page = self.open("kg")
+        page.text.selectAll()
+        page.text.insertPlainText(BANK["Value"])
+        page.list.setCurrentRow(1)
+        self.assertEqual(page.key.text(), "stk")
+        page.text.undo()
+        self.assertEqual(page.text.toPlainText(), BANK["Value"])
+
+    def test_the_scope_picked_goes_along(self):
+        self.quick.input_key.setText("stk")
+        self.quick.input_scope.setCurrentIndex(self.quick.input_scope.findData("English"))
+        self.quick.on_add()
+        self.window.show_page("quick")
+        self.assertEqual(self.saved()[1], {**BANK, "Scope": "English"})
+
     def test_renaming_keeps_no_break_spaces(self):
         self.quick.put([{"Key": "a", "Value": "một\u00a0hai\nba"}])
         page = self.open("a")

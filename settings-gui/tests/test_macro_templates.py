@@ -18,9 +18,13 @@ class Store:
         self.fails = False
         self.saves = 0
         self.scopes = macros.SCOPES
+        self.readable = True
 
     def entries(self):
-        return copy.deepcopy(self.saved)
+        return copy.deepcopy(self.saved) if self.readable else []
+
+    def can_read(self):
+        return self.readable
 
     def put(self, entries):
         if self.fails:
@@ -120,6 +124,43 @@ class TemplatesTest(unittest.TestCase):
         draft.value = "VCB\nnew\n"
         self.templates.commit(draft)
         self.assertEqual(self.store.saved[-1]["Value"], "VCB\nnew")
+
+    def test_taking_out_the_last_line_break_is_an_edit(self):
+        self.store.saved.append({"Key": "sig", "Value": "Regards\n"})
+        self.templates.sync()
+        draft = self.templates.find("sig")
+        draft.value = "Regards"
+        self.assertTrue(self.templates.commit(draft))
+        self.assertEqual(self.store.saved[-1]["Value"], "Regards")
+
+    def test_a_text_saved_trimmed_is_no_edit_later(self):
+        draft = self.templates.find("kg")
+        draft.value = "khô bò\n"
+        self.templates.commit(draft)
+        draft.key = "stk"
+        self.store.saved[0]["Value"] = "từ tệp"
+        self.templates.sync()
+        self.assertEqual(draft.value, "từ tệp")
+
+    def test_a_table_that_cannot_be_read_keeps_every_draft_in_place(self):
+        for rebuilt in (False, True):
+            self.setUp()
+            self.templates.find("kg").value = "đang gõ"
+            self.store.readable = False
+            if rebuilt:
+                old, self.templates = self.templates, Templates(self.store)
+                self.templates.adopt(old)
+            self.templates.sync()
+            self.store.readable = True
+            self.templates.sync()
+            self.assertEqual([d.key for d in self.templates.drafts], ["kg", "stk"])
+            self.assertTrue(self.templates.commit(self.templates.find("kg")))
+
+    def test_a_draft_does_not_take_the_key_of_a_saved_macro(self):
+        self.templates.add("kg", "một ký")
+        draft = self.templates.find("kg")
+        draft.value = "khác"
+        self.assertTrue(self.templates.commit(draft))
 
     def test_removing_can_be_taken_back_in_place(self):
         done, undo = self.templates.remove(self.templates.find("kg"))

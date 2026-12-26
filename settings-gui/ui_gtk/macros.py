@@ -593,6 +593,9 @@ class MacroPage:
     def put(self, entries):
         return self._put(entries)
 
+    def can_read(self):
+        return not self.table.read_failed
+
     def can_save_scope(self, scope):
         return not self.table.read_failed and self.table.can_save_scope(scope)
 
@@ -677,7 +680,7 @@ class MacroPage:
             return
         key, value = self.key_row.get_text(), self.value_row.get_text()
         if self._set_aside is not None:
-            self._open_lines_of(key)
+            self._open_lines_of(key, macros.SCOPES[self.scope_row.get_selected()])
             return
         entry = macros.row(key, value, macros.SCOPES[self.scope_row.get_selected()])
         index = self._index(key)
@@ -698,9 +701,9 @@ class MacroPage:
         if index is not None:
             self._change(lambda: self.table.entries.pop(index), _("Macros"))
 
-    def _open_lines_of(self, key):
+    def _open_lines_of(self, key, scope=None):
         self._clear_editor()
-        self.open_templates().open_key(key)
+        self.open_templates().open_key(key, scope=scope)
 
     def _edit(self, entry):
         if macros.has_lines(entry["Value"]) and self.open_templates:

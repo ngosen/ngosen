@@ -236,7 +236,8 @@ class MacroTemplatesPage:
             self._pick(row.draft)
 
     def _pick(self, draft):
-        if draft is not self.draft:
+        switched = draft is not self.draft
+        if switched:
             self.commit()
             self.draft = draft
             if draft is not None:
@@ -252,7 +253,7 @@ class MacroTemplatesPage:
                 50, lambda: not self._scroll_to_picked() and next(tries, None) is not None
             )
         self._showing = False
-        self._show()
+        self._show(switched)
 
     def _scroll_to_picked(self):
         """False while the row has no place in the list yet."""
@@ -267,12 +268,13 @@ class MacroTemplatesPage:
         bar.clamp_page(box.origin.y, bottom)
         return True
 
-    def _show(self):
+    def _show(self, switched=False):
         draft = self.draft
         self._showing = True
         if self.key_row.get_text() != (draft.key if draft else ""):
             self.key_row.set_text(draft.key if draft else "")
-        if self._typed_text() != (draft.value if draft else ""):
+        # Setting the same text again still drops the undo steps of the macro shown before.
+        if switched or self._typed_text() != (draft.value if draft else ""):
             self.text.get_buffer().set_text(draft.value if draft else "")
         self.scope_row.set_selected(macros.SCOPES.index(draft.scope) if draft else 0)
         self._showing = False
@@ -378,7 +380,7 @@ class MacroTemplatesPage:
         self.split.set_show_content(False)
 
     def open_key(self, key, value=None, scope=None):
-        """Shows a saved macro, with a new text for it when one is given."""
+        """Shows a saved macro, with a new text or scope for it when one is given."""
         self.templates.sync()
         self.search.set_text("")
         self._fill()
@@ -388,9 +390,9 @@ class MacroTemplatesPage:
             self.open_new(key, value, scope)
             return
         self._pick(draft)
-        if value is not None:
-            draft.value, draft.scope = value, scope or draft.scope
-            self._show()
+        draft.value = draft.value if value is None else value
+        draft.scope = scope or draft.scope
+        self._show()
         self.split.set_show_content(True)
         self.text.grab_focus()
 

@@ -149,6 +149,21 @@ class GtkMacroTemplatesTest(unittest.TestCase):
         self.assertEqual(self.shown(), "quick")
         self.assertTrue(self.macros.use_file_button.get_visible())
 
+    def test_undo_keys_stay_within_a_template(self):
+        page = self.open("kg")
+        buffer = page.text.get_buffer()
+        buffer.delete(*buffer.get_bounds())
+        buffer.insert_at_cursor(BANK["Value"])
+        page.list.select_row(page.list.get_row_at_index(1))
+        self.assertFalse(buffer.get_can_undo())
+
+    def test_the_scope_picked_goes_along(self):
+        self.macros.key_row.set_text("stk")
+        self.macros.scope_row.set_selected(2)
+        self.macros.add_button.emit("clicked")
+        self.window.templates.commit()
+        self.assertEqual(self.saved()[1], {**BANK, "Scope": "English"})
+
     def test_macros_added_from_a_file_show_at_once(self):
         page = self.open("stk")
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:

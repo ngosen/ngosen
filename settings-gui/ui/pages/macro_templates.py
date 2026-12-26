@@ -259,7 +259,8 @@ class MacroTemplatesPage(BaseEditorPage):
             self._pick(item.data(DRAFT))
 
     def _pick(self, draft):
-        if draft is not self.draft:
+        switched = draft is not self.draft
+        if switched:
             self.commit()
             self.draft = draft
             if draft is not None:
@@ -270,14 +271,15 @@ class MacroTemplatesPage(BaseEditorPage):
                 if self.list.item(row).data(DRAFT) is draft:
                     with QSignalBlocker(self.list):
                         self.list.setCurrentRow(row)
-        self._show()
+        self._show(switched)
 
-    def _show(self):
+    def _show(self, switched=False):
         draft = self.draft
         with QSignalBlocker(self.key), QSignalBlocker(self.text), QSignalBlocker(self.scope):
             if self.key.text() != (draft.key if draft else ""):
                 self.key.setText(draft.key if draft else "")
-            if self._typed_text() != (draft.value if draft else ""):
+            # Setting the same text again still drops the undo steps of the macro shown before.
+            if switched or self._typed_text() != (draft.value if draft else ""):
                 self.text.setPlainText(draft.value if draft else "")
             self.scope.setCurrentIndex(macros.SCOPES.index(draft.scope) if draft else 0)
         usable = draft is not None and not self.source.macros.read_failed
@@ -399,7 +401,7 @@ class MacroTemplatesPage(BaseEditorPage):
     # From the Quick typing page
 
     def open_key(self, key, value=None, scope=None):
-        """Shows a saved macro, with a new text for it when one is given."""
+        """Shows a saved macro, with a new text or scope for it when one is given."""
         self.templates.sync()
         draft = self.templates.find(key)
         if value is not None and draft.is_changed():
@@ -408,8 +410,8 @@ class MacroTemplatesPage(BaseEditorPage):
             return
         self.search.clear()
         self._pick(draft)
-        if value is not None:
-            draft.value, draft.scope = value, scope or draft.scope
+        draft.value = draft.value if value is None else value
+        draft.scope = scope or draft.scope
         self._fill()
         self._show()
         self.text.setFocus(Qt.OtherFocusReason)

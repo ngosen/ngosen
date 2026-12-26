@@ -35,6 +35,8 @@ class Draft:
         self.key = self.value = ""
         self.scope = macros.SCOPES[0]
         self.saved = self.opened = None
+        # The text as it was typed when last saved, which then lost what clean() drops.
+        self.text_saved = ""
         if entry:
             self.show(entry)
 
@@ -44,6 +46,7 @@ class Draft:
 
     def _fill(self, entry):
         self.key, self.value, self.scope = entry["Key"], entry["Value"], macros.scope_of(entry)
+        self.text_saved = self.value
 
     def follow(self, entry):
         """Takes what changed elsewhere, except in the parts edited here."""
@@ -51,16 +54,16 @@ class Draft:
         self.saved = dict(entry)
         if self.key == old["Key"]:
             self.key = entry["Key"]
-        if self.value == old["Value"]:
+        if self.value == self.text_saved:
             self.value = entry["Value"]
+        self.text_saved = entry["Value"]
         if self.scope == macros.scope_of(old):
             self.scope = macros.scope_of(entry)
 
     def entry(self):
-        value = clean(self.value)
         # An added file may hold line breaks around a text, which only an edit of it drops.
-        if self.saved and value == clean(self.saved["Value"]):
-            value = self.saved["Value"]
+        edited = self.saved is None or self.value != self.text_saved
+        value = clean(self.value) if edited else self.saved["Value"]
         return macros.row(self.key.strip(), value, self.scope)
 
     def is_blank(self):
@@ -75,8 +78,8 @@ class Draft:
 
 
 class Templates:
-    """`store` holds the saved macros: entries(), put(entries) which says whether it saved them,
-    and can_save_scope(scope)."""
+    """`store` holds the saved macros: entries(), can_read() which says whether those are known,
+    put(entries) which says whether it saved them, and can_save_scope(scope)."""
 
     def __init__(self, store):
         self.store = store
@@ -84,6 +87,8 @@ class Templates:
 
     def sync(self):
         """Follows macros changed elsewhere, keeping what is typed here and not saved yet."""
+        if not self.store.can_read():
+            return
         old = {d.saved["Key"].lower(): d for d in self.drafts if d.saved}
         drafts = []
         for entry in self.store.entries():
@@ -104,6 +109,9 @@ class Templates:
 
     def adopt(self, other):
         """Takes what was typed and not saved on a page this one replaces."""
+        if not self.store.can_read():
+            self.drafts = other.drafts
+            return
         for theirs in other.unsaved():
             mine = self.find(theirs.saved["Key"]) if theirs.saved else None
             if mine is None:
@@ -145,6 +153,8 @@ class Templates:
         key = draft.key.strip()
         if macros.is_invalid_key(key):
             return _(macros.INVALID_KEY)
+        if draft.saved and key.lower() == draft.saved["Key"].lower():
+            return ""
         for other in self.drafts:
             if other is draft or not key:
                 continue
@@ -177,6 +187,7 @@ class Templates:
         if not self._replace(draft.saved, entry):
             return False
         draft.saved = entry
+        draft.text_saved = draft.value
         return True
 
     def undo_of(self, draft):

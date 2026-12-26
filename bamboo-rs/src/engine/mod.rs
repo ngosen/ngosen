@@ -21,7 +21,7 @@ use bamboo_core::{
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
-use crate::syllable::misspells_syllable;
+use crate::syllable::{misspells_syllable, spells_unmarked_syllable};
 use crate::text::{
     Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
@@ -329,6 +329,8 @@ const EVERYDAY_LOANWORDS: [&str; 12] = [
     "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
     "store",
 ];
+/// What may stand between two words without parting them, as in `Windows 11 is`.
+const NUMBER_OR_QUOTE: &str = "0123456789\"“”";
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
@@ -1029,7 +1031,8 @@ impl BambooEngine {
             let foreign = ENGLISH_SURE.contains(&word)
                 || syllable_in_use(keys)
                     && !has_any_vietnamese_rune(&word)
-                    && misspells_syllable(&word);
+                    && misspells_syllable(&word)
+                    && (self.english_words.contains(&word) || !spells_unmarked_syllable(&word));
             !particle && foreign
         })
     }
@@ -2047,10 +2050,13 @@ impl BambooEngine {
             let after_vietnamese = (self.word_before.as_ref())
                 .is_some_and(|before| has_any_vietnamese_rune(&before.word));
             self.word_before = match words.as_slice() {
-                [word] if s.strip_suffix(' ') == Some(*word) => Some(WordBefore {
+                [word] if s.trim_end_matches([' ', '"', '”']) == *word => Some(WordBefore {
                     word: word.to_string(),
                     after_vietnamese,
                 }),
+                [] if s.chars().all(|c| NUMBER_OR_QUOTE.contains(c) || c == ' ') => {
+                    self.word_before.take()
+                }
                 _ => None,
             };
             self.left_as_typed = kept;
@@ -2504,6 +2510,7 @@ impl BambooEngine {
             && !self.committed_now
             && key_val != KEY_SPACE
             && (key_val == KEY_BACKSPACE || Self::types_on(key_val, state))
+            && !NUMBER_OR_QUOTE.contains(key_char(key_val))
         {
             self.word_before = None;
         }

@@ -124,6 +124,33 @@ fn a_word_after_a_foreign_name_stays_english() {
 }
 
 #[test]
+fn a_vietnamese_word_typed_without_marks_is_no_foreign_name() {
+    for before in ["hoc", "viec", "nguoi", "duoc", "thuyen"] {
+        let keys = format!("toi {before} most ");
+        assert_eq!(typed(&keys), format!("toi {before} mót "));
+    }
+    assert_eq!(typed("the net is "), "the net is ");
+}
+
+#[test]
+fn a_number_or_closing_quote_after_a_name_keeps_the_english() {
+    let table = shipped_table();
+    for keys in [
+        "Windows 11 is great ",
+        "Windows 10 or macOS ",
+        "\"Windows\" is the default ",
+        "“Windows” is the default ",
+    ] {
+        assert_eq!(typed(keys), keys);
+        for adds_marks in [true, false] {
+            assert_eq!(typed_with(&table, adds_marks, false, keys), keys);
+        }
+    }
+    assert_eq!(typed("Windows, is "), "Windows, í ");
+    assert_eq!(typed("chij 11 is "), "chị 11 í ");
+}
+
+#[test]
 fn the_syllable_comes_first_while_marks_are_added() {
     let table = shipped_table();
     let typed = |adds_marks, prefers_english, keys: &str| {

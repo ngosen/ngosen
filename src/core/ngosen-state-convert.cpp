@@ -89,7 +89,7 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        host_->commitText(converted.get());
+        host_->commitText(startLongCommit(converted.get()));
         countCommit(converted.get());
         return ConvertResult::Converted;
     }

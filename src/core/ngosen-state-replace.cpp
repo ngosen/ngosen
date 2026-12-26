@@ -480,7 +480,7 @@ namespace ngosen {
     }
 
     bool TypingState::editInFlight() const {
-        return is_deleting_.load(std::memory_order_acquire) || edit_hold_;
+        return is_deleting_.load(std::memory_order_acquire) || edit_hold_ || longCommitWait_;
     }
 
     void TypingState::beginReplacement(const std::string& deletedPart, const std::string& addedPart) {
@@ -1749,7 +1749,7 @@ namespace ngosen {
             return;
         // mutter keeps one commit per turn and a busy shell can hold a turn open, so asking before the
         // edit has come out could replace its commit.
-        if (split_edit_.pending || tail_clear_.pending || !composedCommit_.empty() ||
+        if (split_edit_.pending || tail_clear_.pending || !composedCommit_.empty() || longCommitWait_ ||
             (ngosen::keepsLastEditPerTurn(host_->field()) && !reportSinceEdit_ && monotonicUs() < editSentAtUs_ + EditOutWaitUs)) {
             report_request_waits_ = true;
             startReportRequestTimer();
@@ -1866,8 +1866,15 @@ namespace ngosen {
         // last commit_string before it, so back-to-back commits lose all but the last ("đ" then "i"
         // shows "i"). Send the replacement and the replayed keys as one commit.
         std::string out = std::move(committed);
+        // The held keys go out once the whole text has.
+        if (longCommitWait_ || (needsParts(out) && !buffered_keys_.empty())) {
+            commitReplayed(out);
+            return;
+        }
         if (enter_after_replacement_) {
             commitReplayed(out);
+            if (longCommitWait_)
+                return;
             // A key that edits the field after the commit leaves later reports nothing to compare.
             dropBackspaceCheck();
             const bool forwarded = !enter_key_live_;
@@ -1896,6 +1903,10 @@ namespace ngosen {
         if (!letters)
             forgetTypedBreak();
         for (size_t i = 0; i < keys.size(); ++i) {
+            if (needsParts(out)) {
+                buffered_keys_.assign(keys.begin() + static_cast<std::ptrdiff_t>(i), keys.end());
+                break;
+            }
             if (letters && !keys[i].inSymbolRun)
                 noteSymbolRunKey(keys[i].sym, host_->keyText(keys[i].sym), false);
             if (replayKey(keys, i, out))

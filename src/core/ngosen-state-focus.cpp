@@ -43,6 +43,8 @@ namespace ngosen {
             stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)
             dropWaitsAfterFocusMove();
+        if (!bounce)
+            dropLongCommit();
         // A page may move focus into its text field after the user selected text elsewhere on it.
         // A bounce keeps it: WPS opens a window on a double click and takes focus straight back.
         if (isFocusIn && !bounce)
@@ -160,6 +162,9 @@ namespace ngosen {
             flushComposedCommit();
             composedWait_ = false;
         }
+        // On focus out, activate() decides once it knows whether focus only bounced.
+        if (!isFocusOut)
+            dropLongCommit();
         if (isFocusOut) {
             keepLastWordAtFocusOut();
             rememberLeftField();

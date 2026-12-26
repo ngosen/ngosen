@@ -119,8 +119,9 @@ namespace ngosen::test {
         bool             showsTab                  = false; // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
         // Applies deletions and commits once per main-loop turn, keeping only the last of each, as a
         // client behind mutter's text-input-v3 does; a key let through ends the turn first.
-        bool keepsLastEditPerTurn = false;
-        int  turnMs               = 0; // how long such a turn stays open
+        bool   keepsLastEditPerTurn = false;
+        int    turnMs               = 0; // how long such a turn stays open
+        size_t longestCommit        = 0; // closes on a longer commit, as an app does when libwayland gets a message it cannot hold
         // Its cursor stays past the real one after a deletion and a commit in one turn, as Firefox's does,
         // until a typed key corrects it.
         bool cursorStaysPastEdit = false;
@@ -479,7 +480,8 @@ namespace ngosen::test {
         bool                                ctrlDown_         = false;
         int                                 typedTexts_       = 0;
         int                                 emptyCommits_     = 0;
-        int                                 commits_          = 0; ///< non-empty commits that reached the app
+        int                                 commits_          = 0;     ///< non-empty commits that reached the app
+        bool                                closed_           = false; ///< a commit longer than longestCommit came
         int                                 deletions_        = 0;
         Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0, .surroundingChars = 0};
         std::vector<std::unique_ptr<Timer>> timers_;

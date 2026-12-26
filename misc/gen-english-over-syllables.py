@@ -15,7 +15,7 @@ sentence at least MIN_NAME times per million and NAME_RATIO times as often as th
 keys compose (`Mary` and Mảy).
 
 english-after-english.txt: the other such words (`this` and thí) that English uses at least
-AFTER_ENGLISH_RATIO times as often; they stay English only after an English word.
+AFTER_ENGLISH_RATIO times as often, and SYLLABLE_FIRST; they stay English only after an English word.
 
 english-sure.txt: the words that count as English before those: used at least MIN_SURE times
 per million and SURE_RATIO times as often as Vietnamese text has the same letters, or in
@@ -75,6 +75,12 @@ ADDED_AFTER_ENGLISH = set(
 # An encyclopedia writes these far more than people do, over everyday syllables (`rớ` for rows, `rề`
 # for reef).
 ONLY_AFTER_ENGLISH = {"reef", "rows", "sins"}
+# Vietnamese text has the English word at most twice as often as the syllable, so the syllable comes
+# first. Left out: words whose keys are not how the syllable is typed (`refers` for rế), and `room`, which
+# news and forum posts borrow (`hết room`).
+SYLLABLE_FIRST = set(
+    "choir cost horn keen keeps meets nor now pas runs see seen sons tree".split()
+)
 # Everyday words that Vietnamese text borrows (`check hàng`), yet what follows them as English is still
 # English: an encyclopedia uses them less than people do.
 ADDED_SURE = set(
@@ -232,11 +238,11 @@ def main():
         if (
             word not in composed
             or english < MIN_ENGLISH
-            and word not in BORROWED | ADDED_AFTER_ENGLISH
+            and word not in BORROWED | ADDED_AFTER_ENGLISH | SYLLABLE_FIRST
         ):
             continue
         syllable = per_million(syllable_count, VIETNAMESE_WORDS)
-        if word in ONLY_AFTER_ENGLISH:
+        if word in ONLY_AFTER_ENGLISH | SYLLABLE_FIRST:
             after.append(word)
         elif word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:
             over.append(word)

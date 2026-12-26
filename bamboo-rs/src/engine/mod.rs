@@ -46,6 +46,9 @@ mod space_slip;
 mod suggest;
 mod swipe;
 mod teencode;
+mod word_before;
+
+use word_before::{asks_for_english, asks_for_syllable};
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
@@ -313,8 +316,8 @@ const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
 // Names and brands Vietnamese text writes with a capital far more often than the syllable their keys
 // compose (`Mary` and Mảy): with one, inside a sentence, they stay as typed.
 const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
-// English words about as common as the syllable their keys compose (`this` and thí): they stay
-// English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
+// English words about as common as the syllable their keys compose (`this` and thí, `now` and nơ):
+// they stay English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
 static ENGLISH_SURE: LazyLock<Packed> =
     LazyLock::new(|| include_str!("english-sure.txt").lines().collect());
@@ -325,8 +328,6 @@ const EVERYDAY_LOANWORDS: [&str; 12] = [
     "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
     "store",
 ];
-// Words that stand before nỏ, whose keys spell nor.
-const BEFORE_CROSSBOW: [&str; 8] = ["cái", "cây", "chiếc", "bắn", "giương", "dây", "lẫy", "mũi"];
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
@@ -1002,11 +1003,13 @@ impl BambooEngine {
             && LetterCase::of(typed) == LetterCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
-            && (listed(ENGLISH_OVER_SYLLABLES)
+            && (listed(ENGLISH_OVER_SYLLABLES) && !self.follows_word(&keys, asks_for_syllable)
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
-                || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word(&keys))
+                || listed(ENGLISH_AFTER_ENGLISH)
+                    && (self.is_own_macro(&keys)
+                        || self.follows_english_word(&keys)
+                        || self.follows_word(&keys, asks_for_english)))
             && !self.is_own_macro(composed)
-            && !(keys == "nor" && self.follows_crossbow_word())
             && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
@@ -1020,9 +1023,17 @@ impl BambooEngine {
         })
     }
 
-    fn follows_crossbow_word(&self) -> bool {
-        (self.word_before.as_ref())
-            .is_some_and(|before| BEFORE_CROSSBOW.contains(&before.word.to_lowercase().as_str()))
+    /// Whether `asks`, one of the tables of word_before.rs, lists the word before `keys`.
+    fn follows_word(&self, keys: &str, asks: fn(&str, &str) -> bool) -> bool {
+        (self.word_before.as_ref()).is_some_and(|before| asks(keys, &before.word.to_lowercase()))
+    }
+
+    /// Whether the keys spell an English word as well as a syllable, whichever the field shows.
+    fn keys_spell_either(&self) -> bool {
+        let keys = self.raw_text().to_lowercase();
+        [ENGLISH_OVER_SYLLABLES, ENGLISH_AFTER_ENGLISH]
+            .iter()
+            .any(|list| list.lines().any(|english| english == keys))
     }
 
     fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {

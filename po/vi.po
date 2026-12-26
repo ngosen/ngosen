@@ -171,6 +171,10 @@ msgstr "Bôi đen chữ cần chuyển mã rồi bấm lại phím."
 msgid "Finish the word being typed, then press the key again."
 msgstr "Gõ xong chữ đang gõ rồi bấm lại phím."
 
+#: src/ngosen-engine.cpp
+msgid "The rest of the text was not converted, as the cursor left the field. Click where the converted text ends, then press the key again to add it."
+msgstr "Chưa chuyển hết vì con trỏ đã rời ô. Bấm chuột vào cuối đoạn đã chuyển rồi bấm lại phím để chèn nốt."
+
 #: src/ngosen-config.h:227
 msgid "App Rules"
 msgstr "Quy tắc ứng dụng"

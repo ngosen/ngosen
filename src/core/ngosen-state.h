@@ -1251,6 +1251,8 @@ namespace ngosen {
         std::string                    commitRest_;
         std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
         std::unique_ptr<ngosen::Timer> longCommitTimer_;
+        size_t                         convertLeft_ = 0; ///< bytes at the start of commitRest_ that a conversion still has to send
+        std::string                    convertPart_;     ///< the converted part sent last, until the field shows it
         uint64_t                       commitPartAtUs_      = 0;
         bool                           reportSincePart_     = false;
         bool                           longCommitWait_      = false; ///< commitRest_, or the keys held behind it, are still to go
@@ -1258,6 +1260,8 @@ namespace ngosen {
         bool                           needsParts(const std::string& text) const;
         std::string                    startLongCommit(const std::string& text);
         std::string                    takeLongCommitPart();
+        void                           commitConverted(const std::string& text);
+        ConvertResult                  sendConversionRest();
         void                           sendCommitPart(const std::string& text);
         bool                           commitPartShown() const;
         bool                           longCommitStep();

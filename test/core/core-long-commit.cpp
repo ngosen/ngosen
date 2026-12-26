@@ -177,10 +177,28 @@ namespace {
 
         // Leaves focus and comes back in the same context, where the field then shows this text.
         void refocus(Mode mode, const std::string& shows) {
-            host->setHasFocus(false);
-            state->deactivate(true);
+            leave();
             host->setHasFocus(true);
             state->activate(mode, true);
+            host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
+            state->surroundingUpdated();
+        }
+
+        void leave() {
+            host->setHasFocus(false);
+            state->deactivate(true);
+        }
+
+        void comeBack(const std::string& shows) {
+            host->setHasFocus(true);
+            state->activate(Mode::Sen, true);
+            host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
+            state->surroundingUpdated();
+        }
+
+        // The field reports what it was sent so far.
+        void showsSent() {
+            const std::string shows = sent();
             host->setSurrounding(shows, static_cast<unsigned int>(ngosen::utf8::length(shows)));
             state->surroundingUpdated();
         }
@@ -240,6 +258,44 @@ namespace {
             const auto again = run.state->convertSelection();
             run.loop.pump(1000);
             check(again == ngosen::ConvertResult::Busy && run.sent().size() >= text.size(), "Convert: a second one waits for the first", run.sent());
+        }
+        // convertCase 1 changes the text, so ask the core what a finished conversion sends.
+        const std::string whole = [&] {
+            Converting run(makeField("dbus", "gedit"), text);
+            return run.sent();
+        }();
+        for (const Field& field : {gnomeChrome, makeField("wayland", "google-chrome")}) {
+            Converting run(field, text);
+            run.showsSent();
+            run.press('z');
+            run.leave();
+            run.loop.pump(1500);
+            check(run.sent().size() < whole.size(), field.frontend + ", Convert: leaving the field stops it", run.sent());
+            run.comeBack(run.sent());
+            const auto again = run.state->convertSelection();
+            run.loop.pump(1000);
+            check(again == ngosen::ConvertResult::Converted && run.sent() == whole, field.frontend + ", Convert: the key pressed again sends the rest", run.sent());
+            check(run.state->convertSelection() == ngosen::ConvertResult::NoSelection, field.frontend + ", Convert: the rest goes out once");
+        }
+        {
+            Converting run(gnomeChrome, text);
+            run.showsSent();
+            run.refocus(Mode::Sen, "ô khác");
+            run.loop.pump(500);
+            run.comeBack(run.sent());
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == whole, "Convert: a quick switch to another field loses nothing", run.sent());
+        }
+        {
+            Converting        run(gnomeChrome, text);
+            const std::string part = run.sent();
+            run.leave();
+            run.loop.pump(1500);
+            run.comeBack("");
+            run.state->convertSelection();
+            run.loop.pump(1000);
+            check(run.sent() == part + whole, "Convert: a part the field never showed is sent again", run.sent());
         }
         {
             Converting run(makeField("dbus", "gedit"), text);

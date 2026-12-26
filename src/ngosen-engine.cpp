@@ -1450,15 +1450,24 @@ namespace fcitx {
             case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }
+        showConvertTip(tip, 4000);
+        return true;
+    }
+
+    void NgoSenEngine::conversionInterrupted() {
+        showConvertTip(_("The rest of the text was not converted, as the cursor left the field. Click where the converted text ends, then press the key again to add it."), 10000);
+    }
+
+    void NgoSenEngine::showConvertTip(const std::string& tip, int32_t timeoutMs) {
         NGOSEN_INFO("Convert key: " + tip);
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         if (auto* addon = notifications()) {
-            constexpr int32_t timeoutMs = 4000;
             convertNotificationId_ = addon->call<INotifications::sendNotification>("fcitx", convertNotificationId_, ngosenIconName, _("Convert"), tip, std::vector<std::string>{},
                                                                                    timeoutMs, nullptr, nullptr);
         }
+#else
+        (void)timeoutMs;
 #endif
-        return true;
     }
 
     void NgoSenEngine::openModeMenu(InputContext* ic) {

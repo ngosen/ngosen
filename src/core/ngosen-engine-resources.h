@@ -74,6 +74,16 @@ namespace ngosen {
             return anyPtyHidesInput();
         }
 
+        // The end of a converted text whose field lost focus while it was sent. The text it replaced is gone,
+        // so it waits here for the convert key pressed again, in any field as the app may open a new one.
+        void keepConversionRest(std::string rest) {
+            conversionRest_ = std::move(rest);
+            conversionInterrupted();
+        }
+        std::string takeConversionRest() {
+            return std::exchange(conversionRest_, {});
+        }
+
         // Apps whose fields mishandled a deletion through their surrounding text. Kept for this session
         // only, and shared by every field, as an app opens a new one for each window.
         bool surroundingUntrusted(const std::string& frontend, const std::string& program) const {
@@ -131,6 +141,7 @@ namespace ngosen {
 
       protected:
         virtual void                    webTerminalAppsChanged() {}
+        virtual void                    conversionInterrupted() {} ///< tell the user how to get the rest
         std::unordered_set<std::string> webTerminalApps_;
 
       private:
@@ -142,6 +153,7 @@ namespace ngosen {
             bool keepsOnlyCommits     = false;
         };
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
+        std::string                                               conversionRest_;
     };
 
 } // namespace ngosen

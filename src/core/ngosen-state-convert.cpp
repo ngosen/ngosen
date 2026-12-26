@@ -69,11 +69,11 @@ namespace ngosen {
             selected = host_->primarySelection();
             if (!selected.empty() && !primaryAtCursor(s, selected)) {
                 NGOSEN_INFO("Convert: the primary selection is not at the cursor");
-                return ConvertResult::NoSelection;
+                return sendConversionRest();
             }
         }
         if (selected.empty())
-            return ConvertResult::NoSelection;
+            return sendConversionRest();
 
         const Options&   o = engine_->options();
         UniqueCPtr<char> converted(ConvertText(selected.c_str(), o.convertFrom.c_str(), o.convertTo.c_str(), o.convertCase, o.convertStripDiacritics));
@@ -91,8 +91,26 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        host_->commitText(startLongCommit(converted.get()));
-        countCommit(converted.get());
+        commitConverted(converted.get());
+        return ConvertResult::Converted;
+    }
+
+    void TypingState::commitConverted(const std::string& text) {
+        const std::string part = startLongCommit(text);
+        if (longCommitWait_) {
+            convertLeft_ = commitRest_.size();
+            convertPart_ = part;
+        }
+        host_->commitText(part);
+        countCommit(text);
+    }
+
+    ConvertResult TypingState::sendConversionRest() {
+        const std::string rest = engine_->takeConversionRest();
+        if (rest.empty())
+            return ConvertResult::NoSelection;
+        reset();
+        commitConverted(rest);
         return ConvertResult::Converted;
     }
 

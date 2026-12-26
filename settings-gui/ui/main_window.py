@@ -623,6 +623,8 @@ class NgoSenSettingsWindow(QMainWindow):
         if self._undo_fix is not None:
             # A page's own Undo leaves the other changes waiting to save.
             result = self._undo_fix()
+            if self.templates:
+                self.templates.sync()
             # A text says what the undo could not put back.
             if isinstance(result, str):
                 self._show_message(result)

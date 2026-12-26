@@ -392,6 +392,10 @@ class MacroTemplatesPage(BaseEditorPage):
         """Shows a saved macro, with a new text for it when one is given."""
         self.templates.sync()
         draft = self.templates.find(key)
+        if value is not None and draft.is_changed():
+            # What is typed there and not saved stays; the new text waits beside it.
+            self.open_new(key, value, scope)
+            return
         self.search.clear()
         self._pick(draft)
         if value is not None:

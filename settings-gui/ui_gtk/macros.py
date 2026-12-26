@@ -33,6 +33,8 @@ class MacroPage:
         self.on_save = on_save
         self.show_message = show_message
         self.open_templates = open_templates
+        # Called after a file changed the macros.
+        self.on_added = None
         # The text typed before the box showed a macro of several lines, which it cannot edit.
         self._set_aside = None
         # Set while the page itself changes the text box.
@@ -484,15 +486,21 @@ class MacroPage:
             self._say(macro_file.nothing_new_text(path))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
             return
-        if self._put(merged.entries):
+        if self._put_from_file(merged.entries):
             self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
 
     def _take_from_file(self):
         before = [dict(e) for e in self.table.entries]
         keys = [entry["Key"] for entry in self._differing]
-        if self._put(macro_file.take_from_file(before, self._differing)):
+        if self._put_from_file(macro_file.take_from_file(before, self._differing)):
             self._say(macro_file.took_text(keys), self._undo_to(before))
+
+    def _put_from_file(self, entries):
+        done = self._put(entries)
+        if self.on_added:
+            self.on_added()
+        return done
 
     def _undo_to(self, entries):
         return lambda: self._put(entries, undoing=True)

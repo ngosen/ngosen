@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import tempfile
 import unittest
 
 # isort: off
@@ -115,6 +116,30 @@ class GtkMacroTemplatesTest(unittest.TestCase):
         self.assertFalse(self.window._on_close(self.window))
         self.open("stk").open_new("KG", "một ký")
         self.assertTrue(self.window._on_close(self.window))
+
+    def test_undo_of_another_macro_is_not_saved_over(self):
+        self.window.present()
+        self.macros.key_row.set_text("hn")
+        self.macros.value_row.set_text("Hà Nội")
+        self.macros.add_button.emit("clicked")
+        page = self.open("stk")
+        settle(300)
+        self.assertTrue(page.text.has_focus())
+        page.text.get_buffer().set_text("một\nhai")
+        self.window.undo()
+        settle(400)
+        self.assertEqual([e["Key"] for e in self.saved()], ["kg", "stk"])
+        self.assertEqual(self.window.templates._typed_text(), "một\nhai")
+
+    def test_macros_added_from_a_file_show_at_once(self):
+        page = self.open("stk")
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+            file.write("hn:Hà Nội\n")
+            file.flush()
+            self.macros.import_from(file.name)
+        self.assertIsNotNone(page.templates.find("hn"))
+        self.window.toast.emit("button-clicked")
+        self.assertIsNone(page.templates.find("hn"))
 
     def test_removing_can_be_undone(self):
         self.open("kg").remove_button.emit("clicked")

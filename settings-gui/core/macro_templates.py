@@ -47,7 +47,11 @@ class Draft:
         self.key, self.value, self.scope = entry["Key"], entry["Value"], macros.scope_of(entry)
 
     def entry(self):
-        return macros.row(self.key.strip(), clean(self.value), self.scope)
+        value = clean(self.value)
+        # An added file may hold line breaks around a text, which only an edit of it drops.
+        if self.saved and value == clean(self.saved["Value"]):
+            value = self.saved["Value"]
+        return macros.row(self.key.strip(), value, self.scope)
 
     def is_blank(self):
         return not self.key.strip() and not clean(self.value)
@@ -56,7 +60,7 @@ class Draft:
         if self.saved is None:
             return not self.is_blank()
         return self.entry() != macros.row(
-            self.saved["Key"].strip(), clean(self.saved["Value"]), macros.scope_of(self.saved)
+            self.saved["Key"].strip(), self.saved["Value"], macros.scope_of(self.saved)
         )
 
 

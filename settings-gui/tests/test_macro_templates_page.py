@@ -148,6 +148,24 @@ class MacroTemplatesPageTest(unittest.TestCase):
             asked.assert_called_once()
             self.assertEqual(event.isAccepted(), answer)
 
+    def test_a_paste_keeps_what_waits_to_be_saved(self):
+        page = self.open("kg")
+        page.text.setPlainText("a" * 2100)
+        self.window.show_page("quick")
+        self.quick.input_key.setText("kg")
+        self.quick.input_val.setText("một\nhai")
+        texts = [d.value for d in page.templates.drafts if d.key == "kg"]
+        self.assertEqual(texts, ["a" * 2100, "một\nhai"])
+        self.assertEqual(self.saved()[0]["Value"], "khô gà")
+
+    def test_removing_a_row_leaves_the_text_box_usable(self):
+        self.quick.table.selectRow(1)
+        self.quick.table.cellClicked.emit(1, KEY)
+        self.assertTrue(self.quick.input_val.isReadOnly())
+        self.quick.btn_remove.click()
+        self.assertFalse(self.quick.input_val.isReadOnly())
+        self.assertNotEqual(self.quick.btn_add.text(), "Edit template…")
+
     def test_removing_can_be_undone(self):
         page = self.open("kg")
         page.btn_remove.click()

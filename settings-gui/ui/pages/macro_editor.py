@@ -1178,4 +1178,5 @@ class MacroEditorPage(BaseEditorPage):
             self.table.removeRow(row)
         self.update_button_states()
         self._on_item_changed()
+        self._update_add_button_icon()
         self._paint_rows()

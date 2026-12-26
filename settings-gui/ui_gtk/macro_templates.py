@@ -14,6 +14,7 @@ from ui_gtk.status_row import refusal_row, show_refusal, show_status, status_row
 
 # Below this the list and the macro show one at a time.
 NARROW = "max-width: 520sp"
+SCROLL_TRIES = 40
 
 
 def _dim(label="", **properties):
@@ -53,6 +54,7 @@ class MacroTemplatesPage:
         self.show_message = show_message
         self.templates = Templates(source)
         self.draft = None
+        self.replaced = False
         self._showing = False
         self.split = Adw.NavigationSplitView(
             min_sidebar_width=200, max_sidebar_width=300, sidebar_width_fraction=0.38
@@ -195,6 +197,8 @@ class MacroTemplatesPage:
 
     def take_over(self, old):
         """Goes on from the page this one replaces: its drafts, its search and the macro shown."""
+        # Taking the old page out moves its focus, and it must not save over what was put back.
+        old.replaced = True
         self.templates.adopt(old.templates)
         self.search.set_text(old.search.get_text())
         self._fill()
@@ -245,16 +249,25 @@ class MacroTemplatesPage:
         if self.list.get_selected_row() is not row:
             self.list.select_row(row)
             # A row just added has no place yet.
-            GLib.timeout_add(50, self._scroll_to_picked)
+            tries = iter(range(SCROLL_TRIES))
+            GLib.timeout_add(
+                50, lambda: not self._scroll_to_picked() and next(tries, None) is not None
+            )
         self._showing = False
         self._show()
 
     def _scroll_to_picked(self):
+        """False while the row has no place in the list yet."""
         row = self.list.get_selected_row()
-        known, box = row.compute_bounds(self.list) if row else (False, None)
-        if known:
-            self.scroller.get_vadjustment().clamp_page(box.origin.y, box.origin.y + box.size.height)
-        return GLib.SOURCE_REMOVE
+        if row is None:
+            return True
+        known, box = row.compute_bounds(self.list)
+        bar = self.scroller.get_vadjustment()
+        bottom = box.origin.y + box.size.height
+        if not known or row.get_height() == 0 or bottom > bar.get_upper():
+            return False
+        bar.clamp_page(box.origin.y, bottom)
+        return True
 
     def _show(self):
         draft = self.draft
@@ -313,7 +326,7 @@ class MacroTemplatesPage:
         """Saves the draft shown once it is whole; it is not saved while a key is being typed."""
         draft = self.draft
         # Filling the boxes moves the focus, with one box still holding the previous macro.
-        if draft is None or self._showing:
+        if draft is None or self._showing or self.replaced:
             return
         if self.templates.commit(draft):
             self.show_message(_("Saved “{}”.").format(draft.key.strip()), self._undo_of(draft))
@@ -372,6 +385,10 @@ class MacroTemplatesPage:
         self.search.set_text("")
         self._fill()
         draft = self.templates.find(key)
+        if value is not None and draft.is_changed():
+            # What is typed there and not saved stays; the new text waits beside it.
+            self.open_new(key, value, scope)
+            return
         self._pick(draft)
         if value is not None:
             draft.value, draft.scope = value, scope or draft.scope

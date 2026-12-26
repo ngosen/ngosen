@@ -109,6 +109,18 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(self.templates.problem(draft), macros.older_engine_text())
         self.assertIsNone(self.templates.commit(draft))
 
+    def test_line_breaks_around_a_text_stay_until_it_is_edited(self):
+        self.store.saved.append({"Key": "sig", "Value": "\nVCB\nname\n"})
+        self.templates.sync()
+        draft = self.templates.find("sig")
+        self.assertFalse(draft.is_changed())
+        draft.scope = "English"
+        self.templates.commit(draft)
+        self.assertEqual(self.store.saved[-1]["Value"], "\nVCB\nname\n")
+        draft.value = "VCB\nnew\n"
+        self.templates.commit(draft)
+        self.assertEqual(self.store.saved[-1]["Value"], "VCB\nnew")
+
     def test_removing_can_be_taken_back_in_place(self):
         done, undo = self.templates.remove(self.templates.find("kg"))
         self.assertTrue(done)

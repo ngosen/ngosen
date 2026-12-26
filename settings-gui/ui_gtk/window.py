@@ -171,6 +171,7 @@ class Window(Adw.ApplicationWindow):
             self.templates = MacroTemplatesPage(
                 self.macros, lambda text, undo: self.show_check_message(text, undo, brief=True)
             )
+            self.macros.on_added = self.templates.refresh_status
             if old_templates:
                 self.templates.take_over(old_templates)
             self.advanced = AdvancedPage(self.model, self.save, open_page=self.show_page)
@@ -695,6 +696,8 @@ class Window(Adw.ApplicationWindow):
 
     def _undo_fix(self, undo):
         result = undo()
+        if self.templates:
+            self.templates.refresh_status()
         # A text says what the undo could not put back.
         if isinstance(result, str):
             self._show(Adw.Toast(title=result, use_markup=False))

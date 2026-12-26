@@ -16,7 +16,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `nor`, `Arizona` nay giữ nguyên, trước đây ra `nỏ`, `Aiona`. (#1668)
+- Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `Arizona` nay giữ nguyên, trước đây ra `Aiona`. (#1668)
+- Gõ `now`, `see`, `tree`, `seen` (Telex) nay lại ra `nơ`, `sê`, `trê`, `sên`. Sau một từ tiếng Anh như `right now` thì vẫn giữ tiếng Anh; ở chỗ khác gõ đúp để ra tiếng Anh: `noww`. (#1686)
+- Từ tiếng Anh trùng phím như `is`, `if`, `test` nay ra chữ Việt khi từ đứng trước cho thấy vậy: `em í`, `nằm ì`, `bánh tét`. (#1686)
 - Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)
 - Khi đang soạn gõ tắt trong cửa sổ cài đặt, mẫu nhiều dòng khác không bung chen vào giữa nữa. Từ gõ tắt một dòng vẫn bung. (#1678)
 

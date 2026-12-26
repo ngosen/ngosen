@@ -62,6 +62,7 @@ SETTINGS = {
     **{name: (name, BOTH) for name in SWITCHES},
     "Macros": ("EnableMacro", BOTH),
     "CapitalizeMacros": ("CapitalizeMacro", BOTH),
+    "CapitalizeLineStart": ("CapitalizeStartOfText", BOTH),
     "InputMethod": ("InputMethod", _same(METHODS)),
     "OutputCharset": ("OutputCharset", _same(CHARSETS)),
     "ConvertFrom": ("ConvertFrom", _same(CHARSETS)),
@@ -180,11 +181,15 @@ def _settings(settings, program):
             config[ours] = known
     # Off there unless turned on, but on for many here.
     capitals = "AutoCapitalizeAfterPunctuation"
+    line_start = "CapitalizeLineStart"
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
-    # One switch there covers the start of a line too.
-    if capitals in config:
-        config["CapitalizeStartOfText"] = config[capitals]
+    if line_start not in settings:
+        # Up to 1.7 one switch there covered the start of a line too.
+        if capitals in config:
+            config["CapitalizeStartOfText"] = config[capitals]
+    elif settings[line_start] is None:
+        config["CapitalizeStartOfText"] = "False"
     # Never changed there, so as that version had them; here they may be on.
     for name in ("ChatShorthand", "FixTypos"):
         if name in settings and settings[name] is None:

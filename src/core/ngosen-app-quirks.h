@@ -123,6 +123,10 @@ namespace ngosen {
     // there could be taken back; retyping and retoning stay out of it.
     bool isGnomeSearch(const Field& field);
 
+    // The commit reaches the app or the compositor as one Wayland message, which holds 4096 bytes; libwayland
+    // closes the connection on a longer one.
+    bool limitsCommitSize(const Field& field);
+
     // Wayland text input delivers a commit only to the field that has focus.
     bool dropsCommitsWithoutFocus(const Field& field);
 

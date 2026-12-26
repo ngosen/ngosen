@@ -53,6 +53,8 @@ namespace ngosen {
     ConvertResult TypingState::convertSelection() {
         if (host_->field().hidesText())
             return ConvertResult::Refused;
+        if (longCommitWait_)
+            return ConvertResult::Busy;
         if (mode() == Mode::Preedit && bambooEngine_) {
             const UniqueCPtr<char> word(EnginePullPreedit(bambooEngine_.handle()));
             if (word && *word.get() != '\0')
@@ -89,7 +91,7 @@ namespace ngosen {
             host_->deleteSurrounding(static_cast<int>(from) - static_cast<int>(s.cursor()), std::max(s.cursor(), s.anchor()) - from);
             sinceFocus_.erasedSinceReport = -1;
         }
-        host_->commitText(converted.get());
+        host_->commitText(startLongCommit(converted.get()));
         countCommit(converted.get());
         return ConvertResult::Converted;
     }

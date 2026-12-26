@@ -106,6 +106,15 @@ namespace {
         got = typed(gnomeChrome, gnome(), Mode::Off, "mq ~a~b", text);
         check(got == text + " ab", "GNOME, Vietnamese off: keys typed at once follow the expansion", got);
 
+        got = typed(gnomeChrome, gnome(), Mode::Off, "mq ~d~d~i~ ", text);
+        check(got == text + " ddi ", "GNOME, Vietnamese off: keys typed at once stay as typed", got);
+        got = typed(gnomeChrome, gnome(), Mode::Preedit, "mq ~d~d~i~ ", text);
+        check(got == text + " đi ", "GNOME, Preedit: keys typed at once make a word", got);
+        AppQuirks busy = gnome();
+        busy.turnMs    = 35;
+        got            = typed(gnomeChrome, busy, Mode::Sen, "mq ", text);
+        check(got == text + " ", "GNOME while busy: no part replaces the one before it", got);
+
         AppQuirks kwin;
         kwin.longestCommit = WaylandTextBytes;
         got                = typed(makeField("wayland", "google-chrome"), kwin, Mode::Sen, "mq ", text);
@@ -153,7 +162,7 @@ namespace {
         const std::string text = longText(9000);
         {
             Converting run(gnomeChrome, text);
-            run.loop.pump(200);
+            run.loop.pump(1000);
             const auto& parts = run.host->commits();
             const bool  fit   = std::all_of(parts.begin(), parts.end(), [](const std::string& p) { return p.size() <= WaylandTextBytes && ngosen::utf8::validate(p); });
             check(fit && run.sent().size() >= text.size(), "Convert: a long selection goes out in parts", run.sent());
@@ -164,6 +173,23 @@ namespace {
             run.state->deactivate(true);
             run.loop.pump(300);
             check(run.sent().size() <= WaylandTextBytes, "Convert: the rest does not follow the focus to another field", run.sent());
+        }
+        {
+            Converting run(gnomeChrome, text);
+            run.host->setHasFocus(false);
+            run.state->deactivate(true);
+            run.host->setHasFocus(true);
+            run.state->activate(Mode::Sen, true);
+            run.host->setSurrounding("ô khác", 6);
+            run.state->surroundingUpdated();
+            run.loop.pump(500);
+            check(run.sent().size() <= WaylandTextBytes, "Convert: the rest does not go to another field of the same context", run.sent());
+        }
+        {
+            Converting run(gnomeChrome, text);
+            const auto again = run.state->convertSelection();
+            run.loop.pump(1000);
+            check(again == ngosen::ConvertResult::Busy && run.sent().size() >= text.size(), "Convert: a second one waits for the first", run.sent());
         }
         {
             Converting run(makeField("dbus", "gedit"), text);

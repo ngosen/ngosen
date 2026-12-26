@@ -45,6 +45,12 @@ namespace ngosen {
             dropWaitsAfterFocusMove();
         if (!bounce)
             dropLongCommit();
+        // Only a new report can tell whether this is the field the parts went to.
+        if (longCommitWait_) {
+            longCommitRefocused_ = true;
+            reportSincePart_     = false;
+            commitPartAtUs_      = monotonicUs();
+        }
         // A page may move focus into its text field after the user selected text elsewhere on it.
         // A bounce keeps it: WPS opens a window on a double click and takes focus straight back.
         if (isFocusIn && !bounce)

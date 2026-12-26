@@ -1366,6 +1366,11 @@ namespace ngosen {
         }
         if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
+        if (longCommitWait_ && mode() != ngosen::Mode::Sen) {
+            if (!keyEvent.isRelease() && !keyEvent.isModifier())
+                holdKeyForLongCommit(keyEvent, keyEvent.sym(), false);
+            return;
+        }
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncOwnTyping();

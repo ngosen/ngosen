@@ -18,7 +18,8 @@ english-after-english.txt: the other such words (`this` and thí) that English u
 AFTER_ENGLISH_RATIO times as often; they stay English only after an English word.
 
 english-sure.txt: the words that count as English before those: used at least MIN_SURE times
-per million and SURE_RATIO times as often as Vietnamese text has the same letters. Words
+per million and SURE_RATIO times as often as Vietnamese text has the same letters, or in
+ADDED_SURE. Other words
 Vietnamese text borrows (`app`, `game`) stay out: in forum posts a Vietnamese word follows them
 about as often as an English one.
 
@@ -53,7 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COUNTS = ROOT / "misc/english-word-counts.tsv"
 CAPITALS = ROOT / "misc/capital-shares.tsv"
 MIN_ENGLISH = 10
-MIN_SURE = 4
+MIN_SURE = 2
 MAX_SYLLABLE = 10
 RATIO = 30
 AFTER_ENGLISH_RATIO = 3
@@ -70,6 +71,17 @@ LEFT_OUT = {"dd", "dds"} | set("der des dos es est les los sur".split())
 # Typed in everyday Vietnamese text more often than the counts say.
 ADDED_AFTER_ENGLISH = set(
     "chair chairs cons his ins keen kits lots mix moms noon tens this tops torn".split()
+)
+# Everyday words that Vietnamese text borrows (`check hàng`), yet what follows them as English is still
+# English: an encyclopedia uses them less than people do.
+ADDED_SURE = set(
+    """add adventure am apps baby ball banking bank bit birthday bonus boost brand build burn check chocolate
+    christ christmas classic cream custom dark data digital document dollar electronic enterprise feet
+    filter foundation frame full fun gap gas gear girls global grab graphics guide hit hosting install item jesus
+    jobs join jump key kick lab legacy live lord lucky maker manual math media monitor movie network news page
+    panel pet phone photos play plug pocket podcast posts premium project rain real resource retrieved roll
+    romance sale search share sheet shift show site skin soft solid spring stock storage store sunday tech
+    template thank touch transaction trend ultimate updated virtual wake wall watch weekly wood woods workshop""".split()
 )
 # Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.
@@ -209,7 +221,9 @@ def main():
             doubled.append(word)
         if word in LEFT_OUT:
             continue
-        if english >= max(MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)):
+        if word in ADDED_SURE or english >= max(
+            MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)
+        ):
             sure.append(word)
         if (
             word not in composed

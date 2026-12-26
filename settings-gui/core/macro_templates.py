@@ -134,6 +134,10 @@ class Templates:
         draft.key, draft.value, draft.scope = key, value, scope
         return draft
 
+    def drop_blank(self):
+        """Forgets a new macro nothing was typed in."""
+        self.drafts = [d for d in self.drafts if d.saved or not d.is_blank()]
+
     def matching(self, needle):
         needle = fold(needle.strip())
         return [d for d in self.drafts if needle in fold(d.key) or needle in fold(d.value)]

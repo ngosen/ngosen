@@ -296,7 +296,9 @@ class MacroEditorPage(BaseEditorPage):
         line = QHBoxLayout()
         self.btn_templates = QPushButton(_(macro_templates.OPEN))
         self.btn_templates.search_text = _(macro_templates.OPEN).rstrip("…")
-        self.btn_templates.clicked.connect(lambda: self.open_templates and self.open_templates())
+        self.btn_templates.clicked.connect(
+            lambda: self.open_templates and self.open_templates().open_first()
+        )
         line.addWidget(self.btn_templates)
         hint = HintLabel(_(macro_templates.OPEN_HINT))
         hint.searchable = False

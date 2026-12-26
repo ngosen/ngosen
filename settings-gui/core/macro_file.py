@@ -67,7 +67,7 @@ def _entry(key, value):
     key, value = key.strip(), value.replace(EVKEY_LINE_BREAK, "\n")
     # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
     control = any(ord(c) < 32 and c not in "\t\n" for c in value)
-    if not key or not value.strip() or control or macros.is_invalid_key(key):
+    if not key or not value.strip("\n") or control or macros.is_invalid_key(key):
         return None
     return {"Key": key, "Value": value}
 
@@ -123,7 +123,9 @@ def read(path):
         data = f.read()
     name = os.path.basename(path)
     text = _decode(data, name)
-    found = parse_tabs(text) if name.lower().endswith(TABS_SUFFIX) else parse(text)
+    # Saving here writes Unikey's kind whatever the file is called.
+    tabs = name.lower().endswith(TABS_SUFFIX) and not text.startswith((HEADER, EVKEY_HEADER))
+    found = parse_tabs(text) if tabs else parse(text)
     if not found.entries:
         text = _(
             "No macros found in “{}”. Each line needs the form abbreviation:full text,"

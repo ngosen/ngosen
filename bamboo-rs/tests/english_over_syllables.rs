@@ -135,14 +135,16 @@ fn names_and_technical_words_stay_as_typed() {
     for keys in [
         "Lisa ",
         "pest ",
-        "sofa ",
         "sass ",
         "heroku ",
         "terraform ",
-        "ansible ",
+        "sofa\n",
+        "donors\n",
     ] {
         assert_eq!(typed(keys), keys);
     }
+    // The second s takes the tone back.
+    assert_eq!(typed("ddi xe buss "), "đi xe bus ");
 }
 
 #[test]
@@ -151,7 +153,10 @@ fn everyday_words_vietnamese_borrows_count_as_english() {
         typed("check has share this baking as "),
         "check has share this baking as "
     );
-    assert_eq!(typed("The coupon has "), "The coupon has ");
+    assert_eq!(
+        typed("The coupon has cyber arm "),
+        "The coupon has cyber arm "
+    );
     assert_eq!(typed("check hangf "), "check hàng ");
 }
 

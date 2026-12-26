@@ -227,9 +227,7 @@ def main():
             doubled.append(word)
         if word in LEFT_OUT:
             continue
-        if word in ADDED_SURE or english >= max(
-            MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)
-        ):
+        if english >= max(MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)):
             sure.append(word)
         if (
             word not in composed
@@ -245,6 +243,7 @@ def main():
         elif word in ADDED_AFTER_ENGLISH or english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
     over = sorted(OLDER_LISTS.union(over))
+    sure = sorted(ADDED_SURE.union(sure))
     names = sorted(set(names_over_syllables()) - set(over))
     doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     also = also_english(total, counts, set(words))

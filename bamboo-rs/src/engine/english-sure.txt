@@ -4127,6 +4127,7 @@ cuts
 cutter
 cutting
 cyanide
+cyber
 cycle
 cycles
 cyclic
@@ -5115,6 +5116,7 @@ dowry
 doyle
 dozen
 dozens
+dr
 draco
 dracula
 draft
@@ -10528,6 +10530,8 @@ moves
 movie
 movies
 moving
+mr
+mrs
 much
 mucus
 mud

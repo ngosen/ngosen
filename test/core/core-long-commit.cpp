@@ -145,8 +145,12 @@ namespace {
 
         AppQuirks terminal        = kwin;
         terminal.keepsOnlyCommits = true;
-        got                       = typed(makeField("wayland", "code"), terminal, Mode::Sen, "laf mq ~a~b ", text);
-        check(got.size() > text.size() && got.find(text + " ab ") != std::string::npos, "xterm.js: the whole expansion arrives", got);
+        std::string oneLine       = text;
+        std::replace(oneLine.begin(), oneLine.end(), '\n', ' ');
+        got = typed(makeField("wayland", "code"), terminal, Mode::Sen, "laf mq ~a~b ", oneLine);
+        check(got.size() > oneLine.size() && got.find(oneLine + " ab ") != std::string::npos, "xterm.js: the whole expansion arrives", got);
+        got = typed(makeField("wayland", "code"), terminal, Mode::Sen, "laf mq ~a~b ", text);
+        check(got == "là mq ab ", "xterm.js: a long text of several lines stays as typed", got);
 
         got = typed(makeField("dbus", "gedit"), {}, Mode::Sen, "mq ", text);
         check(got == text + " ", "D-Bus: the whole expansion arrives", got);

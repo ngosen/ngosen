@@ -20,8 +20,12 @@ EVKEY_HEADER = "\x04<<"
 # EVKey keeps a macro's text on one line by writing this for each line break in it.
 EVKEY_LINE_BREAK = "\ufffe"
 FILE_NAME = "ngosen-macros.txt"
-FILTER = N_("Macro Lists (*.txt *.tsv);;All Files (*)")
-FILTER_NAME = N_("Macro Lists (*.txt, *.tsv)")
+# Ngó Sen for Windows saves this kind when a macro is too long for Unikey or holds an emoji.
+TABS_SUFFIX = ".tsv"
+FILTER = N_("Macro Lists (*.txt);;All Files (*)")
+FILTER_NAME = N_("Macro Lists (*.txt)")
+OPEN_FILTER = N_("Macro Lists (*.txt *.tsv);;All Files (*)")
+OPEN_FILTER_NAME = N_("Macro Lists (*.txt, *.tsv)")
 HINT = N_("Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer.")
 EMPTY_HINT = N_("Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file.")
 # A line that limits the keys after its scope word to one kind of typing. It holds no colon, so
@@ -58,6 +62,31 @@ def _decode(data, name):
         ) from None
 
 
+def _entry(key, value):
+    """The macro of a line, or None when it holds none."""
+    key, value = key.strip(), value.replace(EVKEY_LINE_BREAK, "\n")
+    # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
+    control = any(ord(c) < 32 and c not in "\t\n" for c in value)
+    if not key or not value.strip() or control or macros.is_invalid_key(key):
+        return None
+    return {"Key": key, "Value": value}
+
+
+def parse_tabs(text):
+    """The macros of a file with a tab after each key. It has no header and no comments, and the
+    texts are as the user wrote them."""
+    entries, skipped = [], []
+    for number, line in enumerate(text.split("\n"), 1):
+        line = line.removesuffix("\r")
+        key, _tab, value = line.partition("\t")
+        entry = _entry(key, value)
+        if entry:
+            entries.append(entry)
+        elif line.strip():
+            skipped.append(number)
+    return Read([macros.row(e["Key"], e["Value"]) for e in macros.merge_keys(entries)], skipped)
+
+
 def parse(text):
     entries, skipped, scopes = [], [], {}
     evkey = text.startswith(EVKEY_HEADER)
@@ -77,16 +106,11 @@ def parse(text):
         # A macro in EVKey, where a key may begin with #; anything else after one is a comment.
         if line.startswith("#") and (not found or any(c.isspace() for c in key)):
             continue
-        if not evkey and (not found or "\t" in key.strip()):
-            # Ngó Sen for Windows saves a table too long for Unikey with a tab after each key.
-            key, found, value = line.partition("\t")
-        key, value = key.strip(), value.strip().replace(EVKEY_LINE_BREAK, "\n")
-        # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
-        control = any(ord(c) < 32 and c not in "\t\n" for c in value)
-        if not found or not key or not value.strip() or control or macros.is_invalid_key(key):
+        entry = _entry(key, value.strip())
+        if entry:
+            entries.append(entry)
+        else:
             skipped.append(number)
-            continue
-        entries.append({"Key": key, "Value": value})
     merged = macros.merge_keys(entries)
     return Read(
         [macros.row(e["Key"], e["Value"], scopes.get(e["Key"].lower())) for e in merged], skipped
@@ -98,7 +122,8 @@ def read(path):
     with open(path, "rb") as f:
         data = f.read()
     name = os.path.basename(path)
-    found = parse(_decode(data, name))
+    text = _decode(data, name)
+    found = parse_tabs(text) if name.lower().endswith(TABS_SUFFIX) else parse(text)
     if not found.entries:
         text = _(
             "No macros found in “{}”. Each line needs the form abbreviation:full text,"

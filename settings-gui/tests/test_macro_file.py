@@ -68,16 +68,27 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.skipped, [])
 
     def test_reads_the_tab_file_of_ngosen_for_windows(self):
-        read = macro_file.parse("g.h\tGit: Hub\r\nhn\tHà Nội\r\nmau\tDạ:\ufffe\ufffe1\t2\r\n")
-        self.assertEqual(
-            [(e["Key"], e["Value"]) for e in read.entries],
-            [("g.h", "Git: Hub"), ("hn", "Hà Nội"), ("mau", "Dạ:\n\n1\t2")],
+        rows = {
+            "warn": "DO NOT DELETE THIS LINE 😊",
+            "g.h": "Git: Hub",
+            "hn": "Hà Nội",
+            "mau": "Dạ:\n\n1\t2",
+            "vui": ": 😊",
+            "muc": "  - thụt vào ",
+        }
+        text = "".join(
+            f"{k}\t{v}\r\n".replace("\n", "\ufffe", v.count("\n")) for k, v in rows.items()
         )
-        self.assertEqual(read.skipped, [])
+        read = macro_file.read(self.file((text + "#no\tx\r\n").encode(), "Ngosen-Macros.TSV"))
+        self.assertEqual({e["Key"]: e["Value"] for e in read.entries}, rows)
+        self.assertEqual(read.skipped, [7])
 
-    def test_a_tab_beside_the_colon_is_only_space(self):
-        read = macro_file.parse("hn\t:\tHà Nội\n")
-        self.assertEqual([(e["Key"], e["Value"]) for e in read.entries], [("hn", "Hà Nội")])
+    def test_a_tab_ends_no_key_in_a_unikey_file(self):
+        read = macro_file.parse("hn:Hà Nội\nhn\tbad key:Not Hà Nội\nko\t:\tkhông\n")
+        self.assertEqual(
+            [(e["Key"], e["Value"]) for e in read.entries], [("hn", "Hà Nội"), ("ko", "không")]
+        )
+        self.assertEqual(read.skipped, [2])
 
     def test_a_text_of_several_lines_survives_a_file(self):
         entries = [

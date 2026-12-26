@@ -3181,8 +3181,16 @@ msgid "Expand {}"
 msgstr "Bung {}"
 
 #: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt);;All Files (*)"
+msgstr "Danh sách gõ tắt (*.txt);;Tất cả tệp (*)"
+
+#: settings-gui/core/macro_file.py
 msgid "Macro Lists (*.txt *.tsv);;All Files (*)"
 msgstr "Danh sách gõ tắt (*.txt *.tsv);;Tất cả tệp (*)"
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt)"
+msgstr "Danh sách gõ tắt (*.txt)"
 
 #: settings-gui/core/macro_file.py
 msgid "Macro Lists (*.txt, *.tsv)"

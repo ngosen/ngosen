@@ -322,7 +322,7 @@ class MacroEditorPage(BaseEditorPage):
             self,
             _("Add Macros From a File"),
             os.path.expanduser("~"),
-            _(macro_file.FILTER),
+            _(macro_file.OPEN_FILTER),
         )
         if path:
             self.import_from(path)

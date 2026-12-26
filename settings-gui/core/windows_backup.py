@@ -20,6 +20,7 @@ SWITCHES = (
     "ShortOnsets",
     "RawWordAfterSlash",
     "AutoNonVnRestore",
+    "PreferEnglish",
     "EnableDictionary",
     "DoubleSpaceToPeriod",
     "DoubleHyphenToEmDash",

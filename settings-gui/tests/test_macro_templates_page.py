@@ -1,0 +1,175 @@
+# SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from qtpy.QtCore import Qt
+from qtpy.QtGui import QCloseEvent
+from qtpy.QtTest import QTest
+from qtpy.QtWidgets import QAbstractButton
+from support import FakeDBusHandler, app  # noqa: F401
+from ui import main_window
+from ui.pages.macro_editor import KEY, VALUE
+
+BANK = {"Key": "stk", "Value": "VCB 0123\nNGUYEN VAN A"}
+
+
+class MacroTemplatesPageTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.dbus = FakeDBusHandler(
+            sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô gà"}, dict(BANK)]}
+        )
+        self.window = main_window.NgoSenSettingsWindow(dbus_handler=self.dbus)
+        self.window.resize(900, 700)
+        self.window.show()
+        self.addCleanup(self.window.deleteLater)
+        self.addCleanup(self.window.hide)
+        self.quick = self.window.show_page("quick")
+        app.processEvents()
+
+    def saved(self):
+        return self.dbus.sub_configs["ngosen-macro"]
+
+    def shown(self):
+        return self.window.content_stack.currentWidget()
+
+    def open(self, key=None):
+        page = self.window.show_page("templates")
+        if key:
+            page.open_key(key)
+        app.processEvents()
+        return page
+
+    def test_the_table_shows_one_line_and_saves_the_whole_text(self):
+        self.assertEqual(self.quick.table.item(1, VALUE).text(), "VCB 0123 (2 lines)")
+        self.quick.input_key.setText("hn")
+        self.quick.input_val.setText("Hà Nội")
+        self.quick.on_add()
+        self.window.save_pending()
+        self.assertEqual(self.saved()[1], BANK)
+
+    def test_the_button_opens_the_page_and_back_returns(self):
+        self.quick.btn_templates.click()
+        self.assertIs(self.shown(), self.window.templates)
+        self.window.back_button.click()
+        self.assertIs(self.shown(), self.quick)
+
+    def test_a_click_only_picks_the_row_and_a_double_click_opens_several_lines(self):
+        self.quick.table.cellClicked.emit(1, KEY)
+        self.assertIs(self.shown(), self.quick)
+        self.quick.table.cellDoubleClicked.emit(1, KEY)
+        self.assertIs(self.shown(), self.window.templates)
+        self.assertEqual(self.window.templates.text.toPlainText(), BANK["Value"])
+
+    def test_one_line_cannot_replace_a_text_of_several(self):
+        self.quick.input_val.setText("đang gõ")
+        self.quick.input_key.setText("stk")
+        self.assertTrue(self.quick.input_val.isReadOnly())
+        self.quick.input_key.setText("stka")
+        self.assertEqual(self.quick.input_val.text(), "đang gõ")
+        self.assertFalse(self.quick.input_val.isReadOnly())
+        self.quick.input_key.setText("STK")
+        self.quick.on_add()
+        self.assertIs(self.shown(), self.window.templates)
+        self.window.save_pending()
+        self.assertEqual(self.saved()[1], BANK)
+
+    def test_a_pasted_text_of_several_lines_moves_to_the_page(self):
+        self.quick.input_key.setText("hen")
+        self.quick.input_val.setText("Mai em ghé.\n9 giờ nhé.\n")
+        page = self.window.templates
+        self.assertIs(self.shown(), page)
+        self.assertEqual(page.key.text(), "hen")
+        self.assertEqual(page.text.toPlainText(), "Mai em ghé.\n9 giờ nhé.")
+        self.assertEqual(self.quick.input_key.text(), "")
+        self.assertEqual(self.quick.input_val.text(), "")
+        self.window.show_page("quick")
+        self.assertEqual(self.saved()[-1], {"Key": "hen", "Value": "Mai em ghé.\n9 giờ nhé."})
+
+    def test_a_pasted_line_break_at_the_end_is_dropped(self):
+        self.quick.input_val.setText("khô gà\n")
+        self.assertIs(self.shown(), self.quick)
+        self.assertEqual(self.quick.input_val.text(), "khô gà")
+
+    def test_typing_saves_only_when_the_template_is_left(self):
+        page = self.open("stk")
+        QTest.keyClicks(page.text, "a")
+        QTest.keyClick(page.text, Qt.Key_Return)
+        QTest.keyClicks(page.text, "b")
+        app.processEvents()
+        self.assertEqual(self.saved()[1], BANK)
+        page.list.setCurrentRow(0)
+        self.assertEqual(self.saved()[1]["Value"], "a\nb" + BANK["Value"])
+
+    def test_undo_puts_the_text_back_as_it_was_opened(self):
+        page = self.open("stk")
+        for text in ("một", "một\nhai"):
+            page.text.setPlainText(text)
+            page.commit()
+        self.window.message_bar.undo_button.click()
+        self.assertEqual(self.saved()[1], BANK)
+        self.assertEqual(page.text.toPlainText(), BANK["Value"])
+
+    def test_both_pages_show_the_same_macros(self):
+        page = self.open()
+        page.open_new("hen", "Mai em ghé.\n9 giờ nhé.")
+        self.window.show_page("quick")
+        self.assertEqual(self.quick.table.item(2, KEY).text(), "hen")
+        self.quick.input_key.setText("hn")
+        self.quick.input_val.setText("Hà Nội")
+        self.quick.on_add()
+        page = self.open()
+        self.assertEqual([d.key for d in page.templates.drafts], ["kg", "stk", "hen", "hn"])
+
+    def test_a_key_in_use_is_refused_and_the_draft_kept(self):
+        page = self.open()
+        page.open_new("KG", "một ký\nhai ký")
+        self.assertFalse(page.key_note.isHidden())
+        self.window.show_page("quick")
+        self.assertEqual(len(self.saved()), 2)
+        page = self.open()
+        self.assertEqual(page.text.toPlainText(), "một ký\nhai ký")
+
+    def test_closing_over_an_unsaved_template_asks_first(self):
+        self.open().open_new("KG", "một ký")
+        self.window.show_page("quick")
+        for answer in (False, True):
+            event = QCloseEvent()
+            with mock.patch.object(main_window, "confirm", return_value=answer) as asked:
+                self.window.closeEvent(event)
+            asked.assert_called_once()
+            self.assertEqual(event.isAccepted(), answer)
+
+    def test_removing_can_be_undone(self):
+        page = self.open("kg")
+        page.btn_remove.click()
+        self.assertEqual(self.saved(), [BANK])
+        self.window.message_bar.undo_button.click()
+        self.assertEqual([e["Key"] for e in self.saved()], ["kg", "stk"])
+
+    def test_search_reads_the_texts(self):
+        page = self.open()
+        page.search.setText("nguyen van")
+        self.assertEqual(page.list.count(), 1)
+        self.assertEqual(page.key.text(), "stk")
+
+    def test_the_smallest_window_shows_the_whole_page_across(self):
+        page = self.open("stk")
+        self.window.resize(self.window.minimumSize())
+        app.processEvents()
+        for button in page.findChildren(QAbstractButton):
+            if button.isVisible():
+                right = button.mapTo(page, button.rect().topRight()).x()
+                self.assertLessEqual(right, page.width(), button.text())
+
+
+if __name__ == "__main__":
+    unittest.main()

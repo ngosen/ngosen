@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt. Ở trang **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** để mở trang có ô soạn rộng, danh sách mẫu và ô tìm theo chữ tắt hoặc nội dung. Mỗi mẫu mới tối đa 2.000 ký tự. Dán một đoạn nhiều dòng vào ô **Thay bằng** thì trang này tự mở. (#PR)
+
 ### Thay đổi
 
 - Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)

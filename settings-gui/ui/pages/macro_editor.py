@@ -29,7 +29,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import chat_shorthand, macro_file, macros, page_status
+from core import chat_shorthand, macro_file, macro_templates, macros, page_status
 from ui import brand
 from ui.components import NoWheelComboBox, without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
@@ -45,6 +45,8 @@ from ui.typography import mute, page_title
 EXPAND, KEY, VALUE, SCOPE, SOURCE = range(5)
 # The key cell of a row holds the macro's scope, so moving or editing the row keeps it.
 SCOPE_ROLE = Qt.UserRole + 1
+# The text cell shows one line; this holds the whole text.
+TEXT_ROLE = Qt.UserRole + 2
 
 
 class MacroEditorPage(BaseEditorPage):
@@ -54,8 +56,13 @@ class MacroEditorPage(BaseEditorPage):
         self,
         dbus_handler: NgoSenDBusHandler,
         parent=None,
+        open_templates=None,
     ):
+        """open_templates() returns the page for texts of several lines, now shown."""
         super().__init__(parent)
+        self.open_templates = open_templates
+        # The text typed before the box showed a macro of several lines, which it cannot edit.
+        self._set_aside = None
         self.dbus = dbus_handler
         self.macros = macros.MacroTable(dbus_handler)
         self.chat = chat_shorthand.ChatShorthand(dbus_handler)
@@ -168,6 +175,7 @@ class MacroEditorPage(BaseEditorPage):
         self.input_val.setPlaceholderText(_("Full text (e.g. khô gà)"))
         self.input_val.setClearButtonEnabled(True)
         self.input_val.returnPressed.connect(self.on_add)
+        self.input_val.textChanged.connect(self._on_text_typed)
 
         self.btn_add = QPushButton(QIcon.fromTheme("list-add"), _("Add"))
         self.btn_add.clicked.connect(self.on_add)
@@ -199,6 +207,7 @@ class MacroEditorPage(BaseEditorPage):
         content_layout.addWidget(self.scope_hint)
         self.key_note = read_failed_line(_(macros.INVALID_KEY), False)
         content_layout.addWidget(self.key_note)
+        content_layout.addLayout(self._templates_line())
 
         content_layout.addLayout(self._filter_line())
 
@@ -229,6 +238,7 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setTabKeyNavigation(False)
         self.table.installEventFilter(self)
         self.table.cellClicked.connect(self._on_cell_clicked)
+        self.table.cellDoubleClicked.connect(lambda row, _column: self._open_lines_of(row))
         # Ctrl+arrow moves the current row without selecting it; the moves follow the selection.
         self.table.currentCellChanged.connect(lambda *_cells: self.update_button_states())
         self.table.itemChanged.connect(self._on_cell_changed)
@@ -282,18 +292,30 @@ class MacroEditorPage(BaseEditorPage):
             # Under the title, where the other editions say how much typing is saved.
             self._main_layout.insertWidget(self._main_layout.indexOf(self.status_line), note)
 
+    def _templates_line(self):
+        line = QHBoxLayout()
+        self.btn_templates = QPushButton(_(macro_templates.OPEN))
+        self.btn_templates.search_text = _(macro_templates.OPEN).rstrip("…")
+        self.btn_templates.clicked.connect(lambda: self.open_templates and self.open_templates())
+        line.addWidget(self.btn_templates)
+        hint = HintLabel(_(macro_templates.OPEN_HINT))
+        hint.searchable = False
+        mute(hint)
+        line.addWidget(hint, 1)
+        return line
+
     def _file_line(self):
         line = QHBoxLayout()
         self.btn_import = QPushButton(QIcon.fromTheme("document-import"), _("Add from a file…"))
-        self.btn_import.clicked.connect(self._choose_import)
+        self.btn_import.clicked.connect(self.choose_import)
         self.btn_export = QPushButton(QIcon.fromTheme("document-export"), _("Save to a file…"))
-        self.btn_export.clicked.connect(self._choose_export)
+        self.btn_export.clicked.connect(self.choose_export)
         line.addWidget(self.btn_import)
         line.addWidget(self.btn_export)
         line.addStretch()
         return line
 
-    def _choose_import(self):
+    def choose_import(self):
         path, _filter = QFileDialog.getOpenFileName(
             self,
             _("Add Macros From a File"),
@@ -303,7 +325,7 @@ class MacroEditorPage(BaseEditorPage):
         if path:
             self.import_from(path)
 
-    def _choose_export(self):
+    def choose_export(self):
         path, _filter = QFileDialog.getSaveFileName(
             self,
             _("Save Macros to a File"),
@@ -368,6 +390,17 @@ class MacroEditorPage(BaseEditorPage):
         self._update_add_button_icon()
         self.refresh_status()
         return done
+
+    # What the page for texts of several lines edits.
+
+    def entries(self):
+        return self._shown_values()[1]
+
+    def put(self, entries):
+        return self._put_own(entries)
+
+    def can_save_scope(self, scope):
+        return not self.macros.read_failed and self.macros.can_save_scope(scope)
 
     def _show_own(self, entries):
         self._filling = True
@@ -708,7 +741,7 @@ class MacroEditorPage(BaseEditorPage):
             return super().eventFilter(watched, event)
         row = self.table.currentRow()
         if event.key() in (Qt.Key_Return, Qt.Key_Enter):
-            if row >= 0 and not self.table.isRowHidden(row):
+            if row >= 0 and not self.table.isRowHidden(row) and not self._open_lines_of(row):
                 self.on_row_selected(row, KEY)
             return True
         # Space ticks Expand from any cell of the row, as the row is what the user moved to.
@@ -827,10 +860,9 @@ class MacroEditorPage(BaseEditorPage):
         # The built-in rows belong to Ngó Sen and are never written to the macro table.
         for row in range(self._own_rows()):
             key_item = self.table.item(row, KEY)
-            val_item = self.table.item(row, VALUE)
             if key_item and key_item.text():
-                value = val_item.text() if val_item else ""
-                entries.append(macros.row(key_item.text(), value, key_item.data(SCOPE_ROLE)))
+                scope = key_item.data(SCOPE_ROLE)
+                entries.append(macros.row(key_item.text(), self._text_of(row), scope))
         return options, entries
 
     def restore_defaults(self):
@@ -882,13 +914,25 @@ class MacroEditorPage(BaseEditorPage):
                 return r
         return None
 
+    def _text_of(self, row):
+        item = self.table.item(row, VALUE)
+        if item is None:
+            return ""
+        text = item.data(TEXT_ROLE)
+        return item.text() if text is None else text
+
+    def _set_text(self, row, text):
+        item = self.table.item(row, VALUE)
+        item.setText(macros.summary(text))
+        item.setData(TEXT_ROLE, text)
+
     def upsert_row(self, key: str, value: str, sort: bool = True, scope: str | None = None):
         """Sets the text of a macro, adding its row if new. Without a scope a row keeps its own."""
         row = self._find_row_by_key(key)
         if row is not None:
             if scope is not None:
                 self._set_scope(row, scope)
-            self.table.item(row, VALUE).setText(value)
+            self._set_text(row, value)
             self._apply_row_highlight(row, key)
             if sort:
                 self.on_search_changed()  # Re-apply filter
@@ -903,7 +947,8 @@ class MacroEditorPage(BaseEditorPage):
         blank.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled)
         self.table.setItem(row, EXPAND, blank)
         self.table.setItem(row, KEY, QTableWidgetItem(key))
-        self.table.setItem(row, VALUE, QTableWidgetItem(value))
+        self.table.setItem(row, VALUE, QTableWidgetItem())
+        self._set_text(row, value)
         self.table.setItem(row, SCOPE, QTableWidgetItem())
         self._set_scope(row, scope)
         self.table.setItem(row, SOURCE, QTableWidgetItem())
@@ -948,10 +993,9 @@ class MacroEditorPage(BaseEditorPage):
         needle = self.search_input.text()
         for row in range(self.table.rowCount()):
             key_item = self.table.item(row, KEY)
-            val_item = self.table.item(row, VALUE)
             entry = self._builtin(row)
             key = key_item.text() if key_item else ""
-            val = val_item.text() if val_item else ""
+            val = self._text_of(row)
             shown = chat_shorthand.shows(kind, bool(entry), entry and entry.kept, needle, key, val)
             self.table.setRowHidden(row, not shown)
         self._leave_hidden_rows()
@@ -980,12 +1024,13 @@ class MacroEditorPage(BaseEditorPage):
         if not self.btn_add.isEnabled():
             return
         key = self.input_key.text().strip()
+        if self._set_aside is not None:
+            self._open_lines_of(self._find_row_by_key(key))
+            return
         val = self.input_val.text().strip()
 
         self.upsert_row(key, val, scope=self.input_scope.currentData())
-        self.input_key.clear()
-        self.input_val.clear()
-        self.input_scope.setCurrentIndex(0)
+        self._clear_editor()
         self.input_key.setFocus()
 
     def _show_scope_of_key(self):
@@ -999,9 +1044,59 @@ class MacroEditorPage(BaseEditorPage):
         # A scope picked for a new key stays while that key is corrected.
         self._scope_is_of_row = row is not None
 
+    def _on_text_typed(self, text):
+        """Takes a pasted text of several lines to the page that has room for it."""
+        if not macros.has_lines(text) or self._set_aside is not None:
+            return
+        text = macro_templates.clean(text)
+        if not macros.has_lines(text) or self.open_templates is None:
+            with QSignalBlocker(self.input_val):
+                self.input_val.setText(text)
+            return
+        key, scope = self.input_key.text().strip(), self.input_scope.currentData()
+        known = self._find_row_by_key(key) is not None
+        self._clear_editor()
+        page = self.open_templates()
+        if known:
+            page.open_key(key, text, scope)
+        else:
+            page.open_new(key, text, scope)
+
+    def _clear_editor(self):
+        self.input_key.clear()
+        self.input_val.clear()
+        self.input_scope.setCurrentIndex(0)
+
+    def _open_lines_of(self, row):
+        """Opens a macro of several lines where all of it shows; False for any other row."""
+        if row is None or self._builtin(row) or not macros.has_lines(self._text_of(row)):
+            return False
+        if self.open_templates is None:
+            return False
+        key = self.table.item(row, KEY).text()
+        self._clear_editor()
+        self.open_templates().open_key(key)
+        return True
+
+    def _show_lines_of_key(self, row):
+        """Shows the first line of a macro of several lines without letting one line replace it."""
+        text = self._text_of(row) if row is not None else ""
+        if macros.has_lines(text):
+            if self._set_aside is None:
+                self._set_aside = self.input_val.text()
+            shown = macros.summary(text)
+        elif self._set_aside is not None:
+            shown, self._set_aside = self._set_aside, None
+        else:
+            return
+        with QSignalBlocker(self.input_val):
+            self.input_val.setText(shown)
+        self.input_val.setReadOnly(self._set_aside is not None)
+
     def _update_add_button_icon(self):
         """Changes the Add button icon to Update if key exists and handles validation."""
         key = self.input_key.text().strip()
+        self._show_lines_of_key(self._find_row_by_key(key) if key else None)
         val = self.input_val.text().strip()
         is_invalid = macros.is_invalid_key(key)
 
@@ -1020,7 +1115,10 @@ class MacroEditorPage(BaseEditorPage):
         )
 
         found = self._find_row_by_key(key) is not None
-        if found:
+        if self._set_aside is not None:
+            self.btn_add.setIcon(QIcon.fromTheme("document-edit"))
+            self.btn_add.setText(_("Edit template…"))
+        elif found:
             self.btn_add.setIcon(QIcon.fromTheme("document-save"))
             self.btn_add.setText(_("Update"))
         else:
@@ -1036,9 +1134,8 @@ class MacroEditorPage(BaseEditorPage):
         key_item = self.table.item(row, KEY)
         if key_item:
             self.input_key.setText(key_item.text())
-        val_item = self.table.item(row, VALUE)
-        if val_item:
-            self.input_val.setText(val_item.text())
+        if self._set_aside is None:
+            self.input_val.setText(self._text_of(row))
         # A key that was already typed sends no change.
         self._show_scope_of_key()
         self.update_button_states()

@@ -1273,9 +1273,14 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
-        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey) && convertSelection(ic)) {
-            keyEvent.filterAndAccept();
-            return;
+        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey)) {
+            // Holding the key down must not answer the question its press asked.
+            if (!keyEvent.rawKey().states().test(KeyState::Repeat))
+                convertKeyTaken_ = convertSelection(ic);
+            if (convertKeyTaken_) {
+                keyEvent.filterAndAccept();
+                return;
+            }
         }
 
         // In English the menu key types its character; ` is common in code and Markdown.
@@ -1443,15 +1448,27 @@ namespace fcitx {
 
     bool NgoSenEngine::convertSelection(InputContext* ic) {
         std::string tip;
+        int32_t     timeoutMs = 4000;
         switch (stateFor(ic)->convertSelection()) {
             case ngosen::ConvertResult::Converted: return true;
             case ngosen::ConvertResult::Refused: return false;
             case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
-            case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
+            case ngosen::ConvertResult::NoSelection:
+                // A selection too long for Wayland looks the same as none.
+                if (isStartsWith(ic->frontend(), "wayland"))
+                    tip = _("Select the text to convert, then press the key again. Convert text longer than about 1,000 letters one part at a time.");
+                else
+                    tip = _("Select the text to convert, then press the key again.");
+                break;
             case ngosen::ConvertResult::ConfirmRest: tip = _("The converted text is not before the cursor. Press the key again to add the rest of it here."); break;
+            case ngosen::ConvertResult::ConfirmLong:
+                tip = _("Not converted: more text may be selected than the app reports, and the rest would be lost. Select less than about 1,000 letters. If you did, press the "
+                        "key again.");
+                timeoutMs = 10000;
+                break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }
-        showConvertTip(tip, 4000);
+        showConvertTip(tip, timeoutMs);
         return true;
     }
 

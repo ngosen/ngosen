@@ -40,6 +40,7 @@ namespace ngosen {
         deletionInterruptedAt_ = 0;
         echoKeyAtUs_           = 0; // a report of another field would end it
         askedForRest_          = false;
+        askedSelection_.reset();
         if (isFocusIn)
             stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)

@@ -40,6 +40,10 @@ namespace ngosen {
         virtual uintptr_t englishMacroTable() const {
             return macroTable();
         }
+        // The same tables without texts of several lines, which a shell would run line by line.
+        virtual uintptr_t oneLineMacroTable(bool english) const {
+            return english ? englishMacroTable() : macroTable();
+        }
         // English words a Backspace leaves as typed; 0 for none.
         virtual uintptr_t englishWords() const {
             return 0;

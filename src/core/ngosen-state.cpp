@@ -174,11 +174,18 @@ namespace ngosen {
         return isCommandLine() || marksEachField();
     }
 
+    // The line breaks of a macro would run commands in a shell.
+    uintptr_t TypingState::macrosHere(bool english) const {
+        if (typesCommands() || keepsOnlyCommits() || hidesFirstLetter())
+            return engine_->oneLineMacroTable(english);
+        return english ? engine_->englishMacroTable() : engine_->macroTable();
+    }
+
     // Abbreviations and corrections of words typed over belong to text written for people: a command, an
     // address or a password keeps its letters.
     // A new engine starts with the macros for Vietnamese, so this runs before each key, not on a mode change.
     void TypingState::syncMacros() {
-        const uintptr_t wanted = mode() == ngosen::Mode::Off ? engine_->englishMacroTable() : engine_->macroTable();
+        const uintptr_t wanted = macrosHere(mode() == ngosen::Mode::Off);
         if (wanted == macros_)
             return;
         EngineSetMacroTable(bambooEngine_.handle(), wanted);

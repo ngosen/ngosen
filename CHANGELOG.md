@@ -13,11 +13,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thay đổi
 
 - Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `nor`, `Arizona` nay giữ nguyên, trước đây ra `nỏ`, `Aiona`. (#1668)
+- Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)
 
 ### Sửa
 
 - Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
 - Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
+- Ở trang **Gõ nhanh**, lưu ra tệp và nhập từ tệp nay giữ đủ các dòng của từ gõ tắt nhiều dòng, kể cả tệp của EVKey. Từ gõ tắt bắt đầu bằng `#` không nhập được thì cửa sổ báo là dòng nào. (#1673)
 
 ## [1.22.0-1] — 25/12/2026
 Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.

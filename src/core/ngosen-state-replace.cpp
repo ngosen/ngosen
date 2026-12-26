@@ -1592,6 +1592,13 @@ namespace ngosen {
         return ngosen::isElectronCodeEditor(field) || engine_->showedWebTerminal(field.program);
     }
 
+    // No report has shown the first letter typed, in an app whose field may be an xterm.js terminal.
+    bool TypingState::hidesFirstLetter() const {
+        const auto& h = sinceFocus_;
+        return mode() == ngosen::Mode::Sen && h.firstLetter != 0 && !h.textBeforeLetters && !h.firstLetterShown && !h.letterShown && host_->field().surroundingText &&
+            host_->surrounding().isValid() && mayShowWebTerminal();
+    }
+
     // A browser shows a typed letter within tens of milliseconds, while xterm.js never reports one; without this
     // the first words after fcitx5 starts go wrong until the app is remembered.
     void TypingState::checkFirstLetters() {

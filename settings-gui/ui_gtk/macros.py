@@ -9,7 +9,7 @@ from core.catalog import locked_by
 from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
-from core import chat_shorthand, macro_file, macros, page_status
+from core import chat_shorthand, macro_file, macro_templates, macros, page_status
 from ui_gtk import lists
 from ui_gtk.entries import without_auto_capitals
 from ui_gtk.pages import hinted, show_hint
@@ -25,12 +25,22 @@ FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format
 
 class MacroPage:
     """on_save(write, label) runs every save, so the window can offer to undo it.
-    show_message(text, undo) shows a toast."""
+    show_message(text, undo) shows a toast. open_templates() returns the page for texts of several
+    lines, now shown."""
 
-    def __init__(self, table, on_save, show_message=None, page=None):
+    def __init__(self, table, on_save, show_message=None, page=None, open_templates=None):
         self.table = table
         self.on_save = on_save
         self.show_message = show_message
+        self.open_templates = open_templates
+        # Called after a file changed the macros.
+        self.on_added = None
+        # Called when an added file leaves something to check or choose on this page.
+        self.on_details = None
+        # The text typed before the box showed a macro of several lines, which it cannot edit.
+        self._set_aside = None
+        # Set while the page itself changes the text box.
+        self._filling = False
         self.chat = chat_shorthand.ChatShorthand(table.dbus)
         self.chat_entries = None
         self._drawn = None
@@ -347,13 +357,24 @@ class MacroPage:
         self.scope_row.connect("notify::selected", lambda *_a: self._check())
         self.key_row.connect("changed", lambda _r: self._show_scope_of_key())
         for row in (self.key_row, self.value_row):
-            row.connect("changed", lambda _r: self._check())
+            row.connect("changed", lambda _r: self._on_editor_typed())
             row.connect("entry-activated", lambda _r: self._add())
             group.add(row)
             if row is self.key_row:
                 self.key_note = refusal_row()
                 group.add(self.key_note)
         group.add(self.scope_row)
+        self.templates_row = Adw.ActionRow(
+            title=_(macro_templates.OPEN).rstrip("…"),
+            subtitle=_(macro_templates.OPEN_HINT),
+            activatable=True,
+            use_markup=False,
+        )
+        self.templates_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.templates_row.connect(
+            "activated", lambda _r: self.open_templates and self.open_templates()
+        )
+        group.add(self.templates_row)
         return group
 
     def _list(self):
@@ -445,6 +466,8 @@ class MacroPage:
         self.details_row.set_title(text)
         self.details_row.set_visible(bool(text))
         self.use_file_button.set_visible(bool(self._differing))
+        if text and self.on_details:
+            self.on_details()
 
     def import_from(self, path):
         # fcitx5 may have been restarted since the page last read the table.
@@ -467,15 +490,21 @@ class MacroPage:
             self._say(macro_file.nothing_new_text(path))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
             return
-        if self._put(merged.entries):
+        if self._put_from_file(merged.entries):
             self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))
             self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
 
     def _take_from_file(self):
         before = [dict(e) for e in self.table.entries]
         keys = [entry["Key"] for entry in self._differing]
-        if self._put(macro_file.take_from_file(before, self._differing)):
+        if self._put_from_file(macro_file.take_from_file(before, self._differing)):
             self._say(macro_file.took_text(keys), self._undo_to(before))
+
+    def _put_from_file(self, entries):
+        done = self._put(entries)
+        if self.on_added:
+            self.on_added()
+        return done
 
     def _undo_to(self, entries):
         return lambda: self._put(entries, undoing=True)
@@ -496,6 +525,10 @@ class MacroPage:
         return ok
 
     def export_to(self, path):
+        if self.table.read_failed:
+            # The table is then empty, which must not replace a file.
+            self._say(macros.read_failed_text())
+            return
         try:
             macro_file.write(path, self.table.entries)
         except OSError as e:
@@ -556,11 +589,88 @@ class MacroPage:
         # A scope picked for a new key stays while that key is corrected.
         self._scope_is_of_row = index is not None
 
+    # What the page for texts of several lines edits.
+
+    def entries(self):
+        return [dict(e) for e in self.table.entries]
+
+    def put(self, entries):
+        return self._put(entries)
+
+    def can_read(self):
+        return not self.table.read_failed
+
+    def can_save_scope(self, scope):
+        return not self.table.read_failed and self.table.can_save_scope(scope)
+
+    def _on_editor_typed(self):
+        if self._filling:
+            return
+        text = self.value_row.get_text()
+        if macros.has_lines(text) and self._set_aside is None:
+            self._take_lines(macro_templates.clean(text))
+        else:
+            self._check()
+
+    def _take_lines(self, text):
+        """Takes a pasted text of several lines to the page that has room for it."""
+        if not macros.has_lines(text) or self.open_templates is None:
+            # Not while the entry is still putting the paste in.
+            GLib.idle_add(self.value_row.set_text, text.replace("\n", " "))
+            return
+        self._filling = True
+        key = self.key_row.get_text().strip()
+        scope = macros.SCOPES[self.scope_row.get_selected()]
+        known = self._index(key) is not None
+
+        def move():
+            self._clear_editor()
+            page = self.open_templates()
+            if known:
+                page.open_key(key, text, scope)
+            else:
+                page.open_new(key, text, scope)
+
+        GLib.idle_add(move)
+
+    def _clear_editor(self):
+        # A text of several lines is still there when the key goes, and must not move twice.
+        self._filling = True
+        self.key_row.set_text("")
+        self.value_row.set_text("")
+        self.value_row.set_editable(True)
+        self._set_aside = None
+        self._filling = False
+        self.scope_row.set_selected(0)
+        self._check()
+
+    def _show_lines_of_key(self, index):
+        """Shows the first line of a macro of several lines without letting one line replace it."""
+        text = self.table.entries[index]["Value"] if index is not None else ""
+        if macros.has_lines(text):
+            if self._set_aside is None:
+                self._set_aside = self.value_row.get_text()
+            shown = macros.summary(text)
+        elif self._set_aside is not None:
+            shown, self._set_aside = self._set_aside, None
+        else:
+            return
+        self.value_row.set_editable(self._set_aside is None)
+        self._filling = True
+        self.value_row.set_text(shown)
+        self._filling = False
+
     def _check(self):
         key = self.key_row.get_text()
+        index = self._index(key)
+        self._show_lines_of_key(index)
         bad = macros.is_invalid_key(key)
         show_refusal(self.key_row, self.key_note, _(macros.INVALID_KEY) if bad else "")
-        self.add_button.set_label(_("Update") if self._index(key) is not None else _("Add"))
+        if self._set_aside is not None:
+            self.add_button.set_label(_("Edit template…"))
+            self.add_button.set_sensitive(True)
+            return
+        self.add_button.set_label(_("Update") if index is not None else _("Add"))
         scope = macros.SCOPES[self.scope_row.get_selected()]
         self.add_button.set_sensitive(
             bool(key)
@@ -573,6 +683,11 @@ class MacroPage:
         if not self.add_button.get_sensitive():
             return
         key, value = self.key_row.get_text(), self.value_row.get_text()
+        if self._set_aside is not None:
+            scope = macros.SCOPES[self.scope_row.get_selected()]
+            picked = scope != macros.scope_of(self.table.entries[self._index(key)])
+            self._open_lines_of(key, scope if picked else None)
+            return
         entry = macros.row(key, value, macros.SCOPES[self.scope_row.get_selected()])
         index = self._index(key)
 
@@ -584,9 +699,7 @@ class MacroPage:
 
         if self._change(put, _("Macros")):
             self.editor_group.set_description(None)
-            self.key_row.set_text("")
-            self.value_row.set_text("")
-            self.scope_row.set_selected(0)
+            self._clear_editor()
             self.key_row.grab_focus()
 
     def _remove(self, key):
@@ -594,7 +707,14 @@ class MacroPage:
         if index is not None:
             self._change(lambda: self.table.entries.pop(index), _("Macros"))
 
+    def _open_lines_of(self, key, scope=None):
+        self._clear_editor()
+        self.open_templates().open_key(key, scope=scope)
+
     def _edit(self, entry):
+        if macros.has_lines(entry["Value"]) and self.open_templates:
+            self._open_lines_of(entry["Key"])
+            return
         self.key_row.set_text(entry["Key"])
         self.value_row.set_text(entry["Value"])
         # A key that was already typed sends no change.
@@ -676,7 +796,7 @@ class MacroPage:
     def _row(self, entry):
         row = Adw.ActionRow(use_markup=False, activatable=True)
         row.set_title(entry["Key"])
-        parts = [entry["Value"], chat_shorthand.source(False)]
+        parts = [macros.summary(entry["Value"]), chat_shorthand.source(False)]
         if macros.scope_of(entry) != macros.SCOPES[0]:
             parts.append(macros.scope_label(entry["Scope"]))
         row.set_subtitle(" · ".join(parts))

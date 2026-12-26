@@ -35,7 +35,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import backup, check_reminder, defaults, settings_snapshot
+from core import backup, check_reminder, defaults, macro_templates, settings_snapshot
 from ui import brand, search
 from ui.components import without_auto_capitals
 from ui.confirm import confirm
@@ -151,7 +151,7 @@ class NgoSenSettingsWindow(QMainWindow):
         self.back_button = QPushButton(back, "")
         self.back_button.setFlat(True)
         self.back_button.setContentsMargins(0, 0, 0, 0)
-        self.back_button.clicked.connect(lambda: self.show_page(self.back_button.page_name))
+        self.back_button.clicked.connect(self._go_back)
         self.back_button.hide()
         content.addWidget(self.back_button, 0, Qt.AlignLeft)
         content.addWidget(self.content_stack, 1)
@@ -167,6 +167,7 @@ class NgoSenSettingsWindow(QMainWindow):
         self.btn_undo = self.message_bar.undo_button
 
         # Pages Mapping
+        self.templates = None
         self._setup_pages()
         self._fit_navigation()
 
@@ -374,12 +375,21 @@ class NgoSenSettingsWindow(QMainWindow):
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
             from ui.pages.macro_editor import MacroEditorPage
 
-            macros = MacroEditorPage(self.dbus_handler)
+            macros = MacroEditorPage(
+                self.dbus_handler, open_templates=lambda: self.show_page("templates")
+            )
             quick = DynamicSettingsPage(
                 self.dbus_handler, category=SettingsCategory.QUICK, embedded=True
             )
             macros.add_section(quick)
             return macros, quick
+
+        def create_templates():
+            from ui.pages.macro_templates import MacroTemplatesPage
+
+            row, _index = self._page_names["quick"]
+            self.templates = MacroTemplatesPage(self._page_for_item(self.sidebar.item(row)))
+            return self.templates
 
         def create_dict():
             from ui.pages.dict_editor import DictEditorPage
@@ -487,6 +497,9 @@ class NgoSenSettingsWindow(QMainWindow):
             _("Learned words"), None, (None, create_learned), names=["learned"], bottom_bar=False
         )
         self._add_page(
+            _("Your macros"), None, (None, create_templates), names=["templates"], bottom_bar=False
+        )
+        self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),
             (None, create_about),
@@ -591,12 +604,13 @@ class NgoSenSettingsWindow(QMainWindow):
         """A message from the check page, with Undo when its fix can be taken back."""
         self.show_page_message(text, undo)
 
-    def show_page_message(self, text, undo=None, error=False, action=None, keep=False):
-        """A message about a change a page saved itself; undo() returns whether it worked."""
+    def show_page_message(self, text, undo=None, error=False, action=None, keep=False, brief=False):
+        """A message about a change a page saved itself; undo() returns whether it worked.
+
+        One with Undo stays until closed unless it is `brief`."""
         self._undo_to = None
-        self._show_message(
-            text, undo=undo is not None, error=error, keep=keep or undo is not None, action=action
-        )
+        keep = keep or (undo is not None and not brief)
+        self._show_message(text, undo=undo is not None, error=error, keep=keep, action=action)
         self._undo_fix = undo
 
     def _show_count(self, count):
@@ -609,6 +623,8 @@ class NgoSenSettingsWindow(QMainWindow):
         if self._undo_fix is not None:
             # A page's own Undo leaves the other changes waiting to save.
             result = self._undo_fix()
+            if self.templates:
+                self.templates.sync()
             # A text says what the undo could not put back.
             if isinstance(result, str):
                 self._show_message(result)
@@ -713,6 +729,16 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.save_pending()
+        unsaved = self.templates.unsaved_keys() if self.templates else []
+        if unsaved and not confirm(
+            self,
+            _("Templates not saved"),
+            macro_templates.unsaved_text(unsaved),
+            _("Close &without saving"),
+        ):
+            self.show_page("templates")
+            event.ignore()
+            return
         super().closeEvent(event)
 
     def _on_sidebar_changed(self, index):
@@ -738,6 +764,12 @@ class NgoSenSettingsWindow(QMainWindow):
             # Don't allow selecting headers, move to next item
             if index + 1 < self.sidebar.count():
                 self.sidebar.setCurrentRow(index + 1)
+
+    def _go_back(self):
+        leaves_templates = self.content_stack.currentWidget() is self.templates
+        page = self.show_page(self.back_button.page_name)
+        if leaves_templates:
+            page.btn_templates.setFocus(Qt.OtherFocusReason)
 
     def _show_back_button(self, parent):
         self.back_button.setVisible(parent is not None)

@@ -89,6 +89,13 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   two boxes; Qt shows it in a column, GTK on the rows it limits. The file buttons are below the table
   in Qt, before both in GTK. The
   built-in chat abbreviations have a preview and a switch for terminals.
+  A macro of several lines shows its first line and "(6 dòng)" there and is edited on a page of its own.
+- Gõ tắt của bạn, opened by Soạn mẫu nhiều dòng… on Gõ nhanh: the user's macros in the order of that
+  table on the left, found by abbreviation or text, and the picked one on the right. It has no Save
+  button, since Enter ends a line: a macro is saved when it is left, with Hoàn tác back to how it was
+  opened. One that cannot be saved (abbreviation taken, over 2.000 characters) says why in red under
+  its box, is marked Chưa lưu in the list and is kept until the window closes, which asks first. In
+  GTK below 520 the list and the macro show one at a time, with the one back button of the window.
   Below them are Phím gõ, Gõ ngắn and Dấu câu và viết hoa. What keeps a word as typed is in Sửa chữ
   on Nâng cao.
   With Telex and VNI, each setting says about how many keys it saves and the top line gives the total for what

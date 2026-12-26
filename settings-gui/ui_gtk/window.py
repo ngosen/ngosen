@@ -22,7 +22,7 @@ from core.whats_new_content import random_tip  # noqa: E402
 from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 from i18n import _  # noqa: E402
 
-from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
+from core import backup, check_reminder, defaults, macro_templates, settings_snapshot  # noqa: E402
 from ui_gtk import brand, pages, per_app, search  # noqa: E402
 from ui_gtk.advanced import AdvancedPage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
@@ -33,6 +33,7 @@ from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.learned_page import LearnedPage  # noqa: E402
 from ui_gtk.lists import PageList  # noqa: E402
+from ui_gtk.macro_templates import MacroTemplatesPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
@@ -83,6 +84,9 @@ class Window(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.toasts.set_child(self.stack)
         self.pages = []
+        self.templates = None
+        # Holds what is typed and not saved while fcitx5 cannot be read.
+        self.waiting_templates = None
         self.subpage_titles = {}
         self.search_pages = []
         self.page_titles = {}
@@ -118,6 +122,7 @@ class Window(Adw.ApplicationWindow):
         self.content = Adw.NavigationPage(title=self.pages[0][1], child=content)
         self.split.set_content(self.content)
         self.set_content(self.split)
+        self.connect("close-request", self._on_close)
 
         # Libadwaita 1.6 sets this itself; 1.5 warns about breakpoints on a window without one.
         self.set_size_request(360, 200)
@@ -135,6 +140,11 @@ class Window(Adw.ApplicationWindow):
         self.model = SettingsModel(self.dbus)
         self.typing = self.quick = self.advanced = self.convert = None
         self.macros = self.dictionary = self.keymap = self.per_app = self.learned = None
+        old_templates, self.templates = self.templates or self.waiting_templates, None
+        if old_templates:
+            # Taking the old page out moves its focus, and it must not save over what was put back.
+            old_templates.replaced = True
+        self.waiting_templates = old_templates
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
@@ -156,10 +166,22 @@ class Window(Adw.ApplicationWindow):
                 self.model,
                 self.save,
                 lambda page: MacroPage(
-                    table, self.save_with_undo, self.show_check_message, page=page
+                    table,
+                    self.save_with_undo,
+                    self.show_check_message,
+                    page=page,
+                    open_templates=self._open_templates,
                 ),
             )
             self.macros = self.quick.macros
+            self.templates = MacroTemplatesPage(
+                self.macros, lambda text, undo: self.show_check_message(text, undo, brief=True)
+            )
+            self.waiting_templates = None
+            self.macros.on_added = self.templates.refresh_status
+            self.macros.on_details = self._show_file_details
+            if old_templates:
+                self.templates.take_over(old_templates)
             self.advanced = AdvancedPage(self.model, self.save, open_page=self.show_page)
             self.convert = ConvertPage(self.model, self.save, self.dbus)
             self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
@@ -199,7 +221,50 @@ class Window(Adw.ApplicationWindow):
                 False,
             ),
             ("learned", _("Learned words"), None, _widget(self.learned), True),
+            ("templates", _("Your macros"), None, _widget(self.templates), False),
         ]
+
+    def _open_templates(self):
+        self.templates.show_list()
+        self.show_page("templates")
+        return self.templates
+
+    def _show_file_details(self):
+        if self.stack.get_visible_child_name() == "templates":
+            self.show_page("quick")
+            _focus_when_opened(self.macros.details_row)
+
+    def _go_back(self):
+        if self.stack.get_visible_child_name() == "templates" and self.templates:
+            if self.templates.back():
+                return
+            self.show_page(self.back.page_name)
+            self.macros.templates_row.grab_focus()
+            return
+        self.show_page(self.back.page_name)
+
+    def _on_close(self, _window):
+        """Asks before closing over a template that could not be saved."""
+        templates = self.templates or self.waiting_templates
+        unsaved = templates.unsaved_keys() if templates else []
+        if not unsaved:
+            return False
+        dialog = Adw.AlertDialog(
+            heading=_("Templates not saved"), body=macro_templates.unsaved_text(unsaved)
+        )
+        dialog.add_response("cancel", _("&Cancel").replace("&", "_"))
+        dialog.add_response("close", _("Close &without saving").replace("&", "_"))
+        dialog.set_response_appearance("close", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+        dialog.connect(
+            "response",
+            lambda _d, response: (
+                self.destroy() if response == "close" else self.show_page("templates")
+            ),
+        )
+        dialog.present(self)
+        return True
 
     def reload(self):
         """Builds the settings pages again from what fcitx5 holds, keeping the page and tab shown."""
@@ -242,6 +307,7 @@ class Window(Adw.ApplicationWindow):
             self.keymap,
             self.per_app,
             self.learned,
+            self.templates,
         ):
             if page:
                 page.refresh_status()
@@ -306,12 +372,12 @@ class Window(Adw.ApplicationWindow):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda *_args, run=run: run())
             self.add_action(action)
-        header = Adw.HeaderBar()
+        header = self.header = Adw.HeaderBar()
         # Shown on a page opened from a row of another, to go back to that one.
         self.back = Gtk.Button(
             icon_name="go-previous-symbolic", tooltip_text=_("Back"), visible=False
         )
-        self.back.connect("clicked", lambda _b: self.show_page(self.back.page_name))
+        self.back.connect("clicked", lambda _b: self._go_back())
         header.pack_start(self.back)
         header.pack_end(
             Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=_("Menu"))
@@ -566,6 +632,8 @@ class Window(Adw.ApplicationWindow):
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
         self.back.set_visible(parent is not None)
+        # In a narrow window the header has a button of its own, back to the sidebar.
+        self.header.set_show_back_button(parent is None)
         self.back.page_name = parent
         self._refresh_statuses()
 
@@ -629,9 +697,11 @@ class Window(Adw.ApplicationWindow):
         if due or always:
             self.show_page("check")
 
-    def show_check_message(self, text, undo):
-        """A toast from a page, with Undo when what it did can be taken back."""
-        toast = Adw.Toast(title=text, timeout=0 if undo is not None else 5)
+    def show_check_message(self, text, undo, brief=False):
+        """A toast from a page, with Undo when what it did can be taken back.
+
+        One with Undo stays until closed unless it is `brief`."""
+        toast = Adw.Toast(title=text, timeout=0 if undo is not None and not brief else 5)
         # App names may hold & or <.
         toast.set_use_markup(False)
         if undo is not None:
@@ -640,6 +710,8 @@ class Window(Adw.ApplicationWindow):
 
     def _undo_fix(self, undo):
         result = undo()
+        if self.templates:
+            self.templates.refresh_status()
         # A text says what the undo could not put back.
         if isinstance(result, str):
             self._show(Adw.Toast(title=result, use_markup=False))

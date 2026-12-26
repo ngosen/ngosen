@@ -3129,3 +3129,83 @@ msgstr ""
 #: settings-gui/core/catalog.py
 msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
 msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Multi-line templates…"
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "For a text of several lines, such as a message you send often."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Texts of several lines do not expand in terminals."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "These templates are not saved and will be lost: {}."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "{}/2,000"
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type an abbreviation."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type the text."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: “{}” is already an abbreviation in this list."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: too long by {} characters."
+msgstr ""
+
+#: settings-gui/core/macros.py
+msgid "{} lines"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "New template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Untitled template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Remove template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Not saved"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Find an abbreviation or text"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "File"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Removed “{}”."
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py settings-gui/ui_gtk/macros.py
+msgid "Edit template…"
+msgstr ""
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Templates not saved"
+msgstr ""
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Close &without saving"
+msgstr ""

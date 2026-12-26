@@ -3731,3 +3731,83 @@ msgstr "“Gõ tiếng Anh” là lúc đang tắt tiếng Việt."
 #: settings-gui/core/macros.py
 msgid "On this install “Both” expands only while typing Vietnamese."
 msgstr "Ở máy này “Cả hai” chỉ bung khi gõ tiếng Việt."
+
+#: settings-gui/core/macro_templates.py
+msgid "Multi-line templates…"
+msgstr "Soạn mẫu nhiều dòng…"
+
+#: settings-gui/core/macro_templates.py
+msgid "For a text of several lines, such as a message you send often."
+msgstr "Cho đoạn có xuống dòng, như tin nhắn hay gửi khách."
+
+#: settings-gui/core/macro_templates.py
+msgid "Texts of several lines do not expand in terminals."
+msgstr "Mẫu nhiều dòng không bung trong terminal."
+
+#: settings-gui/core/macro_templates.py
+msgid "These templates are not saved and will be lost: {}."
+msgstr "Các mẫu này chưa lưu và sẽ mất: {}."
+
+#: settings-gui/core/macro_templates.py
+msgid "{}/2,000"
+msgstr "{}/2.000"
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type an abbreviation."
+msgstr "Chưa lưu: hãy gõ chữ tắt."
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type the text."
+msgstr "Chưa lưu: hãy gõ nội dung."
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: “{}” is already an abbreviation in this list."
+msgstr "Chưa lưu: chữ tắt “{}” đã có trong danh sách."
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: too long by {} characters."
+msgstr "Chưa lưu: dài quá {} ký tự."
+
+#: settings-gui/core/macros.py
+msgid "{} lines"
+msgstr "{} dòng"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "New template"
+msgstr "Thêm mẫu"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Untitled template"
+msgstr "Mẫu mới"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Remove template"
+msgstr "Xoá mẫu"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Not saved"
+msgstr "Chưa lưu"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Find an abbreviation or text"
+msgstr "Tìm chữ tắt hoặc nội dung"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "File"
+msgstr "Tệp"
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Removed “{}”."
+msgstr "Đã xoá “{}”."
+
+#: settings-gui/ui/pages/macro_editor.py settings-gui/ui_gtk/macros.py
+msgid "Edit template…"
+msgstr "Sửa mẫu…"
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Templates not saved"
+msgstr "Còn mẫu chưa lưu"
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Close &without saving"
+msgstr "Đóng, &không lưu"

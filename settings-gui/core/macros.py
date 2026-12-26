@@ -89,6 +89,36 @@ def row(key, value, scope=None):
     return entry
 
 
+# Characters of a first line shown in a list, so the number of lines after it stays in sight.
+SUMMARY_CHARS = 32
+
+
+def plain_breaks(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def has_lines(text):
+    return "\n" in plain_breaks(text)
+
+
+def lines_text(text):
+    return _("{} lines").format(plain_breaks(text).count("\n") + 1)
+
+
+def first_line(text):
+    return next((line.strip() for line in plain_breaks(text).split("\n") if line.strip()), "")
+
+
+def summary(text):
+    """A text on one line: whole, or its first line and how many there are."""
+    if not has_lines(text):
+        return text
+    line = first_line(text)
+    if len(line) > SUMMARY_CHARS:
+        line = line[:SUMMARY_CHARS].rstrip(" ,.") + "…"
+    return f"{line} ({lines_text(text)})"
+
+
 def merge_keys(entries):
     """Keeps one entry per key, ignoring case as the engine does; the last value and scope win."""
     merged = {}

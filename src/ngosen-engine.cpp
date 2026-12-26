@@ -1273,9 +1273,14 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
-        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey) && convertSelection(ic)) {
-            keyEvent.filterAndAccept();
-            return;
+        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey)) {
+            // Holding the key down must not answer the question its press asked.
+            if (!keyEvent.rawKey().states().test(KeyState::Repeat))
+                convertKeyTaken_ = convertSelection(ic);
+            if (convertKeyTaken_) {
+                keyEvent.filterAndAccept();
+                return;
+            }
         }
 
         // In English the menu key types its character; ` is common in code and Markdown.
@@ -1451,13 +1456,13 @@ namespace fcitx {
             case ngosen::ConvertResult::NoSelection:
                 // A selection too long for Wayland looks the same as none.
                 if (isStartsWith(ic->frontend(), "wayland"))
-                    tip = _("Select the text to convert, then press the key again. Convert text longer than about 3,000 letters one part at a time.");
+                    tip = _("Select the text to convert, then press the key again. Convert text longer than about 1,000 letters one part at a time.");
                 else
                     tip = _("Select the text to convert, then press the key again.");
                 break;
             case ngosen::ConvertResult::ConfirmRest: tip = _("The converted text is not before the cursor. Press the key again to add the rest of it here."); break;
             case ngosen::ConvertResult::ConfirmLong:
-                tip = _("Not converted: more text may be selected than the app reports, and the rest would be lost. Select less than about 3,000 letters. If you did, press the "
+                tip = _("Not converted: more text may be selected than the app reports, and the rest would be lost. Select less than about 1,000 letters. If you did, press the "
                         "key again.");
                 timeoutMs = 10000;
                 break;

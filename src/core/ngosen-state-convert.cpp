@@ -99,7 +99,7 @@ namespace ngosen {
         }
         if (selected == converted.get())
             return ConvertResult::Unchanged;
-        if (reported && !confirmedSelection(selected))
+        if (reported && !confirmedSelection(s, selected))
             return ConvertResult::ConfirmLong;
 
         reset();
@@ -114,14 +114,17 @@ namespace ngosen {
     }
 
     // Chromium on Wayland reports nothing more once 4000 bytes are selected, so its last report is of a shorter
-    // selection, and a commit would replace the whole one. fcitx5 then holds no primary selection, as that is
-    // too long for it too. A user can turn the primary selection off, so the key pressed again goes ahead.
-    bool TypingState::confirmedSelection(const std::string& selected) {
+    // selection, and a commit would replace the whole one. It drops the old primary selection before it offers
+    // the new one, which is too long for fcitx5, so fcitx5 then holds none. A user can turn the primary
+    // selection off, so the key pressed again goes ahead.
+    bool TypingState::confirmedSelection(const Surrounding& s, const std::string& selected) {
         // Elsewhere fcitx5 may hold the primary selection of another app.
         if (!dropsCommitsWithoutFocus(host_->field()) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
             return true;
-        const auto asked = std::exchange(askedSelection_, std::make_pair(selected, keyCount_));
-        if (!asked || *asked != std::make_pair(selected, keyCount_))
+        const unsigned int from  = std::min(s.cursor(), s.anchor());
+        const unsigned int to    = std::max(s.cursor(), s.anchor());
+        const auto         asked = std::exchange(askedSelection_, AskedSelection{selected, from, to, keyCount_});
+        if (!asked || asked->text != selected || asked->from != from || asked->to != to || asked->key != keyCount_)
             return false;
         askedSelection_.reset();
         return true;

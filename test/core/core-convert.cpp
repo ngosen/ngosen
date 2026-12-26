@@ -176,6 +176,14 @@ namespace {
             expect(s, "a key typed in between asks anew", ConvertResult::ConfirmLong, s.host().commits(), s.host().deletes());
         }
         {
+            Setup s;
+            s.host().setSurrounding("TiÕng TiÕng", 5, 0);
+            s.host().setPrimary("");
+            s.state().convertSelection();
+            s.host().setSurrounding("TiÕng TiÕng", 11, 6);
+            expect(s, "the same text selected elsewhere", ConvertResult::ConfirmLong, {}, {});
+        }
+        {
             // An editor on a web page puts a blank line between paragraphs in the primary selection only.
             Setup s;
             s.host().setSurrounding("TiÕng\nViÖt\u00a0", 11, 0);

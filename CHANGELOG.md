@@ -23,6 +23,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
 - Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
+- Gõ `bếp gas á`, `đồng crypto há` nay ra đúng chữ có dấu, trước đây ra `as`, `has`. (#1679)
 - Ở trang **Gõ nhanh**, lưu ra tệp và nhập từ tệp nay giữ đủ các dòng của từ gõ tắt nhiều dòng, kể cả tệp của EVKey. Từ gõ tắt bắt đầu bằng `#` không nhập được thì cửa sổ báo là dòng nào. (#1673)
 
 ## [1.22.0-1] — 25/12/2026

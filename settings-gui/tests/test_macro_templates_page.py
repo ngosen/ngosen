@@ -177,6 +177,27 @@ class MacroTemplatesPageTest(unittest.TestCase):
         self.window.show_page("quick")
         self.assertEqual(self.saved()[1], {**BANK, "Scope": "English"})
 
+    def test_editing_again_keeps_the_scope_not_saved_yet(self):
+        page = self.open("stk")
+        page.templates.find("stk").key = "a b"
+        page.templates.find("stk").scope = "English"
+        self.window.show_page("quick")
+        self.quick.input_key.setText("stk")
+        self.quick.on_add()
+        self.assertEqual(page.draft.scope, "English")
+
+    def test_an_unreadable_table_is_not_written_over_a_file(self):
+        page = self.open("kg")
+        self.quick.macros.read_failed = True
+        page.sync()
+        self.assertFalse(page.export_action.isEnabled())
+        with tempfile.NamedTemporaryFile("w+", suffix=".txt") as file:
+            file.write("kg:khô gà\n")
+            file.flush()
+            self.quick.export_to(file.name)
+            with open(file.name) as kept:
+                self.assertEqual(kept.read(), "kg:khô gà\n")
+
     def test_renaming_keeps_no_break_spaces(self):
         self.quick.put([{"Key": "a", "Value": "một\u00a0hai\nba"}])
         page = self.open("a")

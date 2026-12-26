@@ -247,7 +247,8 @@ class MacroTemplatesPage(BaseEditorPage):
                     self.list.setCurrentItem(item)
         self.empty.setText("" if found or self.source.macros.read_failed else _("No macros found."))
         self.empty.setVisible(bool(self.empty.text()))
-        self.export_action.setEnabled(any(d.saved for d in self.templates.drafts))
+        saved = any(d.saved for d in self.templates.drafts)
+        self.export_action.setEnabled(saved and self.source.can_read())
         self.btn_add.setEnabled(not self.source.macros.read_failed)
         if self.draft not in found:
             self._pick(found[0] if found else None)

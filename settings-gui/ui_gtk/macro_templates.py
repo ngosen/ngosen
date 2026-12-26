@@ -219,7 +219,8 @@ class MacroTemplatesPage:
             self._showing = False
         self.read_failed_line.set_visible(failed)
         self.empty.set_label("" if failed else _("No macros found."))
-        self.actions["export"].set_enabled(any(d.saved for d in self.templates.drafts))
+        saved = any(d.saved for d in self.templates.drafts)
+        self.actions["export"].set_enabled(saved and self.source.can_read())
         self.actions["import"].set_enabled(not failed)
         self.add_button.set_sensitive(not failed)
         self._pick(draft if draft in found else (found[0] if found else None))

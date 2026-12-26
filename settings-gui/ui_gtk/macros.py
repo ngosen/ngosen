@@ -525,6 +525,10 @@ class MacroPage:
         return ok
 
     def export_to(self, path):
+        if self.table.read_failed:
+            # The table is then empty, which must not replace a file.
+            self._say(macros.read_failed_text())
+            return
         try:
             macro_file.write(path, self.table.entries)
         except OSError as e:
@@ -680,7 +684,9 @@ class MacroPage:
             return
         key, value = self.key_row.get_text(), self.value_row.get_text()
         if self._set_aside is not None:
-            self._open_lines_of(key, macros.SCOPES[self.scope_row.get_selected()])
+            scope = macros.SCOPES[self.scope_row.get_selected()]
+            picked = scope != macros.scope_of(self.table.entries[self._index(key)])
+            self._open_lines_of(key, scope if picked else None)
             return
         entry = macros.row(key, value, macros.SCOPES[self.scope_row.get_selected()])
         index = self._index(key)

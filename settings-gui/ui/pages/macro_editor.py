@@ -419,6 +419,10 @@ class MacroEditorPage(BaseEditorPage):
         self.on_search_changed()
 
     def export_to(self, path):
+        if self.macros.read_failed:
+            # The table then shows empty, which must not replace a file.
+            self._page_message(macros.read_failed_text(), error=True)
+            return
         entries = self._shown_values()[1]
         try:
             macro_file.write(path, entries)
@@ -1029,7 +1033,9 @@ class MacroEditorPage(BaseEditorPage):
         key = self.input_key.text().strip()
         if self._set_aside is not None:
             row = self._find_row_by_key(key)
-            self._open_lines_of(row, self.input_scope.currentData())
+            scope = self.input_scope.currentData()
+            picked = scope != self.table.item(row, KEY).data(SCOPE_ROLE)
+            self._open_lines_of(row, scope if picked else None)
             return
         val = self.input_val.text().strip()
 

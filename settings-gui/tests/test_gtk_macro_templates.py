@@ -164,6 +164,27 @@ class GtkMacroTemplatesTest(unittest.TestCase):
         self.window.templates.commit()
         self.assertEqual(self.saved()[1], {**BANK, "Scope": "English"})
 
+    def test_editing_again_keeps_the_scope_not_saved_yet(self):
+        page = self.open("stk")
+        page.templates.find("stk").key = "a b"
+        page.templates.find("stk").scope = "English"
+        self.window.show_page("quick")
+        self.macros.key_row.set_text("stk")
+        self.macros.add_button.emit("clicked")
+        self.assertEqual(page.draft.scope, "English")
+
+    def test_an_unreadable_table_is_not_written_over_a_file(self):
+        page = self.open("kg")
+        self.macros.table.read_failed = True
+        page.refresh_status()
+        self.assertFalse(page.actions["export"].get_enabled())
+        with tempfile.NamedTemporaryFile("w+", suffix=".txt") as file:
+            file.write("kg:khô gà\n")
+            file.flush()
+            self.macros.export_to(file.name)
+            with open(file.name) as kept:
+                self.assertEqual(kept.read(), "kg:khô gà\n")
+
     def test_macros_added_from_a_file_show_at_once(self):
         page = self.open("stk")
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:

@@ -838,6 +838,8 @@ def _widget(page):
 class App(Adw.Application):
     def __init__(self, dbus=None):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        # fcitx5's GTK module reports this name, which would be the script's.
+        GLib.set_prgname(APP_ID)
         self.dbus = dbus
 
     def do_startup(self):

@@ -182,6 +182,10 @@ namespace ngosen {
         return field.frontend == "xim" && appName(field) == "xterm";
     }
 
+    bool isSettingsWindow(const Field& field) {
+        return appName(field) == "io.github.ngosen.NgoSen.Settings";
+    }
+
     bool reportsNoTypedText(const Field& field) {
         return appName(field) == "sublime_text";
     }

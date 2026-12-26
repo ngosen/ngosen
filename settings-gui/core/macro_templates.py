@@ -10,7 +10,7 @@ from core.text import fold
 
 OPEN = N_("Multi-line templates…")
 OPEN_HINT = N_("For a text of several lines, such as a message you send often.")
-TERMINAL_NOTE = N_("Texts of several lines do not expand in terminals.")
+TERMINAL_NOTE = N_("Texts of several lines do not expand in terminals or in this window.")
 # A longer text saved before stays usable, and can be edited as long as it does not grow.
 MOST_CHARS = 2000
 

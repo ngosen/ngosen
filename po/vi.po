@@ -3741,8 +3741,8 @@ msgid "For a text of several lines, such as a message you send often."
 msgstr "Cho đoạn có xuống dòng, như tin nhắn hay gửi khách."
 
 #: settings-gui/core/macro_templates.py
-msgid "Texts of several lines do not expand in terminals."
-msgstr "Mẫu nhiều dòng không bung trong terminal."
+msgid "Texts of several lines do not expand in terminals or in this window."
+msgstr "Mẫu nhiều dòng không bung trong terminal và trong cửa sổ này."
 
 #: settings-gui/core/macro_templates.py
 msgid "These templates are not saved and will be lost: {}."

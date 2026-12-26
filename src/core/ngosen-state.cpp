@@ -176,7 +176,7 @@ namespace ngosen {
 
     // The line breaks of a macro would run commands in a shell.
     uintptr_t TypingState::macrosHere(bool english) const {
-        if (typesCommands() || keepsOnlyCommits() || hidesFirstLetter())
+        if (typesCommands() || keepsOnlyCommits() || hidesFirstLetter() || ngosen::isSettingsWindow(host_->field()))
             return engine_->oneLineMacroTable(english);
         return english ? engine_->englishMacroTable() : engine_->macroTable();
     }

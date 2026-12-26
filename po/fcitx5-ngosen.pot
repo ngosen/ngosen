@@ -3139,7 +3139,7 @@ msgid "For a text of several lines, such as a message you send often."
 msgstr ""
 
 #: settings-gui/core/macro_templates.py
-msgid "Texts of several lines do not expand in terminals."
+msgid "Texts of several lines do not expand in terminals or in this window."
 msgstr ""
 
 #: settings-gui/core/macro_templates.py

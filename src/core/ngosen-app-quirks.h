@@ -84,6 +84,9 @@ namespace ngosen {
     // as it often leaves VaultID. Other apps that report nothing look the same at first.
     bool mayShowWebTerminal(const Field& field);
 
+    // The settings window, where macros are written: one expanding inside another would be saved with it.
+    bool isSettingsWindow(const Field& field);
+
     // Electron code editors share one input context across normal text fields and an integrated xterm.js terminal.
     bool isElectronCodeEditor(const Field& field);
 

@@ -8079,6 +8079,10 @@ namespace {
         terminal.terminal = true;
         text              = typed(terminal);
         check(text.rfind("stk ", 0) == 0 && text.find("one") == std::string::npos, "a macro of several lines stays as typed in a field that says it is a terminal", text);
+        for (const char* frontend : {"wayland", "dbus", "ibus"}) {
+            text = typed(makeField(frontend, true, "io.github.ngosen.NgoSen.Settings"));
+            check(text == kept, "a macro of several lines stays as typed where macros are written", text);
+        }
         text = typed(makeField("wayland", true, "firefox"));
         check(text == expanded, "a macro of several lines expands in a page's text box", text);
         text = typed(makeField("wayland", true, "firefox"), {.keepsOnlyCommits = true});

@@ -72,16 +72,22 @@ LEFT_OUT = {"dd", "dds"} | set("der des dos es est les los sur".split())
 ADDED_AFTER_ENGLISH = set(
     "chair chairs cons his ins keen kits lots mix moms noon tens this tops torn".split()
 )
+# An encyclopedia writes these far more than people do, over everyday syllables (`rớ` for rows, `rề`
+# for reef).
+ONLY_AFTER_ENGLISH = {"reef", "rows", "sins"}
 # Everyday words that Vietnamese text borrows (`check hàng`), yet what follows them as English is still
 # English: an encyclopedia uses them less than people do.
 ADDED_SURE = set(
-    """add adventure am apps baby ball banking bank bit birthday bonus boost brand build burn check chocolate
+    """add ads adventure affiliate am apps baby ball banking bank bit birthday bonus boost brand build burn check chocolate
     christ christmas classic cream custom dark data digital document dollar electronic enterprise feet
     filter foundation frame full fun gap gas gear girls global grab graphics guide hit hosting install item jesus
     jobs join jump key kick lab legacy live lord lucky maker manual math media monitor movie network news page
     panel pet phone photos play plug pocket podcast posts premium project rain real resource retrieved roll
     romance sale search share sheet shift show site skin soft solid spring stock storage store sunday tech
-    template thank touch transaction trend ultimate updated virtual wake wall watch weekly wood woods workshop""".split()
+    template thank touch transaction trend ultimate updated virtual wake wall watch weekly wood woods workshop
+    blogging brokers checkout coupon coupons creamy crypto cryptocurrency cyber dr flooring heater homeowners lastly
+    lawmakers lender lenders luckily medicare moms mr mrs notifications quilt referral seamless shoppers thankfully
+    tray tweets vet warranty waterproof workout""".split()
 )
 # Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.
@@ -91,7 +97,7 @@ BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sof
 NOT_NAMES = {"row"}
 # Vietnamese text borrows these and hardly has their syllables on their own: hổn is nearly always the
 # hổn hển that the words before tell apart.
-BORROWED = set("honor reset tips virus visa".split())
+BORROWED = set("donors honor lisa pest reset sofa tips virus visa".split())
 
 # A user who edited the dictionary keeps a copy of an older list, whose syllables these words still
 # compose (`pẻ` for per).
@@ -232,7 +238,9 @@ def main():
         ):
             continue
         syllable = per_million(syllable_count, VIETNAMESE_WORDS)
-        if word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:
+        if word in ONLY_AFTER_ENGLISH:
+            after.append(word)
+        elif word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:
             over.append(word)
         elif word in ADDED_AFTER_ENGLISH or english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)

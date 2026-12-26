@@ -198,6 +198,16 @@ class MacroTemplatesPageTest(unittest.TestCase):
             with open(file.name) as kept:
                 self.assertEqual(kept.read(), "kg:khô gà\n")
 
+    def test_with_no_macros_the_page_starts_one(self):
+        self.quick.put([])
+        self.quick.btn_templates.click()
+        page = self.window.templates
+        self.assertTrue(page.key.isEnabled())
+        self.assertIs(self.window.focusWidget(), page.key)
+        self.window.show_page("quick")
+        self.assertEqual(self.saved(), [])
+        self.assertEqual(page.unsaved_keys(), [])
+
     def test_renaming_keeps_no_break_spaces(self):
         self.quick.put([{"Key": "a", "Value": "một\u00a0hai\nba"}])
         page = self.open("a")

@@ -185,6 +185,18 @@ class GtkMacroTemplatesTest(unittest.TestCase):
             with open(file.name) as kept:
                 self.assertEqual(kept.read(), "kg:khô gà\n")
 
+    def test_with_no_macros_the_page_starts_one(self):
+        self.window.present()
+        self.macros._put([])
+        self.macros.templates_row.emit("activated")
+        settle(200)
+        page = self.window.templates
+        self.assertTrue(page.key_row.get_sensitive())
+        self.assertIsNotNone(page.key_row.get_focus_child())
+        self.window.show_page("quick")
+        self.assertEqual(self.saved(), [])
+        self.assertEqual(page.unsaved_keys(), [])
+
     def test_macros_added_from_a_file_show_at_once(self):
         page = self.open("stk")
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:

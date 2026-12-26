@@ -417,6 +417,11 @@ class MacroTemplatesPage(BaseEditorPage):
         self._show()
         self.text.setFocus(Qt.OtherFocusReason)
 
+    def open_first(self):
+        """Starts a macro when there is none to show."""
+        if self.source.can_read() and not self.templates.drafts:
+            self.open_new()
+
     def open_new(self, key="", value="", scope=None):
         self.commit()
         self.search.clear()

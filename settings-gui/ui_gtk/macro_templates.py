@@ -397,6 +397,11 @@ class MacroTemplatesPage:
         self.split.set_show_content(True)
         self.text.grab_focus()
 
+    def open_first(self):
+        """Starts a macro when there is none to show."""
+        if self.source.can_read() and not self.templates.drafts:
+            self.open_new()
+
     def open_new(self, key="", value="", scope=None):
         self.commit()
         self.search.set_text("")

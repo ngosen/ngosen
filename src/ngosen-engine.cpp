@@ -1273,15 +1273,16 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
-        if (keyEvent.isRelease() && !keyEvent.key().isModifier())
+        if (keyEvent.isRelease() && keyEvent.rawKey().code() == convertKeyCode_)
             convertKeyAtUs_ = 0;
         if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey)) {
             // Holding the key down must not answer the question its press asked. GNOME Shell does not mark
             // repeats, so there a press soon after another without a release is one.
-            constexpr uint64_t longestRepeatDelayUs = 2000000;
+            constexpr uint64_t longestRepeatDelayUs = 3000000; // GNOME's settings go up to 2 seconds
             const uint64_t     now                  = ngosen::monotonicUs();
             const bool         held                 = keyEvent.rawKey().states().test(KeyState::Repeat) || now - convertKeyAtUs_ < longestRepeatDelayUs;
             convertKeyAtUs_                         = now;
+            convertKeyCode_                         = keyEvent.rawKey().code();
             if (!held)
                 convertKeyTaken_ = convertSelection(ic);
             if (convertKeyTaken_) {

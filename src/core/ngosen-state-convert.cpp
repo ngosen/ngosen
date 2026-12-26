@@ -119,7 +119,8 @@ namespace ngosen {
     // and holds at most 1024 bytes. A user can also turn it off, so the key pressed again goes ahead.
     bool TypingState::confirmedSelection(const Surrounding& s, const std::string& selected) {
         // Elsewhere fcitx5 may hold the primary selection of another app.
-        if (!limitsCommitSize(host_->field()) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
+        const Field field = host_->field();
+        if (!(limitsCommitSize(field) || field.unnamedClient) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
             return true;
         const unsigned int from  = std::min(s.cursor(), s.anchor());
         const unsigned int to    = std::max(s.cursor(), s.anchor());

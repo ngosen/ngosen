@@ -1286,9 +1286,17 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
+        if (keyEvent.isRelease() && keyEvent.rawKey().code() == convertKeyCode_)
+            convertKeyAtUs_ = 0;
         if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey)) {
-            // Holding the key down must not answer the question its press asked.
-            if (!keyEvent.rawKey().states().test(KeyState::Repeat))
+            // Holding the key down must not answer the question its press asked. GNOME Shell does not mark
+            // repeats, so there a press soon after another without a release is one.
+            constexpr uint64_t longestRepeatDelayUs = 3000000; // GNOME's settings go up to 2 seconds
+            const uint64_t     now                  = ngosen::monotonicUs();
+            const bool         held                 = keyEvent.rawKey().states().test(KeyState::Repeat) || now - convertKeyAtUs_ < longestRepeatDelayUs;
+            convertKeyAtUs_                         = now;
+            convertKeyCode_                         = keyEvent.rawKey().code();
+            if (!held)
                 convertKeyTaken_ = convertSelection(ic);
             if (convertKeyTaken_) {
                 keyEvent.filterAndAccept();
@@ -1467,11 +1475,8 @@ namespace fcitx {
             case ngosen::ConvertResult::Refused: return false;
             case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
             case ngosen::ConvertResult::NoSelection:
-                // A selection too long for Wayland looks the same as none.
-                if (isStartsWith(ic->frontend(), "wayland"))
-                    tip = _("Select the text to convert, then press the key again. Convert text longer than about 1,000 letters one part at a time.");
-                else
-                    tip = _("Select the text to convert, then press the key again.");
+                // A selection too long for the app or fcitx5 looks the same as none.
+                tip = _("Select the text to convert, then press the key again. Convert text longer than about 1,000 letters one part at a time.");
                 break;
             case ngosen::ConvertResult::ConfirmRest: tip = _("The converted text is not before the cursor. Press the key again to add the rest of it here."); break;
             case ngosen::ConvertResult::ConfirmLong:

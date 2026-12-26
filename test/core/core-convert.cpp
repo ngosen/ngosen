@@ -202,6 +202,19 @@ namespace {
             expect(s, "other white space in the primary selection", ConvertResult::Converted, {"Tiếng\nViệt\u00a0"}, {{-11, 11}});
         }
         {
+            // Chrome on GNOME: the shell passes its reports on, so the same ones go missing.
+            Field field          = makeField();
+            field.frontend       = "ibus";
+            field.program        = "google-chrome";
+            field.relayedByShell = true;
+            Setup s(field);
+            s.host().setSurrounding("a TiÕng b", 7, 2);
+            s.host().setPrimary("");
+            expect(s, "relayed by GNOME Shell", ConvertResult::ConfirmLong, {}, {});
+            s.host().setPrimary("TiÕng");
+            expect(s, "relayed, and fcitx5 holds the same text", ConvertResult::Converted, {"Tiếng"}, whole);
+        }
+        {
             // fcitx5 may hold the primary selection of another app there.
             Field field    = makeField();
             field.frontend = "dbus";

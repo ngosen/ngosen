@@ -318,6 +318,15 @@ const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
 static ENGLISH_SURE: LazyLock<Packed> =
     LazyLock::new(|| include_str!("english-sure.txt").lines().collect());
+// Keys of á and há, which end Vietnamese sentences, also after an everyday borrowed word: `bếp gas
+// á`, but `chạy command as root`.
+const PARTICLES: [&str; 2] = ["as", "has"];
+const EVERYDAY_LOANWORDS: [&str; 12] = [
+    "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
+    "store",
+];
+// Words that stand before nỏ, whose keys spell nor.
+const BEFORE_CROSSBOW: [&str; 8] = ["cái", "cây", "chiếc", "bắn", "giương", "dây", "lẫy", "mũi"];
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
@@ -518,7 +527,7 @@ pub struct BambooEngine {
     /// Backspace, `s` gives the í that `is` alone leaves as the English word.
     pub(crate) syllable_meant: bool,
     /// The word a space ended right before the one being typed, as the field shows it.
-    word_before: Option<String>,
+    word_before: Option<WordBefore>,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
     /// them as typed.
     keys_by_context: bool,
@@ -638,13 +647,20 @@ fn ends_chat_word(end: Option<char>) -> bool {
     end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
 }
 
+#[derive(Clone)]
+pub(crate) struct WordBefore {
+    word: String,
+    /// The word before it has Vietnamese marks, so a loanword here is in a Vietnamese sentence.
+    after_vietnamese: bool,
+}
+
 /// What was typed when a word was picked in its place.
 #[derive(Clone)]
 struct PickedFrom {
     typed: String,
     /// The keys, where the field showed them instead of the word.
     keys_shown: Option<String>,
-    word_before: Option<String>,
+    word_before: Option<WordBefore>,
     inside_sentence: bool,
     erased_words: bool,
     may_start_sentence: bool,
@@ -988,20 +1004,31 @@ impl BambooEngine {
             && !self.syllable_meant
             && (listed(ENGLISH_OVER_SYLLABLES)
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
-                || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
+                || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word(&keys))
             && !self.is_own_macro(composed)
+            && !(keys == "nor" && self.follows_crossbow_word())
             && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
-    fn follows_english_word(&self) -> bool {
-        (self.word_before.as_deref())
-            .is_some_and(|before| ENGLISH_SURE.contains(&before.to_lowercase()))
+    fn follows_english_word(&self, keys: &str) -> bool {
+        (self.word_before.as_ref()).is_some_and(|before| {
+            let word = before.word.to_lowercase();
+            let particle = before.after_vietnamese
+                && PARTICLES.contains(&keys)
+                && EVERYDAY_LOANWORDS.contains(&word.as_str());
+            !particle && ENGLISH_SURE.contains(&word)
+        })
+    }
+
+    fn follows_crossbow_word(&self) -> bool {
+        (self.word_before.as_ref())
+            .is_some_and(|before| BEFORE_CROSSBOW.contains(&before.word.to_lowercase().as_str()))
     }
 
     fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {
         // The table counts Vietnamese text, so it knows nothing of what follows an English word.
         !self.private_field
-            && !self.follows_english_word()
+            && !self.follows_english_word(keys)
             && (self.diacritics.as_ref()).is_some_and(|d| d.syllable_follows(composed, keys))
     }
 
@@ -1987,8 +2014,13 @@ impl BambooEngine {
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
+            let after_vietnamese = (self.word_before.as_ref())
+                .is_some_and(|before| has_any_vietnamese_rune(&before.word));
             self.word_before = match words.as_slice() {
-                [word] if s.strip_suffix(' ') == Some(*word) => Some(word.to_string()),
+                [word] if s.strip_suffix(' ') == Some(*word) => Some(WordBefore {
+                    word: word.to_string(),
+                    after_vietnamese,
+                }),
                 _ => None,
             };
             self.left_as_typed = kept;

@@ -10,7 +10,9 @@
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <unordered_set>
@@ -22,6 +24,14 @@ namespace ngosen {
     struct KeymapEntry {
         std::string key;
         std::string value;
+    };
+
+    // What a conversion had yet to send when its field lost focus. The text it replaced is gone.
+    struct ConversionRest {
+        std::string frontend;
+        std::string program; ///< empty when the framework could not name the app
+        std::string sent;    ///< the last part sent, which the field may not have taken
+        std::string rest;
     };
 
     // What every input field's typing logic shares through the engine: settings and the tables the
@@ -72,6 +82,24 @@ namespace ngosen {
         // Whether a terminal of the user hides input, as at a password prompt; tests play one without a pty.
         virtual bool anyTerminalHidesInput() const {
             return anyPtyHidesInput();
+        }
+
+        // Kept for the convert key pressed again in that app, which may open a new field for it.
+        void keepConversionRest(ConversionRest rest) {
+            conversionRests_.push_back(std::move(rest));
+            conversionInterrupted();
+        }
+        // Prefers the one whose sent part the field shows, then the last one kept, as the notice was about it.
+        // Without the sent part in sight, only a name tells that this is the app the text came from.
+        const ConversionRest* conversionRest(const std::string& frontend, const std::string& program, const std::function<bool(const std::string&)>& shows) const {
+            const auto mayBeApp = [&](const ConversionRest& r) { return r.frontend == frontend && (r.program == program || r.program.empty() || program.empty()); };
+            auto       found    = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return mayBeApp(r) && shows(r.sent); });
+            if (found == conversionRests_.rend() && !program.empty())
+                found = std::find_if(conversionRests_.rbegin(), conversionRests_.rend(), [&](const ConversionRest& r) { return r.frontend == frontend && r.program == program; });
+            return found == conversionRests_.rend() ? nullptr : &*found;
+        }
+        void forgetConversionRest(const ConversionRest* rest) {
+            conversionRests_.erase(conversionRests_.begin() + (rest - conversionRests_.data()));
         }
 
         // Apps whose fields mishandled a deletion through their surrounding text. Kept for this session
@@ -131,6 +159,7 @@ namespace ngosen {
 
       protected:
         virtual void                    webTerminalAppsChanged() {}
+        virtual void                    conversionInterrupted() {} ///< tell the user how to get the rest
         std::unordered_set<std::string> webTerminalApps_;
 
       private:
@@ -142,6 +171,7 @@ namespace ngosen {
             bool keepsOnlyCommits     = false;
         };
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
+        std::vector<ConversionRest>                               conversionRests_;
     };
 
 } // namespace ngosen

@@ -1242,7 +1242,9 @@ namespace ngosen {
     std::string TypingState::startLongCommit(const std::string& text) {
         if (!needsParts(text))
             return text;
-        commitRest_          = text;
+        commitRest_  = text;
+        convertLeft_ = 0;
+        convertPart_.clear();
         longCommitWait_      = true;
         longCommitRefocused_ = false;
         std::string part     = takeLongCommitPart();
@@ -1269,6 +1271,9 @@ namespace ngosen {
         }
         std::string part = commitRest_.substr(0, end);
         commitRest_.erase(0, end);
+        // Keys typed meanwhile follow the converted text.
+        convertPart_ = part.substr(0, convertLeft_);
+        convertLeft_ -= convertPart_.size();
         // Some apps report only the line the cursor is on.
         constexpr size_t EndBytes = 32;
         size_t           from     = part.size() > EndBytes ? part.size() - EndBytes : 0;
@@ -1311,6 +1316,7 @@ namespace ngosen {
             queueKeysAsTyped();
         else if (commitRest_.empty()) {
             longCommitWait_ = false;
+            convertPart_.clear();
             releaseKeysAfterLongCommit();
             return longCommitWait_;
         }
@@ -1355,11 +1361,15 @@ namespace ngosen {
         if (!longCommitWait_)
             return;
         NGOSEN_WARN("Focus left before the end of a long commit, " + std::to_string(commitRest_.size()) + " bytes dropped");
+        std::string rest = commitRest_.substr(0, std::exchange(convertLeft_, 0));
         commitRest_.clear();
         buffered_keys_.clear();
         enter_after_replacement_ = false;
         longCommitWait_          = false;
         longCommitRefocused_     = false;
+        if (!rest.empty())
+            engine_->keepConversionRest({host_->field().frontend, convertApp_, std::move(convertPart_), std::move(rest)});
+        convertPart_.clear();
     }
 
     // Outside Gõ Sen no replay can handle a key, and a passed one was handled already: both go out as typed.

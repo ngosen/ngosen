@@ -619,6 +619,8 @@ namespace fcitx {
         bool isModeMenuOpen(InputContext* ic) const;
         // False when the key should reach the app, as in a password field.
         bool convertSelection(InputContext* ic);
+        void conversionInterrupted() override;
+        void showConvertTip(const std::string& tip, int32_t timeoutMs);
 
         /**
          * @brief Shows a brief notice of the mode just picked.

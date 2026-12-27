@@ -185,7 +185,7 @@ Mở `~/.config/fcitx5/profile` (hoặc `$XDG_CONFIG_HOME/fcitx5/profile` nếu 
 ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx5 thoát hẳn rồi mới sửa.
 
 ```sh
-pkill -x fcitx5
+fcitx5-remote -e
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 

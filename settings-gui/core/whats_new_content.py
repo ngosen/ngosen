@@ -30,23 +30,12 @@ FEATURES = [
         "version": "1.23",
         "title": N_("Typing is gives í"),
         "how": N_(
-            "In Telex, is, of and if on their own now give í, ò and ì, also if you are updating. After an"
-            " English word they stay English. To get English first again, turn on “Prefer English words"
-            " with the same keys”."
+            "In Telex, is and if on their own now give í and ì, also if you are updating. After an English"
+            " word they stay English. To get English first again, turn on “Prefer English words with the"
+            " same keys”."
         ),
         "example": "em is → em í",
         "target": ("setting", "PreferEnglish"),
-    },
-    {
-        "version": "1.23",
-        "title": N_("Converting after Ctrl+A"),
-        "how": N_(
-            "In apps such as Text Editor, the convert key may ask whether the text is still selected;"
-            " press it again to convert. If it says the selection is too long, convert it one part at a"
-            " time."
-        ),
-        "example": "",
-        "target": ("setting", "ConvertKey"),
     },
     {
         "version": "1.22",

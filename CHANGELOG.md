@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.23.0-1] — 27/12/2026
-Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `of`, `if` (Telex) nay ra `í`, `ò`, `ì`, kể cả khi cập nhật từ bản trước.
+Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.
 Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.0-1).
 
 ### Thêm
@@ -23,13 +23,13 @@ Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 
 - Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `Arizona` nay giữ nguyên, trước đây ra `Aiona`. (#1668)
 - Gõ `now`, `see`, `tree`, `seen` (Telex) nay lại ra `nơ`, `sê`, `trê`, `sên`. Sau một từ tiếng Anh như `right now` thì vẫn giữ tiếng Anh; ở chỗ khác gõ đúp để ra tiếng Anh: `noww`. (#1686)
-- Gõ `is`, `of`, `if` riêng lẻ nay ra `í`, `ò`, `ì`; sau từ tiếng Anh hay tên riêng như `he is`, `Windows is` vẫn giữ nguyên. Muốn ra tiếng Anh trước như cũ, bật **Ưu tiên từ tiếng Anh trùng phím** trong **Nâng cao**. (#1686, #1689, #1694, #1695, #1696)
+- Gõ `is`, `if` riêng lẻ nay ra `í`, `ì`; sau từ tiếng Anh hay tên riêng như `he is`, `Windows is` vẫn giữ nguyên. Muốn ra tiếng Anh trước như cũ, bật **Ưu tiên từ tiếng Anh trùng phím** trong **Nâng cao**. (#1686, #1689, #1694, #1695, #1696)
 - Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)
 - Khi đang soạn gõ tắt trong cửa sổ cài đặt, mẫu nhiều dòng khác không bung chen vào giữa nữa. Từ gõ tắt một dòng vẫn bung. (#1678)
 
 ### Sửa
 
-- Phím chuyển mã: bấm Ctrl+A trong app như Text Editor rồi bấm phím này thì nay được hỏi lại, bấm lần nữa là chuyển cả bài. Trước đây có lúc bấm mãi vẫn báo chưa bôi đen. (#1697)
+- Bản IBus trên GNOME: bấm Ctrl+A trong app như Text Editor rồi bấm phím chuyển mã thì nay được hỏi lại, bấm lần nữa là chuyển cả bài. Trước đây có lúc bấm mãi vẫn báo chưa bôi đen. (#1697)
 - Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
 - Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
 - Gõ `bếp gas á`, `đồng crypto há` nay ra đúng chữ có dấu, trước đây ra `as`, `has`. (#1679)

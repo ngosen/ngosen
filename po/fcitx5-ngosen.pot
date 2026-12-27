@@ -325,15 +325,7 @@ msgid "Typing is gives í"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "In Telex, is, of and if on their own now give í, ò and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Converting after Ctrl+A"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "In apps such as Text Editor, the convert key may ask whether the text is still selected; press it again to convert. If it says the selection is too long, convert it one part at a time."
+msgid "In Telex, is and if on their own now give í and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

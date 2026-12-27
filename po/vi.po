@@ -1281,16 +1281,8 @@ msgid "Typing is gives í"
 msgstr "Gõ is ra í"
 
 #: settings-gui/core/whats_new_content.py
-msgid "In Telex, is, of and if on their own now give í, ò and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
-msgstr "Với Telex, gõ riêng is, of, if nay ra í, ò, ì, kể cả khi cập nhật từ bản trước. Sau từ tiếng Anh thì vẫn giữ tiếng Anh. Muốn ra tiếng Anh trước như cũ, bật Ưu tiên từ tiếng Anh trùng phím."
-
-#: settings-gui/core/whats_new_content.py
-msgid "Converting after Ctrl+A"
-msgstr "Chuyển mã sau Ctrl+A"
-
-#: settings-gui/core/whats_new_content.py
-msgid "In apps such as Text Editor, the convert key may ask whether the text is still selected; press it again to convert. If it says the selection is too long, convert it one part at a time."
-msgstr "Trong app như Text Editor, phím chuyển mã có thể hỏi đoạn đó còn được bôi đen không; bấm lại phím để chuyển. Nếu Ngó Sen báo đoạn quá dài, hãy chuyển từng phần."
+msgid "In Telex, is and if on their own now give í and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
+msgstr "Với Telex, gõ riêng is, if nay ra í, ì, kể cả khi cập nhật từ bản trước. Sau từ tiếng Anh thì vẫn giữ tiếng Anh. Muốn ra tiếng Anh trước như cũ, bật Ưu tiên từ tiếng Anh trùng phím."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A macro for English, Vietnamese or both"

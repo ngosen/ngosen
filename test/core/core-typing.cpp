@@ -8069,7 +8069,7 @@ namespace {
     // Lexical, the editor of Messenger, keeps only the first line of a commit of several lines behind text.
     void testMacroLinesBehindText() {
         const Field     chrome = makeField("ibus", true, "google-chrome.desktop");
-        const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}};
+        const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}, {"ds", "1\n2\n3\n4\n5"}};
         const auto      typed  = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
             return typedMacroKeys(chrome, keys, macros, ngosen::Mode::Sen, std::string::npos, 0, quirks);
         };
@@ -8094,6 +8094,13 @@ namespace {
         ngosen::test::AppQuirks plain = lexical;
         plain.keepsFirstLineOnly      = false;
         expect("behind text elsewhere", typed("ab mtn cd ", plain), "ab Mẫu một\n\nMẫu ba cd ");
+        ngosen::test::AppQuirks tiptap = plain;
+        tiptap.makesParagraphsOfLines  = true;
+        expect("typing on in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd ");
+        expect("first in a field in Tiptap", typed("mtn cd ", tiptap), "Mẫu một\n\n\n\nMẫu ba cd ");
+        expect("a last line shorter than the line breaks in Tiptap", typed("ab ds cd ", tiptap), "ab 1\n\n2\n\n3\n\n4\n\n5 cd ");
+        tiptap.textAfterCursor = " z";
+        expect("in front of text in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd  z");
     }
 
     // A shell runs a text of several lines as commands, so there the abbreviation stays as typed.

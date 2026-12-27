@@ -14,6 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Chạy lệnh cài hoặc gỡ trên NixOS, lệnh nay chỉ tới mục NixOS trong README, nơi có cách tải bản build sẵn. Trước đây lệnh cài báo chưa có gói và chỉ sang cách tự build. (#1704)
 - Gõ tắt nhiều dòng trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical) nay ra đủ các dòng khi phía trước đã có chữ; trước đây chỉ còn dòng đầu. Chrome trên X11 chưa sửa được vì không cho bộ gõ biết chữ trong ô. (#1706)
+- Gõ tiếp ngay sau một mẫu gõ tắt nhiều dòng trong Tiptap và Quill trên Chrome nay ra đúng chỗ; trước đây chữ gõ tiếp chèn vào giữa mẫu. (#1706)
 
 ## [1.23.0-1] — 27/12/2026
 Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.

@@ -18,6 +18,9 @@
 // Lexical, the editor of Messenger, takes only the first line of a commit of several lines into a line that
 // already has text, and leaves the cursor in front of it. Once the field reports exactly that, the cursor
 // moves behind the line, two line breaks open a new one, and the rest follows on it.
+//
+// Tiptap and Quill make a paragraph of each line, which Chrome reports with more line breaks than the commit
+// had. It counts the cursor from the commit, so the cursor stays short of the end by as many characters.
 namespace ngosen {
 
     namespace {
@@ -38,7 +41,39 @@ namespace ngosen {
                 after.erase(0, std::string_view("\u200b").size());
             return after;
         }
+
+        std::string withoutLineBreaksAtEnd(std::string text) {
+            text.erase(text.find_last_not_of('\n') + 1);
+            return text;
+        }
+
+        std::string withSingleLineBreaks(std::string text) {
+            text.erase(std::unique(text.begin(), text.end(), [](char a, char b) { return a == '\n' && b == '\n'; }), text.end());
+            return text;
+        }
     } // namespace
+
+    // The part of the committed text the cursor has not passed, if the field has every line of it.
+    std::string TypingState::LineRepair::textBehind(const std::string& nowBefore, const std::string& nowAfter) const {
+        const std::string shownAfter = withoutLineBreaksAtEnd(nowAfter);
+        const std::string ownAfter   = withoutLineBreaksAtEnd(after);
+        if (!isStartsWith(nowBefore, before) || !isEndsWith(shownAfter, ownAfter))
+            return "";
+        const std::string behind = shownAfter.substr(0, shownAfter.size() - ownAfter.size());
+        return withSingleLineBreaks(nowBefore.substr(before.size()) + behind) == withSingleLineBreaks(text) ? behind : "";
+    }
+
+    // Whether the cursor is short by exactly the line breaks the editor added.
+    bool TypingState::LineRepair::cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const {
+        const std::string behind = textBehind(nowBefore, nowAfter);
+        if (behind.empty())
+            return false;
+        const std::u32string line = ngosen::utf8::decode(behind);
+        if (std::any_of(line.begin(), line.end(), joinsCharacters))
+            return false;
+        const std::string shown = nowBefore.substr(before.size()) + behind;
+        return std::count(shown.begin(), shown.end(), '\n') - std::count(text.begin(), text.end(), '\n') == static_cast<std::ptrdiff_t>(line.size());
+    }
 
     std::optional<TypingState::LineRepair> TypingState::lineRepairFor(const std::string& text, unsigned int unreportedDeletion) const {
         const size_t lineEnd = text.find('\n');
@@ -52,9 +87,8 @@ namespace ngosen {
         repair.before = plainSpaces(textBeforeCursor(s));
         for (; unreportedDeletion > 0; --unreportedDeletion)
             ngosen::utf8::eraseLastCodepoint(repair.before);
-        if (repair.before.empty() || repair.before.back() == '\n')
-            return std::nullopt;
         repair.after              = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
+        repair.text               = withoutLineBreaksAtEnd(plainSpaces(text));
         repair.firstLine          = plainSpaces(text.substr(0, lineEnd));
         repair.rest               = text.substr(lineEnd + 1);
         const std::u32string line = ngosen::utf8::decode(repair.firstLine);
@@ -90,13 +124,24 @@ namespace ngosen {
         const std::string before = plainSpaces(textBeforeCursor(s));
         const std::string after  = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
         switch (repair.stage) {
-            case LineRepair::Stage::Commit:
-                repair.reported = before == repair.before && after == repair.firstLine + repair.after;
+            case LineRepair::Stage::Commit: {
+                // Lexical keeps every line of a commit into an empty one.
+                const bool behindText = !repair.before.empty() && repair.before.back() != '\n';
+                repair.reported       = behindText && before == repair.before && after == repair.firstLine + repair.after;
+                if (!repair.reported && repair.cursorCountedFromCommit(before, after)) {
+                    repair.stage    = LineRepair::Stage::Behind;
+                    repair.reported = true;
+                } else if (!behindText && withoutLineBreaksAtEnd(before) == repair.before + repair.text) {
+                    waitForLines(AfterReportUs);
+                    break;
+                }
                 if (!repair.reported && (before != repair.before || after != repair.after))
                     waitForLines(OtherReportWaitUs);
                 break;
+            }
             case LineRepair::Stage::Cursor: repair.reported = before == repair.before + repair.firstLine && after == repair.after; break;
             case LineRepair::Stage::LineBreak: repair.reported = before != repair.before + repair.firstLine && isStartsWith(before, repair.before + repair.firstLine); break;
+            case LineRepair::Stage::Behind: repair.reported = repair.textBehind(before, after).size() <= repair.passes; break;
         }
         if (repair.reported)
             waitForLines(AfterReportUs);
@@ -116,6 +161,8 @@ namespace ngosen {
             waitForLines(CursorWaitUs);
             return true;
         }
+        if (reported && lineRepair_->stage == LineRepair::Stage::Behind && moveBehindLines())
+            return true;
         // Firefox reports a moved cursor only on the next key. The text follows the keys either way, so only a
         // report of the cursor somewhere else stops it.
         const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
@@ -131,6 +178,24 @@ namespace ngosen {
         // A field may leave a line break at its end out of the report, so the rest goes out either way.
         endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak ? lineRepair_->rest : std::string());
         return lineRepair_.has_value();
+    }
+
+    // One Right steps over the line breaks between two paragraphs, however many the field reports there, so the
+    // keys stop at each and the next report tells where the cursor is.
+    bool TypingState::moveBehindLines() {
+        const Surrounding s      = host_->surrounding();
+        const std::string behind = lineRepair_->textBehind(plainSpaces(textBeforeCursor(s)), withoutPlaceholder(plainSpaces(textAfterCursor(s))));
+        if (behind.empty())
+            return false;
+        const std::string line = behind.substr(0, std::max<size_t>(1, std::min(behind.find('\n'), behind.size())));
+        NGOSEN_INFO("The cursor is short of the end of the macro: move it there");
+        dropBackspaceCheck();
+        surrCheck_.reset();
+        lineRepair_->passes = behind.size() - line.size();
+        for (size_t i = ngosen::utf8::length(line); i > 0; --i)
+            forwardTap(ngosen::EditKey::Right);
+        waitForLines(CursorWaitUs);
+        return true;
     }
 
     void TypingState::endLineRepair(std::string rest) {

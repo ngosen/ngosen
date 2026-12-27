@@ -149,6 +149,9 @@ namespace ngosen::test {
         bool keepsFirstLineOnly = false;
         // Moves the cursor on a forwarded key without a report, as Firefox does.
         bool silentCursorMoves = false;
+        // Makes a paragraph of each line of a commit and leaves the cursor as many characters early as it
+        // reports more line breaks, as Tiptap and Quill in Chrome do.
+        bool makesParagraphsOfLines = false;
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;

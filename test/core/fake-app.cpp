@@ -410,6 +410,17 @@ namespace ngosen::test {
             });
             return;
         }
+        if (quirks_.makesParagraphsOfLines && lineEnd != std::string::npos) {
+            later(quirks_.lagMs, [this, lines = utf8::decode(text)] {
+                std::u32string shown;
+                for (const char32_t c : lines)
+                    shown.append(c == U'\n' ? 2 : 1, c);
+                text_.insert(cursor_, shown);
+                cursor_ = anchor_ = cursor_ + lines.size();
+                changed();
+            });
+            return;
+        }
         const uint64_t nowUs = monotonicUs();
         if (updateDueAt_ > nowUs && updateDueAt_ - nowUs <= CrossingUs)
             return;
@@ -507,6 +518,8 @@ namespace ngosen::test {
             later(quirks_.lagMs, [this] {
                 if (quirks_.silentCursorMoves)
                     cursor_ = anchor_ = std::min(cursor_ + 1, text_.size());
+                else if (quirks_.makesParagraphsOfLines && text_.compare(cursor_, 2, U"\n\n") == 0)
+                    moveCursor(cursor_ + 2);
                 else
                     moveCursor(cursor_ + 1);
             });

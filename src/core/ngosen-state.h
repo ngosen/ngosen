@@ -1259,13 +1259,18 @@ namespace ngosen {
                 Commit,
                 Cursor,
                 LineBreak,
+                Behind, ///< every line is there, with the cursor still inside the last ones
             };
             Stage       stage    = Stage::Commit;
             bool        reported = false; ///< the field shows what the next step needs
             std::string before;
             std::string after;
+            std::string text;
             std::string firstLine;
             std::string rest;
+            std::string textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
+            bool        cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
+            size_t      passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
         };
         std::optional<LineRepair>      lineRepair_; ///< composedWait_ holds the keys while it is set
         std::unique_ptr<ngosen::Timer> lineRepairTimer_;
@@ -1274,6 +1279,7 @@ namespace ngosen {
         void                           waitForLines(uint64_t us);
         void                           noteLinesReport();
         bool                           lineRepairStep();
+        bool                           moveBehindLines();
         void                           endLineRepair(std::string rest);
         // The rest of a commit too long for one message, sent a part at a time.
         std::string                    commitRest_;

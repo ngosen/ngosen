@@ -2289,35 +2289,6 @@ namespace {
         return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
     }
 
-    // Lexical, the editor of Messenger, keeps only the first line of a commit of several lines behind text.
-    void testMacroLinesBehindText() {
-        const Field     chrome = makeField("ibus", true, "google-chrome.desktop");
-        const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}};
-        const auto      typed  = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
-            return typedMacroKeys(chrome, keys, macros, ngosen::Mode::Sen, std::string::npos, 0, quirks);
-        };
-        const auto expect = [](const std::string& name, const std::string& text, const std::string& expected) { check(text == expected, "macro of several lines: " + name, text); };
-        const std::string       paragraph = "\n\n"; // one line break in Lexical
-        ngosen::test::AppQuirks lexical;
-        lexical.lagMs                = 10;
-        lexical.keepsFirstLineOnly   = true;
-        lexical.keepsLastEditPerTurn = true;
-        lexical.showsEnter           = true;
-        expect("behind text in Lexical", typed("ab mtn ", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba ");
-        expect("two in a row in Lexical, typing on", typed("ab dc mtn cd ", lexical), "ab Số 1" + paragraph + "phố Huế\nHà Nội Mẫu một" + paragraph + "\nMẫu ba cd ");
-        expect("Enter after it in Lexical", typed("ab mtn\r", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba\n");
-        expect("first in a field in Lexical", typed("mtn cd ", lexical), "Mẫu một\n\nMẫu ba cd ");
-        ngosen::test::AppQuirks inside = lexical;
-        inside.textAfterCursor         = " z";
-        expect("in front of text in Lexical", typed("ab mtn ", inside), "ab Mẫu một" + paragraph + "\nMẫu ba  z");
-        ngosen::test::AppQuirks firefox = lexical;
-        firefox.textAfterCursor         = "\u200b";
-        expect("behind text in Lexical on Firefox", typed("ab mtn ", firefox), "ab Mẫu một" + paragraph + "\nMẫu ba ");
-        ngosen::test::AppQuirks plain = lexical;
-        plain.keepsFirstLineOnly      = false;
-        expect("behind text elsewhere", typed("ab mtn cd ", plain), "ab Mẫu một\n\nMẫu ba cd ");
-    }
-
     void testSymbolMacro() {
         const Field wayland = makeField("wayland", true);
         std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
@@ -8095,6 +8066,35 @@ namespace {
         check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
     }
 
+    // Lexical, the editor of Messenger, keeps only the first line of a commit of several lines behind text.
+    void testMacroLinesBehindText() {
+        const Field     chrome = makeField("ibus", true, "google-chrome.desktop");
+        const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}};
+        const auto      typed  = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
+            return typedMacroKeys(chrome, keys, macros, ngosen::Mode::Sen, std::string::npos, 0, quirks);
+        };
+        const auto expect = [](const std::string& name, const std::string& text, const std::string& expected) { check(text == expected, "macro of several lines: " + name, text); };
+        const std::string       paragraph = "\n\n"; // one line break in Lexical
+        ngosen::test::AppQuirks lexical;
+        lexical.lagMs                = 10;
+        lexical.keepsFirstLineOnly   = true;
+        lexical.keepsLastEditPerTurn = true;
+        lexical.showsEnter           = true;
+        expect("behind text in Lexical", typed("ab mtn ", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba ");
+        expect("two in a row in Lexical, typing on", typed("ab dc mtn cd ", lexical), "ab Số 1" + paragraph + "phố Huế\nHà Nội Mẫu một" + paragraph + "\nMẫu ba cd ");
+        expect("Enter after it in Lexical", typed("ab mtn\r", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba\n");
+        expect("first in a field in Lexical", typed("mtn cd ", lexical), "Mẫu một\n\nMẫu ba cd ");
+        ngosen::test::AppQuirks inside = lexical;
+        inside.textAfterCursor         = " z";
+        expect("in front of text in Lexical", typed("ab mtn ", inside), "ab Mẫu một" + paragraph + "\nMẫu ba  z");
+        ngosen::test::AppQuirks firefox = lexical;
+        firefox.textAfterCursor         = "\u200b";
+        expect("behind text in Lexical on Firefox", typed("ab mtn ", firefox), "ab Mẫu một" + paragraph + "\nMẫu ba ");
+        ngosen::test::AppQuirks plain = lexical;
+        plain.keepsFirstLineOnly      = false;
+        expect("behind text elsewhere", typed("ab mtn cd ", plain), "ab Mẫu một\n\nMẫu ba cd ");
+    }
+
     // A shell runs a text of several lines as commands, so there the abbreviation stays as typed.
     void testMacroOfSeveralLines() {
         const auto typed = [](const Field& field, const ngosen::test::AppQuirks& quirks = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
@@ -11456,7 +11456,6 @@ int main() {
     testFirstPageEditHoldsKeys();
     testPageEditInterruptedByAnotherContext();
     testDoubleHyphen();
-    testMacroLinesBehindText();
     testSymbolMacro();
     testMixedMacro();
     testFrozenReport();
@@ -11682,6 +11681,7 @@ int main() {
     testDroppedDeletionKeptAcrossFocus();
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
+    testMacroLinesBehindText();
     testMacroOfSeveralLines();
     testXtermLearnedApp();
     testWebTerminalNames();

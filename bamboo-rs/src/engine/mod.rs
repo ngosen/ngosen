@@ -2858,9 +2858,7 @@ impl BambooEngine {
     /// read as quê em. `None` is Enter. Returns the word as the field shows it, when it ends here
     /// and is kept.
     fn settle_unmarked_word(&mut self, key: Option<char>) -> Option<String> {
-        let Some(mut unmarked) = self.unmarked.take() else {
-            return None;
-        };
+        let mut unmarked = self.unmarked.take()?;
         let shown = self.raw_text();
         let word = shown.to_lowercase();
         let ends = key.is_none_or(|key| WORD_ENDS.contains(key));

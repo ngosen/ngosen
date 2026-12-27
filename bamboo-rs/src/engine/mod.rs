@@ -2430,7 +2430,6 @@ impl BambooEngine {
             if keys.chars().count() > kept.keys {
                 self.kept = Some(kept);
                 self.retype_keys(&keys, false);
-                self.unmark_kept_word();
             } else if typed == kept.shown {
                 self.retype_keys(&keys, false);
             } else {
@@ -2695,7 +2694,7 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             return self.backspace();
         }
-        self.settle_unmarked_word(Some(key_char(key_val)));
+        let seen = self.settle_unmarked_word(Some(key_char(key_val)));
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
         // Clearing a set flag can change how the word shows.
@@ -2709,6 +2708,11 @@ impl BambooEngine {
             mut composed,
         } = self.get_commit_text(key_val, state, &old_text, shown);
         if ends_word {
+            // Backspace brings back what the field showed, not the reading taken up at the end.
+            if let Some(seen) = seen.filter(|_| !self.tail_dropped_from.is_empty()) {
+                self.dropped_word.clone_from(&seen);
+                self.tail_dropped_from = seen;
+            }
             self.commit_preedit_and_reset(new_text);
             return true;
         }
@@ -2718,13 +2722,15 @@ impl BambooEngine {
             composed = None;
         }
         self.note_broken_short_word(&old_text, &old_keys);
-        if self.breaks_kept_word(&old_text, &old_keys) {
+        let breaks = self.breaks_kept_word(&old_text, &old_keys);
+        if breaks {
             let kept = KeptWord {
                 shown: old_text,
                 keys: old_keys.chars().count(),
             };
             self.kept = Some(kept);
-            self.unmark_kept_word();
+        }
+        if self.unmark_kept_word() || breaks {
             new_text = self.get_preedit_string();
             composed = None;
         }
@@ -2816,9 +2822,9 @@ impl BambooEngine {
 
     /// Shows a kept word without its mark when the key after it was the last one typed again, which
     /// took the mark off, and the keys without it start an English word: `keee` shows kee.
-    fn unmark_kept_word(&mut self) {
+    fn unmark_kept_word(&mut self) -> bool {
         let Some(kept) = &self.kept else {
-            return;
+            return false;
         };
         let keys = self.raw_text();
         let typed: Vec<char> = keys.chars().collect();
@@ -2826,7 +2832,7 @@ impl BambooEngine {
             kept.keys.checked_sub(1).and_then(|at| typed.get(at)),
             typed.get(kept.keys),
         ) else {
-            return;
+            return false;
         };
         let before: String = typed[..kept.keys].iter().collect();
         let word: String = before
@@ -2841,35 +2847,44 @@ impl BambooEngine {
                 .get_processed_str(OutputOptions::FULL_TEXT)
                 != before
         {
-            return;
+            return false;
         }
         self.retype_keys(&word, true);
         self.unmarked = self.kept.take().map(|kept| UnmarkedWord { kept, keys });
+        true
     }
 
     /// Keeps the word after all once `key` rules out an English one, so that `queeem` is still
-    /// read as quê em. `None` is Enter.
-    fn settle_unmarked_word(&mut self, key: Option<char>) {
+    /// read as quê em. `None` is Enter. Returns the word as the field shows it, when it ends here
+    /// and is kept.
+    fn settle_unmarked_word(&mut self, key: Option<char>) -> Option<String> {
         let Some(mut unmarked) = self.unmarked.take() else {
-            return;
+            return None;
         };
-        let mut word = self.raw_text().to_lowercase();
-        let letter = key.filter(char::is_ascii_alphabetic);
-        let english = match letter {
-            Some(key) => {
-                word.push(key.to_ascii_lowercase());
-                self.english_words.starts_word(&word)
-            }
+        let shown = self.raw_text();
+        let word = shown.to_lowercase();
+        let ends = key.is_none_or(|key| WORD_ENDS.contains(key));
+        let english = match key {
             // Where stray keys are not dropped, the word stays as the user saw it.
-            None => !self.drop_kept_tail || self.english_words.contains(&word),
+            _ if ends => !self.drop_kept_tail || self.english_words.contains(&word),
+            Some(key) if key.is_ascii_alphabetic() => {
+                unmarked.keys.push(key);
+                let word = format!("{word}{}", key.to_ascii_lowercase());
+                if self.english_words.starts_word(&word) {
+                    self.unmarked = Some(unmarked);
+                    return None;
+                }
+                unmarked.keys.pop();
+                false
+            }
+            _ => self.english_words.contains(&word),
         };
-        if !english {
-            self.retype_keys(&unmarked.keys, false);
-            self.kept = Some(unmarked.kept);
-        } else if let Some(key) = letter {
-            unmarked.keys.push(key);
-            self.unmarked = Some(unmarked);
+        if english {
+            return None;
         }
+        self.retype_keys(&unmarked.keys, false);
+        self.kept = Some(unmarked.kept);
+        ends.then_some(shown)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`

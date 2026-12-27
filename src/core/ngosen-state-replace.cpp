@@ -1873,7 +1873,7 @@ namespace ngosen {
             finishReplacement("immediate", false);
     }
 
-    void TypingState::replayBufferedKeys(std::string committed, bool opensPreedit) {
+    void TypingState::replayBufferedKeys(std::string committed) {
         if (fixStrayBeforeCommit())
             return;
         // Under GNOME, mutter sends one text-input "done" per main-loop turn and clients keep only the
@@ -1903,8 +1903,13 @@ namespace ngosen {
         if (!buffered_keys_.empty())
             lockedWord_.reset();
         NGOSEN_INFO("Starting replay buffered keys");
-        replaying_       = true;
-        const auto guard = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
+        // Keys left for a later replay go on in the preedit too.
+        const auto drained = std::unique_ptr<TypingState, void (*)(TypingState*)>(this, [](TypingState* state) {
+            if (state->buffered_keys_.empty())
+                state->replayOpensPreedit_ = false;
+        });
+        replaying_         = true;
+        const auto guard   = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
         if (buffered_keys_.empty()) {
             commitLastReplayed(out);
             return;
@@ -1928,7 +1933,7 @@ namespace ngosen {
         }
         // A word still open goes on in the preedit, where the next key shows all of it.
         std::string open;
-        if (opensPreedit) {
+        if (replayOpensPreedit_) {
             open = std::exchange(oldPreBuffer_, std::string());
             if (isEndsWith(out, open))
                 out.resize(out.size() - open.size());
@@ -1961,8 +1966,21 @@ namespace ngosen {
         return std::nullopt;
     }
 
+    // Lines an editor leaves out have to be sent again before a key goes to the app.
+    bool TypingState::repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
+        auto repair = lineRepairFor(out);
+        if (!repair)
+            return false;
+        buffered_keys_.insert(buffered_keys_.begin(), keys.begin() + static_cast<std::ptrdiff_t>(i), keys.end());
+        commitReplayed(out);
+        startLineRepair(std::move(*repair));
+        return true;
+    }
+
     // Holds an Enter or Backspace after the commit as a typed Enter is, and leaves the keys after it for then.
     bool TypingState::holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key) {
+        if (repairsLinesFirst(keys, i, out))
+            return true;
         for (size_t j = i + 1; j < keys.size() && buffered_keys_.size() < MAX_BUFFERED_KEYS; ++j)
             buffered_keys_.push_back(keys[j]);
         commitReplayed(out);
@@ -1974,6 +1992,8 @@ namespace ngosen {
 
     // The word ends here as on a typed cursor move.
     bool TypingState::holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
+        if (repairsLinesFirst(keys, i, out))
+            return true;
         hasHistory_ = false;
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
@@ -2067,6 +2087,10 @@ namespace ngosen {
         std::string keyUtf8 = host_->keyText(sym);
         // Google Docs ignores a line break inside a commit, and Tab must move focus, so these go as keys.
         const std::optional<ngosen::EditKey> sent = replayedEditKey(sym, state);
+        if (mode() == ngosen::Mode::Off) {
+            if (const auto stops = replayKeyWhileOff(keys, i, out))
+                return *stops;
+        }
         // As for a typed key: a word that ended in the replay takes no Backspace into the next one.
         if (oldPreBuffer_.empty())
             backspaceInWord_ = false;
@@ -2079,6 +2103,17 @@ namespace ngosen {
             rawWord_ = false;
         }
         if (ngosen::key::isBackspace(sym)) {
+            // Nothing of it has reached the app yet, where the preedit would show the word a second time.
+            if (replayOpensPreedit_ && endsInPlainCharacter(out)) {
+                if (oldPreBuffer_.empty() || !isEndsWith(out, oldPreBuffer_)) {
+                    ngosen::utf8::eraseLastCodepoint(out);
+                    return false;
+                }
+                out.resize(out.size() - oldPreBuffer_.size());
+                dropLetterForBackspace();
+                out += oldPreBuffer_;
+                return false;
+            }
             // The Space fix still on its way can be taken back like one already shown.
             std::string       deletedPart;
             std::string       addedPart;
@@ -2108,7 +2143,7 @@ namespace ngosen {
             if (realtextLen.load(std::memory_order_acquire) > 0)
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
             // A forwarded Backspace could arrive after the next letter and erase that instead.
-            if (!out.empty() && (needsBackspaceReport() || ngosen::mayReadKeysPerFrame(host_->field()))) {
+            if (!out.empty() && ((out.find('\n') != std::string::npos && endsInPlainCharacter(out)) || needsBackspaceReport() || ngosen::mayReadKeysPerFrame(host_->field()))) {
                 ngosen::utf8::eraseLastCodepoint(out);
                 return false;
             }
@@ -2136,6 +2171,8 @@ namespace ngosen {
             return false;
         }
         if (sent == ngosen::EditKey::Tab || sent == ngosen::EditKey::ShiftTab) {
+            if (repairsLinesFirst(keys, i, out))
+                return true;
             // Like a typed Tab: it ends the word as it is and goes out at once, before focus moves on.
             commitReplayed(out);
             hasHistory_ = false;

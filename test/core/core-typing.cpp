@@ -8139,6 +8139,117 @@ namespace {
     }
 
     // Lexical, the editor of Messenger, keeps only the first line of a commit of several lines behind text.
+    struct PacedKeys {
+        std::string                                                       keys;
+        int                                                               gapMs = 30;
+        std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&)> then  = {};
+    };
+
+    std::string typedAtPace(const Field& field, ngosen::Mode mode, const ngosen::test::AppQuirks& quirks, const std::vector<PacedKeys>& parts) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro          = true;
+        resources.mutableOptions().enableMacroInOffMode = true;
+        resources.setMacros({{"mtn", "one\ntwo"}, {"mtb", "one\ntwo\nthree"}, {"hn", "Hanoi"}});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (const PacedKeys& part : parts) {
+            for (const char c : part.keys) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : c == '\r' ? ngosen::key::Return : static_cast<uint32_t>(c));
+                loop.pump(part.gapMs);
+            }
+            if (part.then) {
+                part.then(*app, state);
+                loop.pump(20);
+            }
+        }
+        loop.pump(700);
+        return app->text();
+    }
+
+    // The keys typed while the lines of a macro are sent again.
+    void testKeysDuringLineRepair() {
+        const Field             chrome  = makeField("ibus", true, "google-chrome.desktop");
+        const Field             firefox = makeField("fcitx4", true, "firefox");
+        ngosen::test::AppQuirks lexical;
+        lexical.lagMs                 = 10;
+        lexical.keepsFirstLineOnly    = true;
+        lexical.keepsLastEditPerTurn  = true;
+        lexical.showsEnter            = true;
+        ngosen::test::AppQuirks quiet = lexical;
+        quiet.textAfterCursor         = "\u200b";
+        quiet.silentCursorMoves       = true;
+        const std::string whole       = "ab one\n\ntwo";
+        const auto        expect = [](const std::string& name, const std::string& text, const std::string& expected) { check(text == expected, "line repair: " + name, text); };
+        for (const int gap : {0, 5, 15, 25, 40, 60})
+            expect("Enter " + std::to_string(gap) + " ms after Space", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r"}}), whole + " \n");
+        expect("letters and Enter", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", 5}, {"chaof\rab ", 5}}), whole + " chào\nab ");
+        expect("English letters", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"chafo ", 5}}), whole + " chafo ");
+        expect("a macro with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"hn hnx\b ", 5}}), whole + " Hanoi Hanoi ");
+        expect("a macro reopened with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"hnx \b\b ", 2}}), whole + " Hanoi ");
+        expect("a macro half typed with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn"}, {" ", 20}, {"h", 200}, {"n "}}), whole + " Hanoi ");
+        ngosen::test::AppQuirks line = quiet;
+        line.reportsCursorLine       = true;
+        expect("a field that reports the line of the cursor", typedAtPace(firefox, ngosen::Mode::Preedit, line, {{"ab mtn "}}), whole + " ");
+        const auto toSen = [](ngosen::test::FakeApp&, ngosen::TypingState&) { realMode = ngosen::Mode::Sen; };
+        expect("Gõ Sen after an Enter in the preedit", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 5}, {"\r", 400, toSen}, {"ddawtj ", 5}}),
+               whole + " \nđặt ");
+        expect("Backspace into a word in the preedit", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 20}, {"ab\b", 5}, {"c ", 200}}), whole + " ac ");
+        expect("Enter ends it in Firefox", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn\r"}}), whole + "\n");
+        ngosen::test::AppQuirks box;
+        box.joinsLinesOfPreedit = true;
+        box.showsEnter          = true;
+        expect("Enter ends it in Firefox's plain box", typedAtPace(firefox, ngosen::Mode::Preedit, box, {{"ab mtn\r"}}), "ab one\ntwo\n");
+        const auto click = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(0);
+        };
+        for (const int gap : {50, 55, 60, 65, 70, 75, 80}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, click}});
+            check(text.rfind("two", 0) != 0, "line repair: a click elsewhere after " + std::to_string(gap) + " ms", text);
+        }
+        const auto alike = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("ab one else", 5); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r", 1, alike}});
+            check(text.find('\n') == std::string::npos, "line repair: an Enter held for the field that lost focus, " + std::to_string(gap) + " ms", text);
+        }
+        // An Enter held for the old place could send the message from the new one.
+        for (const int gap : {30, 50, 70, 90, 110}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {"\r", gap, click}});
+            check(text.rfind('\n', 0) != 0, "line repair: Enter, then a click after " + std::to_string(gap) + " ms", text);
+        }
+        const auto clickAndLeave = [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(0);
+            state.deactivate(false);
+        };
+        for (const int gap : {50, 55, 60, 65, 70}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, clickAndLeave}});
+            check(text.rfind("two", 0) != 0, "line repair: a click, then another input method after " + std::to_string(gap) + " ms", text);
+        }
+        for (const int gap : {15, 35, 55, 75, 95})
+            expect("a macro typed across two repairs with Vietnamese off, " + std::to_string(gap) + " ms",
+                   typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 5}, {"h", gap}, {"n ", 0}}), "ab one\n\ntwo\nthree Hanoi ");
+        const auto same = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("ab one", 5); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, same}});
+            check(text == "ab one", "line repair: a field with the same text, " + std::to_string(gap) + " ms", text);
+        }
+        const auto withdraw = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.withdrawText(); };
+        for (const int gap : {50, 55, 60, 65, 70, 75})
+            expect("text withdrawn after " + std::to_string(gap) + " ms", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, withdraw}}), whole + " ");
+        const auto move = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("", 5); };
+        for (const int gap : {35, 45, 55, 65}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, move}, {"chaof ", 60}});
+            check(text.find("chão") == std::string::npos, "line repair: keys held for the field that lost focus after " + std::to_string(gap) + " ms", text);
+        }
+    }
+
     void testMacroLinesBehindText() {
         const Field     chrome = makeField("ibus", true, "google-chrome.desktop");
         const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}, {"ds", "1\n2\n3\n4\n5"}};
@@ -11772,6 +11883,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testMacroLinesBehindText();
+    testKeysDuringLineRepair();
     testMacroOfSeveralLines();
     testXtermLearnedApp();
     testWebTerminalNames();

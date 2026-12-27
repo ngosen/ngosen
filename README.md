@@ -226,13 +226,22 @@ Xoá file `/etc/apt/preferences.d/ngosen-fcitx5` rồi `sudo apt upgrade` nếu 
 # flake.nix
 inputs.ngosen.url = "github:ngosen/ngosen";
 
-# configuration.nix
+# configuration.nix, nhận inputs qua specialArgs
 i18n.inputMethod = {
   enable = true;
   type = "fcitx5";
   fcitx5.addons = [ inputs.ngosen.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 };
 ```
+
+Để máy tải bản build sẵn thay vì tự build mỗi lần cập nhật, thêm vào `configuration.nix`:
+```nix
+nix.settings = {
+  substituters = [ "https://ngosen.cachix.org" ];
+  trusted-public-keys = [ "ngosen.cachix.org-1:Jw9PFe+fgcd9L3cXu4CiaN1Vk0ifrrApj+1pXcl/AzU=" ];
+};
+```
+Chạy `sudo nixos-rebuild switch` một lần với phần này trước, rồi mới thêm hoặc cập nhật Ngó Sen. Đừng đặt `inputs.ngosen.inputs.nixpkgs.follows`, vì khi đó máy vẫn phải tự build.
 
 Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem tại [TU-DUNG.md](TU-DUNG.md).
 

@@ -100,11 +100,12 @@ def parse(text):
             if word in SCOPE_WORDS:
                 scopes.update({key.lower(): SCOPE_WORDS[word] for key in keys})
             continue
-        if not line or header or line.startswith(";"):
+        if not line or header:
             continue
         key, found, value = line.partition(separator)
-        # A macro in EVKey, where a key may begin with #; anything else after one is a comment.
-        if line.startswith("#") and (not found or any(c.isspace() for c in key)):
+        # Unikey and EVKey have no comments, so a key may begin with either mark; a line that holds
+        # no key after one is a note.
+        if line.startswith(("#", ";")) and (not found or any(c.isspace() for c in key.strip())):
             continue
         entry = _entry(key, value.strip())
         if entry:

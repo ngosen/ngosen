@@ -2301,6 +2301,10 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "x\b>= ");
         check(text == "≥ ", "symbol macro: typed at a field start after Backspace", text);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(wayland, "a #dc ;tk ;; #dcx x#dc # ", {{"#dc", "địa chỉ"}, {";tk", "số"}, {";;", "hết"}, {"#", "số nhà"}}, mode);
+            check(text == "a địa chỉ số hết #dcx x#dc số nhà ", "symbol macro: a key that begins with # or ;", text);
+        }
         ngosen::test::AppQuirks nbsp;
         nbsp.reportsTrailingNbsp = true;
         nbsp.resetsAfterCommit   = true;

@@ -76,13 +76,16 @@ class ReadTest(unittest.TestCase):
             "vui": ": 😊",
             "muc": "  - thụt vào ",
             "tab": "    ",
+            "#dc": "địa chỉ",
+            ";;": "hết",
         }
         text = "".join(
             f"{k}\t{v}\r\n".replace("\n", "\ufffe", v.count("\n")) for k, v in rows.items()
         )
-        read = macro_file.read(self.file((text + "#no\tx\r\n").encode(), "Ngosen-Macros.TSV"))
+        text += "#đc\tx\r\n"
+        read = macro_file.read(self.file(text.encode(), "Ngosen-Macros.TSV"))
         self.assertEqual({e["Key"]: e["Value"] for e in read.entries}, rows)
-        self.assertEqual(read.skipped, [8])
+        self.assertEqual(read.skipped, [10])
 
     def test_a_file_saved_here_under_the_windows_suffix_comes_back(self):
         path = os.path.join(self.folder.name, "macros.tsv")
@@ -116,10 +119,25 @@ class ReadTest(unittest.TestCase):
         macro_file.write(path, [{"Key": "a", "Value": "one\r\ntwo"}])
         self.assertEqual(macro_file.read(path).entries, [{"Key": "a", "Value": "one\ntwo"}])
 
-    def test_reports_a_macro_whose_key_begins_with_a_hash(self):
-        found = macro_file.parse("# ghi chú: của tôi\n#kg:khô gà\nko:không\n")
-        self.assertEqual(found.entries, [{"Key": "ko", "Value": "không"}])
-        self.assertEqual(found.skipped, [2])
+    def test_a_line_after_a_mark_is_a_macro_or_a_note(self):
+        notes = "# ghi chú: của tôi\n; ghi chú: x\n;to do\n#!/bin/sh\n#\n;\n"
+        found = macro_file.parse(notes + "#kg:khô gà\n;tk:số: 1\n;;:hết\n;ngosen:x\n#đc:y\n")
+        self.assertEqual(
+            [(e["Key"], e["Value"]) for e in found.entries],
+            [("#kg", "khô gà"), (";tk", "số: 1"), (";;", "hết"), (";ngosen", "x")],
+        )
+        self.assertEqual(found.skipped, [11])
+
+    def test_keys_that_begin_with_a_mark_survive_a_file(self):
+        entries = [
+            {"Key": "#dc", "Value": "địa chỉ", "Scope": "English"},
+            {"Key": ";;", "Value": "hết", "Scope": "Vietnamese"},
+            {"Key": ";ngosen", "Value": "english hn"},
+            {"Key": "hn", "Value": "Hà Nội"},
+        ]
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, entries)
+        self.assertEqual(macro_file.read(path), macro_file.Read(entries, []))
 
     def test_two_bars_split_nothing_in_a_unikey_file(self):
         found = macro_file.parse("or:a||b\n")
@@ -176,7 +194,7 @@ class ReadTest(unittest.TestCase):
 
     def test_a_file_of_only_unusable_lines_names_them(self):
         with self.assertRaisesRegex(ValueError, "No macros found.* 1, 2"):
-            macro_file.read(self.file("#a:một\n#b:hai\n".encode()))
+            macro_file.read(self.file("#á:một\n#é:hai\n".encode()))
 
     def test_line_breaks_around_a_text_come_back(self):
         path = os.path.join(self.folder.name, "out.txt")

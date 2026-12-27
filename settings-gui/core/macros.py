@@ -36,20 +36,18 @@ EXAMPLES = {
 
 # A key with symbols, as `>=` for ≥ or `g.h` for GitHub, is replaced once typed at a word start, as
 # the engine ends a word at each symbol; its letters are the plain keys typed. In macro files a colon
-# parts key from text, and a line beginning with # or ; is a comment.
+# parts key from text.
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
 INVALID_KEY = N_(
-    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
+    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons."
 )
 
 
 def is_invalid_key(key):
     if not key:
         return False
-    if key.startswith(("#", ";")):
-        return True
     if key.isalnum():
         return False
     typed = all(c in KEY_SYMBOLS or (c.isascii() and c.isalnum()) for c in key)

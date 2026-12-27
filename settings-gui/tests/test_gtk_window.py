@@ -2696,11 +2696,11 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         pills = [b for b in buttons if b.has_css_class("pill")]
         self.assertEqual([b.get_halign() for b in pills], [Gtk.Align.CENTER])
 
-    def assert_scrolled_to(self, open_it):
+    def assert_scrolled_to(self, open_it, height=500):
         """open_it(window) focuses a row low on a page never shown; the page must scroll to it."""
         w = window.Window(None, FakeDBusHandler())
         self.addCleanup(w.destroy)
-        w.set_default_size(900, 500)
+        w.set_default_size(900, height)
         w.present()
         row = open_it(w)
         adjustment = row.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
@@ -2736,7 +2736,8 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.show_tips()
             return w.whats_new.tip_rows[0]
 
-        self.assert_scrolled_to(open_tips)
+        # Low enough that the tips start out of sight after a release with few new features.
+        self.assert_scrolled_to(open_tips, height=300)
 
     def test_open_setting_shows_the_page_and_focuses_the_button(self):
         self.assertTrue(self.window.open_setting("ModeMenuKey"))

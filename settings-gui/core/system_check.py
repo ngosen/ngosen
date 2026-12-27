@@ -1029,6 +1029,14 @@ def _portal_answered():
     return {"(true,)": True, "(false,)": False}.get(_output(call).strip())
 
 
+def _is_program(comm, name):
+    """Whether comm, a process name as the kernel cuts it, is the program called name.
+
+    NixOS moves a program it wraps to .name-wrapped.
+    """
+    return comm == name or comm == f".{name}-wrapped"[:15]
+
+
 def _pids_named(name, proc="/proc"):
     """Directories under proc of this user's processes called name."""
     try:
@@ -1044,7 +1052,7 @@ def _pids_named(name, proc="/proc"):
                 continue
             # Any process can pick a name that is not UTF-8.
             with open(os.path.join(path, "comm"), encoding="utf-8", errors="replace") as f:
-                if f.read().strip() == name:
+                if _is_program(f.read().strip(), name):
                     found.append(path)
         except OSError:
             continue
@@ -1058,7 +1066,7 @@ def _fcitx5_started_by_kwin(proc="/proc"):
                 # A program name may hold spaces and brackets, so count from its closing one.
                 parent = f.read().rpartition(")")[2].split()[1]
             with open(os.path.join(proc, parent, "comm"), encoding="utf-8", errors="replace") as f:
-                if f.read().strip() == "kwin_wayland":
+                if _is_program(f.read().strip(), "kwin_wayland"):
                     return True
         except (OSError, IndexError):
             continue
@@ -1102,7 +1110,7 @@ def ibus_owns_session(env, proc="/proc", machine_id=None):
         with open(
             os.path.join(proc, match.group(1), "comm"), encoding="utf-8", errors="replace"
         ) as f:
-            return f.read().strip() == "ibus-daemon"
+            return _is_program(f.read().strip(), "ibus-daemon")
     except OSError:
         return False
 

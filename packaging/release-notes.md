@@ -6,6 +6,7 @@ Version 1.23.0 phát hành ngày 27/12/2026. Bạn có thể lưu mẫu tin nh�
 - Trong terminal, từ gõ tắt có nội dung nhiều dòng giữ nguyên chữ đã gõ, để terminal không chạy từng dòng như lệnh (#1673).
 - Chuyển mã hoặc gõ tắt đoạn quá dài không còn làm Chrome trên Wayland tắt đột ngột hay mất chữ (#1671, #1683, #1685, #1688).
 - Gõ `didn't`, `isn't`, `off` nay giữ đúng chữ đã gõ (#1672).
+- Trên NixOS, máy có thể tải bản build sẵn từ `ngosen.cachix.org` thay vì tự build; cách bật nằm trong [README](https://github.com/ngosen/ngosen#readme), mục NixOS (#1700).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,7 +42,7 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.0-1 được test ngày 27/12/2026 bằng các gói do CI build từ PR phát hành #1699. Gói của lần đẩy `4057aaa9` được gõ ở mọi app dưới đây, trừ Konsole và kitty trên Wayland. Hai app đó, phím chuyển mã, nâng cấp và nút ưu tiên tiếng Anh được thử trên gói `b048d4b3`, trước khi sửa lỗi `NAT is enabled` ra `NAT í enabled`.
+Version 1.23.0-1 được test ngày 27/12/2026 bằng các gói do CI build từ PR phát hành #1699. Gói của lần đẩy `4057aaa9` được gõ ở mọi app dưới đây, trừ Konsole và kitty trên Wayland. Hai app đó, phím chuyển mã, nâng cấp và nút ưu tiên tiếng Anh được thử trên gói `b048d4b3`, trước khi sửa lỗi `NAT is enabled` ra `NAT í enabled`. Phần cho NixOS (#1700, #1701) thêm vào sau đó và không đổi cách gõ, nên các gói không được gõ lại.
 
 Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 20 đến 28 dòng có từ nhiều dấu, từ tiếng Anh trùng phím, gõ tắt nhiều dòng, từ gõ tắt bắt đầu bằng `#` và `;`, và thao tác xoá lùi rồi gõ tiếp.
 
@@ -61,4 +62,4 @@ Lỗi còn lại, đều có từ 1.22.0:
 - Trong Writer, chữ đầu câu được Writer tự viết hoa thì xoá dấu cách rồi gõ tiếp có lúc không sửa được (`coongj`, xoá lùi, `ws` ra `Cộngws`).
 - Trong Firefox trên KDE Wayland, `chổ` đã trả lại bằng Backspace đôi lúc vẫn bị sửa thành `chỗ`.
 
-Chưa test: các desktop khác, Chrome, và đoạn dài trên 4.000 byte trong Chrome với gói này.
+Chưa test: máy NixOS thật, các desktop khác, Chrome, và đoạn dài trên 4.000 byte trong Chrome với gói này.

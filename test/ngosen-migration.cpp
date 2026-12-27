@@ -421,6 +421,12 @@ namespace {
         check("one other fcitx5 is found", pids.size() == 1 && pids.front() == 100);
         pids = ngosen::processesNamed(dir, "fcitx5", getuid(), 1);
         check("both fcitx5 processes are found", pids.size() == 2);
+        std::ofstream(dir / "100" / "comm") << ".fcitx5-wrapped\n";
+        std::ofstream(dir / "101" / "comm") << ".ibus-daemon-wr\n";
+        pids = ngosen::processesNamed(dir, "fcitx5", getuid(), 102);
+        check("a fcitx5 that NixOS wraps is found", pids.size() == 1 && pids.front() == 100);
+        pids = ngosen::processesNamed(dir, "ibus-daemon", getuid(), 102);
+        check("a wrapped name that the kernel cut is found", pids.size() == 1 && pids.front() == 101);
         check("another user's processes are skipped", ngosen::processesNamed(dir, "fcitx5", getuid() + 1, 1).empty());
         check("a missing folder finds nothing", ngosen::processesNamed(dir / "missing", "fcitx5", getuid(), 1).empty());
         std::filesystem::remove_all(dir);

@@ -430,8 +430,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
-msgstr "Version 1.22: chọn khi nào từng từ gõ tắt bung, xoá lùi về chữ trước để sửa tiếp. Xem thêm ở trang Có gì mới & mẹo."
+msgid "Version 1.23: save messages of several lines as macros, and type is for í. See What's new for more."
+msgstr "Version 1.23: lưu mẫu tin nhắn nhiều dòng trong gõ tắt, gõ is ra í. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1267,6 +1267,22 @@ msgstr "Đang bớt khoảng {} số phím so với gõ đủ chữ."
 #: settings-gui/core/page_status.py
 msgid "Saves about {} of the keys."
 msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Messages of several lines"
+msgstr "Mẫu tin nhắn nhiều dòng"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Multi-line templates…” saves a message of up to 2,000 characters as one macro. A macro key can now start with # or ;, such as #dc."
+msgstr "Ở trang Gõ nhanh, bấm Soạn mẫu nhiều dòng… để lưu cả tin nhắn, tối đa 2.000 ký tự, thành một từ gõ tắt. Từ gõ tắt nay bắt đầu được bằng # hoặc ;, như #dc."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Typing is gives í"
+msgstr "Gõ is ra í"
+
+#: settings-gui/core/whats_new_content.py
+msgid "In Telex, is and if on their own now give í and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
+msgstr "Với Telex, gõ riêng is, if nay ra í, ì, kể cả khi cập nhật từ bản trước. Sau từ tiếng Anh thì vẫn giữ tiếng Anh. Muốn ra tiếng Anh trước như cũ, bật Ưu tiên từ tiếng Anh trùng phím."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A macro for English, Vietnamese or both"

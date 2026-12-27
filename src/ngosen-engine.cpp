@@ -873,9 +873,8 @@ namespace fcitx {
             // The text names the release, so it changes with each feature release.
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
-                "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."), std::vector<std::string>{"open", _("Show")},
-                neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
+                "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"), _("Version 1.23: save messages of several lines as macros, and type is for í. See What's new for more."),
+                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
 #endif

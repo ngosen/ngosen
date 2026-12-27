@@ -151,6 +151,30 @@ fn a_number_or_closing_quote_after_a_name_keeps_the_english() {
 }
 
 #[test]
+fn a_name_or_acronym_that_reads_as_unmarked_vietnamese_keeps_the_english() {
+    for keys in [
+        "NAT is enabled ",
+        "The PoC is ready ",
+        "Tien is here ",
+        "VPN is on ",
+        "The LAN is down ",
+        "CEO of ABC ",
+    ] {
+        assert_eq!(typed(keys), keys);
+    }
+    assert_eq!(typed("Em is "), "Em í ");
+    assert_eq!(typed("EM IS "), "EM Í ");
+}
+
+#[test]
+fn an_opening_quote_parts_a_word_from_the_one_before() {
+    assert_eq!(typed("search \"this nghieemj\" "), "search \"thí nghiệm\" ");
+    assert_eq!(typed("Windows \"is "), "Windows \"í ");
+    assert_eq!(typed("Windows “is "), "Windows “í ");
+    assert_eq!(typed("\"Windows 11\" is "), "\"Windows 11\" is ");
+}
+
+#[test]
 fn the_syllable_comes_first_while_marks_are_added() {
     let table = shipped_table();
     let typed = |adds_marks, prefers_english, keys: &str| {

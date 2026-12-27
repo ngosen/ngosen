@@ -329,7 +329,7 @@ const EVERYDAY_LOANWORDS: [&str; 12] = [
     "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
     "store",
 ];
-/// What may stand between two words without parting them, as in `Windows 11 is`.
+/// What may stand between two words without parting them, as in `Windows 11 is`; see WordBefore::then.
 const NUMBER_OR_QUOTE: &str = "0123456789\"“”";
 // English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
 const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
@@ -658,6 +658,22 @@ pub(crate) struct WordBefore {
     word: String,
     /// The word before it has Vietnamese marks, so a loanword here is in a Vietnamese sentence.
     after_vietnamese: bool,
+    /// A Space was typed last, so a quote now opens.
+    spaced: bool,
+}
+
+impl WordBefore {
+    /// The word once `text` of Spaces, digits and quotes follows it; an opening quote parts it from
+    /// the next word.
+    fn then(mut self, text: &str) -> Option<WordBefore> {
+        for c in text.chars() {
+            if c == '“' || c == '"' && self.spaced {
+                return None;
+            }
+            self.spaced = c == ' ';
+        }
+        Some(self)
+    }
 }
 
 /// What was typed when a word was picked in its place.
@@ -1028,11 +1044,18 @@ impl BambooEngine {
                 && PARTICLES.contains(&keys)
                 && EVERYDAY_LOANWORDS.contains(&word.as_str());
             // A word that spells no syllable, as the name Windows, is foreign too.
+            // So is an acronym, unless all is typed in capitals. A capital also tells a name from
+            // Vietnamese typed without marks.
+            let capitals = before.word.chars().filter(|c| c.is_uppercase()).count();
+            let acronym = capitals > 1 && !self.raw_text().chars().any(char::is_uppercase);
             let foreign = ENGLISH_SURE.contains(&word)
                 || syllable_in_use(keys)
                     && !has_any_vietnamese_rune(&word)
-                    && misspells_syllable(&word)
-                    && (self.english_words.contains(&word) || !spells_unmarked_syllable(&word));
+                    && (acronym
+                        || misspells_syllable(&word)
+                            && (capitals > 0
+                                || self.english_words.contains(&word)
+                                || !spells_unmarked_syllable(&word)));
             !particle && foreign
         })
     }
@@ -2053,9 +2076,10 @@ impl BambooEngine {
                 [word] if s.trim_end_matches([' ', '"', '”']) == *word => Some(WordBefore {
                     word: word.to_string(),
                     after_vietnamese,
+                    spaced: s.ends_with(' '),
                 }),
                 [] if s.chars().all(|c| NUMBER_OR_QUOTE.contains(c) || c == ' ') => {
-                    self.word_before.take()
+                    self.word_before.take().and_then(|before| before.then(&s))
                 }
                 _ => None,
             };
@@ -2508,11 +2532,12 @@ impl BambooEngine {
         if between_words
             && self.preedit_text.is_empty()
             && !self.committed_now
-            && key_val != KEY_SPACE
             && (key_val == KEY_BACKSPACE || Self::types_on(key_val, state))
-            && !NUMBER_OR_QUOTE.contains(key_char(key_val))
         {
-            self.word_before = None;
+            let c = key_char(key_val);
+            self.word_before = (self.word_before.take())
+                .filter(|_| c == ' ' || NUMBER_OR_QUOTE.contains(c))
+                .and_then(|before| before.then(c.encode_utf8(&mut [0; 4])));
         }
         if key_char(key_val) == '\'' {
             self.quote_open |= between_words;

@@ -17,6 +17,27 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.23",
+        "title": N_("Messages of several lines"),
+        "how": N_(
+            "On the Quick typing page, “Multi-line templates…” saves a message of up to 2,000 characters"
+            " as one macro. A macro key can now start with # or ;, such as #dc."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.23",
+        "title": N_("Typing is gives í"),
+        "how": N_(
+            "In Telex, is and if on their own now give í and ì, also if you are updating. After an English"
+            " word they stay English. To get English first again, turn on “Prefer English words with the"
+            " same keys”."
+        ),
+        "example": "em is → em í",
+        "target": ("setting", "PreferEnglish"),
+    },
+    {
         "version": "1.22",
         "title": N_("A macro for English, Vietnamese or both"),
         "how": N_(

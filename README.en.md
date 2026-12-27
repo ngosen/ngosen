@@ -425,7 +425,7 @@ The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` 
 `XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
 
 ```sh
-pkill -x fcitx5
+fcitx5-remote -e
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 
@@ -504,7 +504,7 @@ curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh
 ### NixOS
 
 Add this repo's flake to your configuration, then add the package to the fcitx5 addon list.
-Nix builds from the source in this repo:
+Without the cache below, Nix builds from the source in this repo:
 
 ```nix
 # flake.nix
@@ -517,6 +517,18 @@ i18n.inputMethod = {
   fcitx5.addons = [ inputs.ngosen.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 };
 ```
+
+To download prebuilt packages instead of building each update, add this to `configuration.nix`:
+
+```nix
+nix.settings = {
+  substituters = [ "https://ngosen.cachix.org" ];
+  trusted-public-keys = [ "ngosen.cachix.org-1:Jw9PFe+fgcd9L3cXu4CiaN1Vk0ifrrApj+1pXcl/AzU=" ];
+};
+```
+
+Run `sudo nixos-rebuild switch` once with this part first, then add or update Ngó Sen. Do not set
+`inputs.ngosen.inputs.nixpkgs.follows`: your machine would then build the package itself.
 
 CI builds the package, runs tests and loads it into fcitx5 on a virtual X display.
 Open an issue if you encounter a problem. To build from a local clone, see the NixOS section in

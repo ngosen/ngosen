@@ -11,6 +11,7 @@
 #include "ngosen-utf8.h"
 
 #include <algorithm>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -50,20 +51,24 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
+        bool hasThreeWords(const std::string& text) {
+            std::istringstream words(text);
+            std::string        word;
+            return words >> word && words >> word && words >> word;
+        }
+
         // GTK 4 does not report what Ctrl+A selects, nor on Wayland any selection over 4000 bytes, so its last
-        // report has the cursor where it was before. That report shows the whole text, or near 4000 bytes of it.
+        // report has the cursor where it was before. It shows the line of the cursor and three words to each side,
+        // which are all inside the selection, or inside it up to the cursor when it was made backwards.
         bool mayPredate(const Surrounding& s, const std::string& primary) {
             constexpr size_t ReportBytes = 4000;
-            constexpr size_t CutBytes    = 16; // lost at both ends to whole characters
             if (!s.isValid() || !utf8::validate(s.text()))
                 return false;
-            const std::string& text = s.text();
-            if (text == primary)
+            if (s.text() == primary)
                 return true;
-            if (primary.size() <= ReportBytes || text.size() < ReportBytes - CutBytes)
-                return false;
-            const std::string before = text.substr(0, byteOffset(text, s.cursor()));
-            return (!before.empty() && isEndsWith(primary, before)) || primary.find(text) != std::string::npos;
+            const std::string before = s.text().substr(0, byteOffset(s.text(), s.cursor()));
+            return (hasThreeWords(s.text()) && primary.find(s.text()) != std::string::npos) ||
+                (primary.size() > ReportBytes && hasThreeWords(before) && isEndsWith(primary, before));
         }
 
         // An editor on a web page can put other white space in the primary selection than it reports.

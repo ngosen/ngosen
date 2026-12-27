@@ -387,6 +387,13 @@ fn has_one_key(keys: &[char]) -> bool {
     keys.iter().all(|c| *c == keys[0])
 }
 
+/// A kept word shown without its mark, with all the keys typed for it.
+#[derive(Clone)]
+struct UnmarkedWord {
+    kept: KeptWord,
+    keys: String,
+}
+
 #[derive(Clone)]
 struct KeptWord {
     shown: String,
@@ -449,6 +456,8 @@ pub struct BambooEngine {
     pub(crate) own_words: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
+    /// The word whose mark the last key took off, as its keys may go on to an English one.
+    unmarked: Option<UnmarkedWord>,
     /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
@@ -721,6 +730,7 @@ impl BambooEngine {
             own_words: Arc::default(),
             retyping_kept: false,
             kept: None,
+            unmarked: None,
             drop_kept_tail: false,
             fix_misspellings: false,
             my_words: None,
@@ -2223,6 +2233,7 @@ impl BambooEngine {
         self.syllable_meant = false;
         self.keys_by_context = false;
         self.kept = None;
+        self.unmarked = None;
         self.without_stray_key = None;
         self.stray_keys = 0;
     }
@@ -2673,8 +2684,10 @@ impl BambooEngine {
             return false;
         }
         if key_val == KEY_BACKSPACE {
+            self.unmarked = None;
             return self.backspace();
         }
+        self.settle_unmarked_word(char::from_u32(key_val));
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
         // Clearing a set flag can change how the word shows.
@@ -2698,10 +2711,17 @@ impl BambooEngine {
         }
         self.note_broken_short_word(&old_text, &old_keys);
         if self.breaks_kept_word(&old_text, &old_keys) {
-            self.kept = Some(KeptWord {
+            let kept = KeptWord {
                 shown: old_text,
                 keys: old_keys.chars().count(),
-            });
+            };
+            if self.may_go_on_in_english(&old_keys) {
+                let keys = self.raw_text();
+                self.retype_keys(&old_keys, true);
+                self.unmarked = Some(UnmarkedWord { kept, keys });
+            } else {
+                self.kept = Some(kept);
+            }
             new_text = self.get_preedit_string();
             composed = None;
         }
@@ -2782,8 +2802,6 @@ impl BambooEngine {
             && self.dictionary.contains(&old_text.to_lowercase())
             && self.teencode_word().is_none()
             && !self.retones_into_word(old_text)
-            // The third e of `keee` takes the hat off kê, and the keys show as ke held.
-            && self.elongated_word().is_none()
             && (self.retyping_kept || {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
@@ -2791,6 +2809,37 @@ impl BambooEngine {
             && !self.goes_on_past_short_final(old_text, old_keys)
             // Letters after the horn mean it was none, as in `loongwriter`.
             && self.horned_word(old_keys).is_none()
+    }
+
+    /// Whether the key just typed again only took a mark off, leaving `old_keys`, which start an
+    /// English word: the third e of `keee` on the way to `keep`.
+    fn may_go_on_in_english(&self, old_keys: &str) -> bool {
+        let keys: Vec<char> = self.raw_text().to_lowercase().chars().collect();
+        keys.len() >= 2
+            && keys[keys.len() - 1] == keys[keys.len() - 2]
+            && self.preeditor.get_processed_str(OutputOptions::FULL_TEXT) == old_keys
+            && self.english_words.starts_word(&old_keys.to_lowercase())
+    }
+
+    /// Keeps the word after all when `key` does not go on with an English one, so that `queeem`
+    /// is still read as quê em.
+    fn settle_unmarked_word(&mut self, key: Option<char>) {
+        let Some(UnmarkedWord { kept, keys }) = self.unmarked.take() else {
+            return;
+        };
+        let mut word = self.raw_text().to_lowercase();
+        let english = match key.filter(char::is_ascii_alphabetic) {
+            Some(key) => {
+                word.push(key.to_ascii_lowercase());
+                self.english_words.starts_word(&word)
+            }
+            // Where stray keys are not dropped, the word stays as the user saw it.
+            None => !self.drop_kept_tail || self.english_words.contains(&word),
+        };
+        if !english {
+            self.retype_keys(&keys, false);
+            self.kept = Some(kept);
+        }
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -3252,6 +3301,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.syllable_meant = false;
         self.kept = None;
+        self.unmarked = None;
     }
 
     /// `reset` for a front end that cannot show a change to the word just committed. The word still
@@ -3698,6 +3748,7 @@ impl BambooEngine {
         self.broken_short_word = None;
         self.kept_before_own = None;
         self.kept = None;
+        self.unmarked = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.

@@ -212,41 +212,86 @@ fn the_search_for_a_split_is_not_made_again_by_the_commit() {
     assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 0);
 }
 
-#[test]
-fn a_vowel_typed_again_takes_the_hat_off() {
-    let dir = TempDir::new("hat-off");
+/// Types `keys`, `⌫` for Backspace, and returns the field with the word being typed.
+fn field(t: &mut Typing, drops_tail: bool, keys: &str) -> String {
+    let mut text = String::new();
+    for c in keys.chars() {
+        t.set_drop_kept_tail(drops_tail && matches!(c, ' ' | '.'));
+        let key = if c == '⌫' {
+            Key::Backspace
+        } else {
+            key_of(c)
+        };
+        type_key(t, &mut text, key);
+    }
+    text + t.preedit()
+}
+
+/// Checks `keys` with stray keys dropped, with and without typos fixed.
+fn check_fields(cases: &[(&str, &str)]) {
+    let dir = TempDir::new("unmarked");
     let store = open(&dir.learned());
-    for (keys, text) in [
+    let english = include_str!("../../../../data/english-common.txt");
+    for (keys, text) in cases {
+        let mut plain = Typing::new(&Settings::default(), &Lists::new(english, KEEP));
+        assert_eq!(field(&mut plain, true, keys), *text, "{keys}");
+        let mut fixing = fixing_with_shipped_words(&store);
+        assert_eq!(field(&mut fixing, true, keys), *text, "{keys}, fixing");
+    }
+}
+
+#[test]
+fn a_vowel_typed_again_takes_the_hat_off_an_english_word() {
+    check_fields(&[
+        ("keee", "kee"),
+        ("keeep", "keep"),
         ("keeep ", "keep "),
         ("Keeep ", "Keep "),
         ("keeeps ", "keeps "),
+        ("keeeper.", "keeper."),
         ("cheeek ", "cheek "),
+        ("cheeers ", "cheers "),
+        ("cheeese ", "cheese "),
         ("queeen ", "queen "),
-        // Until another letter follows, the vowel may as well be held for feeling.
-        ("keee ", "keee "),
-        ("xeee ", "xeee "),
-        // A stray key still leaves the word alone.
-        ("dduowcjd ", "đượcd "),
-        ("khoonggg ", "khônggg "),
-    ] {
-        let mut plain = Typing::new(
-            &Settings::default(),
-            &Lists::new(include_str!("../../../../data/english-common.txt"), KEEP),
-        );
-        let mut typed = String::new();
-        for c in keys.chars() {
-            if c == ' ' {
-                assert_eq!(plain.preedit(), text.trim_end(), "{keys} before Space");
-            }
-            type_key(&mut plain, &mut typed, key_of(c));
-        }
-        assert_eq!(typed, text, "{keys}");
-        if !keys.starts_with("dd") {
-            assert_eq!(
-                spaced(&mut fixing_with_shipped_words(&store), keys),
-                text,
-                "{keys} with typos fixed"
-            );
-        }
+    ]);
+}
+
+#[test]
+fn backspace_after_a_hat_taken_off_deletes_one_letter() {
+    check_fields(&[
+        ("keee⌫", "ke"),
+        ("keee⌫⌫", "k"),
+        ("keee⌫e", "kê"),
+        ("keeep⌫", "kee"),
+        ("keeep⌫p ", "keep "),
+    ]);
+}
+
+#[test]
+fn a_vowel_typed_again_before_no_english_word_is_read_as_before() {
+    check_fields(&[
+        ("queeem ", "quê em "),
+        ("cheeem ", "chê em "),
+        ("quee ", "quê "),
+        ("queee ", "quê "),
+        ("keeee ", "kêee "),
+    ]);
+}
+
+#[test]
+fn a_hat_taken_off_stays_off_where_no_key_is_dropped() {
+    let english = include_str!("../../../../data/english-common.txt");
+    for (keys, text) in [("keee ", "kee "), ("keee.", "kee.")] {
+        let mut t = Typing::new(&Settings::default(), &Lists::new(english, KEEP));
+        assert_eq!(field(&mut t, false, keys), text, "{keys}");
     }
+}
+
+#[test]
+fn a_word_left_with_its_hat_off_does_not_come_back_in_the_next_field() {
+    let english = include_str!("../../../../data/english-common.txt");
+    let mut t = Typing::new(&Settings::default(), &Lists::new(english, KEEP));
+    assert_eq!(field(&mut t, true, "keee"), "kee");
+    t.reset();
+    assert_eq!(field(&mut t, true, "em "), "em ");
 }

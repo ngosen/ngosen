@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Trên NixOS, máy có thể tải bản Ngó Sen build sẵn từ `ngosen.cachix.org` thay vì tự build. Cách bật nằm trong README, mục NixOS. (#PRNUM)
+- Trên NixOS, máy có thể tải bản Ngó Sen build sẵn từ `ngosen.cachix.org` thay vì tự build. Cách bật nằm trong README, mục NixOS. (#1700)
 
 ### Sửa
 

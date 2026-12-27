@@ -398,6 +398,15 @@ namespace ngosen::test {
                 if (state_ && state_->isEmptyHistory())
                     state_->appReset();
             });
+        const size_t lineEnd    = text.find('\n');
+        const bool   behindText = cursor_ > 0 && text_[cursor_ - 1] != U'\n' && text.find_first_not_of('\n') != std::string::npos;
+        if (quirks_.keepsFirstLineOnly && lineEnd != std::string::npos && behindText) {
+            later(quirks_.lagMs, [this, line = utf8::decode(text.substr(0, lineEnd))] {
+                text_.insert(cursor_, line);
+                changed();
+            });
+            return;
+        }
         const uint64_t nowUs = monotonicUs();
         if (updateDueAt_ > nowUs && updateDueAt_ - nowUs <= CrossingUs)
             return;

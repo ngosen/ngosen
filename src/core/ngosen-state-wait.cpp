@@ -573,6 +573,7 @@ namespace ngosen {
         if (host_->hasFocus()) {
             noteWordStateReport(host_->surrounding());
             noteBackspaceShown(host_->surrounding());
+            noteLinesReport();
         }
         checkSurroundingReport();
         checkBackspaceReport();

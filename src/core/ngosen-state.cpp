@@ -2061,7 +2061,7 @@ namespace ngosen {
     }
 
     // Firefox reports a space before the cursor as U+00A0 until something follows it.
-    static std::string plainSpaces(std::string text) {
+    std::string TypingState::plainSpaces(std::string text) {
         for (size_t at = text.find("\u00a0"); at != std::string::npos; at = text.find("\u00a0", at + 1))
             text.replace(at, 2, " ");
         return text;

@@ -144,6 +144,9 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // Takes only the first line of a commit of several lines into a line that already has text, and leaves
+        // the cursor in front of it, as Lexical does.
+        bool keepsFirstLineOnly = false;
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;

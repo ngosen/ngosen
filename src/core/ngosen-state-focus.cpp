@@ -170,6 +170,7 @@ namespace ngosen {
             // Its keys stay held, as a replacement's do.
             flushComposedCommit();
             composedWait_ = false;
+            lineRepair_.reset();
         }
         // On focus out, activate() decides once it knows whether focus only bounced.
         if (!isFocusOut)

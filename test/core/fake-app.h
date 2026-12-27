@@ -147,6 +147,8 @@ namespace ngosen::test {
         // Takes only the first line of a commit of several lines into a line that already has text, and leaves
         // the cursor in front of it, as Lexical does.
         bool keepsFirstLineOnly = false;
+        // Moves the cursor on a forwarded key without a report, as Firefox does.
+        bool silentCursorMoves = false;
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;

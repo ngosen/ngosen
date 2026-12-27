@@ -23,7 +23,7 @@ namespace ngosen {
     namespace {
         constexpr uint64_t FirstReportWaitUs = 150000;
         constexpr uint64_t OtherReportWaitUs = 30000; ///< the editor may still undo what it just reported
-        constexpr uint64_t CursorWaitUs      = 300000;
+        constexpr uint64_t CursorWaitUs      = 100000;
         constexpr uint64_t LineBreakWaitUs   = 100000;
         constexpr uint64_t AfterReportUs     = 2000; ///< wlroots drops an edit sent while a report arrives
 
@@ -116,7 +116,11 @@ namespace ngosen {
             waitForLines(CursorWaitUs);
             return true;
         }
-        if (reported && lineRepair_->stage == LineRepair::Stage::Cursor) {
+        // Firefox reports a moved cursor only on the next key. The text follows the keys either way, so only a
+        // report of the cursor somewhere else stops it.
+        const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
+        const bool        moved  = reported || before == lineRepair_->before || before == lineRepair_->before + lineRepair_->firstLine;
+        if (moved && lineRepair_->stage == LineRepair::Stage::Cursor) {
             lineRepair_->stage = LineRepair::Stage::LineBreak;
             // Chrome on Wayland drops a lone line break, and GNOME Shell turns a forwarded Shift+Enter into Enter,
             // which sends a chat message. Lexical makes one new paragraph of two.

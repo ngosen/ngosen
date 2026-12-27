@@ -8089,6 +8089,7 @@ namespace {
         expect("in front of text in Lexical", typed("ab mtn ", inside), "ab Mẫu một" + paragraph + "\nMẫu ba  z");
         ngosen::test::AppQuirks firefox = lexical;
         firefox.textAfterCursor         = "\u200b";
+        firefox.silentCursorMoves       = true;
         expect("behind text in Lexical on Firefox", typed("ab mtn ", firefox), "ab Mẫu một" + paragraph + "\nMẫu ba ");
         ngosen::test::AppQuirks plain = lexical;
         plain.keepsFirstLineOnly      = false;

@@ -504,7 +504,12 @@ namespace ngosen::test {
             return;
         }
         if (key == EditKey::Right && !release && !quirks_.dropsForwardedKeys) {
-            later(quirks_.lagMs, [this] { moveCursor(cursor_ + 1); });
+            later(quirks_.lagMs, [this] {
+                if (quirks_.silentCursorMoves)
+                    cursor_ = anchor_ = std::min(cursor_ + 1, text_.size());
+                else
+                    moveCursor(cursor_ + 1);
+            });
             return;
         }
         if (key == EditKey::BackSpace && backspaceLeftDown_) {

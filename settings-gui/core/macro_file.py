@@ -17,6 +17,8 @@ from core import macros
 HEADER = ";DO NOT DELETE THIS LINE*** version=1 ***"
 # EVKey reads Unikey's files but writes its own: this starts the first line, `key||text` the rest.
 EVKEY_HEADER = "\x04<<"
+# ibus-bamboo starts its file with this; there a line after # or ; is a comment.
+IBUS_BAMBOO_HEADER = "# DO NOT DELETE THIS LINE"
 # EVKey keeps a macro's text on one line by writing this for each line break in it.
 EVKEY_LINE_BREAK = "\ufffe"
 FILE_NAME = "ngosen-macros.txt"
@@ -91,11 +93,12 @@ def parse(text):
     entries, skipped, scopes = [], [], {}
     evkey = text.startswith(EVKEY_HEADER)
     separator = "||" if evkey else ":"
+    has_comments = text.startswith(IBUS_BAMBOO_HEADER)
     # splitlines() would also break at U+2028 and other separators a macro's text may hold.
     for number, line in enumerate(text.split("\n"), 1):
         line = line.strip()
         header = number == 1 and (evkey or "DO NOT DELETE THIS LINE" in line)
-        if not header and ":" not in line and line.split(" ")[0] == SCOPE_LINE:
+        if not header and not evkey and ":" not in line and line.split(" ")[0] == SCOPE_LINE:
             word, *keys = line.split()[1:] or [""]
             if word in SCOPE_WORDS:
                 scopes.update({key.lower(): SCOPE_WORDS[word] for key in keys})
@@ -105,7 +108,8 @@ def parse(text):
         key, found, value = line.partition(separator)
         # Unikey and EVKey have no comments, so a key may begin with either mark; a line that holds
         # no key after one is a note.
-        if line.startswith(("#", ";")) and (not found or any(c.isspace() for c in key.strip())):
+        is_note = has_comments or not found or any(c.isspace() for c in key.strip())
+        if line.startswith(("#", ";")) and is_note:
             continue
         entry = _entry(key, value.strip())
         if entry:

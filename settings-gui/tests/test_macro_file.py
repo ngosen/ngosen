@@ -128,6 +128,18 @@ class ReadTest(unittest.TestCase):
         )
         self.assertEqual(found.skipped, [11])
 
+    def test_macros_turned_off_in_an_ibus_bamboo_file_stay_out(self):
+        text = "# DO NOT DELETE THIS LINE*** version=1 ***\n#\n#vn:Việt Nam\n;kg:khô gà\nko:không\n"
+        self.assertEqual(
+            macro_file.parse(text), macro_file.Read([{"Key": "ko", "Value": "không"}], [])
+        )
+
+    def test_an_evkey_file_has_no_scope_lines(self):
+        found = macro_file.parse(EVKEY + ";ngosen ||x\n;ngosen english hn||y\nhn||Hà Nội\n")
+        self.assertEqual(
+            found.entries, [{"Key": ";ngosen", "Value": "x"}, {"Key": "hn", "Value": "Hà Nội"}]
+        )
+
     def test_keys_that_begin_with_a_mark_survive_a_file(self):
         entries = [
             {"Key": "#dc", "Value": "địa chỉ", "Scope": "English"},

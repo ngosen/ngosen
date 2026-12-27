@@ -1,8 +1,8 @@
 Version 1.23.1 phát hành ngày 27/12/2026. Bản này chủ yếu sửa lỗi gõ tắt trên trang web.
 
-- Mẫu gõ tắt nhiều dòng nay ra đủ dòng sau chữ đã có trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical). Lỗi này vẫn còn trên Chrome chạy X11. Trong ô soạn thảo trên Firefox, mẫu nay xuống dòng đúng (#1706).
-- Trong Tiptap và Quill trên Chrome, chữ gõ ngay sau mẫu nhiều dòng nay hiện đúng chỗ (#1706).
-- Từ gõ tắt như `#dc` nay bung được ngay đầu ô vừa bấm vào hoặc sau khi xoá hết một từ (#1705).
+- Mẫu gõ tắt nhiều dòng nay ra đủ dòng sau chữ đã có trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical). Lỗi này vẫn còn trên Chrome chạy X11. Trong ô soạn thảo trên Firefox, mẫu nay xuống dòng đúng (#1706, #1711, #1712).
+- Trong Tiptap và Quill trên Chrome chạy Wayland, chữ gõ ngay sau mẫu nhiều dòng nay hiện đúng chỗ (#1706).
+- Từ gõ tắt như `#dc` nay bung được ngay đầu ô vừa bấm vào; trên Chrome còn bung được sau khi xoá hết một từ (#1705).
 - Từ gõ tắt như `#dc` nay bung được trong Google Docs trên Chrome chạy Wayland (#1708).
 - Với Telex, thêm một `e` để bỏ dấu mũ trong từ tiếng Anh nay cho kết quả đúng. Gõ `keeep` ra `keep`, trước đây ra `kêep` (#1709).
 - Trên NixOS, lệnh cài hoặc gỡ nay chỉ tới mục NixOS trong README, nơi có hướng dẫn tải bản build sẵn (#1704).
@@ -41,4 +41,18 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Gói của version 1.23.1-1 đang được gõ thử.
+Version 1.23.1-1 được test bằng cách gõ tự động trên máy ảo Ubuntu 24.04 (GNOME), dùng Telex ở chế độ Gõ Sen, với Chrome 156 và Firefox 159.
+
+**Đúng**
+
+- Chrome trên Wayland chèn đúng mẫu nhiều dòng sau chữ có sẵn trong Lexical (khung soạn Messenger dùng) và Tiptap, kể cả khi nhấn Enter ngay sau phím cách trong Lexical. `#dc` bung ở đầu ô và trong Google Docs.
+- Firefox trên Wayland chèn đúng mẫu nhiều dòng trong Lexical và ô soạn thảo thường. `#dc` bung ở đầu ô.
+- Chrome trên cả Wayland và X11 cho `keeep` ra `keep` và `queeem` ra `quê em`.
+
+**Lỗi còn lại**
+
+- Chrome trên X11 chỉ giữ dòng đầu của mẫu trong Lexical. Trong Tiptap, chữ gõ tiếp bị chèn vào giữa mẫu.
+- Firefox trên X11 thỉnh thoảng chỉ giữ dòng đầu của mẫu trong Lexical.
+- Firefox chưa bung `#dc` khi xoá hết một từ rồi gõ `#dc` trong Lexical và Tiptap. Trong Tiptap, mẫu còn mất dòng trống ở giữa.
+
+Chưa test trực tiếp trên Messenger (chỉ test trang dùng cùng khung soạn), KDE, các distro khác, máy ARM và lệnh cài trên NixOS.

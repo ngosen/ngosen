@@ -113,6 +113,9 @@ namespace ngosen {
                 typedSinceFocus_ = false;
                 latexRun_.clear();
                 latexAfterBreak_ = true;
+                symbolRun_.clear();
+                symbolRunMayStart_ = true;
+                caretPlaced_       = true;
             }
         }
 

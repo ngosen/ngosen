@@ -1077,7 +1077,8 @@ namespace ngosen {
         static constexpr int            MinAnswersForPlainCount = 2;
         uint64_t                        commitCount_            = 0;
         Surrounding                     lastReport_;
-        bool                            replaying_ = false; ///< replayBufferedKeys is on the stack
+        bool                            replaying_          = false; ///< replayBufferedKeys is on the stack
+        bool                            replayOpensPreedit_ = false; ///< the keys held go on in the preedit, as typed ones do
         std::unique_ptr<ngosen::Timer>  replay_timer_;
         bool                            rawWord_ = false; ///< the rest of this word goes to the app as typed
 
@@ -1266,11 +1267,13 @@ namespace ngosen {
             };
             Stage       stage    = Stage::Commit;
             bool        reported = false; ///< the field shows what the next step needs
+            bool                  newer    = false; ///< the field reported anything since the last step
             std::string before;
             std::string after;
             std::string text;
             std::string firstLine;
             std::string rest;
+            std::vector<KeyEntry> heldAtFocusOut;
             std::string textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
             bool        cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
             size_t      passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
@@ -1284,6 +1287,9 @@ namespace ngosen {
         bool                           lineRepairStep();
         bool                           moveBehindLines();
         void                           endLineRepair(std::string rest);
+        bool                           repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        void                           leaveLineRepair(bool isFocusOut);
+        void                           resumeLineRepair(bool refocusedSoon);
         // The rest of a commit too long for one message, sent a part at a time.
         std::string                    commitRest_;
         std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
@@ -1473,7 +1479,7 @@ namespace ngosen {
          * replacement completes.
          * @param committed Text to commit first; it goes out in the same commit as the replayed keys.
          */
-        void                           replayBufferedKeys(std::string committed = {}, bool opensPreedit = false);
+        void                           replayBufferedKeys(std::string committed = {});
         void                           commitReplayed(std::string& out);
         void                           commitLastReplayed(std::string& out); ///< nothing more goes out after it
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;

@@ -117,8 +117,9 @@ namespace ngosen {
     void TypingState::noteLinesReport() {
         if (!lineRepair_ || lineRepair_->reported)
             return;
-        LineRepair&       repair = *lineRepair_;
-        const Surrounding s      = host_->surrounding();
+        LineRepair& repair  = *lineRepair_;
+        repair.newer        = true;
+        const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return;
         const std::string before = plainSpaces(textBeforeCursor(s));
@@ -151,6 +152,7 @@ namespace ngosen {
         if (!lineRepair_)
             return false;
         const bool reported = std::exchange(lineRepair_->reported, false);
+        const bool newer    = std::exchange(lineRepair_->newer, false);
         if (reported && lineRepair_->stage == LineRepair::Stage::Commit) {
             NGOSEN_INFO("The field kept only the first line: send the rest again");
             dropBackspaceCheck();
@@ -175,8 +177,11 @@ namespace ngosen {
             waitForLines(LineBreakWaitUs);
             return true;
         }
-        // A field may leave a line break at its end out of the report, so the rest goes out either way.
-        endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak ? lineRepair_->rest : std::string());
+        // A field may leave a line break at its end out of the report, or report nothing, but a cursor somewhere
+        // else means the user moved it.
+        const Surrounding s       = host_->surrounding();
+        const bool        follows = s.cursor() == s.anchor() && isStartsWith(before, lineRepair_->before + lineRepair_->firstLine);
+        endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak && (!newer || follows) ? lineRepair_->rest : std::string());
         return lineRepair_.has_value();
     }
 
@@ -202,9 +207,34 @@ namespace ngosen {
         lineRepair_.reset();
         composedWait_ = false;
         is_deleting_.store(false, std::memory_order_release);
+        replayOpensPreedit_ = wordInPreedit() && !buffered_keys_.empty();
         // In one commit with the keys held meanwhile, as mutter keeps only the last of a turn.
         if (!rest.empty() || !buffered_keys_.empty() || enter_after_replacement_)
-            replayBufferedKeys(std::move(rest), wordInPreedit());
+            replayBufferedKeys(std::move(rest));
+    }
+
+    // The keys belong to the field that is left, and only a quick return to it lets the lines go on.
+    void TypingState::leaveLineRepair(bool isFocusOut) {
+        if (!isFocusOut) {
+            endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak ? lineRepair_->rest : std::string());
+            return;
+        }
+        lineRepairTimer_.reset();
+        lineRepair_->heldAtFocusOut = std::exchange(buffered_keys_, {});
+        composedWait_               = false;
+    }
+
+    void TypingState::resumeLineRepair(bool refocusedSoon) {
+        const Surrounding s = host_->surrounding();
+        if (!refocusedSoon || !s.isValid() || lineRepair_->before.empty() || !isStartsWith(plainSpaces(s.text()), lineRepair_->before + lineRepair_->firstLine)) {
+            NGOSEN_INFO("Focus moved while the lines of a macro were sent again: drop what is left");
+            lineRepair_.reset();
+            return;
+        }
+        buffered_keys_ = std::exchange(lineRepair_->heldAtFocusOut, {});
+        composedWait_  = true;
+        is_deleting_.store(true, std::memory_order_release);
+        waitForLines(OtherReportWaitUs);
     }
 
 } // namespace ngosen

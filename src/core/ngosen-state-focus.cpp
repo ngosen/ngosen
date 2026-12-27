@@ -147,6 +147,8 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
+        if (lineRepair_ && !composedWait_)
+            resumeLineRepair(isFocusIn && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs);
         // The words typed before Vietnamese was turned on are offered before any key.
         syncOwnTyping();
     }
@@ -169,11 +171,12 @@ namespace ngosen {
         } else {
             finishEnterShownWait();
         }
-        if (composedWait_) {
+        if (lineRepair_) {
+            leaveLineRepair(isFocusOut);
+        } else if (composedWait_) {
             // Its keys stay held, as a replacement's do.
             flushComposedCommit();
             composedWait_ = false;
-            lineRepair_.reset();
         }
         // On focus out, activate() decides once it knows whether focus only bounced.
         if (!isFocusOut)

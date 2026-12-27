@@ -226,7 +226,7 @@ Xoá file `/etc/apt/preferences.d/ngosen-fcitx5` rồi `sudo apt upgrade` nếu 
 # flake.nix
 inputs.ngosen.url = "github:ngosen/ngosen";
 
-# configuration.nix
+# configuration.nix, nhận inputs qua specialArgs
 i18n.inputMethod = {
   enable = true;
   type = "fcitx5";

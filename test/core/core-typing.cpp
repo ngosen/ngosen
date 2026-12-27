@@ -8232,6 +8232,8 @@ namespace {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, clickAndLeave}});
             check(text.rfind("two", 0) != 0, "line repair: a click, then another input method after " + std::to_string(gap) + " ms", text);
         }
+        expect("a macro reopened across two repairs with Vietnamese off",
+               typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 45}, {"hn", 10}, {"x \b\b ", 1}}), "ab one\n\ntwo\nthree Hanoi ");
         for (const int gap : {15, 35, 55, 75, 95})
             expect("a macro typed across two repairs with Vietnamese off, " + std::to_string(gap) + " ms",
                    typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 5}, {"h", gap}, {"n ", 0}}), "ab one\n\ntwo\nthree Hanoi ");

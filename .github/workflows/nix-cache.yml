@@ -1,0 +1,36 @@
+name: Nix binary cache
+
+# NixOS users follow main, so what lands there is what they would otherwise build themselves.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: Push to Cachix (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      # The action only warns when its own upload fails, so an expired token would go unnoticed.
+      - uses: cachix/cachix-action@v17
+        with:
+          name: ngosen
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+      - name: Build
+        run: nix build -L
+      - name: Push
+        run: cachix push ngosen ./result

@@ -234,6 +234,15 @@ i18n.inputMethod = {
 };
 ```
 
+Để máy tải bản build sẵn thay vì tự build mỗi lần cập nhật, thêm vào `configuration.nix`:
+```nix
+nix.settings = {
+  substituters = [ "https://ngosen.cachix.org" ];
+  trusted-public-keys = [ "ngosen.cachix.org-1:Jw9PFe+fgcd9L3cXu4CiaN1Vk0ifrrApj+1pXcl/AzU=" ];
+};
+```
+Chạy `sudo nixos-rebuild switch` một lần với phần này trước, rồi mới thêm hoặc cập nhật Ngó Sen. Đừng đặt `inputs.ngosen.inputs.nixpkgs.follows`, vì khi đó máy vẫn phải tự build.
+
 Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem tại [TU-DUNG.md](TU-DUNG.md).
 
 <a id="thiet-lap"></a>

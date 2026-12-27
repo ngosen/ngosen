@@ -91,6 +91,8 @@ The release is `X.Y.Z-N` (`N` is the packaging revision) with epoch 1, tagged `n
      (`https://ngosen.github.io/ngosen/opensuse`, two newest releases) on GitHub Pages, with the
      packages of ibus-ngosen and wl-ngosen next to these. A wl-ngosen without a release yet is
      skipped; a wl-ngosen release missing one kind of package stops the run.
+   The merge into `main` already started `Nix binary cache` (`nix-cache.yml`), which uploads the NixOS
+   builds to `ngosen.cachix.org`. If its push step is refused, renew the `CACHIX_AUTH_TOKEN` secret.
 7. Website, after the release is public: add the release entry, update the version and download links,
    and mirror any README changes to the intro and highlights. Publishing the site needs the
    maintainer's approval.

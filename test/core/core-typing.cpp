@@ -4573,6 +4573,20 @@ namespace {
         check(text == "ok Hà Nội kính gửi ", "Vietnamese typing: only the macros for Vietnamese expand", text);
     }
 
+    // Google Docs in Chrome on Wayland reports a lone _ whatever is typed.
+    void testSymbolMacroBehindPlaceholder() {
+        const Field             docs   = makeField("ibus", true, "google-chrome.desktop");
+        const MacroList         macros = {{"#dc", "địa chỉ"}, {">=", "≥"}};
+        ngosen::test::AppQuirks quirks;
+        quirks.frozenText   = "_";
+        quirks.frozenCursor = 1;
+        const auto  typed   = [&](const std::string& keys) { return typedMacroKeys(docs, keys, macros, ngosen::Mode::Sen, std::string::npos, 0, quirks); };
+        std::string text    = typed("a #dc b >= ");
+        check(text == "a địa chỉ b ≥ ", "symbol macro: a field that reports only _", text);
+        text = typed("a x#dc x>= ");
+        check(text == "a x#dc x>= ", "symbol macro: behind a letter in a field that reports only _", text);
+    }
+
     void testSymbolMacroInOff() {
         const Field   editor = makeField("wayland", true, "org.kde.kwrite");
         FakeResources resources;
@@ -11529,6 +11543,7 @@ int main() {
     testMacroInOffMatchesKeysThatWouldCompose();
     testMacroInOffTakesBracketsAsTyped();
     testEachTypingHasItsOwnMacros();
+    testSymbolMacroBehindPlaceholder();
     testSymbolMacroInOff();
     testMacroInOffLeavesCommandsAndAppsSetToOff();
     testMacroInOffFollowsTheField();

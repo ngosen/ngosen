@@ -295,3 +295,29 @@ fn a_word_left_with_its_hat_off_does_not_come_back_in_the_next_field() {
     t.reset();
     assert_eq!(field(&mut t, true, "em "), "em ");
 }
+
+#[test]
+fn a_later_letter_that_rules_out_english_brings_the_word_back() {
+    check_fields(&[("cheeerm ", "chê ẻm "), ("cheeerm⌫", "cheer")]);
+}
+
+#[test]
+fn deleting_the_letter_that_ruled_out_english_goes_back_to_it() {
+    check_fields(&[
+        ("keeeo⌫", "kee"),
+        ("keeeo⌫p ", "keep "),
+        ("queeen⌫m ", "quê em "),
+    ]);
+}
+
+#[test]
+fn enter_ends_a_word_with_its_hat_off_as_space_does() {
+    let english = include_str!("../../../../data/english-common.txt");
+    for (keys, text) in [("keee", "kê"), ("keeep", "keep"), ("queeem", "quê em")] {
+        let mut t = Typing::new(&Settings::default(), &Lists::new(english, KEEP));
+        field(&mut t, true, keys);
+        t.set_drop_kept_tail(true);
+        t.key(Key::Enter);
+        assert_eq!(t.take_commit().trim_end(), text, "{keys}");
+    }
+}

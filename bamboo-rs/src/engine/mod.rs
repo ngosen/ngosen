@@ -2410,7 +2410,12 @@ impl BambooEngine {
         self.keep_word_before_own_keys();
         self.spell_short_word_out();
         self.settle_keys();
+        let unmarked = self.unmarked.take().and_then(|mut word| {
+            word.keys.pop();
+            (word.keys.chars().count() > word.kept.keys).then_some(word)
+        });
         let used = self.take_last_letter();
+        self.unmarked = unmarked;
         self.settle_keys();
         used
     }
@@ -2425,6 +2430,7 @@ impl BambooEngine {
             if keys.chars().count() > kept.keys {
                 self.kept = Some(kept);
                 self.retype_keys(&keys, false);
+                self.unmark_kept_word();
             } else if typed == kept.shown {
                 self.retype_keys(&keys, false);
             } else {
@@ -2605,9 +2611,12 @@ impl BambooEngine {
                 && !self.preeditor.can_process_key(key_char(key_val)))
         {
             if has_preedit {
-                self.finish_short_word();
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
+                if enter {
+                    self.settle_unmarked_word(None);
+                }
+                self.finish_short_word();
                 let word = self.macro_word();
                 // As at a word break, no rule replaces a swiped word.
                 let enter = enter && self.commits_swipe.is_none();
@@ -2684,10 +2693,9 @@ impl BambooEngine {
             return false;
         }
         if key_val == KEY_BACKSPACE {
-            self.unmarked = None;
             return self.backspace();
         }
-        self.settle_unmarked_word(char::from_u32(key_val));
+        self.settle_unmarked_word(Some(key_char(key_val)));
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
         // Clearing a set flag can change how the word shows.
@@ -2715,13 +2723,8 @@ impl BambooEngine {
                 shown: old_text,
                 keys: old_keys.chars().count(),
             };
-            if self.may_go_on_in_english(&old_keys) {
-                let keys = self.raw_text();
-                self.retype_keys(&old_keys, true);
-                self.unmarked = Some(UnmarkedWord { kept, keys });
-            } else {
-                self.kept = Some(kept);
-            }
+            self.kept = Some(kept);
+            self.unmark_kept_word();
             new_text = self.get_preedit_string();
             composed = None;
         }
@@ -2811,24 +2814,48 @@ impl BambooEngine {
             && self.horned_word(old_keys).is_none()
     }
 
-    /// Whether the key just typed again only took a mark off, leaving `old_keys`, which start an
-    /// English word: the third e of `keee` on the way to `keep`.
-    fn may_go_on_in_english(&self, old_keys: &str) -> bool {
-        let keys: Vec<char> = self.raw_text().to_lowercase().chars().collect();
-        keys.len() >= 2
-            && keys[keys.len() - 1] == keys[keys.len() - 2]
-            && self.preeditor.get_processed_str(OutputOptions::FULL_TEXT) == old_keys
-            && self.english_words.starts_word(&old_keys.to_lowercase())
+    /// Shows a kept word without its mark when the key after it was the last one typed again, which
+    /// took the mark off, and the keys without it start an English word: `keee` shows kee.
+    fn unmark_kept_word(&mut self) {
+        let Some(kept) = &self.kept else {
+            return;
+        };
+        let keys = self.raw_text();
+        let typed: Vec<char> = keys.chars().collect();
+        let (Some(last), Some(again)) = (
+            kept.keys.checked_sub(1).and_then(|at| typed.get(at)),
+            typed.get(kept.keys),
+        ) else {
+            return;
+        };
+        let before: String = typed[..kept.keys].iter().collect();
+        let word: String = before
+            .chars()
+            .chain(typed[kept.keys + 1..].iter().copied())
+            .collect();
+        // Where the field holds the keys, macros are looked up by every one of them.
+        if self.field_holds_keys
+            || !last.eq_ignore_ascii_case(again)
+            || !self.english_words.starts_word(&word.to_lowercase())
+            || (self.typed_alone(typed[..=kept.keys].iter().copied()))
+                .get_processed_str(OutputOptions::FULL_TEXT)
+                != before
+        {
+            return;
+        }
+        self.retype_keys(&word, true);
+        self.unmarked = self.kept.take().map(|kept| UnmarkedWord { kept, keys });
     }
 
-    /// Keeps the word after all when `key` does not go on with an English one, so that `queeem`
-    /// is still read as quê em.
+    /// Keeps the word after all once `key` rules out an English one, so that `queeem` is still
+    /// read as quê em. `None` is Enter.
     fn settle_unmarked_word(&mut self, key: Option<char>) {
-        let Some(UnmarkedWord { kept, keys }) = self.unmarked.take() else {
+        let Some(mut unmarked) = self.unmarked.take() else {
             return;
         };
         let mut word = self.raw_text().to_lowercase();
-        let english = match key.filter(char::is_ascii_alphabetic) {
+        let letter = key.filter(char::is_ascii_alphabetic);
+        let english = match letter {
             Some(key) => {
                 word.push(key.to_ascii_lowercase());
                 self.english_words.starts_word(&word)
@@ -2837,8 +2864,11 @@ impl BambooEngine {
             None => !self.drop_kept_tail || self.english_words.contains(&word),
         };
         if !english {
-            self.retype_keys(&keys, false);
-            self.kept = Some(kept);
+            self.retype_keys(&unmarked.keys, false);
+            self.kept = Some(unmarked.kept);
+        } else if let Some(key) = letter {
+            unmarked.keys.push(key);
+            self.unmarked = Some(unmarked);
         }
     }
 

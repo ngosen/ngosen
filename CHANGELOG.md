@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Từ gõ tắt có ký hiệu như `#dc` nay bung được khi gõ ngay đầu một ô vừa bấm vào, và ở đầu dòng trong khung soạn của vài trang web; trước đây có lúc phải bấm Enter hoặc phím cách trước. (#0000)
+- Từ gõ tắt có ký hiệu như `#dc` nay bung được khi gõ ngay đầu một ô vừa bấm vào, và ở đầu dòng trong khung soạn của vài trang web; trước đây có lúc phải bấm Enter hoặc phím cách trước. (#1705)
 
 ## [1.23.0-1] — 27/12/2026
 Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.

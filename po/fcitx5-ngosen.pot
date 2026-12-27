@@ -313,6 +313,30 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Messages of several lines"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Multi-line templates…” saves a message of up to 2,000 characters as one macro. A macro key can now start with # or ;, such as #dc."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Typing is gives í"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "In Telex, is, of and if on their own now give í, ò and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Converting after Ctrl+A"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "In apps such as Text Editor, the convert key may ask whether the text is still selected; press it again to convert. If it says the selection is too long, convert it one part at a time."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "A macro for English, Vietnamese or both"
 msgstr ""
 
@@ -405,7 +429,7 @@ msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, ma
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
+msgid "Version 1.23: save messages of several lines as macros, and type is for í. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp

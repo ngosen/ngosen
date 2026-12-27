@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.22.0
+Version:        1.23.0
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -111,6 +111,13 @@ else
 fi
 
 %changelog
+* Sun Dec 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.0-1
+- Macros of several lines can be written on the Quick typing page (#1675, #1677), keep their line breaks in files (#1673, #1681) and stay out of terminals (#1673); a macro key can begin with # or ; (#1698)
+- The syllable comes before the English word with the same keys, such as í for is, except after English words and names, with a setting for the old order (#1686, #1689, #1694, #1695, #1696); the English word list is Ngó Sen's own (#1668)
+- Long macros and conversions no longer crash Chrome on Wayland (#1671) nor lose text (#1683, #1685, #1688), and the convert key works after Ctrl+A in GTK 4 apps (#1697)
+- didn't, isn't, there's and off stay as typed (#1672); á and há are kept after a borrowed word (#1679)
+- Windows backups keep sentence and line capitals apart (#1669), the English setting and the hỏi and ngã fix (#1691, #1693)
+
 * Fri Dec 25 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.22.0-1
 - Each macro can expand while typing English, Vietnamese or both (#1640, #1642, #1645, #1649), stays out of password fields (#1647), and expands with Vietnamese off when its keys look like Telex marks (#1639) or a bracket follows (#1648). Macro files saved by EVKey can be added (#1662). A word gone back to with Backspace takes more keys as if typed in one go (#1632), also across several spaces or the next word (#1644), and w turns ông and ôc into ưng and ưc (#1637). Sentence and line capitals are separate settings, and email fields get no capital (#1658). Holding the desktop shortcut switches languages once (#1651).
 

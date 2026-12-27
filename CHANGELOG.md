@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.0-1] — 27/12/2026
+Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `of`, `if` (Telex) nay ra `í`, `ò`, `ì`, kể cả khi cập nhật từ bản trước.
+Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.0-1).
+
 ### Thêm
 
 - Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt. Ở trang **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** hoặc dán cả đoạn vào ô **Thay bằng** để mở trang soạn. Mỗi mẫu tối đa 2.000 ký tự. (#1675, #1677)

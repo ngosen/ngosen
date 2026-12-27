@@ -55,7 +55,8 @@ namespace ngosen {
 
     bool TypingState::endsInPlainCharacter(const std::string& text) {
         const std::u32string all = ngosen::utf8::decode(text);
-        return !all.empty() && all.back() < 0x2000 && !joinsCharacters(all.back());
+        // Latin letters, digits and signs, and the Vietnamese ones; combining marks start at U+0300.
+        return !all.empty() && (all.back() < 0x0300 || (all.back() >= 0x1E00 && all.back() <= 0x1EFF));
     }
 
     // The part of the committed text the cursor has not passed, if the field has every line of it.
@@ -184,12 +185,7 @@ namespace ngosen {
             waitForLines(LineBreakWaitUs);
             return true;
         }
-        // A field may leave a line break at its end out of the report, or report nothing, but a cursor somewhere
-        // else means the user moved it.
-        const Surrounding s       = host_->surrounding();
-        const bool        newLine = before.empty() && ngosen::reportsCursorLineOnly(host_->field());
-        const bool        follows = !s.isValid() || (s.cursor() == s.anchor() && (newLine || isStartsWith(before, lineRepair_->before + lineRepair_->firstLine)));
-        endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak && (!newer || follows) ? lineRepair_->rest : std::string());
+        finishLineRepair(newer);
         return lineRepair_.has_value();
     }
 
@@ -211,6 +207,24 @@ namespace ngosen {
         return true;
     }
 
+    // A field may leave a line break at its end out of the report, or report nothing, but a cursor somewhere else
+    // means the user moved it.
+    void TypingState::finishLineRepair(bool newer) {
+        const Surrounding s         = host_->surrounding();
+        const std::string before    = plainSpaces(textBeforeCursor(s));
+        const std::string line      = lineRepair_->before + lineRepair_->firstLine;
+        const bool        lineBreak = lineRepair_->stage == LineRepair::Stage::LineBreak;
+        const bool        newLine   = lineBreak && before.empty() && ngosen::reportsCursorLineOnly(host_->field());
+        const bool        follows   = s.cursor() == s.anchor() && (newLine || isStartsWith(before, lineBreak ? line : lineRepair_->before));
+        const bool        moved     = newer && s.isValid() && !follows && (lineBreak || lineRepair_->stage == LineRepair::Stage::Cursor);
+        // An Enter meant for the old place could send the message from the new one.
+        if (moved)
+            buffered_keys_.erase(
+                std::find_if(buffered_keys_.begin(), buffered_keys_.end(), [this](const KeyEntry& key) { return key.actsOnField || replayedEditKey(key.sym, key.state); }),
+                buffered_keys_.end());
+        endLineRepair(lineBreak && !moved ? lineRepair_->rest : std::string());
+    }
+
     void TypingState::endLineRepair(std::string rest) {
         lineRepair_.reset();
         composedWait_ = false;
@@ -223,7 +237,7 @@ namespace ngosen {
 
     void TypingState::leaveLineRepair(bool isFocusOut) {
         if (!isFocusOut) {
-            endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak ? lineRepair_->rest : std::string());
+            finishLineRepair(lineRepair_->newer);
             return;
         }
         // Nothing tells the same field from another one with the same text, so the rest is dropped even when focus

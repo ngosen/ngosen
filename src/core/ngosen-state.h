@@ -1286,6 +1286,7 @@ namespace ngosen {
         bool                           lineRepairStep();
         bool                           moveBehindLines();
         void                           endLineRepair(std::string rest);
+        void                           finishLineRepair(bool newer);
         bool                           repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         void                           leaveLineRepair(bool isFocusOut);
         // The rest of a commit too long for one message, sent a part at a time.
@@ -1465,11 +1466,12 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
-        bool        replayKeyWhileOff(const KeyEntry& key, std::string& out);
-        static bool endsInPlainCharacter(const std::string& text); ///< one that Backspace erases alone
-        std::string openWord() const;                              ///< as the field shows it
-        bool        fieldShowsEnded(const std::string& word) const;
-        void        reopenWordAfterReset();
+        // Nothing if the key goes the usual way, else whether the replay stops there.
+        std::optional<bool> replayKeyWhileOff(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        static bool         endsInPlainCharacter(const std::string& text); ///< one that Backspace erases alone
+        std::string         openWord() const;                              ///< as the field shows it
+        bool                fieldShowsEnded(const std::string& word) const;
+        void                reopenWordAfterReset();
 
         /**
          * @brief Replays keystrokes buffered during replacement.

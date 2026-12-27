@@ -1966,7 +1966,6 @@ namespace ngosen {
         return std::nullopt;
     }
 
-    // Holds an Enter or Backspace after the commit as a typed Enter is, and leaves the keys after it for then.
     // Lines an editor leaves out have to be sent again before a key goes to the app.
     bool TypingState::repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
         auto repair = lineRepairFor(out);
@@ -1978,6 +1977,7 @@ namespace ngosen {
         return true;
     }
 
+    // Holds an Enter or Backspace after the commit as a typed Enter is, and leaves the keys after it for then.
     bool TypingState::holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key) {
         if (repairsLinesFirst(keys, i, out))
             return true;
@@ -2087,8 +2087,10 @@ namespace ngosen {
         std::string keyUtf8 = host_->keyText(sym);
         // Google Docs ignores a line break inside a commit, and Tab must move focus, so these go as keys.
         const std::optional<ngosen::EditKey> sent = replayedEditKey(sym, state);
-        if (mode() == ngosen::Mode::Off && replayKeyWhileOff(keys[i], out))
-            return false;
+        if (mode() == ngosen::Mode::Off) {
+            if (const auto stops = replayKeyWhileOff(keys, i, out))
+                return *stops;
+        }
         // As for a typed key: a word that ended in the replay takes no Backspace into the next one.
         if (oldPreBuffer_.empty())
             backspaceInWord_ = false;

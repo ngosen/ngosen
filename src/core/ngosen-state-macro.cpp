@@ -222,13 +222,14 @@ namespace ngosen {
         return keys ? keys.get() : "";
     }
 
-    // A held key goes to the app as typed too, unless it ends an abbreviation held whole.
-    bool TypingState::replayKeyWhileOff(const KeyEntry& key, std::string& out) {
+    // A held key goes to the app as typed too, unless it ends an abbreviation.
+    std::optional<bool> TypingState::replayKeyWhileOff(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
+        const KeyEntry&   key       = keys[i];
         const std::string text      = host_->keyText(key.sym);
         const std::string endedWord = std::exchange(offWordKeys_, {});
         if (ngosen::key::isBackspace(key.sym)) {
             if (!endsInPlainCharacter(out))
-                return false;
+                return std::nullopt;
             ngosen::utf8::eraseLastCodepoint(out);
             std::string typed = keysInEngine();
             if (typed.empty())
@@ -237,18 +238,29 @@ namespace ngosen {
                 ngosen::utf8::eraseLastCodepoint(typed);
             EngineTypeKeysAgain(bambooEngine_.handle(), typed.c_str());
             oldPreBuffer_ = keysInEngine();
-            return true;
+            return false;
         }
         if (text.empty() || replayedEditKey(key.sym, key.state))
-            return false;
+            return std::nullopt;
         const std::string typed     = std::exchange(oldPreBuffer_, std::string());
         const bool        processed = expandsMacrosWhileOff() && EngineProcessKeyEvent(bambooEngine_.handle(), key.sym, key.state) != 0U;
         const auto        committed = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (committed && *committed.get() != 0) {
-            if (processed && EngineCommittedMacro(bambooEngine_.handle()) != 0 && !typed.empty() && isEndsWith(out, typed)) {
-                out.resize(out.size() - typed.size());
-                out += committed.get();
-                return true;
+            if (processed && EngineCommittedMacro(bambooEngine_.handle()) != 0 && !typed.empty()) {
+                if (isEndsWith(out, typed)) {
+                    out.resize(out.size() - typed.size());
+                    out += committed.get();
+                    return false;
+                }
+                // The field already has the start of it.
+                if (canReplaceInApp() && canSendBackspaces()) {
+                    forgetKeysWhileOff();
+                    oldPreBuffer_ = typed;
+                    replaceDuringReplay(keys, i, out, typed, committed.get());
+                    oldPreBuffer_.clear();
+                    hasHistory_ = false;
+                    return true;
+                }
             }
             offWordKeys_ = processed ? typed : "";
         } else if (processed) {
@@ -257,7 +269,7 @@ namespace ngosen {
             ResetEngine(bambooEngine_.handle());
         }
         out += text;
-        return true;
+        return false;
     }
 
     void TypingState::expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr) {

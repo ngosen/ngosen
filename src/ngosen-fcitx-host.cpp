@@ -189,12 +189,15 @@ namespace ngosen {
         f.sensitive        = caps.test(fcitx::CapabilityFlag::Sensitive);
         f.noAutoCapital    = asksForNoCapitals(caps, f.frontend);
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
-        f.caretWidth       = ic_->cursorRect().width();
-        f.caretHeight      = ic_->cursorRect().height();
+        // The settings window asks for both cases at once, as no other app does: fcitx5-qt reports it as python3.
+        f.macroTextBox = caps.test(fcitx::CapabilityFlag::Uppercase) && caps.test(fcitx::CapabilityFlag::Lowercase);
+        f.caretWidth   = ic_->cursorRect().width();
+        f.caretHeight  = ic_->cursorRect().height();
         if (f.program != ic_->program())
             f.reportedProgram = ic_->program();
         // A client of fcitx5's own IBus server names itself; one GNOME Shell relays gets GNOME's id for the app.
         f.relayedByShell = f.frontend == "ibus" && (ic_->program() == "gnome-shell" || (fcitx_names_shell_apps_ && isGnomeAppId(ic_->program())));
+        f.unnamedClient  = f.frontend == "ibus" && ic_->program().empty();
         // GNOME Shell tells which app has focus a moment after the focus moves.
         f.appNameCurrent = focus_in_us_ != nullptr && monotonicUs() > *focus_in_us_ + 50000;
         // fcitx5 before 5.1.22 names every app GNOME Shell relays after the shell; fixed GNOME versions come with newer fcitx5.

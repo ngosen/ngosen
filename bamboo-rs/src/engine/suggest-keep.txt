@@ -467,7 +467,6 @@ boston
 bot
 botswana
 bourbon
-bowell
 bowl
 box
 boy
@@ -1667,7 +1666,6 @@ ida
 idaho
 idm
 idol
-ielts
 if
 igor
 iii
@@ -1754,7 +1752,6 @@ italy
 item
 ito
 its
-itunes
 iv
 ivan
 ivy

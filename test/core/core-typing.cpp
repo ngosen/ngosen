@@ -1387,7 +1387,7 @@ namespace {
                                                                                           {"toi di hoc ", "toi đi học "},
                                                                                           {"owr SER ", "ở SẺ "},
                                                                                           {"test ", "test "},
-                                                                                          {"best ", "best "},
+                                                                                          {"best ", "bét "},
                                                                                           {"cais rest nayf ", "cái rét này "},
                                                                                           {"cais essen nayf ", "cái essen này "},
                                                                                           {"ist ", "ít "},
@@ -2301,6 +2301,10 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "x\b>= ");
         check(text == "≥ ", "symbol macro: typed at a field start after Backspace", text);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(wayland, "a #dc ;tk ;; #dcx x#dc # ", {{"#dc", "địa chỉ"}, {";tk", "số"}, {";;", "hết"}, {"#", "số nhà"}}, mode);
+            check(text == "a địa chỉ số hết #dcx x#dc số nhà ", "symbol macro: a key that begins with # or ;", text);
+        }
         ngosen::test::AppQuirks nbsp;
         nbsp.reportsTrailingNbsp = true;
         nbsp.resetsAfterCommit   = true;
@@ -2853,6 +2857,14 @@ namespace {
         check(text == "lỗ\nb", "ibus: an Enter typed during a timed wait goes after the commit", text);
         const std::string moved = typeInSilentIbusField({'l', 'o', 'o', 'x', ngosen::key::Left, 'b'}, {100, 100, 100, 2, 100, 100});
         check(moved == "lbỗ", "ibus: Left typed during a timed wait moves the cursor after the commit", moved);
+    }
+
+    // Under GNOME Shell the app takes an Enter forwarded after an edit later than a commit sent just behind it.
+    void testLetterAfterForwardedEnterStaysBelow() {
+        const std::vector<uint32_t>   keys{'n', 'h', 'a', 'f', ngosen::key::Return, 'a'};
+        const ngosen::test::AppQuirks quirks{.reportDelayMs = 60, .showsEnter = true, .keyLagMs = 4};
+        const std::string             text = ngosen::test::typeInApp(makeField("ibus", true, "firefox"), quirks, keys, std::vector<int>(keys.size(), 5));
+        check(text == "nhà\na", "ibus: a letter typed after an Enter the edit held stays on the next line", text);
     }
 
     void testBackspaceDuringTimedWaitFollowsCommit() {
@@ -6456,8 +6468,13 @@ namespace {
         expectTyped(resources, field, "bunx^^ ", "bunx ", "lock toggle: a second tap brings the keys back");
         expectTyped(resources, field, "bunx^^^ ", "bũn ", "lock toggle: a third tap brings the marks back");
         expectTyped(resources, field, "tieengs^^ ", "tieengs ", "lock toggle: a word shown with marks swaps to its keys");
-        expectTyped(resources, field, "is^ now^ ", "í nơ ", "lock: a word kept as English gives its syllable");
-        expectTyped(resources, field, "is^^ ", "is ", "lock toggle: the syllable goes back to the English word");
+        expectTyped(resources, field, "is ", "í ", "the syllable comes first by default");
+        FakeResources english;
+        english.mutableOptions().preferEnglish = true;
+        expectTyped(english, field, "is ", "is ", "the English word comes first when preferred");
+        expectTyped(english, field, "is^ now^ ", "í nơ ", "lock: a word kept as English gives its syllable");
+        for (FakeResources* each : {&resources, &english})
+            expectTyped(*each, field, "is^^ virus^ ", "is víu ", "lock toggle: the syllable goes back to the English word");
     }
 
     // Over GNOME's IBus bridge a slow app can apply our backspace after the commit sent behind it, which then
@@ -8047,6 +8064,52 @@ namespace {
         saved.loadWebTerminalApps({"gtk3-im:saved-ide", "gtk3-im:"});
         check(saved.showedWebTerminal("saved-ide") && saved.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
         check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
+    }
+
+    // A shell runs a text of several lines as commands, so there the abbreviation stays as typed.
+    void testMacroOfSeveralLines() {
+        const auto typed = [](const Field& field, const ngosen::test::AppQuirks& quirks = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
+            return typedShort(
+                mode, "stk hn ",
+                [](FakeResources& r) {
+                    r.mutableOptions().enableMacro          = true;
+                    r.mutableOptions().enableMacroInOffMode = true;
+                    r.setMacros({{"stk", "one\ntwo"}, {"hn", "Hanoi"}});
+                },
+                60, field, quirks);
+        };
+        const std::string expanded = "one\ntwo Hanoi ";
+        const std::string kept     = "stk Hanoi ";
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit, ngosen::Mode::Off}) {
+            const std::string text = typed(makeField("wayland", true), {}, mode);
+            check(text == expanded, "a macro of several lines expands in a text field", text);
+        }
+        std::string text = typed(makeField("wayland", true, "code"));
+        check(text == expanded, "a macro of several lines expands in a code editor's text", text);
+        text = typed(makeField("wayland", true, "code"), {.keepsOnlyCommits = true});
+        check(text == kept, "a macro of several lines stays as typed in a code editor's terminal", text);
+        text = typed(makeField("wayland", true, "org.kde.konsole"));
+        check(text == kept, "a macro of several lines stays as typed in Konsole", text);
+        text = typed(makeField("wayland", true, "org.kde.konsole"), {}, ngosen::Mode::Preedit);
+        check(text == kept, "a macro of several lines stays as typed in Konsole with a preedit", text);
+        Field terminal    = makeField("wayland", true);
+        terminal.terminal = true;
+        text              = typed(terminal);
+        check(text.rfind("stk ", 0) == 0 && text.find("one") == std::string::npos, "a macro of several lines stays as typed in a field that says it is a terminal", text);
+        for (const char* frontend : {"wayland", "dbus", "ibus"}) {
+            text = typed(makeField(frontend, true, "io.github.ngosen.NgoSen.Settings"));
+            check(text == kept, "a macro of several lines stays as typed where macros are written", text);
+        }
+        Field qtModule = makeField("dbus", true, "python3.14");
+        text           = typed(qtModule);
+        check(text == expanded, "a macro of several lines expands in another Python app", text);
+        qtModule.macroTextBox = true;
+        text                  = typed(qtModule);
+        check(text == kept, "a macro of several lines stays as typed in a box marked for macros", text);
+        text = typed(makeField("wayland", true, "firefox"));
+        check(text == expanded, "a macro of several lines expands in a page's text box", text);
+        text = typed(makeField("wayland", true, "firefox"), {.keepsOnlyCommits = true});
+        check(text == kept, "a macro of several lines stays as typed as the first word in a page's terminal", text);
     }
 
     void testXtermLearnedApp() {
@@ -11358,6 +11421,7 @@ int main() {
     testKeyTypedBeforeCommitArrived();
     testGnomeKeyDuringTimedWaitJoinsCommit();
     testEnterDuringTimedWaitFollowsCommit();
+    testLetterAfterForwardedEnterStaysBelow();
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testFirstPageEditHoldsKeys();
@@ -11588,6 +11652,7 @@ int main() {
     testDroppedDeletionKeptAcrossFocus();
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
+    testMacroOfSeveralLines();
     testXtermLearnedApp();
     testWebTerminalNames();
     testDeleteIsNoXtermLetter();

@@ -17,6 +17,7 @@ ENAMEL_TEXT = ("#1c6b5f", "#5fb8a6")
 
 MARKS = """
 .wordmark { font-size: 26px; }
+.inline, .inline text { background: transparent; }
 .typed, .typed text, .typed-input text { font-size: 17px; }
 .mode-button:checked { background: %(bg)s; color: %(fg)s; }
 .tray-preview { padding: 6px; border-radius: 4px; }

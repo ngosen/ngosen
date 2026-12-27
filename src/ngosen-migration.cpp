@@ -303,6 +303,8 @@ namespace ngosen {
     }
 
     std::vector<int> processesNamed(const std::filesystem::path& procDir, const std::string& name, unsigned uid, int self) {
+        // NixOS moves a program it wraps to .name-wrapped, and the kernel keeps 15 characters.
+        const auto       wrapped = ("." + name + "-wrapped").substr(0, 15);
         std::vector<int> pids;
         std::error_code  ec;
         for (const auto& entry : std::filesystem::directory_iterator(procDir, ec)) {
@@ -320,7 +322,7 @@ namespace ngosen {
             }
             std::ifstream in(entry.path() / "comm");
             std::string   comm;
-            if (std::getline(in, comm) && comm == name) {
+            if (std::getline(in, comm) && (comm == name || comm == wrapped)) {
                 pids.push_back(pid);
             }
         }

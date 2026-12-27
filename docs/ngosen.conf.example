@@ -109,6 +109,9 @@ LearnDiacritics=True
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
 
+# Prefer English words with the same keys
+PreferEnglish=False
+
 ModernStyle=True
 
 FreeMarking=True

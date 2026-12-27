@@ -490,12 +490,12 @@ class LoginSetupStepsTest(unittest.TestCase):
 
 
 class KwinParentTest(unittest.TestCase):
-    def proc(self, parent):
+    def proc(self, parent, name="fcitx5"):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         for pid, comm, stat in (
             ("10", parent, "10 (x) S 1 0"),
-            ("20", "fcitx5", "20 (fcitx5) S 10 20"),
+            ("20", name, f"20 ({name}) S 10 20"),
         ):
             os.makedirs(os.path.join(tmp.name, pid))
             with open(os.path.join(tmp.name, pid, "comm"), "w", encoding="utf-8") as f:
@@ -507,6 +507,12 @@ class KwinParentTest(unittest.TestCase):
     def test_only_kwin_as_the_parent_counts(self):
         self.assertTrue(system_check._fcitx5_started_by_kwin(self.proc("kwin_wayland")))
         self.assertFalse(system_check._fcitx5_started_by_kwin(self.proc("gnome-session")))
+
+    def test_programs_that_nixos_wraps(self):
+        proc = self.proc(".kwin_wayland-w", ".fcitx5-wrapped")
+        self.assertTrue(system_check._fcitx5_started_by_kwin(proc))
+        proc = self.proc("gnome-session", ".fcitx5-wrapped")
+        self.assertFalse(system_check._fcitx5_started_by_kwin(proc))
 
 
 class KwinKeyboardOffTest(unittest.TestCase):
@@ -945,6 +951,9 @@ class CollectTest(unittest.TestCase):
         os.makedirs(os.path.join(home["HOME"], ".config"))
         os.symlink(os.path.join(tmp.name, "ibus"), os.path.join(home["HOME"], ".config", "ibus"))
         self.assertTrue(system_check.ibus_owns_session(home, proc=proc, machine_id="m1"))
+        with open(os.path.join(proc, "100", "comm"), "w", encoding="utf-8") as f:
+            f.write(".ibus-daemon-wr\n")
+        self.assertTrue(owns(WAYLAND_DISPLAY="wayland-0"), "as NixOS wraps it")
 
     def test_fcitx5_not_answering(self):
         handler = FakeDBusHandler()

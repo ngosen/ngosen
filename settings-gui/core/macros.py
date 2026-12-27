@@ -36,20 +36,18 @@ EXAMPLES = {
 
 # A key with symbols, as `>=` for ≥ or `g.h` for GitHub, is replaced once typed at a word start, as
 # the engine ends a word at each symbol; its letters are the plain keys typed. In macro files a colon
-# parts key from text, and a line beginning with # or ; is a comment.
+# parts key from text.
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
 INVALID_KEY = N_(
-    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
+    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons."
 )
 
 
 def is_invalid_key(key):
     if not key:
         return False
-    if key.startswith(("#", ";")):
-        return True
     if key.isalnum():
         return False
     typed = all(c in KEY_SYMBOLS or (c.isascii() and c.isalnum()) for c in key)
@@ -87,6 +85,36 @@ def row(key, value, scope=None):
     if scope in SCOPES[1:]:
         entry["Scope"] = scope
     return entry
+
+
+# Characters of a first line shown in a list, so the number of lines after it stays in sight.
+SUMMARY_CHARS = 32
+
+
+def plain_breaks(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def has_lines(text):
+    return "\n" in plain_breaks(text)
+
+
+def lines_text(text):
+    return _("{} lines").format(plain_breaks(text).count("\n") + 1)
+
+
+def first_line(text):
+    return next((line.strip() for line in plain_breaks(text).split("\n") if line.strip()), "")
+
+
+def summary(text):
+    """A text on one line: whole, or its first line and how many there are."""
+    if not has_lines(text):
+        return text
+    line = first_line(text)
+    if len(line) > SUMMARY_CHARS:
+        line = line[:SUMMARY_CHARS].rstrip(" ,.") + "…"
+    return f"{line} ({lines_text(text)})"
 
 
 def merge_keys(entries):

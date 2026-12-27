@@ -439,13 +439,13 @@ fn a_word_typed_short_reopens_as_shown() {
 
 #[test]
 fn a_private_field_keeps_no_keys_to_reopen_a_word_by() {
-    let mut t = telex();
+    let mut t = typing(preferring_english());
     typed(&mut t, "ddaay ");
     t.set_private();
     t.reopen_committed("đây");
     typed(&mut t, "s");
     assert_eq!(t.preedit(), "days");
-    let mut t = telex();
+    let mut t = typing(preferring_english());
     t.set_private();
     assert_eq!(reopening(&mut t, "ddaay␣s"), "days");
 }

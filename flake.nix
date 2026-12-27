@@ -34,12 +34,15 @@
           inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) fcitx5-ngosen;
         in
         {
-          inherit fcitx5-ngosen;
-          x11-smoke = pkgs.callPackage ./nix/x11-smoke.nix {
-            fcitx5-with-addons = pkgs.qt6Packages.fcitx5-with-addons.override {
-              addons = [ fcitx5-ngosen ];
+          fcitx5-ngosen = fcitx5-ngosen.override { withTests = true; };
+          # Loads the package as users get it, which must not make them build the tests.
+          x11-smoke =
+            assert !fcitx5-ngosen.doCheck;
+            pkgs.callPackage ./nix/x11-smoke.nix {
+              fcitx5-with-addons = pkgs.qt6Packages.fcitx5-with-addons.override {
+                addons = [ fcitx5-ngosen ];
+              };
             };
-          };
         }
       );
 

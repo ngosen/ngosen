@@ -33,6 +33,8 @@ int main() {
     macros.setValueByPath("Macro/2/Key", "kg");
     macros.setValueByPath("Macro/2/Value", "kilogram");
     macros.setValueByPath("Macro/2/Scope", "Vietnamese");
+    macros.setValueByPath("Macro/3/Key", "st");
+    macros.setValueByPath("Macro/3/Value", "one\ntwo");
     engine.setSubConfig("ngosen-macro", macros);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
@@ -72,5 +74,9 @@ int main() {
     check(!expands(FcitxKey_o, FcitxKey_k, "okay"), "a macro for English stays as typed in Vietnamese");
     check(expands(FcitxKey_h, FcitxKey_n, "Hanoi"), "a macro for both expands in Vietnamese");
     check(expands(FcitxKey_k, FcitxKey_g, "kilogram"), "a macro for Vietnamese expands in Vietnamese");
+    check(expands(FcitxKey_s, FcitxKey_t, "one\ntwo"), "a macro of several lines expands in a text field");
+    engine.shellFocusedAppChanged("org.kde.konsole.desktop");
+    check(!expands(FcitxKey_s, FcitxKey_t, "one"), "a macro of several lines stays as typed in a terminal");
+    check(expands(FcitxKey_h, FcitxKey_n, "Hanoi"), "a macro of one line expands in a terminal");
     return failures;
 }

@@ -22,7 +22,7 @@ WORD_LISTS = re.compile(
     r"((data|misc)/(?!CMakeLists\.txt)[^/]+\.(txt|tsv)|bamboo-rs/src/engine/[^/]+\.txt)"
 )
 SKIP = ("bamboo-rs/vendor/", "LICENSES/")
-DEBIAN_TO_SPDX = {"Expat": "MIT", "GPL-3": "GPL-3.0-only", "SCOWL": "LicenseRef-SCOWL"}
+DEBIAN_TO_SPDX = {"Expat": "MIT", "GPL-3": "GPL-3.0-only"}
 SPDX_LINE = re.compile(r"SPDX-License-Identifier:\s*(.+?)\s*(\*/|-->)?\s*$")
 
 

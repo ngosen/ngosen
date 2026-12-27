@@ -84,6 +84,9 @@ namespace ngosen {
     // as it often leaves VaultID. Other apps that report nothing look the same at first.
     bool mayShowWebTerminal(const Field& field);
 
+    // The settings window, where macros are written: one expanding inside another would be saved with it.
+    bool writesMacros(const Field& field);
+
     // Electron code editors share one input context across normal text fields and an integrated xterm.js terminal.
     bool isElectronCodeEditor(const Field& field);
 
@@ -119,6 +122,10 @@ namespace ngosen {
     // GNOME acts on Tab and Esc in its search box before the input method sees them, so nothing typed
     // there could be taken back; retyping and retoning stay out of it.
     bool isGnomeSearch(const Field& field);
+
+    // The commit reaches the app or the compositor as one Wayland message, which holds 4096 bytes; libwayland
+    // closes the connection on a longer one.
+    bool limitsCommitSize(const Field& field);
 
     // Wayland text input delivers a commit only to the field that has focus.
     bool dropsCommitsWithoutFocus(const Field& field);

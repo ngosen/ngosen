@@ -60,10 +60,96 @@ class ReadTest(unittest.TestCase):
         )
         self.assertEqual(found.skipped, [])
 
-    def test_an_evkey_text_with_line_breaks_is_reported(self):
-        found = macro_file.parse(EVKEY + "sig||one\ufffetwo\r\nko||không\r\n")
-        self.assertEqual(found.entries, [{"Key": "ko", "Value": "không"}])
-        self.assertEqual(found.skipped, [2])
+    def test_reads_the_line_breaks_of_evkey(self):
+        found = macro_file.parse(EVKEY + "sig||one\ufffe\ufffetwo\r\nko||không\r\n")
+        self.assertEqual(
+            found.entries, [{"Key": "sig", "Value": "one\n\ntwo"}, {"Key": "ko", "Value": "không"}]
+        )
+        self.assertEqual(found.skipped, [])
+
+    def test_reads_the_tab_file_of_ngosen_for_windows(self):
+        rows = {
+            "warn": "DO NOT DELETE THIS LINE 😊",
+            "g.h": "Git: Hub",
+            "hn": "Hà Nội",
+            "mau": "Dạ:\n\n1\t2",
+            "vui": ": 😊",
+            "muc": "  - thụt vào ",
+            "tab": "    ",
+            "#dc": "địa chỉ",
+            ";;": "hết",
+        }
+        text = "".join(
+            f"{k}\t{v}\r\n".replace("\n", "\ufffe", v.count("\n")) for k, v in rows.items()
+        )
+        text += "#đc\tx\r\n"
+        read = macro_file.read(self.file(text.encode(), "Ngosen-Macros.TSV"))
+        self.assertEqual({e["Key"]: e["Value"] for e in read.entries}, rows)
+        self.assertEqual(read.skipped, [10])
+
+    def test_a_file_saved_here_under_the_windows_suffix_comes_back(self):
+        path = os.path.join(self.folder.name, "macros.tsv")
+        macro_file.write(path, [{"Key": "hn", "Value": "Hà Nội"}])
+        self.assertEqual(macro_file.read(path).entries, [{"Key": "hn", "Value": "Hà Nội"}])
+
+    def test_a_tab_ends_no_key_in_a_unikey_file(self):
+        read = macro_file.parse("hn:Hà Nội\nhn\tbad key:Not Hà Nội\nko\t:\tkhông\n")
+        self.assertEqual(
+            [(e["Key"], e["Value"]) for e in read.entries], [("hn", "Hà Nội"), ("ko", "không")]
+        )
+        self.assertEqual(read.skipped, [2])
+
+    def test_a_text_of_several_lines_survives_a_file(self):
+        entries = [
+            {
+                "Key": "stk",
+                "Value": "VCB 0123\n\nNội dung: tên + số 😊\n- hết",
+                "Scope": "Vietnamese",
+            },
+            {"Key": "kg", "Value": "khô gà"},
+        ]
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, entries)
+        found = macro_file.read(path)
+        self.assertEqual(found.entries, entries)
+        self.assertEqual(found.skipped, [])
+
+    def test_windows_line_breaks_in_a_text_are_written_once(self):
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, [{"Key": "a", "Value": "one\r\ntwo"}])
+        self.assertEqual(macro_file.read(path).entries, [{"Key": "a", "Value": "one\ntwo"}])
+
+    def test_a_line_after_a_mark_is_a_macro_or_a_note(self):
+        notes = "# ghi chú: của tôi\n; ghi chú: x\n;to do\n#!/bin/sh\n#\n;\n"
+        found = macro_file.parse(notes + "#kg:khô gà\n;tk:số: 1\n;;:hết\n;ngosen:x\n#đc:y\n")
+        self.assertEqual(
+            [(e["Key"], e["Value"]) for e in found.entries],
+            [("#kg", "khô gà"), (";tk", "số: 1"), (";;", "hết"), (";ngosen", "x")],
+        )
+        self.assertEqual(found.skipped, [11])
+
+    def test_macros_turned_off_in_an_ibus_bamboo_file_stay_out(self):
+        text = "# DO NOT DELETE THIS LINE*** version=1 ***\n#\n#vn:Việt Nam\n;kg:khô gà\nko:không\n"
+        self.assertEqual(
+            macro_file.parse(text), macro_file.Read([{"Key": "ko", "Value": "không"}], [])
+        )
+
+    def test_an_evkey_file_has_no_scope_lines(self):
+        found = macro_file.parse(EVKEY + ";ngosen ||x\n;ngosen english hn||y\nhn||Hà Nội\n")
+        self.assertEqual(
+            found.entries, [{"Key": ";ngosen", "Value": "x"}, {"Key": "hn", "Value": "Hà Nội"}]
+        )
+
+    def test_keys_that_begin_with_a_mark_survive_a_file(self):
+        entries = [
+            {"Key": "#dc", "Value": "địa chỉ", "Scope": "English"},
+            {"Key": ";;", "Value": "hết", "Scope": "Vietnamese"},
+            {"Key": ";ngosen", "Value": "english hn"},
+            {"Key": "hn", "Value": "Hà Nội"},
+        ]
+        path = os.path.join(self.folder.name, "macros.txt")
+        macro_file.write(path, entries)
+        self.assertEqual(macro_file.read(path), macro_file.Read(entries, []))
 
     def test_two_bars_split_nothing_in_a_unikey_file(self):
         found = macro_file.parse("or:a||b\n")
@@ -117,6 +203,16 @@ class ReadTest(unittest.TestCase):
     def test_a_file_with_no_macros_is_refused(self):
         with self.assertRaisesRegex(ValueError, "No macros found in “notes.txt”"):
             macro_file.read(self.file(b"shopping list\nmilk\n", "notes.txt"))
+
+    def test_a_file_of_only_unusable_lines_names_them(self):
+        with self.assertRaisesRegex(ValueError, "No macros found.* 1, 2"):
+            macro_file.read(self.file("#á:một\n#é:hai\n".encode()))
+
+    def test_line_breaks_around_a_text_come_back(self):
+        path = os.path.join(self.folder.name, "out.txt")
+        entries = [{"Key": "a", "Value": "\n  one\ntwo\n"}]
+        macro_file.write(path, entries)
+        self.assertEqual(macro_file.read(path).entries, entries)
 
 
 class ScopeTest(unittest.TestCase):

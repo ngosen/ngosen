@@ -10,7 +10,7 @@
 
 use std::cell::OnceCell;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use bamboo_core::advanced::encode;
 use bamboo_core::{
@@ -21,6 +21,7 @@ use bamboo_core::{
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
+use crate::syllable::{misspells_syllable, spells_unmarked_syllable};
 use crate::text::{
     Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
@@ -46,6 +47,9 @@ mod space_slip;
 mod suggest;
 mod swipe;
 mod teencode;
+mod word_before;
+
+use word_before::{asks_for_english, asks_for_syllable, syllable_in_use};
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
@@ -313,10 +317,22 @@ const ENGLISH_OVER_SYLLABLES: &str = include_str!("english-over-syllables.txt");
 // Names and brands Vietnamese text writes with a capital far more often than the syllable their keys
 // compose (`Mary` and Mảy): with one, inside a sentence, they stay as typed.
 const NAMES_OVER_SYLLABLES: &str = include_str!("names-over-syllables.txt");
-// English words about as common as the syllable their keys compose (`this` and thí): they stay
-// English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
+// English words about as common as the syllable their keys compose (`this` and thí, `now` and nơ):
+// they stay English after one of ENGLISH_SURE, the words Vietnamese text hardly spells.
 const ENGLISH_AFTER_ENGLISH: &str = include_str!("english-after-english.txt");
-const ENGLISH_SURE: &str = include_str!("english-sure.txt");
+static ENGLISH_SURE: LazyLock<Packed> =
+    LazyLock::new(|| include_str!("english-sure.txt").lines().collect());
+// Keys of á and há, which end Vietnamese sentences, also after an everyday borrowed word: `bếp gas
+// á`, but `chạy command as root`.
+const PARTICLES: [&str; 2] = ["as", "has"];
+const EVERYDAY_LOANWORDS: [&str; 12] = [
+    "baby", "bank", "crypto", "game", "gas", "live", "movie", "phone", "sale", "show", "stock",
+    "store",
+];
+/// What may stand between two words without parting them, as in `Windows 11 is`; see WordBefore::then.
+const NUMBER_OR_QUOTE: &str = "0123456789\"“”";
+// English words with an apostrophe after them (`didn't`, `there's`) that compose a syllable.
+const BEFORE_APOSTROPHE: [&str; 6] = ["didn", "hasn", "isn", "must", "there", "this"];
 // Onsets in the order they are tried, longest first; the empty one takes a rime on its own.
 const ONSETS: [&str; 28] = [
     "ngh", "ng", "nh", "gh", "kh", "ph", "th", "tr", "ch", "qu", "gi", "b", "c", "d", "đ", "g",
@@ -443,6 +459,9 @@ pub struct BambooEngine {
     pub(crate) my_words: Option<Arc<Learning>>,
     /// Whether the field shows text of the same sentence before the word being typed.
     inside_sentence: bool,
+    /// A `'` was typed before a word on this line. A later one may close the quote or stand in a
+    /// word such as `it's`, so nothing ends this earlier.
+    quote_open: bool,
     /// Backspace went back past the word being typed since the last word ended.
     erased_words: bool,
     /// The next word may start a sentence: one was ended, or Backspace took away text already in
@@ -480,6 +499,8 @@ pub struct BambooEngine {
     /// shows the word without them.
     stray_keys: usize,
     pub(crate) auto_non_vn_restore: bool,
+    /// Keys such as `is` stay English wherever nothing before them asks for í.
+    pub(crate) prefers_english: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
     pub(crate) auto_capitalize_macro: bool,
@@ -512,7 +533,7 @@ pub struct BambooEngine {
     /// Backspace, `s` gives the í that `is` alone leaves as the English word.
     pub(crate) syllable_meant: bool,
     /// The word a space ended right before the one being typed, as the field shows it.
-    word_before: Option<String>,
+    word_before: Option<WordBefore>,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
     /// them as typed.
     keys_by_context: bool,
@@ -632,13 +653,36 @@ fn ends_chat_word(end: Option<char>) -> bool {
     end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
 }
 
+#[derive(Clone)]
+pub(crate) struct WordBefore {
+    word: String,
+    /// The word before it has Vietnamese marks, so a loanword here is in a Vietnamese sentence.
+    after_vietnamese: bool,
+    /// A Space was typed last, so a quote now opens.
+    spaced: bool,
+}
+
+impl WordBefore {
+    /// The word once `text` of Spaces, digits and quotes follows it; an opening quote parts it from
+    /// the next word.
+    fn then(mut self, text: &str) -> Option<WordBefore> {
+        for c in text.chars() {
+            if c == '“' || c == '"' && self.spaced {
+                return None;
+            }
+            self.spaced = c == ' ';
+        }
+        Some(self)
+    }
+}
+
 /// What was typed when a word was picked in its place.
 #[derive(Clone)]
 struct PickedFrom {
     typed: String,
     /// The keys, where the field showed them instead of the word.
     keys_shown: Option<String>,
-    word_before: Option<String>,
+    word_before: Option<WordBefore>,
     inside_sentence: bool,
     erased_words: bool,
     may_start_sentence: bool,
@@ -681,6 +725,7 @@ impl BambooEngine {
             fix_misspellings: false,
             my_words: None,
             inside_sentence: false,
+            quote_open: false,
             erased_words: false,
             may_start_sentence: false,
             fixing_typos: true,
@@ -698,6 +743,7 @@ impl BambooEngine {
             without_stray_key: None,
             stray_keys: 0,
             auto_non_vn_restore: true,
+            prefers_english: false,
             dd_free_style: true,
             macro_enabled: false,
             auto_capitalize_macro: false,
@@ -973,30 +1019,64 @@ impl BambooEngine {
     fn english_over_syllable(&self, typed: &str, composed: &str) -> bool {
         let keys = typed.to_lowercase();
         let listed = |list: &str| list.lines().any(|english| english == keys);
+        let over = listed(ENGLISH_OVER_SYLLABLES) && !self.follows_word(&keys, asks_for_syllable);
+        let syllable_first = over && !self.prefers_english && syllable_in_use(&keys);
         // Keyboards capitalize the first word of a sentence themselves.
         let capital_marks_name = self.inside_sentence
             && !self.may_start_sentence
             && LetterCase::of(typed) == LetterCase::Capitalized;
         self.auto_non_vn_restore
             && !self.syllable_meant
-            && (listed(ENGLISH_OVER_SYLLABLES)
+            && (over && !syllable_first
                 || capital_marks_name && listed(NAMES_OVER_SYLLABLES)
-                || listed(ENGLISH_AFTER_ENGLISH) && self.follows_english_word())
+                || (syllable_first || listed(ENGLISH_AFTER_ENGLISH))
+                    && (self.is_own_macro(&keys)
+                        || self.follows_english_word(&keys)
+                        || self.follows_word(&keys, asks_for_english)))
             && !self.is_own_macro(composed)
             && !self.words_before_ask_for_syllable(composed, &keys)
     }
 
-    fn follows_english_word(&self) -> bool {
-        (self.word_before.as_deref()).is_some_and(|before| {
-            let before = before.to_lowercase();
-            ENGLISH_SURE.lines().any(|english| english == before)
+    fn follows_english_word(&self, keys: &str) -> bool {
+        (self.word_before.as_ref()).is_some_and(|before| {
+            let word = before.word.to_lowercase();
+            let particle = before.after_vietnamese
+                && PARTICLES.contains(&keys)
+                && EVERYDAY_LOANWORDS.contains(&word.as_str());
+            // A word that spells no syllable, as the name Windows, is foreign too.
+            // So is an acronym, unless all is typed in capitals. A capital also tells a name from
+            // Vietnamese typed without marks.
+            let capitals = before.word.chars().filter(|c| c.is_uppercase()).count();
+            let acronym = capitals > 1 && !self.raw_text().chars().any(char::is_uppercase);
+            let foreign = ENGLISH_SURE.contains(&word)
+                || syllable_in_use(keys)
+                    && !has_any_vietnamese_rune(&word)
+                    && (acronym
+                        || misspells_syllable(&word)
+                            && (capitals > 0
+                                || self.english_words.contains(&word)
+                                || !spells_unmarked_syllable(&word)));
+            !particle && foreign
         })
+    }
+
+    /// Whether `asks`, one of the tables of word_before.rs, lists the word before `keys`.
+    fn follows_word(&self, keys: &str, asks: fn(&str, &str) -> bool) -> bool {
+        (self.word_before.as_ref()).is_some_and(|before| asks(keys, &before.word.to_lowercase()))
+    }
+
+    /// Whether the keys spell an English word as well as a syllable, whichever the field shows.
+    fn keys_spell_either(&self) -> bool {
+        let keys = self.raw_text().to_lowercase();
+        [ENGLISH_OVER_SYLLABLES, ENGLISH_AFTER_ENGLISH]
+            .iter()
+            .any(|list| list.lines().any(|english| english == keys))
     }
 
     fn words_before_ask_for_syllable(&self, composed: &str, keys: &str) -> bool {
         // The table counts Vietnamese text, so it knows nothing of what follows an English word.
         !self.private_field
-            && !self.follows_english_word()
+            && !self.follows_english_word(keys)
             && (self.diacritics.as_ref()).is_some_and(|d| d.syllable_follows(composed, keys))
     }
 
@@ -1524,7 +1604,15 @@ impl BambooEngine {
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
         // A kept word was meant as typed, though Telex reads its doubled key as an undone tone.
-        (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || self.keep_guard.contains(&lower))
+        // Yet doubling the tone key is how to type `is` while `is` gives í.
+        let shown = shown.to_lowercase();
+        let undoes_syllable = !self.prefers_english
+            && lower.len() == shown.len() + 1
+            && lower.starts_with(&shown)
+            && syllable_in_use(&shown)
+            && !self.own_words.contains(&lower);
+        let kept = self.keep_guard.contains(&lower) && !undoes_syllable;
+        (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
     }
@@ -1665,6 +1753,15 @@ impl BambooEngine {
         }
     }
 
+    /// Whether an apostrophe makes the keys the start of a word such as `didn't`. One that may
+    /// close a quote leaves the syllable.
+    fn keys_start_contraction(&self) -> bool {
+        self.auto_non_vn_restore
+            && !self.syllable_meant
+            && !self.quote_open
+            && BEFORE_APOSTROPHE.contains(&self.raw_text().to_lowercase().as_str())
+    }
+
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // A swiped word is the decoder's pick from the dictionary: no rule replaces it.
         if self.commits_swipe.is_some() {
@@ -1691,6 +1788,11 @@ impl BambooEngine {
         let typed_key = self.typed_macro_key();
         let looked_up = typed_key.as_deref().unwrap_or(old_text);
         let expansion = self.expansion_of(looked_up, Some(key)).or(correction);
+        if expansion.is_none() && key == '\'' && self.keys_start_contraction() {
+            let keys = self.raw_text();
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{keys}{key}"), true);
+        }
         let misspelt = match expansion {
             None => self.fixed_misspelling(Some(key)),
             Some(_) => None,
@@ -1968,8 +2070,17 @@ impl BambooEngine {
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
+            let after_vietnamese = (self.word_before.as_ref())
+                .is_some_and(|before| has_any_vietnamese_rune(&before.word));
             self.word_before = match words.as_slice() {
-                [word] if s.strip_suffix(' ') == Some(*word) => Some(word.to_string()),
+                [word] if s.trim_end_matches([' ', '"', '”']) == *word => Some(WordBefore {
+                    word: word.to_string(),
+                    after_vietnamese,
+                    spaced: s.ends_with(' '),
+                }),
+                [] if s.chars().all(|c| NUMBER_OR_QUOTE.contains(c) || c == ' ') => {
+                    self.word_before.take().and_then(|before| before.then(&s))
+                }
                 _ => None,
             };
             self.left_as_typed = kept;
@@ -2025,6 +2136,7 @@ impl BambooEngine {
             let own = self.is_own_word(&word.to_lowercase());
             let by_keys = typed && !written && !picked && !swiped;
             d.set_leaving_next_typed(by_keys && (put_back || own));
+            d.set_next_not_as_keys(by_keys && self.syllable_comes_first(word));
             // One commit may hold several words, as when keys typed without a Space are split.
             let own_words = (diacritics::words_of(&s).into_iter())
                 .map(str::to_lowercase)
@@ -2420,10 +2532,15 @@ impl BambooEngine {
         if between_words
             && self.preedit_text.is_empty()
             && !self.committed_now
-            && key_val != KEY_SPACE
             && (key_val == KEY_BACKSPACE || Self::types_on(key_val, state))
         {
-            self.word_before = None;
+            let c = key_char(key_val);
+            self.word_before = (self.word_before.take())
+                .filter(|_| c == ' ' || NUMBER_OR_QUOTE.contains(c))
+                .and_then(|before| before.then(c.encode_utf8(&mut [0; 4])));
+        }
+        if key_char(key_val) == '\'' {
+            self.quote_open |= between_words;
         }
         if key_val == KEY_BACKSPACE {
             self.erased_words |= self.preedit_text.is_empty();
@@ -2547,6 +2664,7 @@ impl BambooEngine {
                 Some(key) => self.note_sentence(&key.to_string()),
                 None if matches!(key_val, KEY_RETURN | KEY_KP_ENTER) => {
                     self.inside_sentence = false;
+                    self.quote_open = false;
                     self.may_start_sentence = true;
                 }
                 None => {}
@@ -2599,6 +2717,18 @@ impl BambooEngine {
         true
     }
 
+    /// Whether the keys typed show as the syllable `composed` though they spell an English word that
+    /// Đoán dấu finds likelier: the user did not ask for English first.
+    fn syllable_comes_first(&self, composed: &str) -> bool {
+        let keys = self.raw_text();
+        // At its end the word's keys hold the one that ended it.
+        let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        self.auto_non_vn_restore
+            && !self.prefers_english
+            && composed != keys
+            && syllable_in_use(&keys.to_lowercase())
+    }
+
     /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
     /// typed; once they show, they stay until the composed word is as sure.
     /// `composed` is the word as the rules show it now.
@@ -2618,6 +2748,7 @@ impl BambooEngine {
         let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
         let undone = showing && doubled && !has_any_vietnamese_rune(composed);
         self.keys_by_context = !self.private_field
+            && !self.syllable_comes_first(composed)
             && (undone
                 || (self.diacritics.as_ref())
                     .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))
@@ -2894,6 +3025,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.hold_rebuilt_word(None);
         self.inside_sentence = false;
+        self.quote_open = false;
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -3136,12 +3268,14 @@ impl BambooEngine {
             self.inside_sentence,
             self.erased_words,
             self.may_start_sentence,
+            self.quote_open,
         );
         self.reset();
         (
             self.inside_sentence,
             self.erased_words,
             self.may_start_sentence,
+            self.quote_open,
         ) = sentence;
     }
 
@@ -3169,6 +3303,7 @@ impl BambooEngine {
 
     pub fn reset(&mut self) {
         self.inside_sentence = false;
+        self.quote_open = false;
         self.erased_words = false;
         self.may_start_sentence = false;
         self.next_tap = None;

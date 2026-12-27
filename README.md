@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-1f6e5c)](LICENSE)
 [![fcitx5](https://img.shields.io/badge/fcitx5-GNOME%20%C2%B7%20KDE%20%C2%B7%20Xfce%20%C2%B7%20Sway%20%C2%B7%20Hyprland%20%C2%B7%20niri-c9a96e)](#cai-dat)
 
-[Cài đặt](#cai-dat) · [Tính năng](#tinh-nang) · [Khắc phục sự cố](#khac-phuc-su-co) · [Windows](https://github.com/ngosen/wingosen) · [CHANGELOG](CHANGELOG.md) · [Báo lỗi](https://github.com/ngosen/ngosen/issues)
+[Cài đặt](#cai-dat) · [Tính năng](#tinh-nang) · [Khắc phục sự cố](#khac-phuc-su-co) · [Windows](https://github.com/ngosen/wingosen) · [Android](#android) · [CHANGELOG](CHANGELOG.md) · [Báo lỗi](https://github.com/ngosen/ngosen/issues)
 
 </div>
 
@@ -21,7 +21,7 @@ Ngó Sen có hai phiên bản dùng chung lõi gõ (tính năng gần như giố
 - **fcitx5 (khuyên dùng):** Chạy tốt trên GNOME, KDE Plasma, Xfce, Sway, Hyprland và niri; nhẹ RAM và luôn nhận tính năng mới sớm nhất.
 - **IBus ([ibus-ngosen](https://github.com/ngosen/ibus-ngosen)):** Tích hợp thẳng vào bộ gõ có sẵn của GNOME (và Cinnamon, Xfce, KDE khi dùng IBus). Tính năng mới đến chậm hơn một chút.
 
-> Dùng Windows? Xem bản dành cho Windows tại [wingosen](https://github.com/ngosen/wingosen).
+> Dùng Windows? Xem bản dành cho Windows tại [wingosen](https://github.com/ngosen/wingosen). Cần bàn phím cho điện thoại? Xem [Ngó Sen cho Android](#android).
 
 Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Cinnamon/Xfce, **Qt** trên KDE và các desktop khác), hỗ trợ sáng/tối, lưu ngay và có nút Hoàn tác.
 
@@ -54,6 +54,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - [🛠️ Thiết lập sau khi cài](#thiet-lap)
 - [🔍 Khắc phục sự cố](#khac-phuc-su-co)
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
+- [📱 Ngó Sen cho Android](#android)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
 - [English](#english)
 - [⭐ Lượt sao](#luot-sao)
@@ -64,10 +65,10 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 ### 1. Gõ tự nhiên & ít phải sửa lỗi
 - **Gõ thẳng không gạch chân (Gõ Sen):** Chữ đi thẳng vào app ngay khi gõ; thanh địa chỉ và ô tìm kiếm hiện gợi ý tức thì.
-- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.884 từ tiếng Anh phổ biến: **94,3%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh rất hay gặp mà trùng phím với một chữ Việt hiếm cũng giữ nguyên (`is`, `of`, `now`); muốn chữ Việt đó thì xoá phím cuối rồi gõ lại (`is` ⌫ `s` → `í`). Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` cũng giữ nguyên (`I think this`). Tên viết hoa ở giữa câu như `Mary`, `Luis` cũng giữ nguyên. Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`).
+- **Nhận diện tiếng Anh & lệnh:** Từ không thể thành tiếng Việt hoặc đường dẫn bắt đầu bằng `/` (`/cost`, `cd /usr/share`) sẽ giữ nguyên phím đã gõ (độ chính xác trên 9.974 từ tiếng Anh phổ biến: **94,1%** ngay khi gõ, **97,5%** sau phím Space). Từ tiếng Anh trùng phím với chữ Việt mặc định ra chữ Việt (`is` → `í`, `of` → `ò`), trừ khi đứng sau một từ tiếng Anh (`he is`, `right now`). Muốn ưu tiên tiếng Anh thì bật **Ưu tiên từ tiếng Anh trùng phím** trong **Nâng cao**. Những từ như `door`, `virus` luôn giữ nguyên. Ngay sau một từ tiếng Anh, từ như `this`, `has`, `last` cũng giữ nguyên (`I think this`). Tên viết hoa ở giữa câu như `Mary`, `Luis` cũng giữ nguyên. Muốn giữ từ trùng cách gõ Việt khác thì gõ đúp dấu (`thiss` → `this`, `noww` → `now`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space → `được`, `coongty` + Space → `công ty`, `nhuwg` + Space → `nhưng`. Bấm `Backspace` ngay sau đó để lấy lại chữ gốc.
 - **Phím chuyển Anh/Việt (`Ctrl + Shift`):** Cài mới bật sẵn tiếng Việt, đổi toàn hệ thống cùng lúc. Muốn nhớ riêng từng app, vào **Theo từng app → Phím chuyển áp dụng cho** và chọn **Từng app**.
-- **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`). Với từ tiếng Anh được giữ nguyên, nhấp một lần là ra chữ Việt cùng phím Telex: `is` → `í`, `now` → `nơ`.
+- **Phím chốt chữ (`Ctrl`):** Bấm rồi thả `Ctrl` để giữ nguyên từ đang gõ, không tự sửa hay bung gõ tắt. Bấm tiếp ở chế độ Gõ Sen để đổi qua lại giữa chữ có dấu và phím gốc (`tieengs` ↔ `tiếng`). Với từ tiếng Anh được giữ nguyên, nhấp một lần là ra chữ Việt cùng phím Telex: `virus` → `víu`.
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
 - **Cứu chữ:** Quên bật tiếng Việt và lỡ gõ `tieengs vieetj`? Bấm phím chuyển sang tiếng Việt, chữ tự đổi thành `tiếng việt` (`Tab`/`Esc` để hoàn tác). Không ghi nhớ gì trong ô mật khẩu.
@@ -226,13 +227,22 @@ Xoá file `/etc/apt/preferences.d/ngosen-fcitx5` rồi `sudo apt upgrade` nếu 
 # flake.nix
 inputs.ngosen.url = "github:ngosen/ngosen";
 
-# configuration.nix
+# configuration.nix, nhận inputs qua specialArgs
 i18n.inputMethod = {
   enable = true;
   type = "fcitx5";
   fcitx5.addons = [ inputs.ngosen.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 };
 ```
+
+Để máy tải bản build sẵn thay vì tự build mỗi lần cập nhật, thêm vào `configuration.nix`:
+```nix
+nix.settings = {
+  substituters = [ "https://ngosen.cachix.org" ];
+  trusted-public-keys = [ "ngosen.cachix.org-1:Jw9PFe+fgcd9L3cXu4CiaN1Vk0ifrrApj+1pXcl/AzU=" ];
+};
+```
+Chạy `sudo nixos-rebuild switch` một lần với phần này trước, rồi mới thêm hoặc cập nhật Ngó Sen. Đừng đặt `inputs.ngosen.inputs.nixpkgs.follows`, vì khi đó máy vẫn phải tự build.
 
 Hướng dẫn tự biên dịch từ mã nguồn (và NixOS local clone) xem tại [TU-DUNG.md](TU-DUNG.md).
 
@@ -317,13 +327,26 @@ curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bas
 
 Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-ngosen`, `sudo dnf remove fcitx5-ngosen`, `sudo pacman -R fcitx5-ngosen` hoặc `fcitx5-ngosen-bin` nếu cài gói đó từ AUR, `sudo zypper remove fcitx5-ngosen`) rồi chạy `fcitx5 -rd`. Cấu hình được giữ lại ở `~/.config/fcitx5/conf/ngosen*.conf`.
 
+<a id="android"></a>
+
+## 📱 Ngó Sen cho Android
+
+Ngó Sen có bàn phím tiếng Việt cho Android 8 trở lên, dùng chung lõi gõ với bản Linux. Xem [kho GitHub](https://github.com/ngosen/angosen) hoặc [báo lỗi bản Android](https://github.com/ngosen/angosen/issues).
+
+- Telex, VNI, gợi ý chữ, sửa lỗi gõ (`xem phmi` → `xem phim`) và gõ tắt.
+- Gõ vuốt (tắt sẵn, chưa dùng được khi chia đôi), bàn phím một tay, bàn phím nổi và chia đôi.
+- App không xin quyền `INTERNET`. Chữ đã học lưu trên máy, trừ khi bạn sao lưu.
+- Nền sáng, nền tối và ảnh nền riêng.
+
+Tải [APK trên GitHub](https://github.com/ngosen/angosen/releases/latest) và làm theo [hướng dẫn cài](https://github.com/ngosen/angosen#tai-va-cai-dat). App chưa có trên Google Play và không tự cập nhật. Bạn dùng miễn phí, kể cả trong công việc; mã nguồn theo giấy phép [PolyForm Noncommercial](https://github.com/ngosen/angosen/blob/main/LICENSE) kèm [quyền dùng thêm](https://github.com/ngosen/angosen/blob/main/NOTICE.md), khác với bản Linux.
+
 <a id="nguon-goc"></a>
 
 ## 🏛️ Nguồn gốc & ghi công
 
 - Dựa trên mã nguồn của [fcitx5-lotus](https://github.com/LotusInputMethod/fcitx5-lotus) và [VMK](https://github.com/thanhpy2009/VMK) (giấy phép **GPL-3.0-or-later**).
 - Lõi chuyển đổi Telex/VNI là bản Rust [bamboo-core](https://github.com/bamboo-vi/bamboo-core) của [@nguyen10t2](https://github.com/nguyen10t2), port từ bản Go [bamboo-core](https://github.com/BambooEngine/bamboo-core) của [@t1ld3x](https://github.com/t1ld3x) (giấy phép **MIT**).
-- Danh sách từ tiếng Anh từ [SCOWL](https://wordlist.aspell.net) (Kevin Atkinson). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0). Các từ tiếng Anh hay gặp được chọn theo số đếm từ [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
+- Danh sách từ tiếng Anh do Ngó Sen lập từ [Moby Words](https://en.wikipedia.org/wiki/Moby_Project) (Grady Ward, phạm vi công cộng), chọn theo số đếm từ Wikipedia, Wikiquote, Wikivoyage và Wikibooks tiếng Anh (CC BY-SA 4.0). Bảng đếm cụm từ Đoán dấu từ [Tim Sen](https://github.com/ngosen/timsen) (Wikipedia tiếng Việt CC BY-SA 4.0 & FineWeb-2 ODC-By 1.0).
 - Danh sách chính tả tiếng Việt do Ngó Sen lập, dựa trên số đếm từ [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) và quy tắc chính tả.
 - Issue/PR trước 10/10/2026 lưu tại [ngosen/ngosen-fork-archive](https://github.com/ngosen/ngosen-fork-archive).
 
@@ -333,9 +356,9 @@ Hoặc gỡ thủ công bằng trình quản lý gói (`sudo apt remove fcitx5-n
 
 ## English
 
-Ngó Sen is a Vietnamese input method for Linux (`fcitx5` and [IBus](https://github.com/ngosen/ibus-ngosen)), licensed under **GPL-3.0-or-later**.
+Ngó Sen is a Vietnamese input method for Linux (`fcitx5` and [IBus](https://github.com/ngosen/ibus-ngosen)), licensed under **GPL-3.0-or-later**. There is also [a keyboard for Android](https://github.com/ngosen/angosen).
 
-It features two typing modes—**Gõ Sen** (direct typing without preedit) and **Preedit**—powered by the Rust [bamboo-core](https://github.com/bamboo-vi/bamboo-core) (MIT) by [@nguyen10t2](https://github.com/nguyen10t2), ported from Go [bamboo-core](https://github.com/BambooEngine/bamboo-core) by [@t1ld3x](https://github.com/t1ld3x). The English dictionary comes from [SCOWL](https://wordlist.aspell.net), and the diacritic prediction counts are generated by [Tim Sen](https://github.com/ngosen/timsen) (CC BY-SA 4.0).
+It features two typing modes—**Gõ Sen** (direct typing without preedit) and **Preedit**—powered by the Rust [bamboo-core](https://github.com/bamboo-vi/bamboo-core) (MIT) by [@nguyen10t2](https://github.com/nguyen10t2), ported from Go [bamboo-core](https://github.com/BambooEngine/bamboo-core) by [@t1ld3x](https://github.com/t1ld3x). The English word lists are Ngó Sen's own, made from [Moby Words](https://en.wikipedia.org/wiki/Moby_Project) (public domain) and counts from English Wikipedia and its sister projects (CC BY-SA 4.0), and the diacritic prediction counts are generated by [Tim Sen](https://github.com/ngosen/timsen) (CC BY-SA 4.0).
 
 If you reuse Ngó Sen's code, keep the GPL license and notices (including when rewritten by AI). If you port its approaches to another input method, credit this repository with a link. The full documentation above is in Vietnamese.
 

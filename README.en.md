@@ -53,9 +53,10 @@ Qt version on KDE Plasma:
   choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
-  default settings on 9,884 common English words: 94.3% are correct before Space and 97.5% after Space.
-  Very common English words whose keys spell a rare Vietnamese syllable stay English too (`is`, `of`,
-  `now`); to get the syllable, delete the last key and type it again (`is`, Backspace, `s` → `í`).
+  default settings on 9,974 common English words: 94.1% are correct before Space and 97.5% after Space.
+  English words that share keys with Vietnamese syllables come out as Vietnamese by default (`is` → `í`,
+  `of` → `ò`), except after an English word (`he is`, `right now`). To prefer English, turn on
+  **Prefer English words with the same keys** under **Advanced**. Words like `door` and `virus` always stay English.
   Right after an English word, words such as `this`, `has` and `last` stay English as well (`I think this`).
   Most of the remaining 2.5%, typed alone, match the keystrokes for a Vietnamese word: `this` → `thí`,
   `has` → `há`, `too` → `tô`, `been` → `bên`, `car` → `cả`, `list` → `lít`;
@@ -64,7 +65,7 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
-  An English word kept as typed turns into the Vietnamese word of the same Telex keys: `is` → `í`, `now` → `nơ`.
+  An English word kept as typed turns into the Vietnamese word of the same Telex keys: `virus` → `víu`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
   (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
   (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading from a version before 1.15.3 turned it off
@@ -424,7 +425,7 @@ The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` 
 `XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
 
 ```sh
-pkill -x fcitx5
+fcitx5-remote -e
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 
@@ -503,7 +504,7 @@ curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh
 ### NixOS
 
 Add this repo's flake to your configuration, then add the package to the fcitx5 addon list.
-Nix builds from the source in this repo:
+Without the cache below, Nix builds from the source in this repo:
 
 ```nix
 # flake.nix
@@ -516,6 +517,18 @@ i18n.inputMethod = {
   fcitx5.addons = [ inputs.ngosen.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 };
 ```
+
+To download prebuilt packages instead of building each update, add this to `configuration.nix`:
+
+```nix
+nix.settings = {
+  substituters = [ "https://ngosen.cachix.org" ];
+  trusted-public-keys = [ "ngosen.cachix.org-1:Jw9PFe+fgcd9L3cXu4CiaN1Vk0ifrrApj+1pXcl/AzU=" ];
+};
+```
+
+Run `sudo nixos-rebuild switch` once with this part first, then add or update Ngó Sen. Do not set
+`inputs.ngosen.inputs.nixpkgs.follows`: your machine would then build the package itself.
 
 CI builds the package, runs tests and loads it into fcitx5 on a virtual X display.
 Open an issue if you encounter a problem. To build from a local clone, see the NixOS section in
@@ -649,6 +662,17 @@ To uninstall manually:
 Settings are kept for the next installation: `ngosen*.conf` files in `~/.config/fcitx5/conf/`,
 and `lotus*.conf` if you used a version before 1.1.0. To remove all settings, delete those files.
 
+## Ngó Sen for Android
+
+Ngó Sen has a Vietnamese keyboard for Android 8 and later that uses the same typing engine as the Linux version. Visit the [GitHub repository](https://github.com/ngosen/angosen) or [report an Android bug](https://github.com/ngosen/angosen/issues).
+
+- Telex, VNI, word suggestions, typo correction (`xem phmi` → `xem phim`), and text shortcuts.
+- Swipe typing (off by default, not available in the split layout), plus one-handed, floating, and split layouts.
+- The app does not request the `INTERNET` permission. Learned words stay on your device unless you back them up.
+- Light and dark themes and custom background images.
+
+Download the [APK from GitHub](https://github.com/ngosen/angosen/releases/latest) and follow the [installation guide](https://github.com/ngosen/angosen#tai-va-cai-dat). The app is not on Google Play yet and does not update automatically. It is free to use, including at work; its source is under the [PolyForm Noncommercial license](https://github.com/ngosen/angosen/blob/main/LICENSE) with an [additional permission](https://github.com/ngosen/angosen/blob/main/NOTICE.md), unlike the Linux version.
+
 ## Origins
 
 Based on code from [fcitx5-lotus](https://github.com/LotusInputMethod/fcitx5-lotus) and
@@ -659,9 +683,9 @@ The core that turns `tieengs` into `tiếng` is the Rust
 [@nguyen10t2](https://github.com/nguyen10t2), ported from the Go
 [bamboo-core](https://github.com/BambooEngine/bamboo-core) by
 [@t1ld3x](https://github.com/t1ld3x). Both projects are MIT licensed.
-The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
-The common English words that stay as typed were picked by their counts in
-[FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-By 1.0).
+The English word lists are Ngó Sen's own, made from
+[Moby Words](https://en.wikipedia.org/wiki/Moby_Project) by Grady Ward (public domain) and picked by
+their counts in English Wikipedia, Wikiquote, Wikivoyage and Wikibooks (CC BY-SA 4.0).
 The Vietnamese spelling list is Ngó Sen's own, made from counts in
 [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
 rules.

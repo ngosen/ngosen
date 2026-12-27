@@ -270,7 +270,6 @@ fn test_doubled_key_still_undoes_a_tone() {
         ("besst", "best"),
         ("iss", "is"),
         ("thiss", "this"),
-        ("off", "of"),
         ("ass", "as"),
         ("rooom", "room"),
         ("dowwn", "down"),
@@ -1492,7 +1491,7 @@ fn test_shipped_lists_keep_doubled_keys_and_names() {
     for (keys, shown) in [
         ("tesst", "test"),
         ("iss", "is"),
-        ("off", "of"),
+        ("off", "off"),
         ("ass", "as"),
         ("suss", "sus"),
         ("Marry", "Mary"),
@@ -1726,6 +1725,8 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
         "toms",
     ];
     let mut e = engine_keeping_words("Telex", &kept);
+    // Otherwise `iss` is how to type `is`.
+    e.prefers_english = true;
     for keys in [
         "cassis",
         "ruffianisms",
@@ -6477,7 +6478,7 @@ fn a_teencode_word_keeps_a_tone_changed_at_its_end() {
 #[test]
 fn teencode_keeps_a_listed_word_ending_in_two_tone_keys() {
     let dictionary = real_dictionary();
-    for keys in ["Kors", "vowers", "cerfs"] {
+    for keys in ["Kors", "towers", "serfs"] {
         let mut e = teencode_engine_on(&dictionary);
         type_keys(&mut e, keys);
         e.process_key_event(KEY_SPACE, 0);

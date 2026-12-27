@@ -34,6 +34,13 @@ fn telex() -> Typing {
     typing(Settings::default())
 }
 
+fn preferring_english() -> Settings {
+    Settings {
+        prefers_english: true,
+        ..Settings::default()
+    }
+}
+
 /// Syllables of the older spelling list, which users who edited the dictionary keep a copy of.
 const OLDER_SYLLABLES: &str = "pẻ\ntẻm\nỏe\nzô\nẻh";
 
@@ -55,7 +62,7 @@ fn composed_before(lists: &Lists, word: &str, end: char) -> String {
 fn shown_in_teencode(lists: &Lists, word: &str, teencode: bool) -> String {
     let settings = Settings {
         teencode,
-        ..Settings::default()
+        ..preferring_english()
     };
     typed(&mut Typing::new(&settings, lists), &format!("{word} "))
 }
@@ -68,7 +75,7 @@ fn english_over_syllables_lists_words_that_would_get_marks() {
     let lists = Lists::new(ENGLISH, KEEP);
     let older = lists.with_dictionary_edits(OLDER_SYLLABLES, "");
     for word in words {
-        let mut t = Typing::new(&Settings::default(), &lists);
+        let mut t = Typing::new(&preferring_english(), &lists);
         assert_eq!(typed(&mut t, &format!("{word} ")), format!("{word} "));
         assert!(
             !composed_before(&older, word, '⏎').is_ascii(),
@@ -192,7 +199,14 @@ fn backspace_after_a_doubled_key_shows_what_is_committed() {
 
 #[test]
 fn words_vietnamese_text_borrows_stay_in_lower_case() {
-    for keys in ["honor ", "Honor ", "con virus ", "reset ", "tips ", "visa "] {
+    for keys in [
+        "honor ",
+        "Honor ",
+        "con virus ",
+        "reset ",
+        "sense ",
+        "visa ",
+    ] {
         assert_eq!(typed(&mut telex(), keys), keys);
     }
     assert_eq!(typed(&mut telex(), "hoonr heenr "), "hổn hển ");
@@ -208,13 +222,46 @@ fn backspace_after_a_doubled_last_key_leaves_the_english_word() {
         ("hostt⌫ ", "hót "),
         ("listt⌫ ", "lít "),
         // A word kept before the key too many is kept again.
-        ("testt⌫ ", "test "),
+        ("pestt⌫ ", "pest "),
         ("doort⌫ ", "door "),
         ("anh Maryt⌫ ", "anh Mary "),
         ("hosst ", "host "),
     ] {
         assert_eq!(typed(&mut telex(), keys), text, "{keys}");
     }
+}
+
+#[test]
+fn an_apostrophe_gives_back_the_english_word_before_it() {
+    for (keys, text) in [
+        ("didn't ", "didn't "),
+        ("Isn't ", "Isn't "),
+        ("hasn't ", "hasn't "),
+        ("There's ", "There's "),
+        ("anh there're ", "anh there're "),
+        ("must've ", "must've "),
+        // Without the apostrophe, and in a quote, the syllable stands.
+        ("there ", "thể "),
+        ("'khos there' ", "'khó thể' "),
+        ("anh 'khos there', ", "anh 'khó thể', "),
+        ("'it's khos there' ", "'it's khó thể' "),
+    ] {
+        assert_eq!(typed(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_syllable_stays_in_a_quote_whose_end_was_erased() {
+    // The app erases the quote, so the text committed here still has it.
+    let committed = typed(&mut telex(), "'khos'⌫ there' ");
+    assert_eq!(committed, "'khó' thể' ");
+}
+
+#[test]
+fn a_macro_goes_before_the_english_word_at_an_apostrophe() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("must", "macro-must")], false)));
+    assert_eq!(typed(&mut t, "you must' "), "you macro-must' ");
 }
 
 // Prints the syllable each word in NGOSEN_WORDS composes and how often the shipped table counts
@@ -317,13 +364,14 @@ fn teencode_leaves_a_word_the_user_added() {
         ..Settings::default()
     };
     let shown = |lists: &Lists, keys: &str| typed(&mut Typing::new(&settings, lists), keys);
-    assert_eq!(shown(&shipped, "vios "), "vió ");
+    assert_eq!(shown(&shipped, "vior "), "viỏ ");
+    assert_eq!(shown(&shipped, "Vior "), "Viỏ ");
     for lists in [
-        shipped.with_dictionary_edits("vios", ""),
-        shipped.with_kept_words("vios"),
+        shipped.with_dictionary_edits("vior", ""),
+        shipped.with_kept_words("vior"),
     ] {
-        assert_eq!(shown(&lists, "vios "), "vios ");
-        assert_eq!(shown(&lists, "Vios "), "Vios ");
+        assert_eq!(shown(&lists, "vior "), "vior ");
+        assert_eq!(shown(&lists, "Vior "), "Vior ");
         assert_eq!(shown(&lists, "zos "), "zó ");
     }
 }

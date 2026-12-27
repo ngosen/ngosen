@@ -38,6 +38,8 @@ jobs:
         run: misc/check-new-names.sh --self-test
       - name: No lotus in new names
         run: misc/check-new-names.sh origin/main
+      - name: Word counter self-test
+        run: misc/count-english.py --self-test
       - name: Changelog self-test
         run: misc/check-changelog.py --self-test
       - name: Short changelog entries

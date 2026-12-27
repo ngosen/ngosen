@@ -711,6 +711,20 @@ namespace {
         check(got == "commits= deletes=0 space=passed", "no expansion when the abbreviation cannot be deleted", got);
     }
 
+    // A shell would run each line of the macro.
+    void testRetypeKeepsLinesFromTerminals() {
+        for (const std::string program : {"org.kde.kate", "org.kde.konsole"}) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"stk", "one\ntwo"}});
+            Field field                = makeField("wayland", true);
+            field.program              = program;
+            const std::string text     = retypeInApp(resources, field, Mode::Sen, "stk ddi ", {ngosen::key::Return});
+            const std::string expected = program == "org.kde.konsole" ? "stk đi " : "one\ntwo đi ";
+            check(text == expected, "retyping a macro of several lines in " + program, text);
+        }
+    }
+
     void testOptionOff() {
         auto offer = offerWithOption(true, false);
         check(offer == "(no offer)", "turning the option off drops what was typed", offer);
@@ -726,6 +740,7 @@ int main() {
     testOffer();
     testOptionOff();
     testMacroInEnglishNeedsDeletion();
+    testRetypeKeepsLinesFromTerminals();
     testRetypeAfterSymbolMacro();
     testFocusInDoesNotOffer();
     testOwnEnglish();

@@ -313,6 +313,22 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Messages of several lines"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Quick typing page, “Multi-line templates…” saves a message of up to 2,000 characters as one macro. A macro key can now start with # or ;, such as #dc."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Typing is gives í"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "In Telex, is and if on their own now give í and ì, also if you are updating. After an English word they stay English. To get English first again, turn on “Prefer English words with the same keys”."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "A macro for English, Vietnamese or both"
 msgstr ""
 
@@ -405,7 +421,7 @@ msgid "Restore… also takes a backup made by Ngó Sen for Windows: settings, ma
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."
+msgid "Version 1.23: save messages of several lines as macros, and type is for í. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -850,7 +866,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
+msgid "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons."
 msgstr ""
 
 #: settings-gui/ui/pages/mode_manager.py:120
@@ -2583,7 +2599,15 @@ msgid "Macro Lists (*.txt);;All Files (*)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt *.tsv);;All Files (*)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
 msgid "Macro Lists (*.txt)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt, *.tsv)"
 msgstr ""
 
 #: settings-gui/core/macro_file.py
@@ -3128,4 +3152,84 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Backspace right after the space gives back what you typed. Words you added to the dictionary stay."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Multi-line templates…"
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "For a text of several lines, such as a message you send often."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Texts of several lines do not expand in terminals or in this window."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "These templates are not saved and will be lost: {}."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "{}/2,000"
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type an abbreviation."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved yet: type the text."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: “{}” is already an abbreviation in this list."
+msgstr ""
+
+#: settings-gui/core/macro_templates.py
+msgid "Not saved: too long by {} characters."
+msgstr ""
+
+#: settings-gui/core/macros.py
+msgid "{} lines"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "New template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Untitled template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Remove template"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Not saved"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Find an abbreviation or text"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "File"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_templates.py settings-gui/ui_gtk/macro_templates.py
+msgid "Removed “{}”."
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py settings-gui/ui_gtk/macros.py
+msgid "Edit template…"
+msgstr ""
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Templates not saved"
+msgstr ""
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Close &without saving"
 msgstr ""

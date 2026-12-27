@@ -59,10 +59,13 @@ namespace ngosen {
     // What convertSelection did, so the framework can tell the user.
     enum class ConvertResult {
         Converted,
-        Unchanged,   // the text is the same after conversion
-        NoSelection, // nothing selected, or the app tells nothing of the selection
-        Busy,        // a word is still in the preedit
-        Refused,     // a password field, or a charset the core does not know
+        Unchanged,         // the text is the same after conversion
+        NoSelection,       // nothing selected, or the app tells nothing of the selection
+        Busy,              // a word is still in the preedit
+        ConfirmRest,       // nothing selected, and the rest of the last conversion may belong to another field
+        ConfirmLong,       // the selection may be longer than the part the app reports, and converting would lose the rest
+        ConfirmUnreported, // a primary selection the app's last report may be older than
+        Refused,           // a password field, or a charset the core does not know
     };
 
     /**
@@ -92,9 +95,10 @@ namespace ngosen {
         // A new engine for this field's input method, which the caller owns.
         uintptr_t newBambooEngine() const;
         // Gives this field's engine Đoán dấu while it is on, typing Vietnamese, in a field that shows its text.
-        void syncDiacritics();
-        void syncShorthand();
-        void syncMacros();
+        void      syncDiacritics();
+        void      syncShorthand();
+        void      syncMacros();
+        uintptr_t macrosHere(bool english) const;
 
         /**
          * @brief Main key event handler.
@@ -1237,6 +1241,7 @@ namespace ngosen {
         bool         inEditorTerminal() const;
         bool         typesCommands() const;
         void         checkFirstLetters();
+        bool         hidesFirstLetter() const;
         void         resetLetterCheckOnFieldChange();
         std::string  xtermText_; ///< surrounding text last reported while keepsOnlyCommits() held
         // A commit waiting for the app to start a composition on its preedit.
@@ -1247,7 +1252,41 @@ namespace ngosen {
         void                           dropComposedCommit();
         bool                           composedEndedByUs_ = false; ///< commitBuffer ended the word while its commit waited
         bool                           composedCommitStep();
+        // The rest of a commit too long for one message, sent a part at a time.
+        std::string                    commitRest_;
+        std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
+        std::unique_ptr<ngosen::Timer> longCommitTimer_;
+        size_t                         convertLeft_ = 0; ///< bytes at the start of commitRest_ that a conversion still has to send
+        std::string                    convertPart_;     ///< the converted part sent last
+        std::string                    convertApp_;      ///< the app it went to, as focus may be in another by the time it is kept
+        uint64_t                       commitPartAtUs_      = 0;
+        bool                           reportSincePart_     = false;
+        bool                           longCommitWait_      = false; ///< commitRest_, or the keys held behind it, are still to go
+        bool                           longCommitRefocused_ = false; ///< focus came back since the last part, maybe to another field
+        bool                           needsParts(const std::string& text) const;
+        std::string                    startLongCommit(const std::string& text);
+        std::string                    takeLongCommitPart();
+        void                           commitConverted(const std::string& text);
+        ConvertResult                  sendConversionRest();
+        bool                           askedForRest_ = false; ///< the next convert key puts the rest here
+        static bool                    showsEndOf(const Surrounding& s, const std::string& part);
+        void                           sendCommitPart(const std::string& text);
+        bool                           commitPartShown() const;
+        bool                           longCommitStep();
+        void                           releaseKeysAfterLongCommit();
+        void                           queueKeysAsTyped();
+        void                           dropLongCommit();
+        void                           holdKeyForLongCommit(ngosen::KeyPress& keyEvent, uint32_t currentSym, bool passed);
         uint64_t                       splitEditWaitUs() const;
+        struct AskedSelection {
+            std::string  text;
+            unsigned int from;
+            unsigned int to;
+            uint64_t     key; ///< keyCount_ then
+        };
+        std::optional<AskedSelection> askedSelection_; ///< the selection the last press asked about
+        bool                          confirmedSelection(const Surrounding& s, const std::string& selected);
+        bool                          pressedAgain(const Surrounding& s, const std::string& selected);
 
         // One debug line per replacement: how it deleted, what it waited for first, how it ended.
         void        startReplaceLog(const char* wait);

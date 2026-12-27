@@ -15,15 +15,16 @@ sentence at least MIN_NAME times per million and NAME_RATIO times as often as th
 keys compose (`Mary` and Mảy).
 
 english-after-english.txt: the other such words (`this` and thí) that English uses at least
-AFTER_ENGLISH_RATIO times as often; they stay English only after an English word.
+AFTER_ENGLISH_RATIO times as often, and SYLLABLE_FIRST; they stay English only after an English word.
 
-english-sure.txt: the words that count as English before those: used at least MIN_ENGLISH times
-per million and SURE_RATIO times as often as Vietnamese text has the same letters. Words
+english-sure.txt: the words that count as English before those: used at least MIN_SURE times
+per million and SURE_RATIO times as often as Vietnamese text has the same letters, or in
+ADDED_SURE. Other words
 Vietnamese text borrows (`app`, `game`) stay out: in forum posts a Vietnamese word follows them
 about as often as an English one.
 
 english-words-doubled.txt: words with a doubled letter that Telex shows as a shorter plain word
-(`russia` as rusia), used at least MIN_DOUBLED times per million and RATIO times as often as the
+(`russia` as rusia), used at least MIN_DOUBLED times per million and DOUBLED_RATIO times as often as the
 shorter word, so nobody doubles the key to get that one.
 
 teencode-also-english.txt: words data/english-common.txt lacks (`wifi`, `nasa`) that teencode mode
@@ -33,8 +34,11 @@ word with the same keys (`kos` for kó): tapping the key that keeps a word as sh
 English counts are read from misc/english-word-counts.tsv; the Vietnamese counts come from
 data/diacritics.timsen, and how often each word has a capital from misc/capital-shares.tsv.
 
-Pass --counts FILE to rewrite misc/english-word-counts.tsv from a full count of English text: a
-`# docs N words M` line, then `word<TAB>count` lines. Pass --capitals FILE to rewrite
+The engine asked here is built with the lists of misc/gen-english-words.py, and the other way round:
+run both again until nothing changes.
+
+Pass --counts FILE to rewrite misc/english-word-counts.tsv from the SHARES.tsv that
+misc/gen-english-common.py writes: a `# words M` line, then `word<TAB>count` lines. Pass --capitals FILE to rewrite
 misc/capital-shares.tsv from the extras file of a Tim Sen release.
 """
 
@@ -50,6 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COUNTS = ROOT / "misc/english-word-counts.tsv"
 CAPITALS = ROOT / "misc/capital-shares.tsv"
 MIN_ENGLISH = 10
+MIN_SURE = 2
 MAX_SYLLABLE = 10
 RATIO = 30
 AFTER_ENGLISH_RATIO = 3
@@ -57,11 +62,37 @@ SURE_RATIO = 10
 MIN_NAME = 0.5
 NAME_RATIO = 3
 MIN_DOUBLED = 1
+DOUBLED_RATIO = 10
 MIN_TEENCODE = 0.1
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
-# Chat abbreviations keep their đ.
-LEFT_OUT = {"dd", "dds"}
+# Chat abbreviations keep their đ, and the others are French, Spanish or German.
+LEFT_OUT = {"dd", "dds"} | set("der des dos es est les los sur".split())
+# Typed in everyday Vietnamese text more often than the counts say.
+ADDED_AFTER_ENGLISH = set(
+    "chair chairs cons his ins keen kits lots mix moms noon tens this tops torn".split()
+)
+# An encyclopedia writes these far more than people do, over everyday syllables (`rớ` for rows, `rề`
+# for reef).
+ONLY_AFTER_ENGLISH = {"reef", "rows", "sins"}
+# Vietnamese text has the English word at most twice as often as the syllable, so the syllable comes
+# first. Left out: words whose keys are not how the syllable is typed (`refers` for rế), and `room`, which
+# news and forum posts borrow (`hết room`).
+SYLLABLE_FIRST = set("choir cost horn keen keeps meets nor now pas runs see seen sons tree".split())
+# Everyday words that Vietnamese text borrows (`check hàng`), yet what follows them as English is still
+# English: an encyclopedia uses them less than people do.
+ADDED_SURE = set(
+    """add ads adventure affiliate am apps baby ball banking bank bit birthday bonus boost brand build burn check chocolate
+    christ christmas classic cream custom dark data digital document dollar electronic enterprise feet
+    filter foundation frame full fun gap gas gear girls global grab graphics guide hit hosting install item jesus
+    jobs join jump key kick lab legacy live lord lucky maker manual math media monitor movie network news page
+    panel pet phone photos play plug pocket podcast posts premium project rain real resource retrieved roll
+    romance sale search share sheet shift show site skin soft solid spring stock storage store sunday tech
+    template thank touch transaction trend ultimate updated virtual wake wall watch weekly wood woods workshop
+    blogging brokers checkout coupon coupons creamy crypto cryptocurrency cyber dr flooring heater homeowners lastly
+    lawmakers lender lenders luckily medicare moms mr mrs notifications quilt referral seamless shoppers thankfully
+    tray tweets vet warranty waterproof workout""".split()
+)
 # Only Enter leaves these with marks (`dổ` for door). Few syllables go on from their keys, while a
 # word such as raw would flash between ră and rắn, so no other is added for Enter alone.
 BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sofa".split())
@@ -70,7 +101,7 @@ BEFORE_ENTER = set("cons deer donors door down dust er ex harm loans or sins sof
 NOT_NAMES = {"row"}
 # Vietnamese text borrows these and hardly has their syllables on their own: hổn is nearly always the
 # hổn hển that the words before tell apart.
-BORROWED = set("honor reset tips virus visa".split())
+BORROWED = set("donors honor lisa pest reset sofa tips virus visa".split())
 
 # A user who edited the dictionary keeps a copy of an older list, whose syllables these words still
 # compose (`pẻ` for per).
@@ -180,7 +211,7 @@ def main():
             or word in also
             or word in doubled
             or word in doubled.values()
-            or counts.get(word, 0) / total * 1e6 >= MIN_ENGLISH
+            or counts.get(word, 0) / total * 1e6 >= MIN_SURE
         ]
         rows = [f"{word}\t{counts[word]}" for word in used if word in counts]
         COUNTS.write_text(f"# words {total}\n" + "\n".join(rows) + "\n")
@@ -195,21 +226,28 @@ def main():
     for word in sorted(shown):
         plain, syllable_count, plain_count = shown[word]
         english = per_million(counts.get(word, 0), total)
-        often = counts.get(word, 0) >= RATIO * counts.get(plain, 0)
+        often = counts.get(word, 0) >= DOUBLED_RATIO * counts.get(plain, 0)
         if shortened(word, plain) and english >= MIN_DOUBLED and often:
             doubled.append(word)
-        if english < MIN_ENGLISH or word in LEFT_OUT:
+        if word in LEFT_OUT:
             continue
-        if english >= SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS):
+        if english >= max(MIN_SURE, SURE_RATIO * per_million(plain_count, VIETNAMESE_WORDS)):
             sure.append(word)
-        if word not in composed:
+        if (
+            word not in composed
+            or english < MIN_ENGLISH
+            and word not in BORROWED | ADDED_AFTER_ENGLISH | SYLLABLE_FIRST
+        ):
             continue
         syllable = per_million(syllable_count, VIETNAMESE_WORDS)
-        if word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:
+        if word in ONLY_AFTER_ENGLISH | SYLLABLE_FIRST:
+            after.append(word)
+        elif word in BORROWED or syllable < MAX_SYLLABLE and english >= RATIO * syllable:
             over.append(word)
-        elif english >= AFTER_ENGLISH_RATIO * syllable:
+        elif word in ADDED_AFTER_ENGLISH or english >= AFTER_ENGLISH_RATIO * syllable:
             after.append(word)
     over = sorted(OLDER_LISTS.union(over))
+    sure = sorted(ADDED_SURE.union(sure))
     names = sorted(set(names_over_syllables()) - set(over))
     doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     also = also_english(total, counts, set(words))

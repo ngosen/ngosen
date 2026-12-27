@@ -103,15 +103,15 @@ namespace {
 int main() {
     // The preedit commits whole words, so the commits read as the text typed.
     realMode           = ngosen::Mode::Preedit;
-    const Typed paused = typeWithPause("em localhost", 500);
+    const Typed paused = typeWithPause("em localport", 500);
     check(paused.searched, "a pause after the word searches its slips");
-    const Typed quick = typeWithPause("em localhost", 10);
+    const Typed quick = typeWithPause("em localport", 10);
     check(!quick.searched, "no search before the pause ends");
-    const Typed cold = typeWithPause("em localhost", 0, Then::Space);
+    const Typed cold = typeWithPause("em localport", 0, Then::Space);
     check(paused.text == cold.text, "the search changes nothing typed: '" + paused.text + "' vs '" + cold.text + "'");
     check(quick.text == cold.text, "a search cut short changes nothing typed: '" + quick.text + "' vs '" + cold.text + "'");
-    check(!typeWithPause("em localhost", 10, Then::LeaveThenProbe).searched, "leaving the field stops the search");
-    check(!typeWithPause("em localhost", 10, Then::HideThenProbe).searched, "a field that turns private stops the search");
+    check(!typeWithPause("em localport", 10, Then::LeaveThenProbe).searched, "leaving the field stops the search");
+    check(!typeWithPause("em localport", 10, Then::HideThenProbe).searched, "a field that turns private stops the search");
     const Typed known = typeWithPause("em ddang", 500);
     check(known.text == "em đang ", "a known word types as before: '" + known.text + "'");
     if (failures != 0) {

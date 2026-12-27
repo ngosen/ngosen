@@ -182,6 +182,10 @@ namespace ngosen {
         return field.frontend == "xim" && appName(field) == "xterm";
     }
 
+    bool writesMacros(const Field& field) {
+        return field.macroTextBox || appName(field) == "io.github.ngosen.NgoSen.Settings";
+    }
+
     bool reportsNoTypedText(const Field& field) {
         return appName(field) == "sublime_text";
     }
@@ -274,6 +278,10 @@ namespace ngosen {
 
     bool dropsCommitsWithoutFocus(const Field& field) {
         return field.frontend == "wayland" || field.frontend == "wayland_v2";
+    }
+
+    bool limitsCommitSize(const Field& field) {
+        return dropsCommitsWithoutFocus(field) || keepsLastEditPerTurn(field);
     }
 
     bool keepsFocusWhenEmptied(const Field& field) {

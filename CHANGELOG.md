@@ -10,6 +10,41 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.0-1] — 27/12/2026
+Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.
+Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.0-1).
+
+### Thêm
+
+- Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt. Ở trang **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** hoặc dán cả đoạn vào ô **Thay bằng** để mở trang soạn. Mỗi mẫu tối đa 2.000 ký tự. (#1675, #1677)
+- Từ gõ tắt nay bắt đầu được bằng `#` hoặc `;`, như `#dc`, `;tk`, kể cả khi nhập từ tệp và khôi phục bản sao lưu. Dòng `#hn:Hà Nội` trong tệp nay là từ gõ tắt `#hn`. (#1698)
+- Trên NixOS, máy có thể tải bản Ngó Sen build sẵn từ `ngosen.cachix.org` thay vì tự build. Cách bật nằm trong README, mục NixOS. (#1700)
+
+### Thay đổi
+
+- Danh sách từ tiếng Anh nay do Ngó Sen tự lập, nên gõ tiếng Anh ở chế độ tiếng Việt ít bị đặt nhầm dấu hơn: `Arizona` nay giữ nguyên, trước đây ra `Aiona`. (#1668)
+- Gõ `now`, `see`, `tree`, `seen` (Telex) nay lại ra `nơ`, `sê`, `trê`, `sên`. Sau một từ tiếng Anh như `right now` thì vẫn giữ tiếng Anh; ở chỗ khác gõ đúp để ra tiếng Anh: `noww`. (#1686)
+- Gõ `is`, `if` riêng lẻ nay ra `í`, `ì`; sau từ tiếng Anh hay tên riêng như `he is`, `Windows is` vẫn giữ nguyên. Muốn ra tiếng Anh trước như cũ, bật **Ưu tiên từ tiếng Anh trùng phím** trong **Nâng cao**. (#1686, #1689, #1694, #1695, #1696)
+- Từ gõ tắt có nội dung nhiều dòng nay giữ nguyên chữ đã gõ trong terminal, để terminal không chạy từng dòng như lệnh. Từ gõ tắt một dòng vẫn bung như cũ. (#1673)
+- Khi đang soạn gõ tắt trong cửa sổ cài đặt, mẫu nhiều dòng khác không bung chen vào giữa nữa. Từ gõ tắt một dòng vẫn bung. (#1678)
+
+### Sửa
+
+- Bản IBus trên GNOME: bấm Ctrl+A trong app như Text Editor rồi bấm phím chuyển mã thì nay được hỏi lại, bấm lần nữa là chuyển cả bài. Trước đây có lúc bấm mãi vẫn báo chưa bôi đen. (#1697)
+- Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
+- Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
+- Gõ `bếp gas á`, `đồng crypto há` nay ra đúng chữ có dấu, trước đây ra `as`, `has`. (#1679)
+- Ở trang **Gõ nhanh**, lưu ra tệp và nhập từ tệp nay giữ đủ các dòng của từ gõ tắt nhiều dòng, kể cả tệp của EVKey. (#1673)
+- Nhập được tệp gõ tắt đuôi `.tsv` do Ngó Sen cho Windows lưu, khi bảng có mẫu dài hoặc có emoji. Trước đây cửa sổ báo không thấy từ gõ tắt nào. (#1681)
+- Trên NixOS, cài và cập nhật nhanh hơn: máy bạn không còn phải build và chạy bộ test của Ngó Sen. (#1667)
+- Trên NixOS, Ngó Sen nay nhận ra fcitx5 và IBus đang chạy. Khi khởi động lại fcitx5 lần đầu sau lúc chuyển từ fcitx5-lotus, Ngó Sen chờ bản cũ thoát rồi mới sửa danh sách bộ gõ, và trang **Kiểm tra máy** báo đúng khi IBus đang giữ phiên gõ. (#1701)
+- Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ riêng **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**, khi bản Windows đã tách hai mục này. (#1669)
+- Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ cả **Ưu tiên từ tiếng Anh trùng phím** và **Sửa lỗi hỏi, ngã**. (#1691, #1693)
+- Gõ tắt hoặc chuyển mã một đoạn quá dài (trên 4.000 byte, cỡ 3.000 chữ cái) không còn làm Chrome trên Wayland tắt đột ngột: Ngó Sen gửi đoạn đó thành nhiều phần. (#1671)
+- Chuyển mã một đoạn dài mà chuyển sang ô khác giữa chừng không còn mất phần chưa chuyển: Ngó Sen báo, bạn quay lại cuối đoạn rồi bấm lại phím để chèn nốt. (#1683)
+- Trong Chrome trên Wayland (cả KDE lẫn GNOME), chuyển mã khi bôi đen quá dài (trên 4.000 byte, cỡ 3.000 chữ cái, như sau Ctrl+A) không còn làm mất chữ: Ngó Sen báo để bạn chuyển từng phần. (#1685, #1688)
+- Bản IBus trên GNOME: gõ nhanh qua Enter trong Firefox, chữ đầu dòng sau nay nằm đúng dòng, trước đây có lúc nhảy lên cuối dòng trên. (#1682)
+
 ## [1.22.0-1] — 25/12/2026
 Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.
 Tải ở [ngosen-1.22.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.22.0-1).

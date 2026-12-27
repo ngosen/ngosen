@@ -158,6 +158,9 @@ pub struct Settings {
     /// A word no Vietnamese spelling allows goes back to the keys typed (`windows`, not
     /// `wịndows`); the Linux "Restore keys for non-Vietnamese words".
     pub restore_non_vietnamese: bool,
+    /// Keys that spell both an English word and a syllable, such as `is` and í, stay English where
+    /// nothing before them tells; needs `restore_non_vietnamese`. The Linux "PreferEnglish".
+    pub prefers_english: bool,
     /// The charset of the text given to the field, one of [`charset_names`]. Another name types
     /// Unicode. Other than Unicode, what reads the field's text back is off, as on Linux: the
     /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
@@ -176,6 +179,7 @@ impl Default for Settings {
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
             restore_non_vietnamese: true,
+            prefers_english: false,
             output_charset: "Unicode".to_string(),
         }
     }
@@ -310,6 +314,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.short_finals = settings.short_finals;
     engine.short_onsets = settings.short_onsets;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
+    engine.prefers_english = settings.prefers_english;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
         false => "Unicode".to_string(),

@@ -254,7 +254,7 @@ namespace fcitx {
         return cachedValue;
     }
 
-    // The macros of the scopes that `expands` accepts.
+    // The macros that `expands` accepts.
     template <typename Expands>
     static inline uintptr_t newMacroTable(const ngosenMacroTable& macroTable, Expands expands) {
         const auto&          macros = *macroTable.macros;
@@ -266,7 +266,7 @@ namespace fcitx {
             // External C API doesn't use const, but doesn't modify data
             charArray.push_back(const_cast<char*>(macro.key->data()));   //NOLINT
             charArray.push_back(const_cast<char*>(macro.value->data())); //NOLINT
-            keep.push_back(expands(*macro.scope) ? 1 : 0);
+            keep.push_back(expands(macro) ? 1 : 0);
         }
         charArray.push_back(nullptr);
         return NewMacroTableOf(charArray.data(), keep.data());
@@ -298,10 +298,15 @@ namespace fcitx {
     }
 
     void NgoSenEngine::loadMacroTables() {
-        macroTableObject_.reset(newMacroTable(macroTables_, [](MacroScope scope) { return scope != MacroScope::English; }));
+        const auto vietnamese = [](const ngosenMacro& macro) { return *macro.scope != MacroScope::English; };
         // A macro set for English expands there even for those who keep the others to Vietnamese.
-        const bool both = config_.enableMacroInOffMode.value();
-        englishMacroTableObject_.reset(newMacroTable(macroTables_, [both](MacroScope scope) { return scope == MacroScope::English || (both && scope == MacroScope::Both); }));
+        const bool both    = config_.enableMacroInOffMode.value();
+        const auto english = [both](const ngosenMacro& macro) { return *macro.scope == MacroScope::English || (both && *macro.scope == MacroScope::Both); };
+        const auto oneLine = [](const ngosenMacro& macro) { return macro.value->find_first_of("\r\n") == std::string::npos; };
+        macroTableObject_.reset(newMacroTable(macroTables_, vietnamese));
+        englishMacroTableObject_.reset(newMacroTable(macroTables_, english));
+        oneLineMacroTableObject_.reset(newMacroTable(macroTables_, [&](const ngosenMacro& macro) { return vietnamese(macro) && oneLine(macro); }));
+        oneLineEnglishMacroTableObject_.reset(newMacroTable(macroTables_, [&](const ngosenMacro& macro) { return english(macro) && oneLine(macro); }));
         const auto& macros = *macroTables_.macros;
         hasEnglishMacro_   = std::any_of(macros.begin(), macros.end(), [](const ngosenMacro& macro) { return *macro.scope == MacroScope::English; });
     }
@@ -330,6 +335,13 @@ namespace fcitx {
             return 0;
         }
         return englishMacroTableObject_.handle();
+    }
+
+    uintptr_t NgoSenEngine::oneLineMacroTable(bool english) const {
+        if (config_.inputMethod.value().empty()) {
+            return 0;
+        }
+        return english ? oneLineEnglishMacroTableObject_.handle() : oneLineMacroTableObject_.handle();
     }
 
     TypingStateProperty::TypingStateProperty(std::unique_ptr<ngosen::TypingState> state) : state_(std::move(state)) {}
@@ -861,9 +873,8 @@ namespace fcitx {
             // The text names the release, so it changes with each feature release.
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
-                "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.22: choose when each macro expands, and go back to a word to fix it. See What's new for more."), std::vector<std::string>{"open", _("Show")},
-                neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
+                "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"), _("Version 1.23: save messages of several lines as macros, and type is for í. See What's new for more."),
+                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
 #endif
@@ -1011,6 +1022,7 @@ namespace fcitx {
         o.timeFormat                     = config_.timeFormat.value();
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
+        o.preferEnglish                  = config_.preferEnglish.value();
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value() || hasEnglishMacro_;
         o.capitalizeMacro                = config_.capitalizeMacro.value();
@@ -1273,9 +1285,22 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
-        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey) && convertSelection(ic)) {
-            keyEvent.filterAndAccept();
-            return;
+        if (keyEvent.isRelease() && keyEvent.rawKey().code() == convertKeyCode_)
+            convertKeyAtUs_ = 0;
+        if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey)) {
+            // Holding the key down must not answer the question its press asked. GNOME Shell does not mark
+            // repeats, so there a press soon after another without a release is one.
+            constexpr uint64_t longestRepeatDelayUs = 3000000; // GNOME's settings go up to 2 seconds
+            const uint64_t     now                  = ngosen::monotonicUs();
+            const bool         held                 = keyEvent.rawKey().states().test(KeyState::Repeat) || now - convertKeyAtUs_ < longestRepeatDelayUs;
+            convertKeyAtUs_                         = now;
+            convertKeyCode_                         = keyEvent.rawKey().code();
+            if (!held)
+                convertKeyTaken_ = convertSelection(ic);
+            if (convertKeyTaken_) {
+                keyEvent.filterAndAccept();
+                return;
+            }
         }
 
         // In English the menu key types its character; ` is common in code and Markdown.
@@ -1443,22 +1468,45 @@ namespace fcitx {
 
     bool NgoSenEngine::convertSelection(InputContext* ic) {
         std::string tip;
+        int32_t     timeoutMs = 4000;
         switch (stateFor(ic)->convertSelection()) {
             case ngosen::ConvertResult::Converted: return true;
             case ngosen::ConvertResult::Refused: return false;
             case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
-            case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
+            case ngosen::ConvertResult::NoSelection:
+                // A selection too long for the app or fcitx5 looks the same as none.
+                tip = _("Select the text to convert, then press the key again. Convert text longer than about 1,000 letters one part at a time.");
+                break;
+            case ngosen::ConvertResult::ConfirmRest: tip = _("The converted text is not before the cursor. Press the key again to add the rest of it here."); break;
+            case ngosen::ConvertResult::ConfirmLong:
+                tip = _("Not converted: more text may be selected than the app reports, and the rest would be lost. Select less than about 1,000 letters. If you did, press the "
+                        "key again.");
+                timeoutMs = 10000;
+                break;
+            case ngosen::ConvertResult::ConfirmUnreported:
+                tip       = _("The app does not say whether this text is still selected. If it is, press the key again to convert it.");
+                timeoutMs = 10000;
+                break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }
+        showConvertTip(tip, timeoutMs);
+        return true;
+    }
+
+    void NgoSenEngine::conversionInterrupted() {
+        showConvertTip(_("The rest of the text was not converted, as the cursor left the field. Click where the converted text ends, then press the key again to add it."), 10000);
+    }
+
+    void NgoSenEngine::showConvertTip(const std::string& tip, int32_t timeoutMs) {
         NGOSEN_INFO("Convert key: " + tip);
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         if (auto* addon = notifications()) {
-            constexpr int32_t timeoutMs = 4000;
             convertNotificationId_ = addon->call<INotifications::sendNotification>("fcitx", convertNotificationId_, ngosenIconName, _("Convert"), tip, std::vector<std::string>{},
                                                                                    timeoutMs, nullptr, nullptr);
         }
+#else
+        (void)timeoutMs;
 #endif
-        return true;
     }
 
     void NgoSenEngine::openModeMenu(InputContext* ic) {

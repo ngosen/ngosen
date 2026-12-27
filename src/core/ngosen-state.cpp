@@ -133,6 +133,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
+        EngineSetPrefersEnglish(bambooEngine_.handle(), o.preferEnglish ? 1 : 0);
         EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
@@ -174,11 +175,18 @@ namespace ngosen {
         return isCommandLine() || marksEachField();
     }
 
+    // The line breaks of a macro would run commands in a shell.
+    uintptr_t TypingState::macrosHere(bool english) const {
+        if (typesCommands() || keepsOnlyCommits() || hidesFirstLetter() || ngosen::writesMacros(host_->field()))
+            return engine_->oneLineMacroTable(english);
+        return english ? engine_->englishMacroTable() : engine_->macroTable();
+    }
+
     // Abbreviations and corrections of words typed over belong to text written for people: a command, an
     // address or a password keeps its letters.
     // A new engine starts with the macros for Vietnamese, so this runs before each key, not on a mode change.
     void TypingState::syncMacros() {
-        const uintptr_t wanted = mode() == ngosen::Mode::Off ? engine_->englishMacroTable() : engine_->macroTable();
+        const uintptr_t wanted = macrosHere(mode() == ngosen::Mode::Off);
         if (wanted == macros_)
             return;
         EngineSetMacroTable(bambooEngine_.handle(), wanted);
@@ -401,6 +409,10 @@ namespace ngosen {
         held_enter_timer_ = host_->startTimer(held_enter_due_us_, 1000, [this](ngosen::Timer& timer) {
             if (!held_enter_pending_)
                 return false;
+            if (longCommitWait_) {
+                timer.rearm(ngosen::monotonicUs() + EnterAfterCommitUs);
+                return true;
+            }
             // GNOME Shell loses a forwarded Enter while the user still holds Enter down, so the release sends it.
             // Not every app reports releases; by the time key repeat starts the Enter goes out anyway.
             if (held_enter_release_ && ngosen::monotonicUs() < held_enter_due_us_ + HeldEnterReleaseWaitUs) {
@@ -414,7 +426,7 @@ namespace ngosen {
     }
 
     void TypingState::sendHeldEnter() {
-        if (!held_enter_pending_)
+        if (!held_enter_pending_ || longCommitWait_)
             return;
         held_enter_pending_ = false;
         held_enter_timer_.reset();
@@ -1237,7 +1249,11 @@ namespace ngosen {
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
+        const bool        sendingBefore   = longCommitWait_;
         handleKey(keyEvent);
+        // The app would take a key that goes on ahead of the rest of the text.
+        if (!sendingBefore && longCommitWait_ && !keyEvent.accepted() && !keyEvent.isRelease() && !keyEvent.isModifier())
+            holdKeyForLongCommit(keyEvent, keyEvent.sym(), true);
         if (typedKey)
             noteBackspaceRun(keyEvent, beforeBackspace);
         if (std::exchange(retypeAtRelease_, false))
@@ -1358,6 +1374,11 @@ namespace ngosen {
         }
         if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
+        if (longCommitWait_) {
+            if (!keyEvent.isRelease() && !keyEvent.isModifier())
+                holdKeyForLongCommit(keyEvent, trackCapitalization(keyEvent), false);
+            return;
+        }
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncOwnTyping();
@@ -1741,10 +1762,11 @@ namespace ngosen {
         });
     }
 
-    // Calc reports a cell only on a key, so nothing would end the wait there.
+    // Calc reports a cell only on a key, so nothing would end the wait there. Through GNOME Shell a forwarded Enter
+    // reaches the app after a commit sent just behind it.
     bool TypingState::keysWaitForEnter() const {
         const auto& field = host_->field();
-        return !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
+        return field.frontend == "ibus" || (!ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field));
     }
 
     // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it; after
@@ -2378,7 +2400,7 @@ namespace ngosen {
     void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         lockedWord_.reset();
-        if (is_deleting_.load(std::memory_order_acquire)) {
+        if (is_deleting_.load(std::memory_order_acquire) || longCommitWait_) {
             return;
         }
         keys_after_focus_back_ = false;

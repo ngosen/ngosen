@@ -6,7 +6,7 @@
 //! word alone does not say which keys gave it, and `đây` rebuilt from its letters takes an s as
 //! `days`.
 
-use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, key_char};
+use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, WordBefore, key_char};
 use crate::dry::Dry;
 use crate::text::has_any_vietnamese_rune;
 
@@ -17,7 +17,7 @@ pub(crate) struct TypedWord {
     shown: String,
     /// They may end with the key that ended the word.
     keys: String,
-    word_before: Option<String>,
+    word_before: Option<WordBefore>,
     inside_sentence: bool,
     erased_words: bool,
     may_start_sentence: bool,

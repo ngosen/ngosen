@@ -347,6 +347,10 @@ namespace ngosen::test {
     }
 
     void FakeApp::commitText(const std::string& text) {
+        if (quirks_.longestCommit > 0 && text.size() > quirks_.longestCommit)
+            closed_ = true;
+        if (closed_)
+            return;
         keptForwarded_             = false;
         const std::string reported = std::exchange(rewritesCommitEvent_, false) ? text + "x" : text;
         if (holdsCommitEvents_)

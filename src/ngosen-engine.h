@@ -221,6 +221,7 @@ namespace fcitx {
          */
         uintptr_t macroTable() const override;
         uintptr_t englishMacroTable() const override;
+        uintptr_t oneLineMacroTable(bool english) const override;
 
         uintptr_t englishWords() const override {
             return englishWords_.handle();
@@ -310,6 +311,8 @@ namespace fcitx {
         ngosenMacroTable                            macroTables_;
         ngosen::CGoObject                           macroTableObject_;
         ngosen::CGoObject                           englishMacroTableObject_;
+        ngosen::CGoObject                           oneLineMacroTableObject_;
+        ngosen::CGoObject                           oneLineEnglishMacroTableObject_;
         bool                                        hasEnglishMacro_ = false;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
@@ -367,6 +370,9 @@ namespace fcitx {
         EventDispatcher clickDispatcher_;
         // Replaced by the next tip, so pressing the key repeatedly shows one.
         uint32_t                  convertNotificationId_   = 0;
+        uint64_t                  convertKeyAtUs_          = 0;     ///< when it last went down, 0 once released
+        int                       convertKeyCode_          = 0;     ///< the key that went down then
+        bool                      convertKeyTaken_         = false; ///< whether the last press of the convert key was ours
         uint32_t                  pinnedOffNotificationId_ = 0;
         std::string               iconCacheName_;
         std::string               iconCachePath_;
@@ -619,6 +625,8 @@ namespace fcitx {
         bool isModeMenuOpen(InputContext* ic) const;
         // False when the key should reach the app, as in a password field.
         bool convertSelection(InputContext* ic);
+        void conversionInterrupted() override;
+        void showConvertTip(const std::string& tip, int32_t timeoutMs);
 
         /**
          * @brief Shows a brief notice of the mode just picked.

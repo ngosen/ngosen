@@ -1,11 +1,12 @@
-Version 1.22.0 phát hành ngày 25/12/2026. Bạn có thể chọn khi nào từng từ gõ tắt bung và xoá lùi về chữ trước để sửa tiếp.
+Version 1.23.0 phát hành ngày 27/12/2026. Bạn có thể lưu mẫu tin nhắn nhiều dòng trong gõ tắt, và gõ riêng `is` nay ra `í`.
 
-- Trong **Gõ nhanh**, đặt **Dùng khi** cho từng từ gõ tắt thành **Cả hai**, **Gõ tiếng Việt** hoặc **Gõ tiếng Anh** (#1649).
-- Trang **Gõ nhanh** nay nhập được tệp `evkmacro.txt` do EVKey 6.2.1 tự lưu (#1662).
-- Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. Nếu xoá lùi qua nhiều dấu cách hoặc cả chữ phía sau, app cần cho Ngó Sen đọc chữ trong ô (#1632, #1644).
-- Gõ `w` (Telex) hoặc `7` (VNI) để đổi vần `ông`, `ôc` sang `ưng`, `ưc` mà vẫn giữ dấu thanh (#1637).
-- **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật. Chữ đầu giữ nguyên khi app báo đó là ô email (#1658).
-- Từ gõ tắt không còn bung trong ô mật khẩu (#1647).
+- Trong **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** hoặc dán cả đoạn vào ô **Thay bằng** để lưu mẫu tối đa 2.000 ký tự (#1675, #1677).
+- Từ gõ tắt nay bắt đầu được bằng `#` hoặc `;`, như `#dc`, `;tk`, kể cả khi nhập từ tệp hoặc khôi phục bản sao lưu (#1698).
+- Với Telex, gõ riêng `is`, `if` nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước; sau từ tiếng Anh như `he is` thì giữ nguyên. Muốn ra tiếng Anh trước như cũ, bật **Ưu tiên từ tiếng Anh trùng phím** trong **Nâng cao** (#1686, #1689, #1694, #1695, #1696).
+- Trong terminal, từ gõ tắt có nội dung nhiều dòng giữ nguyên chữ đã gõ, để terminal không chạy từng dòng như lệnh (#1673).
+- Chuyển mã hoặc gõ tắt đoạn quá dài không còn làm Chrome trên Wayland tắt đột ngột hay mất chữ (#1671, #1683, #1685, #1688).
+- Gõ `didn't`, `isn't`, `off` nay giữ đúng chữ đã gõ (#1672).
+- Trên NixOS, máy có thể tải bản build sẵn từ `ngosen.cachix.org` thay vì tự build; cách bật nằm trong [README](https://github.com/ngosen/ngosen#readme), mục NixOS (#1700).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,19 +42,24 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.22.0-1 được test ngày 25/12/2026 bằng các gói do CI build từ lần đẩy `e1f8a66e` của PR phát hành #1664, còn lần đẩy sau chỉ thêm ghi chú test này.
+Version 1.23.0-1 được test ngày 27/12/2026 bằng các gói do CI build từ PR phát hành #1699. Gói của lần đẩy `4057aaa9` được gõ ở mọi app dưới đây, trừ Konsole và kitty trên Wayland. Hai app đó, phím chuyển mã, nâng cấp và nút ưu tiên tiếng Anh được thử trên gói `b048d4b3`, trước khi sửa lỗi `NAT is enabled` ra `NAT í enabled`. Phần cho NixOS (#1700, #1701) thêm vào sau đó và không đổi cách gõ, nên các gói không được gõ lại.
 
-Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 21 dòng có từ nhiều dấu, chữ nhầm hỏi/ngã, từ và tên tiếng Anh, gõ tắt theo từng mức **Dùng khi**, và thao tác xoá lùi rồi gõ tiếp.
+Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 20 đến 28 dòng có từ nhiều dấu, từ tiếng Anh trùng phím, gõ tắt nhiều dòng, từ gõ tắt bắt đầu bằng `#` và `;`, và thao tác xoá lùi rồi gõ tiếp.
 
 - Ubuntu 26.04 (GNOME 50 Wayland, fcitx5 5.1.19, gói deb `resolute`): GNOME Text Editor, Firefox, LibreOffice Writer và Ptyxis.
-- CachyOS (KDE Plasma, fcitx5 5.1.23, gói Arch): KWrite, Firefox, kitty và Konsole trên Wayland, cùng KWrite, Firefox và kitty trên X11.
-- Khi tắt tiếng Việt (GNOME Text Editor và KWrite): từ gõ tắt đặt **Gõ tiếng Anh** bung, từ đặt **Gõ tiếng Việt** giữ nguyên.
-- Nâng cấp từ 1.21.0-1: cả hai máy đều giữ nguyên cài đặt, gõ tắt và luật theo app.
+- CachyOS (KDE Plasma 6.7, fcitx5 5.1.23, gói Arch): KWrite, Firefox, kitty và Konsole trên Wayland, cùng KWrite, Firefox và kitty trên X11.
+- Khi bật **Ưu tiên từ tiếng Anh trùng phím** (KWrite): `is`, `of`, `if` giữ nguyên.
+- Phím chuyển mã trong GNOME Text Editor: chuyển đúng cả đoạn 8.400 ký tự sau Ctrl+A.
+- Nâng cấp từ 1.22.0-1: cả hai máy đều giữ nguyên cài đặt, gõ tắt và luật theo app.
 
-Kết quả: xoá lùi về chữ trước, đổi `ông` sang `ưng` và mức **Dùng khi** chạy đúng ở các app trên. Gõ tắt có ký hiệu như `>=` vẫn không bung trong terminal.
+Kết quả: từ tiếng Anh trùng phím, `didn't`, `off` và mẫu nhiều dòng ra đúng ở các app trên. Trong terminal, mẫu nhiều dòng và từ gõ tắt có ký hiệu như `;tk` giữ nguyên chữ đã gõ.
 
-Lỗi còn lại, đều có từ 1.21.0:
+Mới ở version này: sau tên người là chữ tiếng Việt đủ dấu, như `Lan is here`, `is` ra `í`. Hay gõ tiếng Anh thì bật **Ưu tiên từ tiếng Anh trùng phím**.
 
-- Firefox trên X11 đôi lúc mất dấu xuống dòng khi bấm Enter ngay sau chữ đang được sửa rồi gõ tiếp thật nhanh (2/9 lần, bản 1.21.0 là 5/9).
-- Phần lớn app chưa sửa chữ nhầm hỏi/ngã ngay trước Enter (`mowf sawnr` rồi Enter ra `mờ sản`).
-- `this` ở đầu dòng ra `thí` vì `thí` cũng là từ tiếng Việt, và `qq` ở đầu dòng ra `q`.
+Lỗi còn lại, đều có từ 1.22.0:
+
+- `of` sau một từ tiếng Việt vẫn ra `of`; chỉ ra `ò` khi đứng đầu câu.
+- Trong Writer, chữ đầu câu được Writer tự viết hoa thì xoá dấu cách rồi gõ tiếp có lúc không sửa được (`coongj`, xoá lùi, `ws` ra `Cộngws`).
+- Trong Firefox trên KDE Wayland, `chổ` đã trả lại bằng Backspace đôi lúc vẫn bị sửa thành `chỗ`.
+
+Chưa test: máy NixOS thật, các desktop khác, Chrome, và đoạn dài trên 4.000 byte trong Chrome với gói này.

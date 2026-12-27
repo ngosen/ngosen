@@ -2128,7 +2128,12 @@ namespace ngosen {
     }
 
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
-        return s.isValid() && s.text().empty() && !sinceFocus_.seenText && ngosen::reportsNoTypedText(host_->field()) && !deletesOnlyThroughSurrounding();
+        if (!s.isValid() || deletesOnlyThroughSurrounding())
+            return false;
+        // Google Docs types into a hidden field that always holds one _.
+        if (s.text() == "_" && s.cursor() == 1 && s.anchor() == 1)
+            return true;
+        return s.text().empty() && !sinceFocus_.seenText && ngosen::reportsNoTypedText(host_->field());
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word

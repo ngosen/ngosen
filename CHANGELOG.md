@@ -13,6 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Chạy lệnh cài hoặc gỡ trên NixOS, lệnh nay chỉ tới mục NixOS trong README, nơi có cách tải bản build sẵn. Trước đây lệnh cài báo chưa có gói và chỉ sang cách tự build. (#1704)
+- Từ gõ tắt bắt đầu bằng ký hiệu như `#dc` nay bung được trong Google Docs trên Chrome chạy Wayland; trước đây chỉ bung được trên X11. (#PRNUM)
 
 ## [1.23.0-1] — 27/12/2026
 Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.

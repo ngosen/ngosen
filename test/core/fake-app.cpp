@@ -236,6 +236,13 @@ namespace ngosen::test {
             changed();
     }
 
+    void FakeApp::reportCursorOnItsWay(size_t at) {
+        reportedText_   = text_;
+        reportedCursor_ = reportedAnchor_ = at;
+        holdsUnreported_                  = true;
+        later(0, [this] { state_->surroundingUpdated(); });
+    }
+
     void FakeApp::withdrawText() {
         surroundingDropped_ = true;
         changed();

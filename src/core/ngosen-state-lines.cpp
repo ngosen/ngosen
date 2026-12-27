@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <utility>
 
 // Lexical, the editor of Messenger, takes only the first line of a commit of several lines into a line that
@@ -30,6 +31,13 @@ namespace ngosen {
         bool joinsCharacters(char32_t c) {
             return (c >= 0x0300 && c <= 0x036F) || c == 0x200D || (c >= 0xFE00 && c <= 0xFE0F) || (c >= 0x1F1E6 && c <= 0x1F1FF) || (c >= 0x1F3FB && c <= 0x1F3FF);
         }
+
+        // Firefox keeps a U+200B at the cursor until a commit.
+        std::string withoutPlaceholder(std::string after) {
+            if (isStartsWith(after, "\u200b"))
+                after.erase(0, std::string_view("\u200b").size());
+            return after;
+        }
     } // namespace
 
     std::optional<TypingState::LineRepair> TypingState::lineRepairFor(const std::string& text, unsigned int unreportedDeletion) const {
@@ -46,7 +54,7 @@ namespace ngosen {
             ngosen::utf8::eraseLastCodepoint(repair.before);
         if (repair.before.empty() || repair.before.back() == '\n')
             return std::nullopt;
-        repair.after              = plainSpaces(textAfterCursor(s));
+        repair.after              = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
         repair.firstLine          = plainSpaces(text.substr(0, lineEnd));
         repair.rest               = text.substr(lineEnd + 1);
         const std::u32string line = ngosen::utf8::decode(repair.firstLine);
@@ -80,7 +88,7 @@ namespace ngosen {
         if (!s.isValid() || s.cursor() != s.anchor())
             return;
         const std::string before = plainSpaces(textBeforeCursor(s));
-        const std::string after  = plainSpaces(textAfterCursor(s));
+        const std::string after  = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
         switch (repair.stage) {
             case LineRepair::Stage::Commit:
                 repair.reported = before == repair.before && after == repair.firstLine + repair.after;

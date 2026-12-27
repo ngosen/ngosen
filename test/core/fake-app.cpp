@@ -402,6 +402,9 @@ namespace ngosen::test {
         const bool   behindText = cursor_ > 0 && text_[cursor_ - 1] != U'\n' && text.find_first_not_of('\n') != std::string::npos;
         if (quirks_.keepsFirstLineOnly && lineEnd != std::string::npos && behindText) {
             later(quirks_.lagMs, [this, line = utf8::decode(text.substr(0, lineEnd))] {
+                // Firefox keeps a U+200B at the cursor until the commit.
+                if (cursor_ < text_.size() && text_[cursor_] == U'\u200b')
+                    text_.erase(cursor_, 1);
                 text_.insert(cursor_, line);
                 changed();
             });

@@ -91,6 +91,15 @@ usage() {
     say "  --uninstall  gỡ Ngó Sen và trả lại những gì lệnh cài đã đổi"
 }
 
+# Packages come and go with the system configuration there, so there is nothing to install or remove.
+refuse_nixos() {
+    # shellcheck disable=SC1091
+    [ "$(. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}")" = nixos ] || return 0
+    local guide="https://github.com/ngosen/ngosen#nixos"
+    [ "$edition" = fcitx5 ] || guide="https://github.com/ngosen/ibus-ngosen#readme"
+    die "NixOS cài và gỡ Ngó Sen bằng cấu hình hệ thống, không bằng lệnh này. Xem mục NixOS: $guide"
+}
+
 ibus_unsupported() {
     [ "$edition" = ibus ] || return 0
     die "chưa có bản IBus trên $1. Bỏ --ibus để cài bản fcitx5."
@@ -2130,6 +2139,7 @@ main() {
         shift
     done
 
+    refuse_nixos
     if [ "$remove_package" -eq 1 ]; then
         uninstall
         return

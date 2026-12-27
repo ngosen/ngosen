@@ -305,6 +305,10 @@ namespace ngosen {
         return (field.frontend == "dbus" || field.frontend == "fcitx4") && isFirefoxFamily(appName(field));
     }
 
+    bool joinsLinesOfComposition(const Field& field) {
+        return isFirefoxFamily(appName(field));
+    }
+
     bool deletionOvertakesPassedKey(const Field& field) {
         return field.frontend == "dbus" && isFirefoxFamily(appName(field));
     }

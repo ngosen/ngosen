@@ -2303,7 +2303,7 @@ namespace {
         state.activate(ngosen::Mode::Sen, true);
         const auto type = [&](const std::string& typed) {
             for (const char c : typed) {
-                app->type(static_cast<uint32_t>(c));
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
                 loop.pump(30);
             }
         };
@@ -2330,6 +2330,15 @@ namespace {
         check(text == "≥ ", "symbol macro: symbols only, first in a field", text);
         text = symbolKeysInNextField(reports, "abc", "xin", "#dc ");
         check(text == "xin#dc ", "symbol macro: in a field entered behind a word", text);
+        // Erasing a whole word leads back to the Space, focus or click before it.
+        for (const std::string keys : {"chafo\b\b\b\b#dc ", "xin chafo\b\b\b\b#dc "}) {
+            text = symbolKeysInNextField(silent, "abc", "", keys);
+            check(isEndsWith(text, "địa chỉ ") && text.find('#') == std::string::npos, "symbol macro: after an erased word in a field that reports no text", text);
+        }
+        for (const std::string keys : {"chafo\b\b\b#dc ", "xin \b#dc ", "a b \b\b\b#dc "}) {
+            text = symbolKeysInNextField(silent, "abc", "x", keys);
+            check(isEndsWith(text, "#dc "), "symbol macro: behind what is left of a word in a field that reports no text", text);
+        }
         text = symbolKeysInNextField(silent, "abc", "xin", ">= ");
         check(text == "xin>= ", "symbol macro: symbols only, in a field that reports no text, may follow a word there", text);
     }

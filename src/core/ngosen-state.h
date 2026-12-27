@@ -214,6 +214,7 @@ namespace ngosen {
             wordBreakInEdit_         = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
             typedWordBreak_          = false;
             symbolRunAfterBreak_     = false;
+            wordAfterBreak_          = false;
             latexRunAfterTypedBreak_ = false;
         }
         // A word is still open, so setEngine() now would lose it.
@@ -275,6 +276,8 @@ namespace ngosen {
         bool                     typedSpace_            = false; ///< that key was Space
         bool                     wordBreakInEdit_       = false; ///< focus left while a replacement with a typed Space was on its way
         bool                     symbolRunAfterBreak_   = false;
+        bool                     caretPlaced_           = false; ///< focus or a click put the cursor here, or erasing the word begun there did, and no key was typed since
+        bool                     wordAfterBreak_        = false; ///< the open word began after a typed Space or Enter, or where the cursor was placed
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -1429,6 +1432,7 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
+        std::string openWord() const; ///< as the field shows it
         bool        fieldShowsEnded(const std::string& word) const;
         void        reopenWordAfterReset();
 

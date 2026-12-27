@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Từ gõ tắt có ký hiệu như `#dc` nay bung được khi gõ ngay đầu một ô vừa bấm vào, và ở đầu dòng trong khung soạn của vài trang web; trước đây có lúc phải bấm Enter hoặc phím cách trước. (#1705)
 - Chạy lệnh cài hoặc gỡ trên NixOS, lệnh nay chỉ tới mục NixOS trong README, nơi có cách tải bản build sẵn. Trước đây lệnh cài báo chưa có gói và chỉ sang cách tự build. (#1704)
 - Telex: gõ thêm một `e` để bỏ dấu mũ trong từ tiếng Anh nay ra đúng từ: `keeep` ra `keep`, trước đây ra `kêep`. (#1709)
 

@@ -1591,8 +1591,10 @@ namespace ngosen {
             clearAllBuffers();
             backspaceRun_.reset();
             symbolRun_.clear();
-            typedWordBreak_   = false;
-            const Field field = host_->field();
+            symbolRunMayStart_ = true;
+            caretPlaced_       = true;
+            typedWordBreak_    = false;
+            const Field field  = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
             forgetKeysWhileOff();
@@ -1991,6 +1993,12 @@ namespace ngosen {
         return std::ispunct(static_cast<unsigned char>(c)) != 0;
     }
 
+    // Nobody types # or ; right behind a word, so one typed where a click put the cursor starts a key even
+    // if the field does not show what is before it.
+    static bool opensMacroKey(char c) {
+        return c == '#' || c == ';';
+    }
+
     static bool isKeyLetter(char c) {
         return std::isalnum(static_cast<unsigned char>(c)) != 0;
     }
@@ -2019,8 +2027,7 @@ namespace ngosen {
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
         // The engine still holds the letters after the last symbol; with Vietnamese off the field shows their keys.
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        const std::string              open = mode() == ngosen::Mode::Off ? keysInEngine() : preedit ? preedit.get() : "";
+        const std::string open = openWord();
         if (!replacesSymbolMacro(run, open))
             return false;
         // Symbols before the key stay as typed, as ( before >=; letters before it belong to it.
@@ -2082,6 +2089,13 @@ namespace ngosen {
         return preedit ? preedit.get() : "";
     }
 
+    std::string TypingState::openWord() const {
+        if (mode() == ngosen::Mode::Off)
+            return keysInEngine();
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
@@ -2093,6 +2107,11 @@ namespace ngosen {
         }
         const bool symbol = text.size() == 1 && isKeySymbol(text[0]);
         const bool letter = text.size() == 1 && isKeyLetter(text[0]);
+        // The word this key adds to or erases from.
+        const std::string open       = openWord();
+        const bool        startsWord = letter && open.empty();
+        const bool        erasedWord = ngosen::key::isBackspace(sym) && !shortcut && ngosen::utf8::length(open) == 1;
+        const bool        afterBreak = typedWordBreak_ || caretPlaced_;
         // A slash may begin a path or a command, which keeps what follows as typed; one after a letter is in a key, as c/o.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash && std::none_of(symbolRun_.begin(), symbolRun_.end(), isKeyLetter);
         // A letter needs the report only in a run Backspace begins or began.
@@ -2107,7 +2126,7 @@ namespace ngosen {
         if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_  = afterBackspace_;
-                symbolRunAfterBreak_ = typedWordBreak_;
+                symbolRunAfterBreak_ = typedWordBreak_ || (caretPlaced_ && opensMacroKey(text[0]));
                 symbolRunShown_.clear();
                 symbolRunAhead_  = before;
                 symbolRunBehind_ = textJustAfter(textAfterCursor(s));
@@ -2125,6 +2144,9 @@ namespace ngosen {
         // Ctrl+Enter and the like may send a message or do nothing in the field.
         typedWordBreak_ = text == " " || (enter && !shortcut);
         typedSpace_     = text == " ";
+        caretPlaced_    = erasedWord && wordAfterBreak_;
+        if (startsWord || afterBackspace_)
+            wordAfterBreak_ = startsWord ? afterBreak : wordAfterBreak_ && !open.empty() && !erasedWord;
     }
 
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
@@ -2161,8 +2183,9 @@ namespace ngosen {
         // A field that reports only the cursor's line may show another line with the same start.
         if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_ || textJustAfter(textAfterCursor(s)) != symbolRunBehind_))
             return false;
-        // Browsers report a space before the cursor as U+00A0.
-        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
+        // Browsers report a space before the cursor as U+00A0, and web editors keep U+200B or U+FEFF in an empty line.
+        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0") || isEndsWith(ahead, "\u200b") ||
+            isEndsWith(ahead, "\ufeff");
     }
 
     void TypingState::reset(bool isFocusOut) {

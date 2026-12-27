@@ -8225,6 +8225,14 @@ namespace {
             expect("the cursor half way, Enter held, after " + std::to_string(gap) + " ms",
                    typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 2}, {"\r", gap, halfWay}}), whole + " \n");
         }
+        const auto clickInLine = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(4);
+        };
+        for (const int gap : {50, 70, 90, 110}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap, clickInLine}});
+            check(isStartsWith(text, "ab one"), "line repair: a click inside the first line after " + std::to_string(gap) + " ms", text);
+        }
         // An Enter held for the old place could send the message from the new one.
         for (const int gap : {30, 50, 70, 90, 110}) {
             const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {"\r", gap, click}});

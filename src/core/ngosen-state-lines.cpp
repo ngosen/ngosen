@@ -105,8 +105,9 @@ namespace ngosen {
 
     // Keys typed meanwhile wait, as they would land in front of the line.
     void TypingState::startLineRepair(LineRepair repair) {
-        lineRepair_   = std::move(repair);
-        composedWait_ = true;
+        lineRepair_             = std::move(repair);
+        lineRepair_->afterClick = g_mouse_clicked.load(std::memory_order_acquire);
+        composedWait_           = true;
         is_deleting_.store(true, std::memory_order_release);
         waitForLines(FirstReportWaitUs);
     }
@@ -175,8 +176,12 @@ namespace ngosen {
             return true;
         // Firefox reports a moved cursor only on the next key, which can also come while the cursor is on its way
         // through the line. The text follows the keys either way, so only a report of the cursor somewhere else stops it.
-        const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
-        const bool        moved  = reported || (isStartsWith(before, lineRepair_->before) && isStartsWith(lineRepair_->before + lineRepair_->firstLine, before));
+        const Surrounding s       = host_->surrounding();
+        const std::string before  = plainSpaces(textBeforeCursor(s));
+        const std::string line    = lineRepair_->before + lineRepair_->firstLine;
+        const bool        clicked = g_mouse_clicked.load(std::memory_order_acquire) && !lineRepair_->afterClick;
+        const bool        inLine  = !clicked && s.cursor() == s.anchor() && isStartsWith(before, lineRepair_->before) && isStartsWith(line, before);
+        const bool        moved   = reported || before == lineRepair_->before || before == line || inLine;
         if (moved && lineRepair_->stage == LineRepair::Stage::Cursor) {
             lineRepair_->stage = LineRepair::Stage::LineBreak;
             // Chrome on Wayland drops a lone line break, and GNOME Shell turns a forwarded Shift+Enter into Enter,

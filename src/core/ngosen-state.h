@@ -1265,9 +1265,10 @@ namespace ngosen {
                 LineBreak,
                 Behind, ///< every line is there, with the cursor still inside the last ones
             };
-            Stage       stage    = Stage::Commit;
-            bool        reported = false; ///< the field shows what the next step needs
-            bool        newer    = false; ///< the field reported anything since the last step
+            Stage       stage      = Stage::Commit;
+            bool        reported   = false; ///< the field shows what the next step needs
+            bool        newer      = false; ///< the field reported anything since the last step
+            bool        afterClick = false; ///< a click was already known when it started
             std::string before;
             std::string after;
             std::string text;

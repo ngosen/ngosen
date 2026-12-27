@@ -13,7 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thêm
 
 - Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt. Ở trang **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** hoặc dán cả đoạn vào ô **Thay bằng** để mở trang soạn. Mỗi mẫu tối đa 2.000 ký tự. (#1675, #1677)
-- Từ gõ tắt nay bắt đầu được bằng `#` hoặc `;`, như `#dc`, `;tk`, kể cả khi nhập từ tệp và khôi phục bản sao lưu. Dòng `#hn:Hà Nội` trong tệp nay là từ gõ tắt `#hn`. (#PRNUM)
+- Từ gõ tắt nay bắt đầu được bằng `#` hoặc `;`, như `#dc`, `;tk`, kể cả khi nhập từ tệp và khôi phục bản sao lưu. Dòng `#hn:Hà Nội` trong tệp nay là từ gõ tắt `#hn`. (#1698)
 
 ### Thay đổi
 

@@ -1471,12 +1471,20 @@ reports_no_package() {
     ! installs_from "$dir" && grep -qF "chưa có gói dựng sẵn" "$install_log"
 }
 
+# Whether the command fails with the link $1; the rest are its options.
+nixos_steps() {
+    local link=$1
+    shift
+    ! as_user bash "$work/install.sh" --yes "$@" >"$install_log" 2>&1 && grep -qF "$link" "$install_log"
+}
+
 # NixOS has prebuilt packages, but only its own configuration can install them.
 check_nixos_message() {
     cp /etc/os-release "$work/os-release.orig"
     sed -i --follow-symlinks "s/^ID=.*/ID=nixos/; /^ID_LIKE=/d" /etc/os-release
-    check "NixOS is refused" refuses installs_from "$work/release"
-    check "it points to the NixOS steps" grep -qF "https://github.com/ngosen/ngosen#nixos" "$install_log"
+    check "NixOS gets the steps for its configuration" nixos_steps "https://github.com/ngosen/ngosen#nixos"
+    check "with --ibus those of the IBus edition" nixos_steps "https://github.com/ngosen/ibus-ngosen#readme" --ibus
+    check "also when it is asked to uninstall" nixos_steps "https://github.com/ngosen/ngosen#nixos" --uninstall
     cp "$work/os-release.orig" /etc/os-release
 }
 

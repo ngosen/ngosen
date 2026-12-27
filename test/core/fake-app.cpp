@@ -347,6 +347,13 @@ namespace ngosen::test {
     }
 
     void FakeApp::commitText(const std::string& text) {
+        if (quirks_.joinsLinesOfPreedit && !shownPreedit_.empty() && text.find('\n') != std::string::npos) {
+            std::string joined = text;
+            std::replace(joined.begin(), joined.end(), '\n', ' ');
+            shownPreedit_.clear();
+            commitText(joined);
+            return;
+        }
         if (quirks_.longestCommit > 0 && text.size() > quirks_.longestCommit)
             closed_ = true;
         if (closed_)

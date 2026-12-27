@@ -1873,7 +1873,7 @@ namespace ngosen {
             finishReplacement("immediate", false);
     }
 
-    void TypingState::replayBufferedKeys(std::string committed) {
+    void TypingState::replayBufferedKeys(std::string committed, bool opensPreedit) {
         if (fixStrayBeforeCommit())
             return;
         // Under GNOME, mutter sends one text-input "done" per main-loop turn and clients keep only the
@@ -1926,7 +1926,20 @@ namespace ngosen {
             if (replayKey(keys, i, out))
                 return;
         }
+        // A word still open goes on in the preedit, where the next key shows all of it.
+        std::string open;
+        if (opensPreedit) {
+            open = std::exchange(oldPreBuffer_, std::string());
+            if (isEndsWith(out, open))
+                out.resize(out.size() - open.size());
+            else
+                open.clear();
+        }
         commitLastReplayed(out);
+        if (!open.empty()) {
+            host_->showPreedit(open, false);
+            host_->refreshPreedit();
+        }
         NGOSEN_INFO("Replay buffered keys done");
     }
 

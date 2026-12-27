@@ -204,7 +204,7 @@ namespace ngosen {
         is_deleting_.store(false, std::memory_order_release);
         // In one commit with the keys held meanwhile, as mutter keeps only the last of a turn.
         if (!rest.empty() || !buffered_keys_.empty() || enter_after_replacement_)
-            replayBufferedKeys(std::move(rest));
+            replayBufferedKeys(std::move(rest), wordInPreedit());
     }
 
 } // namespace ngosen

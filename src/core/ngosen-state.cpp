@@ -343,8 +343,17 @@ namespace ngosen {
             if (pulled && (*pulled.get() != 0)) {
                 NGOSEN_INFO("Commit: " + logged(pulled.get()));
                 // An Enter held until after the commit cannot overtake a change to earlier words.
-                const bool        holdsEnter = ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier() && forwardsEnterAfterCommit();
-                const std::string committed  = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
+                const bool holdsEnter = ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier() && forwardsEnterAfterCommit();
+                // Without the empty preedit the macro would end the composition and lose its line breaks.
+                std::optional<LineRepair> repair;
+                if (engineTook && std::string_view(pulled.get()).find('\n') != std::string_view::npos && ngosen::joinsLinesOfComposition(host_->field())) {
+                    host_->clearPreedit();
+                    host_->refreshPreedit();
+                    repair = lineRepairFor(pulled.get());
+                }
+                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
+                if (repair && committed == pulled.get())
+                    startLineRepair(std::move(*repair));
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
                 if (engineTook && !keyEvent.hasModifier()) {

@@ -1469,7 +1469,7 @@ namespace ngosen {
          * replacement completes.
          * @param committed Text to commit first; it goes out in the same commit as the replayed keys.
          */
-        void                           replayBufferedKeys(std::string committed = {});
+        void                           replayBufferedKeys(std::string committed = {}, bool opensPreedit = false);
         void                           commitReplayed(std::string& out);
         void                           commitLastReplayed(std::string& out); ///< nothing more goes out after it
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;

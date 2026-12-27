@@ -8099,6 +8099,14 @@ namespace {
         expect("typing on in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd ");
         expect("first in a field in Tiptap", typed("mtn cd ", tiptap), "Mẫu một\n\n\n\nMẫu ba cd ");
         expect("a last line shorter than the line breaks in Tiptap", typed("ab ds cd ", tiptap), "ab 1\n\n2\n\n3\n\n4\n\n5 cd ");
+        ngosen::test::AppQuirks firefoxBox;
+        firefoxBox.joinsLinesOfPreedit = true;
+        const auto fromPreedit         = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
+            return typedMacroKeys(makeField("fcitx4", true, "firefox"), keys, macros, ngosen::Mode::Preedit, std::string::npos, 0, quirks);
+        };
+        expect("from the preedit in Firefox", fromPreedit("ab mtn cd ", firefoxBox), "ab Mẫu một\n\nMẫu ba cd ");
+        for (const std::string next : {"cd ", "chuyeenf "})
+            expect("from the preedit in Lexical on Firefox", fromPreedit("ab mtn " + next, firefox), "ab Mẫu một" + paragraph + "\nMẫu ba " + (next == "cd " ? next : "chuyền "));
         tiptap.textAfterCursor = " z";
         expect("in front of text in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd  z");
     }

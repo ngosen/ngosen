@@ -1,4 +1,4 @@
-Version 1.23.1 phát hành ngày 27/12/2026. Bản này chủ yếu sửa lỗi gõ tắt trên trang web.
+Version 1.23.1 phát hành ngày 28/12/2026. Bản này chủ yếu sửa lỗi gõ tắt trên trang web.
 
 - Mẫu gõ tắt nhiều dòng nay ra đủ dòng sau chữ đã có trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical). Lỗi này vẫn còn trên Chrome chạy X11. Trong ô soạn thảo trên Firefox, mẫu nay xuống dòng đúng (#1706, #1711, #1712).
 - Trong Tiptap và Quill trên Chrome chạy Wayland, chữ gõ ngay sau mẫu nhiều dòng nay hiện đúng chỗ (#1706).

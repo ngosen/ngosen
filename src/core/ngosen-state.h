@@ -59,12 +59,13 @@ namespace ngosen {
     // What convertSelection did, so the framework can tell the user.
     enum class ConvertResult {
         Converted,
-        Unchanged,   // the text is the same after conversion
-        NoSelection, // nothing selected, or the app tells nothing of the selection
-        Busy,        // a word is still in the preedit
-        ConfirmRest, // nothing selected, and the rest of the last conversion may belong to another field
-        ConfirmLong, // the selection may be longer than the part the app reports, and converting would lose the rest
-        Refused,     // a password field, or a charset the core does not know
+        Unchanged,         // the text is the same after conversion
+        NoSelection,       // nothing selected, or the app tells nothing of the selection
+        Busy,              // a word is still in the preedit
+        ConfirmRest,       // nothing selected, and the rest of the last conversion may belong to another field
+        ConfirmLong,       // the selection may be longer than the part the app reports, and converting would lose the rest
+        ConfirmUnreported, // a primary selection the app's last report may be older than
+        Refused,           // a password field, or a charset the core does not know
     };
 
     /**
@@ -1283,8 +1284,9 @@ namespace ngosen {
             unsigned int to;
             uint64_t     key; ///< keyCount_ then
         };
-        std::optional<AskedSelection> askedSelection_; ///< the selection ConfirmLong was about
+        std::optional<AskedSelection> askedSelection_; ///< the selection the last press asked about
         bool                          confirmedSelection(const Surrounding& s, const std::string& selected);
+        bool                          pressedAgain(const Surrounding& s, const std::string& selected);
 
         // One debug line per replacement: how it deleted, what it waited for first, how it ended.
         void        startReplaceLog(const char* wait);

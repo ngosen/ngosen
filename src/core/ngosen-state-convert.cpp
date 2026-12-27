@@ -11,6 +11,7 @@
 #include "ngosen-utf8.h"
 
 #include <algorithm>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -50,6 +51,26 @@ namespace ngosen {
             return !after.empty() && (isStartsWith(after, primary) || isStartsWith(primary, after));
         }
 
+        bool hasThreeWords(const std::string& text) {
+            std::istringstream words(text);
+            std::string        word;
+            return words >> word && words >> word && words >> word;
+        }
+
+        // GTK 4 does not report what Ctrl+A selects, nor on Wayland any selection over 4000 bytes, so its last
+        // report has the cursor where it was before. It shows the line of the cursor and three words to each side,
+        // which are all inside the selection, or inside it up to the cursor when it was made backwards.
+        bool mayPredate(const Surrounding& s, const std::string& primary) {
+            constexpr size_t ReportBytes = 4000;
+            if (!s.isValid() || !utf8::validate(s.text()))
+                return false;
+            if (s.text() == primary)
+                return true;
+            const std::string before = s.text().substr(0, byteOffset(s.text(), s.cursor()));
+            return (hasThreeWords(s.text()) && primary.find(s.text()) != std::string::npos) ||
+                (primary.size() > ReportBytes && hasThreeWords(before) && isEndsWith(primary, before));
+        }
+
         // An editor on a web page can put other white space in the primary selection than it reports.
         std::string withoutSpaces(std::string text) {
             for (const std::string_view space : {"\u00a0", "\u200b", "\u2028", "\u2029", "\ufffc"})
@@ -85,7 +106,12 @@ namespace ngosen {
             selected = host_->primarySelection();
             if (!selected.empty() && !primaryAtCursor(s, selected)) {
                 NGOSEN_INFO("Convert: the primary selection is not at the cursor");
-                return sendConversionRest();
+                const ConvertResult rest = sendConversionRest();
+                if (rest != ConvertResult::NoSelection || !mayPredate(s, selected))
+                    return rest;
+                // The app may have let go of it since, so only a second press converts it.
+                if (!pressedAgain(s, selected))
+                    return ConvertResult::ConfirmUnreported;
             }
         }
         if (selected.empty())
@@ -122,6 +148,11 @@ namespace ngosen {
         const Field field = host_->field();
         if (!(limitsCommitSize(field) || field.unnamedClient) || withoutSpaces(host_->primarySelection()) == withoutSpaces(selected))
             return true;
+        return pressedAgain(s, selected);
+    }
+
+    // Whether the last press asked about this very selection, and nothing was typed or clicked since.
+    bool TypingState::pressedAgain(const Surrounding& s, const std::string& selected) {
         const unsigned int from  = std::min(s.cursor(), s.anchor());
         const unsigned int to    = std::max(s.cursor(), s.anchor());
         const auto         asked = std::exchange(askedSelection_, AskedSelection{selected, from, to, keyCount_});

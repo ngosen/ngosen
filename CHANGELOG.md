@@ -24,6 +24,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Phím chuyển mã: bấm Ctrl+A trong app như Text Editor rồi bấm phím này thì nay được hỏi lại, bấm lần nữa là chuyển cả bài. Trước đây có lúc bấm mãi vẫn báo chưa bôi đen. (#1697)
 - Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
 - Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
 - Gõ `bếp gas á`, `đồng crypto há` nay ra đúng chữ có dấu, trước đây ra `as`, `has`. (#1679)

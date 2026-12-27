@@ -173,10 +173,10 @@ namespace ngosen {
         }
         if (reported && lineRepair_->stage == LineRepair::Stage::Behind && moveBehindLines())
             return true;
-        // Firefox reports a moved cursor only on the next key. The text follows the keys either way, so only a
-        // report of the cursor somewhere else stops it.
+        // Firefox reports a moved cursor only on the next key, which can also come while the cursor is on its way
+        // through the line. The text follows the keys either way, so only a report of the cursor somewhere else stops it.
         const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
-        const bool        moved  = reported || before == lineRepair_->before || before == lineRepair_->before + lineRepair_->firstLine;
+        const bool        moved  = reported || (isStartsWith(before, lineRepair_->before) && isStartsWith(lineRepair_->before + lineRepair_->firstLine, before));
         if (moved && lineRepair_->stage == LineRepair::Stage::Cursor) {
             lineRepair_->stage = LineRepair::Stage::LineBreak;
             // Chrome on Wayland drops a lone line break, and GNOME Shell turns a forwarded Shift+Enter into Enter,

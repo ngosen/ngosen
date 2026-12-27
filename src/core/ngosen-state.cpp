@@ -1591,8 +1591,10 @@ namespace ngosen {
             clearAllBuffers();
             backspaceRun_.reset();
             symbolRun_.clear();
-            typedWordBreak_   = false;
-            const Field field = host_->field();
+            symbolRunMayStart_ = true;
+            caretPlaced_       = true;
+            typedWordBreak_    = false;
+            const Field field  = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
             forgetKeysWhileOff();
@@ -1991,6 +1993,12 @@ namespace ngosen {
         return std::ispunct(static_cast<unsigned char>(c)) != 0;
     }
 
+    // Nobody types # or ; right behind a word, so one typed where a click put the cursor starts a key even
+    // if the field does not show what is before it.
+    static bool opensMacroKey(char c) {
+        return c == '#' || c == ';';
+    }
+
     static bool isKeyLetter(char c) {
         return std::isalnum(static_cast<unsigned char>(c)) != 0;
     }
@@ -2107,7 +2115,7 @@ namespace ngosen {
         if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_  = afterBackspace_;
-                symbolRunAfterBreak_ = typedWordBreak_;
+                symbolRunAfterBreak_ = typedWordBreak_ || (caretPlaced_ && opensMacroKey(text[0]));
                 symbolRunShown_.clear();
                 symbolRunAhead_  = before;
                 symbolRunBehind_ = textJustAfter(textAfterCursor(s));
@@ -2125,6 +2133,7 @@ namespace ngosen {
         // Ctrl+Enter and the like may send a message or do nothing in the field.
         typedWordBreak_ = text == " " || (enter && !shortcut);
         typedSpace_     = text == " ";
+        caretPlaced_    = false;
     }
 
     bool TypingState::showsNothingTyped(const Surrounding& s) const {
@@ -2161,8 +2170,9 @@ namespace ngosen {
         // A field that reports only the cursor's line may show another line with the same start.
         if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_ || textJustAfter(textAfterCursor(s)) != symbolRunBehind_))
             return false;
-        // Browsers report a space before the cursor as U+00A0.
-        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
+        // Browsers report a space before the cursor as U+00A0, and web editors keep U+200B or U+FEFF in an empty line.
+        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0") || isEndsWith(ahead, "\u200b") ||
+            isEndsWith(ahead, "\ufeff");
     }
 
     void TypingState::reset(bool isFocusOut) {

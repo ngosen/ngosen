@@ -275,6 +275,7 @@ namespace ngosen {
         bool                     typedSpace_            = false; ///< that key was Space
         bool                     wordBreakInEdit_       = false; ///< focus left while a replacement with a typed Space was on its way
         bool                     symbolRunAfterBreak_   = false;
+        bool                     caretPlaced_           = false; ///< focus or a click put the cursor here, and no key was typed since
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC

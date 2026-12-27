@@ -2289,6 +2289,51 @@ namespace {
         return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
     }
 
+    // `before` typed in one field, then `keys` in another that holds `text`, entered long after or by a quick click.
+    std::string symbolKeysInNextField(const Field& field, const std::string& before, const std::string& text, const std::string& keys) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{"#dc", "địa chỉ"}, {">=", "≥"}});
+        realMode                  = ngosen::Mode::Sen;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, true);
+        const auto type = [&](const std::string& typed) {
+            for (const char c : typed) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+        };
+        type(before);
+        app->focusNewFieldWith(text, 1000);
+        loop.pump(1100);
+        type(keys);
+        loop.pump(300);
+        return app->text();
+    }
+
+    void testSymbolMacroAtFieldStart() {
+        const Field reports = makeField("wayland", true);
+        const Field silent  = makeField("ibus", false);
+        for (const Field& field : {reports, silent}) {
+            const std::string name = field.surroundingText ? "" : ", in a field that reports no text";
+            std::string       text = symbolKeysInNextField(field, "abc", "", "#dc ");
+            check(text == "địa chỉ ", "symbol macro: first in a field, after a letter typed in another" + name, text);
+            // The click leaves the letter typed before it as the last key.
+            text = typedMacroKeys(field, "xin#dc ", {{"#dc", "địa chỉ"}}, ngosen::Mode::Sen, 3, 0);
+            check(text == "địa chỉ xin", "symbol macro: after a click" + name, text);
+        }
+        std::string text = symbolKeysInNextField(reports, "abc", "", ">= ");
+        check(text == "≥ ", "symbol macro: symbols only, first in a field", text);
+        text = symbolKeysInNextField(reports, "abc", "xin", "#dc ");
+        check(text == "xin#dc ", "symbol macro: in a field entered behind a word", text);
+        text = symbolKeysInNextField(silent, "abc", "xin", ">= ");
+        check(text == "xin>= ", "symbol macro: symbols only, in a field that reports no text, may follow a word there", text);
+    }
+
     void testSymbolMacro() {
         const Field wayland = makeField("wayland", true);
         std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
@@ -2355,6 +2400,10 @@ namespace {
         check(text == "🙂 ", "symbol macro: a closing mark typed before a late report shows the key before it", text);
         text = symbolKeysWithReports("x|>", {{' ', "x |>"}, {'>', "x >|"}, {'=', "x >=|"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: an angle bracket the editor stepped over", text);
+        for (const std::string mark : {"\u200b", "\ufeff"}) {
+            text = symbolKeysWithReports(mark + "|", {{'>', mark + ">|"}, {'=', mark + ">=|"}, {' ', ""}});
+            check(text == "≥ ", "symbol macro: after a character the editor hides at the line start", text);
+        }
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;
@@ -11428,6 +11477,7 @@ int main() {
     testPageEditInterruptedByAnotherContext();
     testDoubleHyphen();
     testSymbolMacro();
+    testSymbolMacroAtFieldStart();
     testMixedMacro();
     testFrozenReport();
     testHeldSpaceReopensWord();

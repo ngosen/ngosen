@@ -41,9 +41,9 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.0-1 được test ngày 27/12/2026 bằng các gói do CI build từ lần đẩy `b048d4b3` của PR phát hành #1699. Lần đẩy sau chỉ sửa lời ở trang "Có gì mới" và thêm ghi chú test này.
+Version 1.23.0-1 được test ngày 27/12/2026 bằng các gói do CI build từ PR phát hành #1699. Gói của lần đẩy `4057aaa9` được gõ ở mọi app dưới đây, trừ Konsole và kitty trên Wayland. Hai app đó, phím chuyển mã, nâng cấp và nút ưu tiên tiếng Anh được thử trên gói `b048d4b3`, trước khi sửa lỗi `NAT is enabled` ra `NAT í enabled`.
 
-Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 20 dòng có từ nhiều dấu, từ tiếng Anh trùng phím, gõ tắt nhiều dòng, từ gõ tắt bắt đầu bằng `#` và `;`, và thao tác xoá lùi rồi gõ tiếp.
+Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giây, mỗi vòng 20 đến 28 dòng có từ nhiều dấu, từ tiếng Anh trùng phím, gõ tắt nhiều dòng, từ gõ tắt bắt đầu bằng `#` và `;`, và thao tác xoá lùi rồi gõ tiếp.
 
 - Ubuntu 26.04 (GNOME 50 Wayland, fcitx5 5.1.19, gói deb `resolute`): GNOME Text Editor, Firefox, LibreOffice Writer và Ptyxis.
 - CachyOS (KDE Plasma 6.7, fcitx5 5.1.23, gói Arch): KWrite, Firefox, kitty và Konsole trên Wayland, cùng KWrite, Firefox và kitty trên X11.
@@ -52,6 +52,8 @@ Test Gõ Sen với Telex bằng cách bấm phím thật cách nhau 70 mili giâ
 - Nâng cấp từ 1.22.0-1: cả hai máy đều giữ nguyên cài đặt, gõ tắt và luật theo app.
 
 Kết quả: từ tiếng Anh trùng phím, `didn't`, `off` và mẫu nhiều dòng ra đúng ở các app trên. Trong terminal, mẫu nhiều dòng và từ gõ tắt có ký hiệu như `;tk` giữ nguyên chữ đã gõ.
+
+Mới ở version này: sau tên người là chữ tiếng Việt đủ dấu, như `Lan is here`, `is` ra `í`. Hay gõ tiếng Anh thì bật **Ưu tiên từ tiếng Anh trùng phím**.
 
 Lỗi còn lại, đều có từ 1.22.0:
 

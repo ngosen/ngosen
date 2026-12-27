@@ -236,6 +236,11 @@ namespace ngosen::test {
             changed();
     }
 
+    void FakeApp::withdrawText() {
+        surroundingDropped_ = true;
+        changed();
+    }
+
     void FakeApp::copyTextAfterStartCursor() {
         previousText_   = text_;
         previousCursor_ = cursor_;

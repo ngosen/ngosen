@@ -346,13 +346,14 @@ namespace ngosen {
                 const bool holdsEnter = ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier() && forwardsEnterAfterCommit();
                 // Without the empty preedit the macro would end the composition and lose its line breaks.
                 std::optional<LineRepair> repair;
-                if (engineTook && std::string_view(pulled.get()).find('\n') != std::string_view::npos && ngosen::joinsLinesOfComposition(host_->field())) {
+                if ((engineTook || holdsEnter) && std::string_view(pulled.get()).find('\n') != std::string_view::npos && ngosen::joinsLinesOfComposition(host_->field())) {
                     host_->clearPreedit();
                     host_->refreshPreedit();
                     repair = lineRepairFor(pulled.get());
                 }
                 const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
-                if (repair && committed == pulled.get())
+                const bool        repairs   = repair && committed == pulled.get();
+                if (repairs)
                     startLineRepair(std::move(*repair));
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
@@ -360,7 +361,10 @@ namespace ngosen {
                     rememberWord(committed, dropped.get());
                     askReportForReopen();
                 }
-                if (ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier())
+                if (repairs && holdsEnter) {
+                    buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
+                    keyEvent.accept();
+                } else if (ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier())
                     holdEnterAfterCommit(keyEvent);
             }
         }

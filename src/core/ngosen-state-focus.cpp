@@ -169,11 +169,13 @@ namespace ngosen {
         } else {
             finishEnterShownWait();
         }
-        if (composedWait_) {
+        replayOpensPreedit_ = false;
+        if (lineRepair_) {
+            leaveLineRepair(isFocusOut);
+        } else if (composedWait_) {
             // Its keys stay held, as a replacement's do.
             flushComposedCommit();
             composedWait_ = false;
-            lineRepair_.reset();
         }
         // On focus out, activate() decides once it knows whether focus only bounced.
         if (!isFocusOut)

@@ -1077,7 +1077,8 @@ namespace ngosen {
         static constexpr int            MinAnswersForPlainCount = 2;
         uint64_t                        commitCount_            = 0;
         Surrounding                     lastReport_;
-        bool                            replaying_ = false; ///< replayBufferedKeys is on the stack
+        bool                            replaying_          = false; ///< replayBufferedKeys is on the stack
+        bool                            replayOpensPreedit_ = false; ///< the keys held go on in the preedit, as typed ones do
         std::unique_ptr<ngosen::Timer>  replay_timer_;
         bool                            rawWord_ = false; ///< the rest of this word goes to the app as typed
 
@@ -1266,6 +1267,7 @@ namespace ngosen {
             };
             Stage       stage    = Stage::Commit;
             bool        reported = false; ///< the field shows what the next step needs
+            bool        newer    = false; ///< the field reported anything since the last step
             std::string before;
             std::string after;
             std::string text;
@@ -1284,6 +1286,9 @@ namespace ngosen {
         bool                           lineRepairStep();
         bool                           moveBehindLines();
         void                           endLineRepair(std::string rest);
+        void                           finishLineRepair(bool newer);
+        bool                           repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        void                           leaveLineRepair(bool isFocusOut);
         // The rest of a commit too long for one message, sent a part at a time.
         std::string                    commitRest_;
         std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
@@ -1461,9 +1466,12 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
-        std::string openWord() const; ///< as the field shows it
-        bool        fieldShowsEnded(const std::string& word) const;
-        void        reopenWordAfterReset();
+        // Nothing if the key goes the usual way, else whether the replay stops there.
+        std::optional<bool> replayKeyWhileOff(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        static bool         endsInPlainCharacter(const std::string& text); ///< one that Backspace erases alone
+        std::string         openWord() const;                              ///< as the field shows it
+        bool                fieldShowsEnded(const std::string& word) const;
+        void                reopenWordAfterReset();
 
         /**
          * @brief Replays keystrokes buffered during replacement.
@@ -1473,7 +1481,7 @@ namespace ngosen {
          * replacement completes.
          * @param committed Text to commit first; it goes out in the same commit as the replayed keys.
          */
-        void                           replayBufferedKeys(std::string committed = {}, bool opensPreedit = false);
+        void                           replayBufferedKeys(std::string committed = {});
         void                           commitReplayed(std::string& out);
         void                           commitLastReplayed(std::string& out); ///< nothing more goes out after it
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;

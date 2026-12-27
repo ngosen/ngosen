@@ -13,6 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thêm
 
 - Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt. Ở trang **Gõ nhanh**, bấm **Soạn mẫu nhiều dòng…** hoặc dán cả đoạn vào ô **Thay bằng** để mở trang soạn. Mỗi mẫu tối đa 2.000 ký tự. (#1675, #1677)
+- Từ gõ tắt nay bắt đầu được bằng `#` hoặc `;`, như `#dc`, `;tk`, kể cả khi nhập từ tệp và khôi phục bản sao lưu. Dòng `#hn:Hà Nội` trong tệp nay là từ gõ tắt `#hn`. (#1698)
 
 ### Thay đổi
 
@@ -28,7 +29,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Gõ `didn't`, `isn't`, `hasn't`, `there's`, `this'll`, `must've` nay giữ nguyên, trước đây ra `đin't`, `ín't`, `thể's`. (#1672)
 - Gõ `off` nay ra `off`, trước đây mất một chữ `f`. (#1672)
 - Gõ `bếp gas á`, `đồng crypto há` nay ra đúng chữ có dấu, trước đây ra `as`, `has`. (#1679)
-- Ở trang **Gõ nhanh**, lưu ra tệp và nhập từ tệp nay giữ đủ các dòng của từ gõ tắt nhiều dòng, kể cả tệp của EVKey. Từ gõ tắt bắt đầu bằng `#` không nhập được thì cửa sổ báo là dòng nào. (#1673)
+- Ở trang **Gõ nhanh**, lưu ra tệp và nhập từ tệp nay giữ đủ các dòng của từ gõ tắt nhiều dòng, kể cả tệp của EVKey. (#1673)
 - Nhập được tệp gõ tắt đuôi `.tsv` do Ngó Sen cho Windows lưu, khi bảng có mẫu dài hoặc có emoji. Trước đây cửa sổ báo không thấy từ gõ tắt nào. (#1681)
 - Trên NixOS, cài và cập nhật nhanh hơn: máy bạn không còn phải build và chạy bộ test của Ngó Sen. (#1667)
 - Khôi phục bản sao lưu từ Ngó Sen cho Windows nay giữ riêng **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng**, khi bản Windows đã tách hai mục này. (#1669)

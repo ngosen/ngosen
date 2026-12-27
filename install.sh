@@ -148,6 +148,10 @@ detect_distribution() {
     fi
 
     case "$id" in
+        nixos)
+            [ "$package_name" = ibus-ngosen ] && die "NixOS cài Ngó Sen bằng cấu hình hệ thống, không bằng lệnh này. Xem các dòng cần thêm, mục NixOS: https://github.com/ngosen/ibus-ngosen#readme"
+            die "NixOS cài Ngó Sen bằng cấu hình hệ thống, không bằng lệnh này. Xem các dòng cần thêm: https://github.com/ngosen/ngosen#nixos"
+            ;;
         opensuse-tumbleweed)
             x86_64_only "openSUSE" "$machine"
             manager=zypper

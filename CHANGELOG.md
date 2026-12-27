@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Chạy lệnh cài trên NixOS, lệnh nay chỉ tới mục NixOS trong README, nơi có cách tải bản build sẵn. Trước đây lệnh báo chưa có gói và chỉ sang cách tự build. (#PRNUM)
+
 ## [1.23.0-1] — 27/12/2026
 Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.
 Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.0-1).

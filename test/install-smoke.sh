@@ -1471,6 +1471,15 @@ reports_no_package() {
     ! installs_from "$dir" && grep -qF "chưa có gói dựng sẵn" "$install_log"
 }
 
+# NixOS has prebuilt packages, but only its own configuration can install them.
+check_nixos_message() {
+    cp /etc/os-release "$work/os-release.orig"
+    sed -i --follow-symlinks "s/^ID=.*/ID=nixos/; /^ID_LIKE=/d" /etc/os-release
+    check "NixOS is refused" refuses installs_from "$work/release"
+    check "it points to the NixOS steps" grep -qF "https://github.com/ngosen/ngosen#nixos" "$install_log"
+    cp "$work/os-release.orig" /etc/os-release
+}
+
 # A new Fedora release must install once its package is published, with no change to install.sh.
 check_new_fedora_release() {
     local version next rpm dir=$work/next-release
@@ -1602,6 +1611,7 @@ main() {
 
     echo "== which releases have packages"
     check "a release with no package for the machine says so" reports_no_package
+    check_nixos_message
     check_new_fedora_release
 
     finish

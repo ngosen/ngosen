@@ -387,6 +387,7 @@ namespace ngosen {
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
         static std::string textAfterCursor(const Surrounding& s);
+        static std::string plainSpaces(std::string text);
         static bool        cursorIsBeforeAutofill(const Surrounding& s);
         static bool        showsText(const Surrounding& s);
         static bool        showsTextBesidesMark(const Surrounding& s);
@@ -1255,6 +1256,34 @@ namespace ngosen {
         void                           dropComposedCommit();
         bool                           composedEndedByUs_ = false; ///< commitBuffer ended the word while its commit waited
         bool                           composedCommitStep();
+        // Sends the lines an editor left out of a commit of several lines (ngosen-state-lines.cpp).
+        struct LineRepair {
+            enum class Stage {
+                Commit,
+                Cursor,
+                LineBreak,
+                Behind, ///< every line is there, with the cursor still inside the last ones
+            };
+            Stage       stage    = Stage::Commit;
+            bool        reported = false; ///< the field shows what the next step needs
+            std::string before;
+            std::string after;
+            std::string text;
+            std::string firstLine;
+            std::string rest;
+            std::string textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
+            bool        cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
+            size_t      passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
+        };
+        std::optional<LineRepair>      lineRepair_; ///< composedWait_ holds the keys while it is set
+        std::unique_ptr<ngosen::Timer> lineRepairTimer_;
+        std::optional<LineRepair>      lineRepairFor(const std::string& text, unsigned int unreportedDeletion = 0) const;
+        void                           startLineRepair(LineRepair repair);
+        void                           waitForLines(uint64_t us);
+        void                           noteLinesReport();
+        bool                           lineRepairStep();
+        bool                           moveBehindLines();
+        void                           endLineRepair(std::string rest);
         // The rest of a commit too long for one message, sent a part at a time.
         std::string                    commitRest_;
         std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
@@ -1444,8 +1473,9 @@ namespace ngosen {
          * replacement completes.
          * @param committed Text to commit first; it goes out in the same commit as the replayed keys.
          */
-        void                           replayBufferedKeys(std::string committed = {});
+        void                           replayBufferedKeys(std::string committed = {}, bool opensPreedit = false);
         void                           commitReplayed(std::string& out);
+        void                           commitLastReplayed(std::string& out); ///< nothing more goes out after it
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;
         bool                           holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key);
         bool                           holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);

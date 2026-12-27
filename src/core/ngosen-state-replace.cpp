@@ -1682,6 +1682,9 @@ namespace ngosen {
         // go ahead; they go as one.
         const bool leadsReplay =
             ngosen::buffersTypedLetters(host_->field()) && ngosen::utf8::length(text) == 1 && !buffered_keys_.empty() && !replaying_ && !enter_after_replacement_;
+        // Until the app reports the deletion, the copy still ends with the word.
+        const unsigned int unreported = host_->surrounding() == editSentOnReport_ ? unreportedDeleteLength_ : 0;
+        auto               repair     = leadsReplay ? std::nullopt : lineRepairFor(text, unreported);
         if (!text.empty() && !leadsReplay) {
             commit(text);
             NGOSEN_INFO("Commit: " + logged(text));
@@ -1698,6 +1701,10 @@ namespace ngosen {
         if (ngosen::keepsOldCopyAfterEdit(host_->field())) {
             report_requests_left_ = ReportRequests;
             startReportRequestTimer();
+        }
+        if (repair) {
+            startLineRepair(std::move(*repair));
+            return;
         }
         // An Enter still owed goes out as a real key, which mutter delivers only after the edit.
         if (ngosen::keepsLastEditPerTurn(host_->field()) && !enter_after_replacement_) {
@@ -1866,7 +1873,7 @@ namespace ngosen {
             finishReplacement("immediate", false);
     }
 
-    void TypingState::replayBufferedKeys(std::string committed) {
+    void TypingState::replayBufferedKeys(std::string committed, bool opensPreedit) {
         if (fixStrayBeforeCommit())
             return;
         // Under GNOME, mutter sends one text-input "done" per main-loop turn and clients keep only the
@@ -1879,8 +1886,8 @@ namespace ngosen {
             return;
         }
         if (enter_after_replacement_) {
-            commitReplayed(out);
-            if (longCommitWait_)
+            commitLastReplayed(out);
+            if (longCommitWait_ || lineRepair_)
                 return;
             // A key that edits the field after the commit leaves later reports nothing to compare.
             dropBackspaceCheck();
@@ -1899,7 +1906,7 @@ namespace ngosen {
         replaying_       = true;
         const auto guard = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
         if (buffered_keys_.empty()) {
-            commitReplayed(out);
+            commitLastReplayed(out);
             return;
         }
         auto keys = std::move(buffered_keys_);
@@ -1919,7 +1926,20 @@ namespace ngosen {
             if (replayKey(keys, i, out))
                 return;
         }
-        commitReplayed(out);
+        // A word still open goes on in the preedit, where the next key shows all of it.
+        std::string open;
+        if (opensPreedit) {
+            open = std::exchange(oldPreBuffer_, std::string());
+            if (isEndsWith(out, open))
+                out.resize(out.size() - open.size());
+            else
+                open.clear();
+        }
+        commitLastReplayed(out);
+        if (!open.empty()) {
+            host_->showPreedit(open, false);
+            host_->refreshPreedit();
+        }
         NGOSEN_INFO("Replay buffered keys done");
     }
 
@@ -1979,6 +1999,13 @@ namespace ngosen {
             NGOSEN_INFO("Commit: " + logged(out));
             out.clear();
         }
+    }
+
+    void TypingState::commitLastReplayed(std::string& out) {
+        auto repair = lineRepairFor(out);
+        commitReplayed(out);
+        if (repair)
+            startLineRepair(std::move(*repair));
     }
 
     void TypingState::replaceDuringReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& deletedPart, const std::string& addedPart) {

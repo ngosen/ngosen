@@ -144,6 +144,17 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // Takes only the first line of a commit of several lines into a line that already has text, and leaves
+        // the cursor in front of it, as Lexical does.
+        bool keepsFirstLineOnly = false;
+        // Moves the cursor on a forwarded key without a report, as Firefox does.
+        bool silentCursorMoves = false;
+        // Makes a paragraph of each line of a commit and leaves the cursor as many characters early as it
+        // reports more line breaks, as Tiptap and Quill in Chrome do.
+        bool makesParagraphsOfLines = false;
+        // Shows the line breaks of a commit that ends a preedit as spaces, as Firefox does in a page's
+        // plain editable box.
+        bool joinsLinesOfPreedit = false;
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;

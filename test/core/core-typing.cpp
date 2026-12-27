@@ -8138,6 +8138,51 @@ namespace {
         check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
     }
 
+    // Lexical, the editor of Messenger, keeps only the first line of a commit of several lines behind text.
+    void testMacroLinesBehindText() {
+        const Field     chrome = makeField("ibus", true, "google-chrome.desktop");
+        const MacroList macros = {{"mtn", "Mẫu một\n\nMẫu ba"}, {"dc", "Số 1\nphố Huế\nHà Nội"}, {"ds", "1\n2\n3\n4\n5"}};
+        const auto      typed  = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
+            return typedMacroKeys(chrome, keys, macros, ngosen::Mode::Sen, std::string::npos, 0, quirks);
+        };
+        const auto expect = [](const std::string& name, const std::string& text, const std::string& expected) { check(text == expected, "macro of several lines: " + name, text); };
+        const std::string       paragraph = "\n\n"; // one line break in Lexical
+        ngosen::test::AppQuirks lexical;
+        lexical.lagMs                = 10;
+        lexical.keepsFirstLineOnly   = true;
+        lexical.keepsLastEditPerTurn = true;
+        lexical.showsEnter           = true;
+        expect("behind text in Lexical", typed("ab mtn ", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba ");
+        expect("two in a row in Lexical, typing on", typed("ab dc mtn cd ", lexical), "ab Số 1" + paragraph + "phố Huế\nHà Nội Mẫu một" + paragraph + "\nMẫu ba cd ");
+        expect("Enter after it in Lexical", typed("ab mtn\r", lexical), "ab Mẫu một" + paragraph + "\nMẫu ba\n");
+        expect("first in a field in Lexical", typed("mtn cd ", lexical), "Mẫu một\n\nMẫu ba cd ");
+        ngosen::test::AppQuirks inside = lexical;
+        inside.textAfterCursor         = " z";
+        expect("in front of text in Lexical", typed("ab mtn ", inside), "ab Mẫu một" + paragraph + "\nMẫu ba  z");
+        ngosen::test::AppQuirks firefox = lexical;
+        firefox.textAfterCursor         = "\u200b";
+        firefox.silentCursorMoves       = true;
+        expect("behind text in Lexical on Firefox", typed("ab mtn ", firefox), "ab Mẫu một" + paragraph + "\nMẫu ba ");
+        ngosen::test::AppQuirks plain = lexical;
+        plain.keepsFirstLineOnly      = false;
+        expect("behind text elsewhere", typed("ab mtn cd ", plain), "ab Mẫu một\n\nMẫu ba cd ");
+        ngosen::test::AppQuirks tiptap = plain;
+        tiptap.makesParagraphsOfLines  = true;
+        expect("typing on in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd ");
+        expect("first in a field in Tiptap", typed("mtn cd ", tiptap), "Mẫu một\n\n\n\nMẫu ba cd ");
+        expect("a last line shorter than the line breaks in Tiptap", typed("ab ds cd ", tiptap), "ab 1\n\n2\n\n3\n\n4\n\n5 cd ");
+        ngosen::test::AppQuirks firefoxBox;
+        firefoxBox.joinsLinesOfPreedit = true;
+        const auto fromPreedit         = [&](const std::string& keys, const ngosen::test::AppQuirks& quirks) {
+            return typedMacroKeys(makeField("fcitx4", true, "firefox"), keys, macros, ngosen::Mode::Preedit, std::string::npos, 0, quirks);
+        };
+        expect("from the preedit in Firefox", fromPreedit("ab mtn cd ", firefoxBox), "ab Mẫu một\n\nMẫu ba cd ");
+        for (const std::string next : {"cd ", "chuyeenf "})
+            expect("from the preedit in Lexical on Firefox", fromPreedit("ab mtn " + next, firefox), "ab Mẫu một" + paragraph + "\nMẫu ba " + (next == "cd " ? next : "chuyền "));
+        tiptap.textAfterCursor = " z";
+        expect("in front of text in Tiptap", typed("ab mtn cd ", tiptap), "ab Mẫu một\n\n\n\nMẫu ba cd  z");
+    }
+
     // A shell runs a text of several lines as commands, so there the abbreviation stays as typed.
     void testMacroOfSeveralLines() {
         const auto typed = [](const Field& field, const ngosen::test::AppQuirks& quirks = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
@@ -11726,6 +11771,7 @@ int main() {
     testDroppedDeletionKeptAcrossFocus();
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
+    testMacroLinesBehindText();
     testMacroOfSeveralLines();
     testXtermLearnedApp();
     testWebTerminalNames();

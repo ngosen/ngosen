@@ -387,6 +387,13 @@ fn has_one_key(keys: &[char]) -> bool {
     keys.iter().all(|c| *c == keys[0])
 }
 
+/// A kept word shown without its mark, with all the keys typed for it.
+#[derive(Clone)]
+struct UnmarkedWord {
+    kept: KeptWord,
+    keys: String,
+}
+
 #[derive(Clone)]
 struct KeptWord {
     shown: String,
@@ -449,6 +456,8 @@ pub struct BambooEngine {
     pub(crate) own_words: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
+    /// The word whose mark the last key took off, as its keys may go on to an English one.
+    unmarked: Option<UnmarkedWord>,
     /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
@@ -721,6 +730,7 @@ impl BambooEngine {
             own_words: Arc::default(),
             retyping_kept: false,
             kept: None,
+            unmarked: None,
             drop_kept_tail: false,
             fix_misspellings: false,
             my_words: None,
@@ -2223,6 +2233,7 @@ impl BambooEngine {
         self.syllable_meant = false;
         self.keys_by_context = false;
         self.kept = None;
+        self.unmarked = None;
         self.without_stray_key = None;
         self.stray_keys = 0;
     }
@@ -2399,7 +2410,12 @@ impl BambooEngine {
         self.keep_word_before_own_keys();
         self.spell_short_word_out();
         self.settle_keys();
+        let unmarked = self.unmarked.take().and_then(|mut word| {
+            word.keys.pop();
+            (word.keys.chars().count() > word.kept.keys).then_some(word)
+        });
         let used = self.take_last_letter();
+        self.unmarked = unmarked;
         self.settle_keys();
         used
     }
@@ -2594,9 +2610,12 @@ impl BambooEngine {
                 && !self.preeditor.can_process_key(key_char(key_val)))
         {
             if has_preedit {
-                self.finish_short_word();
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
+                if enter {
+                    self.settle_unmarked_word(None);
+                }
+                self.finish_short_word();
                 let word = self.macro_word();
                 // As at a word break, no rule replaces a swiped word.
                 let enter = enter && self.commits_swipe.is_none();
@@ -2675,6 +2694,7 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             return self.backspace();
         }
+        let seen = self.settle_unmarked_word(Some(key_char(key_val)));
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
         // Clearing a set flag can change how the word shows.
@@ -2688,6 +2708,11 @@ impl BambooEngine {
             mut composed,
         } = self.get_commit_text(key_val, state, &old_text, shown);
         if ends_word {
+            // Backspace brings back what the field showed, not the reading taken up at the end.
+            if let Some(seen) = seen.filter(|_| !self.tail_dropped_from.is_empty()) {
+                self.dropped_word.clone_from(&seen);
+                self.tail_dropped_from = seen;
+            }
             self.commit_preedit_and_reset(new_text);
             return true;
         }
@@ -2697,11 +2722,15 @@ impl BambooEngine {
             composed = None;
         }
         self.note_broken_short_word(&old_text, &old_keys);
-        if self.breaks_kept_word(&old_text, &old_keys) {
-            self.kept = Some(KeptWord {
+        let breaks = self.breaks_kept_word(&old_text, &old_keys);
+        if breaks {
+            let kept = KeptWord {
                 shown: old_text,
                 keys: old_keys.chars().count(),
-            });
+            };
+            self.kept = Some(kept);
+        }
+        if self.unmark_kept_word() || breaks {
             new_text = self.get_preedit_string();
             composed = None;
         }
@@ -2789,6 +2818,71 @@ impl BambooEngine {
             && !self.goes_on_past_short_final(old_text, old_keys)
             // Letters after the horn mean it was none, as in `loongwriter`.
             && self.horned_word(old_keys).is_none()
+    }
+
+    /// Shows a kept word without its mark when the key after it was the last one typed again, which
+    /// took the mark off, and the keys without it start an English word: `keee` shows kee.
+    fn unmark_kept_word(&mut self) -> bool {
+        let Some(kept) = &self.kept else {
+            return false;
+        };
+        let keys = self.raw_text();
+        let typed: Vec<char> = keys.chars().collect();
+        let (Some(last), Some(again)) = (
+            kept.keys.checked_sub(1).and_then(|at| typed.get(at)),
+            typed.get(kept.keys),
+        ) else {
+            return false;
+        };
+        let before: String = typed[..kept.keys].iter().collect();
+        let word: String = before
+            .chars()
+            .chain(typed[kept.keys + 1..].iter().copied())
+            .collect();
+        // Where the field holds the keys, macros are looked up by every one of them.
+        if self.field_holds_keys
+            || !last.eq_ignore_ascii_case(again)
+            || !self.english_words.starts_word(&word.to_lowercase())
+            || (self.typed_alone(typed[..=kept.keys].iter().copied()))
+                .get_processed_str(OutputOptions::FULL_TEXT)
+                != before
+        {
+            return false;
+        }
+        self.retype_keys(&word, true);
+        self.unmarked = self.kept.take().map(|kept| UnmarkedWord { kept, keys });
+        true
+    }
+
+    /// Keeps the word after all once `key` rules out an English one, so that `queeem` is still
+    /// read as quê em. `None` is Enter. Returns the word as the field shows it, when it ends here
+    /// and is kept.
+    fn settle_unmarked_word(&mut self, key: Option<char>) -> Option<String> {
+        let mut unmarked = self.unmarked.take()?;
+        let shown = self.raw_text();
+        let word = shown.to_lowercase();
+        let ends = key.is_none_or(|key| WORD_ENDS.contains(key));
+        let english = match key {
+            // Where stray keys are not dropped, the word stays as the user saw it.
+            _ if ends => !self.drop_kept_tail || self.english_words.contains(&word),
+            Some(key) if key.is_ascii_alphabetic() => {
+                unmarked.keys.push(key);
+                let word = format!("{word}{}", key.to_ascii_lowercase());
+                if self.english_words.starts_word(&word) {
+                    self.unmarked = Some(unmarked);
+                    return None;
+                }
+                unmarked.keys.pop();
+                false
+            }
+            _ => self.english_words.contains(&word),
+        };
+        if english {
+            return None;
+        }
+        self.retype_keys(&unmarked.keys, false);
+        self.kept = Some(unmarked.kept);
+        ends.then_some(shown)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -3250,6 +3344,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.syllable_meant = false;
         self.kept = None;
+        self.unmarked = None;
     }
 
     /// `reset` for a front end that cannot show a change to the word just committed. The word still
@@ -3696,6 +3791,7 @@ impl BambooEngine {
         self.broken_short_word = None;
         self.kept_before_own = None;
         self.kept = None;
+        self.unmarked = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.

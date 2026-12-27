@@ -233,7 +233,7 @@ namespace ngosen {
             ngosen::utf8::eraseLastCodepoint(out);
             std::string typed = keysInEngine();
             if (typed.empty())
-                typed = isEndsWith(textBeforeCursor(host_->surrounding()) + out, endedWord) ? endedWord : "";
+                typed = isEndsWith(out, endedWord) ? endedWord : "";
             else
                 ngosen::utf8::eraseLastCodepoint(typed);
             EngineTypeKeysAgain(bambooEngine_.handle(), typed.c_str());

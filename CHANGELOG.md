@@ -22,7 +22,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Chuyển mã một đoạn dài mà chuyển sang ô khác giữa chừng không còn mất phần chưa chuyển: Ngó Sen báo, bạn quay lại cuối đoạn rồi bấm lại phím để chèn nốt. (#1683)
 - Trong Chrome trên Wayland (cả KDE lẫn GNOME), chuyển mã khi bôi đen quá dài (trên 4.000 byte, cỡ 3.000 chữ cái, như sau Ctrl+A) không còn làm mất chữ: Ngó Sen báo để bạn chuyển từng phần. (#1685, #1688)
 - Bản IBus trên GNOME: gõ nhanh qua Enter trong Firefox, chữ đầu dòng sau nay nằm đúng dòng, trước đây có lúc nhảy lên cuối dòng trên. (#1682)
-- Trên NixOS, Ngó Sen nay nhận ra fcitx5 và IBus đang chạy. Khi khởi động lại fcitx5 lần đầu sau lúc chuyển từ fcitx5-lotus, thay đổi trong danh sách bộ gõ không còn bị bản cũ ghi đè, và trang **Kiểm tra máy** báo đúng khi IBus đang giữ phiên gõ. (#1701)
+- Trên NixOS, Ngó Sen nay nhận ra fcitx5 và IBus đang chạy. Khi khởi động lại fcitx5 lần đầu sau lúc chuyển từ fcitx5-lotus, Ngó Sen chờ bản cũ thoát rồi mới sửa danh sách bộ gõ, và trang **Kiểm tra máy** báo đúng khi IBus đang giữ phiên gõ. (#1701)
 
 ## [1.22.0-1] — 25/12/2026
 Bạn có thể chọn cho từng từ gõ tắt bung khi gõ tiếng Anh, khi gõ tiếng Việt hoặc ở cả hai chế độ. Xoá dấu cách rồi gõ tiếp để sửa chữ trước như khi gõ liền. **Tự viết hoa đầu câu** và **Tự viết hoa đầu dòng** nay là hai mục riêng. Nếu đã bật viết hoa tự động, cả hai vẫn bật.

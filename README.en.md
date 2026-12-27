@@ -424,7 +424,7 @@ The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` 
 `XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
 
 ```sh
-pkill -x fcitx5
+fcitx5-remote -e
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 

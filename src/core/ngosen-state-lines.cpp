@@ -122,10 +122,12 @@ namespace ngosen {
     void TypingState::noteLinesReport() {
         if (!lineRepair_ || lineRepair_->reported)
             return;
-        LineRepair& repair  = *lineRepair_;
-        repair.newer        = true;
-        const Surrounding s = host_->surrounding();
-        if (!s.isValid() || s.cursor() != s.anchor())
+        LineRepair&       repair = *lineRepair_;
+        const Surrounding s      = host_->surrounding();
+        if (!s.isValid())
+            return;
+        repair.newer = true;
+        if (s.cursor() != s.anchor())
             return;
         const std::string before = plainSpaces(textBeforeCursor(s));
         const std::string after  = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
@@ -186,7 +188,7 @@ namespace ngosen {
         // else means the user moved it.
         const Surrounding s       = host_->surrounding();
         const bool        newLine = before.empty() && ngosen::reportsCursorLineOnly(host_->field());
-        const bool        follows = s.cursor() == s.anchor() && (newLine || isStartsWith(before, lineRepair_->before + lineRepair_->firstLine));
+        const bool        follows = !s.isValid() || (s.cursor() == s.anchor() && (newLine || isStartsWith(before, lineRepair_->before + lineRepair_->firstLine)));
         endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak && (!newer || follows) ? lineRepair_->rest : std::string());
         return lineRepair_.has_value();
     }
@@ -219,37 +221,20 @@ namespace ngosen {
             replayBufferedKeys(std::move(rest));
     }
 
-    // The keys belong to the field that is left, and only a quick return to it lets the lines go on.
     void TypingState::leaveLineRepair(bool isFocusOut) {
         if (!isFocusOut) {
             endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak ? lineRepair_->rest : std::string());
             return;
         }
+        // Nothing tells the same field from another one with the same text, so the rest is dropped even when focus
+        // comes straight back.
+        NGOSEN_INFO("Focus left while the lines of a macro were sent again: drop what is left");
         lineRepairTimer_.reset();
-        lineRepair_->heldAtFocusOut = std::exchange(buffered_keys_, {});
-        composedWait_               = false;
-    }
-
-    void TypingState::resumeLineRepair(bool refocusedSoon) {
-        const Surrounding s        = host_->surrounding();
-        const std::string line     = lineRepair_->before + lineRepair_->firstLine;
-        const std::string before   = plainSpaces(textBeforeCursor(s));
-        const std::string after    = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
-        const bool        inFront  = before == lineRepair_->before && after == lineRepair_->firstLine + lineRepair_->after;
-        const bool        sameText = inFront || (withoutLineBreaksAtEnd(before) == line && withoutLineBreaksAtEnd(after) == withoutLineBreaksAtEnd(lineRepair_->after));
-        if (!refocusedSoon || !s.isValid() || s.cursor() != s.anchor() || lineRepair_->before.empty() || !sameText) {
-            NGOSEN_INFO("Focus moved while the lines of a macro were sent again: drop what is left");
-            lineRepair_.reset();
-            return;
-        }
-        buffered_keys_ = std::exchange(lineRepair_->heldAtFocusOut, {});
-        // Another field can hold the same text, and an Enter there could send it.
-        buffered_keys_.erase(
-            std::find_if(buffered_keys_.begin(), buffered_keys_.end(), [this](const KeyEntry& key) { return key.actsOnField || replayedEditKey(key.sym, key.state); }),
-            buffered_keys_.end());
-        composedWait_  = true;
-        is_deleting_.store(true, std::memory_order_release);
-        waitForLines(OtherReportWaitUs);
+        lineRepair_.reset();
+        buffered_keys_.clear();
+        enter_after_replacement_ = false;
+        composedWait_            = false;
+        is_deleting_.store(false, std::memory_order_release);
     }
 
 } // namespace ngosen

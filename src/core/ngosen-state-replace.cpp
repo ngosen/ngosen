@@ -1908,8 +1908,8 @@ namespace ngosen {
             if (state->buffered_keys_.empty())
                 state->replayOpensPreedit_ = false;
         });
-        replaying_       = true;
-        const auto guard = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
+        replaying_         = true;
+        const auto guard   = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
         if (buffered_keys_.empty()) {
             commitLastReplayed(out);
             return;

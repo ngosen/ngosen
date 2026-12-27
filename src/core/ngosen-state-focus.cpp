@@ -147,8 +147,6 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
-        if (lineRepair_ && !composedWait_)
-            resumeLineRepair(isFocusIn && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs);
         // The words typed before Vietnamese was turned on are offered before any key.
         syncOwnTyping();
     }

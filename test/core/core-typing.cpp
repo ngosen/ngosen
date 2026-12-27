@@ -8191,6 +8191,7 @@ namespace {
         expect("letters and Enter", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", 5}, {"chaof\rab ", 5}}), whole + " chào\nab ");
         expect("English letters", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"chafo ", 5}}), whole + " chafo ");
         expect("a macro with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"hn hnx\b ", 5}}), whole + " Hanoi Hanoi ");
+        expect("a macro reopened with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"hnx \b\b ", 2}}), whole + " Hanoi ");
         expect("a macro half typed with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn"}, {" ", 20}, {"h", 200}, {"n "}}), whole + " Hanoi ");
         ngosen::test::AppQuirks line = quiet;
         line.reportsCursorLine       = true;
@@ -8217,6 +8218,14 @@ namespace {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r", 1, alike}});
             check(text.find('\n') == std::string::npos, "line repair: an Enter held for the field that lost focus, " + std::to_string(gap) + " ms", text);
         }
+        const auto same = [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("ab one", 5); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, same}});
+            check(text == "ab one", "line repair: a field with the same text, " + std::to_string(gap) + " ms", text);
+        }
+        const auto withdraw = [](ngosen::test::FakeApp& app) { app.withdrawText(); };
+        for (const int gap : {50, 55, 60, 65, 70, 75})
+            expect("text withdrawn after " + std::to_string(gap) + " ms", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, withdraw}}), whole + " ");
         const auto move = [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("", 5); };
         for (const int gap : {35, 45, 55, 65}) {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, move}, {"chaof ", 60}});

@@ -224,13 +224,17 @@ namespace ngosen {
 
     // A held key goes to the app as typed too, unless it ends an abbreviation held whole.
     bool TypingState::replayKeyWhileOff(const KeyEntry& key, std::string& out) {
-        const std::string text = host_->keyText(key.sym);
+        const std::string text      = host_->keyText(key.sym);
+        const std::string endedWord = std::exchange(offWordKeys_, {});
         if (ngosen::key::isBackspace(key.sym)) {
             if (!endsInPlainCharacter(out))
                 return false;
             ngosen::utf8::eraseLastCodepoint(out);
             std::string typed = keysInEngine();
-            ngosen::utf8::eraseLastCodepoint(typed);
+            if (typed.empty())
+                typed = isEndsWith(out, endedWord) ? endedWord : "";
+            else
+                ngosen::utf8::eraseLastCodepoint(typed);
             EngineTypeKeysAgain(bambooEngine_.handle(), typed.c_str());
             oldPreBuffer_ = keysInEngine();
             return true;
@@ -246,6 +250,7 @@ namespace ngosen {
                 out += committed.get();
                 return true;
             }
+            offWordKeys_ = processed ? typed : "";
         } else if (processed) {
             oldPreBuffer_ = keysInEngine();
         } else {

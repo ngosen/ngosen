@@ -710,6 +710,7 @@ impl BambooEngine {
         self.broken_short_word = None;
         self.kept_before_own = None;
         self.kept = None;
+        self.unmarked = None;
         self.keys_by_context = false;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;

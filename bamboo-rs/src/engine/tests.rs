@@ -1868,6 +1868,18 @@ fn test_kept_word_takes_its_macro_like_any_word() {
 }
 
 #[test]
+fn a_key_that_takes_a_hat_off_counts_toward_a_macro_in_english_mode() {
+    let mut e = engine_keeping_words("Telex", &["bank"]);
+    e.english_words = Arc::new(std::iter::once("keep".to_string()).collect());
+    e.field_holds_keys = true;
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("keee", "X")]);
+    assert_eq!(commit_of(&mut e, "keee"), "X ");
+    type_keys(&mut e, "keeep");
+    assert_eq!(e.raw_text(), "keeep");
+}
+
+#[test]
 fn test_backspace_after_restored_keys_keeps_reopened_text() {
     for (im, text, keys, left) in [
         ("Telex", "tooi2", "asq", "tooi2á"),

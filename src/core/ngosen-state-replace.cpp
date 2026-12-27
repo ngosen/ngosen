@@ -1903,6 +1903,11 @@ namespace ngosen {
         if (!buffered_keys_.empty())
             lockedWord_.reset();
         NGOSEN_INFO("Starting replay buffered keys");
+        // Keys left for a later replay go on in the preedit too.
+        const auto drained = std::unique_ptr<TypingState, void (*)(TypingState*)>(this, [](TypingState* state) {
+            if (state->buffered_keys_.empty())
+                state->replayOpensPreedit_ = false;
+        });
         replaying_       = true;
         const auto guard = std::unique_ptr<bool, void (*)(bool*)>(&replaying_, [](bool* flag) { *flag = false; });
         if (buffered_keys_.empty()) {
@@ -1928,7 +1933,7 @@ namespace ngosen {
         }
         // A word still open goes on in the preedit, where the next key shows all of it.
         std::string open;
-        if (std::exchange(replayOpensPreedit_, false)) {
+        if (replayOpensPreedit_) {
             open = std::exchange(oldPreBuffer_, std::string());
             if (isEndsWith(out, open))
                 out.resize(out.size() - open.size());
@@ -2082,11 +2087,8 @@ namespace ngosen {
         std::string keyUtf8 = host_->keyText(sym);
         // Google Docs ignores a line break inside a commit, and Tab must move focus, so these go as keys.
         const std::optional<ngosen::EditKey> sent = replayedEditKey(sym, state);
-        // With Vietnamese off a typed letter goes to the app as it is.
-        if (mode() == ngosen::Mode::Off && !sent && !keyUtf8.empty() && !ngosen::key::isBackspace(sym)) {
-            out += keyUtf8;
+        if (mode() == ngosen::Mode::Off && replayKeyWhileOff(keys[i], out))
             return false;
-        }
         // As for a typed key: a word that ended in the replay takes no Backspace into the next one.
         if (oldPreBuffer_.empty())
             backspaceInWord_ = false;
@@ -2100,7 +2102,7 @@ namespace ngosen {
         }
         if (ngosen::key::isBackspace(sym)) {
             // Nothing of it has reached the app yet, where the preedit would show the word a second time.
-            if (replayOpensPreedit_ && !out.empty()) {
+            if (replayOpensPreedit_ && endsInPlainCharacter(out)) {
                 if (oldPreBuffer_.empty() || !isEndsWith(out, oldPreBuffer_)) {
                     ngosen::utf8::eraseLastCodepoint(out);
                     return false;
@@ -2139,7 +2141,7 @@ namespace ngosen {
             if (realtextLen.load(std::memory_order_acquire) > 0)
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
             // A forwarded Backspace could arrive after the next letter and erase that instead.
-            if (!out.empty() && (out.find('\n') != std::string::npos || needsBackspaceReport() || ngosen::mayReadKeysPerFrame(host_->field()))) {
+            if (!out.empty() && ((out.find('\n') != std::string::npos && endsInPlainCharacter(out)) || needsBackspaceReport() || ngosen::mayReadKeysPerFrame(host_->field()))) {
                 ngosen::utf8::eraseLastCodepoint(out);
                 return false;
             }

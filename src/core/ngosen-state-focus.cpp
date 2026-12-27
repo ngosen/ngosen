@@ -171,6 +171,7 @@ namespace ngosen {
         } else {
             finishEnterShownWait();
         }
+        replayOpensPreedit_ = false;
         if (lineRepair_) {
             leaveLineRepair(isFocusOut);
         } else if (composedWait_) {

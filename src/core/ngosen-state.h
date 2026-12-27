@@ -1265,18 +1265,18 @@ namespace ngosen {
                 LineBreak,
                 Behind, ///< every line is there, with the cursor still inside the last ones
             };
-            Stage       stage    = Stage::Commit;
-            bool        reported = false; ///< the field shows what the next step needs
+            Stage                 stage    = Stage::Commit;
+            bool                  reported = false; ///< the field shows what the next step needs
             bool                  newer    = false; ///< the field reported anything since the last step
-            std::string before;
-            std::string after;
-            std::string text;
-            std::string firstLine;
-            std::string rest;
+            std::string           before;
+            std::string           after;
+            std::string           text;
+            std::string           firstLine;
+            std::string           rest;
             std::vector<KeyEntry> heldAtFocusOut;
-            std::string textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
-            bool        cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
-            size_t      passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
+            std::string           textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
+            bool                  cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
+            size_t                passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
         };
         std::optional<LineRepair>      lineRepair_; ///< composedWait_ holds the keys while it is set
         std::unique_ptr<ngosen::Timer> lineRepairTimer_;
@@ -1467,7 +1467,9 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
-        std::string openWord() const; ///< as the field shows it
+        bool        replayKeyWhileOff(const KeyEntry& key, std::string& out);
+        static bool endsInPlainCharacter(const std::string& text); ///< one that Backspace erases alone
+        std::string openWord() const;                              ///< as the field shows it
         bool        fieldShowsEnded(const std::string& word) const;
         void        reopenWordAfterReset();
 

@@ -222,6 +222,39 @@ namespace ngosen {
         return keys ? keys.get() : "";
     }
 
+    // A held key goes to the app as typed too, unless it ends an abbreviation held whole.
+    bool TypingState::replayKeyWhileOff(const KeyEntry& key, std::string& out) {
+        const std::string text = host_->keyText(key.sym);
+        if (ngosen::key::isBackspace(key.sym)) {
+            if (!endsInPlainCharacter(out))
+                return false;
+            ngosen::utf8::eraseLastCodepoint(out);
+            std::string typed = keysInEngine();
+            ngosen::utf8::eraseLastCodepoint(typed);
+            EngineTypeKeysAgain(bambooEngine_.handle(), typed.c_str());
+            oldPreBuffer_ = keysInEngine();
+            return true;
+        }
+        if (text.empty() || replayedEditKey(key.sym, key.state))
+            return false;
+        const std::string typed     = std::exchange(oldPreBuffer_, std::string());
+        const bool        processed = expandsMacrosWhileOff() && EngineProcessKeyEvent(bambooEngine_.handle(), key.sym, key.state) != 0U;
+        const auto        committed = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
+        if (committed && *committed.get() != 0) {
+            if (processed && EngineCommittedMacro(bambooEngine_.handle()) != 0 && !typed.empty() && isEndsWith(out, typed)) {
+                out.resize(out.size() - typed.size());
+                out += committed.get();
+                return true;
+            }
+        } else if (processed) {
+            oldPreBuffer_ = keysInEngine();
+        } else {
+            ResetEngine(bambooEngine_.handle());
+        }
+        out += text;
+        return true;
+    }
+
     void TypingState::expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr) {
         // The engine also completes marks, as in tiền for `tienf`, which English mode leaves alone.
         if (EngineCommittedMacro(bambooEngine_.handle()) != 0) {

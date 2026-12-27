@@ -53,6 +53,11 @@ namespace ngosen {
         }
     } // namespace
 
+    bool TypingState::endsInPlainCharacter(const std::string& text) {
+        const std::u32string all = ngosen::utf8::decode(text);
+        return !all.empty() && all.back() < 0x2000 && !joinsCharacters(all.back());
+    }
+
     // The part of the committed text the cursor has not passed, if the field has every line of it.
     std::string TypingState::LineRepair::textBehind(const std::string& nowBefore, const std::string& nowAfter) const {
         const std::string shownAfter = withoutLineBreaksAtEnd(nowAfter);
@@ -180,7 +185,8 @@ namespace ngosen {
         // A field may leave a line break at its end out of the report, or report nothing, but a cursor somewhere
         // else means the user moved it.
         const Surrounding s       = host_->surrounding();
-        const bool        follows = s.cursor() == s.anchor() && isStartsWith(before, lineRepair_->before + lineRepair_->firstLine);
+        const bool        newLine = before.empty() && ngosen::reportsCursorLineOnly(host_->field());
+        const bool        follows = s.cursor() == s.anchor() && (newLine || isStartsWith(before, lineRepair_->before + lineRepair_->firstLine));
         endLineRepair(lineRepair_->stage == LineRepair::Stage::LineBreak && (!newer || follows) ? lineRepair_->rest : std::string());
         return lineRepair_.has_value();
     }
@@ -225,13 +231,22 @@ namespace ngosen {
     }
 
     void TypingState::resumeLineRepair(bool refocusedSoon) {
-        const Surrounding s = host_->surrounding();
-        if (!refocusedSoon || !s.isValid() || lineRepair_->before.empty() || !isStartsWith(plainSpaces(s.text()), lineRepair_->before + lineRepair_->firstLine)) {
+        const Surrounding s        = host_->surrounding();
+        const std::string line     = lineRepair_->before + lineRepair_->firstLine;
+        const std::string before   = plainSpaces(textBeforeCursor(s));
+        const std::string after    = withoutPlaceholder(plainSpaces(textAfterCursor(s)));
+        const bool        inFront  = before == lineRepair_->before && after == lineRepair_->firstLine + lineRepair_->after;
+        const bool        sameText = inFront || (withoutLineBreaksAtEnd(before) == line && withoutLineBreaksAtEnd(after) == withoutLineBreaksAtEnd(lineRepair_->after));
+        if (!refocusedSoon || !s.isValid() || s.cursor() != s.anchor() || lineRepair_->before.empty() || !sameText) {
             NGOSEN_INFO("Focus moved while the lines of a macro were sent again: drop what is left");
             lineRepair_.reset();
             return;
         }
         buffered_keys_ = std::exchange(lineRepair_->heldAtFocusOut, {});
+        // Another field can hold the same text, and an Enter there could send it.
+        buffered_keys_.erase(
+            std::find_if(buffered_keys_.begin(), buffered_keys_.end(), [this](const KeyEntry& key) { return key.actsOnField || replayedEditKey(key.sym, key.state); }),
+            buffered_keys_.end());
         composedWait_  = true;
         is_deleting_.store(true, std::memory_order_release);
         waitForLines(OtherReportWaitUs);

@@ -8152,7 +8152,7 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().enableMacro          = true;
         resources.mutableOptions().enableMacroInOffMode = true;
-        resources.setMacros({{"mtn", "one\ntwo"}});
+        resources.setMacros({{"mtn", "one\ntwo"}, {"hn", "Hanoi"}});
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
@@ -8190,6 +8190,14 @@ namespace {
             expect("Enter " + std::to_string(gap) + " ms after Space", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r"}}), whole + " \n");
         expect("letters and Enter", typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", 5}, {"chaof\rab ", 5}}), whole + " chào\nab ");
         expect("English letters", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"chafo ", 5}}), whole + " chafo ");
+        expect("a macro with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn "}, {"hn hnx\b ", 5}}), whole + " Hanoi Hanoi ");
+        expect("a macro half typed with Vietnamese off", typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtn"}, {" ", 20}, {"h", 200}, {"n "}}), whole + " Hanoi ");
+        ngosen::test::AppQuirks line = quiet;
+        line.reportsCursorLine       = true;
+        expect("a field that reports the line of the cursor", typedAtPace(firefox, ngosen::Mode::Preedit, line, {{"ab mtn "}}), whole + " ");
+        const auto toSen = [](ngosen::test::FakeApp&) { realMode = ngosen::Mode::Sen; };
+        expect("Gõ Sen after an Enter in the preedit", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 5}, {"\r", 400, toSen}, {"ddawtj ", 5}}),
+               whole + " \nđặt ");
         expect("Backspace into a word in the preedit", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 20}, {"ab\b", 5}, {"c ", 200}}), whole + " ac ");
         expect("Enter ends it in Firefox", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn\r"}}), whole + "\n");
         ngosen::test::AppQuirks box;
@@ -8203,6 +8211,11 @@ namespace {
         for (const int gap : {50, 55, 60, 65, 70, 75, 80}) {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap, click}});
             check(text.rfind("two", 0) != 0, "line repair: a click elsewhere after " + std::to_string(gap) + " ms", text);
+        }
+        const auto alike = [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("ab one else", 5); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r", 1, alike}});
+            check(text.find('\n') == std::string::npos, "line repair: an Enter held for the field that lost focus, " + std::to_string(gap) + " ms", text);
         }
         const auto move = [](ngosen::test::FakeApp& app) { app.focusNewFieldWith("", 5); };
         for (const int gap : {35, 45, 55, 65}) {

@@ -211,3 +211,42 @@ fn the_search_for_a_split_is_not_made_again_by_the_commit() {
     assert_eq!(spaced(&mut t, " "), "chưacs ");
     assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 0);
 }
+
+#[test]
+fn a_vowel_typed_again_takes_the_hat_off() {
+    let dir = TempDir::new("hat-off");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("keeep ", "keep "),
+        ("Keeep ", "Keep "),
+        ("keeeps ", "keeps "),
+        ("cheeek ", "cheek "),
+        ("queeen ", "queen "),
+        // Until another letter follows, the vowel may as well be held for feeling.
+        ("keee ", "keee "),
+        ("xeee ", "xeee "),
+        // A stray key still leaves the word alone.
+        ("dduowcjd ", "đượcd "),
+        ("khoonggg ", "khônggg "),
+    ] {
+        let mut plain = Typing::new(
+            &Settings::default(),
+            &Lists::new(include_str!("../../../../data/english-common.txt"), KEEP),
+        );
+        let mut typed = String::new();
+        for c in keys.chars() {
+            if c == ' ' {
+                assert_eq!(plain.preedit(), text.trim_end(), "{keys} before Space");
+            }
+            type_key(&mut plain, &mut typed, key_of(c));
+        }
+        assert_eq!(typed, text, "{keys}");
+        if !keys.starts_with("dd") {
+            assert_eq!(
+                spaced(&mut fixing_with_shipped_words(&store), keys),
+                text,
+                "{keys} with typos fixed"
+            );
+        }
+    }
+}

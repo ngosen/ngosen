@@ -2782,6 +2782,8 @@ impl BambooEngine {
             && self.dictionary.contains(&old_text.to_lowercase())
             && self.teencode_word().is_none()
             && !self.retones_into_word(old_text)
+            // The third e of `keee` takes the hat off kê, and the keys show as ke held.
+            && self.elongated_word().is_none()
             && (self.retyping_kept || {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)

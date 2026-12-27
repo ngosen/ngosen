@@ -59,13 +59,13 @@ namespace ngosen {
     // What convertSelection did, so the framework can tell the user.
     enum class ConvertResult {
         Converted,
-        Unchanged,   // the text is the same after conversion
-        NoSelection, // nothing selected, or the app tells nothing of the selection
-        Busy,        // a word is still in the preedit
-        ConfirmRest, // nothing selected, and the rest of the last conversion may belong to another field
-        ConfirmLong, // the selection may be longer than the part the app reports, and converting would lose the rest
+        Unchanged,         // the text is the same after conversion
+        NoSelection,       // nothing selected, or the app tells nothing of the selection
+        Busy,              // a word is still in the preedit
+        ConfirmRest,       // nothing selected, and the rest of the last conversion may belong to another field
+        ConfirmLong,       // the selection may be longer than the part the app reports, and converting would lose the rest
         ConfirmUnreported, // a primary selection the app's last report may be older than
-        Refused,     // a password field, or a charset the core does not know
+        Refused,           // a password field, or a charset the core does not know
     };
 
     /**

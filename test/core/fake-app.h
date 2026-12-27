@@ -247,7 +247,8 @@ namespace ngosen::test {
         }
         // Moves the cursor without an edit, as a click does.
         void moveCursor(size_t to);
-        void withdrawText(); ///< the app declares that it reports no text
+        void reportCursorOnItsWay(size_t at); ///< forwarded keys have moved it only that far when the app reports
+        void withdrawText();                  ///< the app declares that it reports no text
         // Adds a copy of the text after the cursor and shows the cursor at its start, as VS Code's editor
         // on GNOME does for the first letter of a line.
         void copyTextAfterStartCursor();

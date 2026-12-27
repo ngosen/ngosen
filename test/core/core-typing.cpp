@@ -8218,6 +8218,21 @@ namespace {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"\r", 1, alike}});
             check(text.find('\n') == std::string::npos, "line repair: an Enter held for the field that lost focus, " + std::to_string(gap) + " ms", text);
         }
+        // The release of a key makes Firefox report the cursor before every forwarded Right has moved it.
+        const auto halfWay = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.reportCursorOnItsWay(4); };
+        for (const int gap : {24, 28, 32, 36, 40, 60, 80, 100}) {
+            expect("the cursor half way after " + std::to_string(gap) + " ms", typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap, halfWay}}), whole + " ");
+            expect("the cursor half way, Enter held, after " + std::to_string(gap) + " ms",
+                   typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", 2}, {"\r", gap, halfWay}}), whole + " \n");
+        }
+        const auto clickInLine = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            g_mouse_clicked.store(true);
+            app.moveCursor(4);
+        };
+        for (const int gap : {50, 70, 90, 110}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap, clickInLine}});
+            check(isStartsWith(text, "ab one"), "line repair: a click inside the first line after " + std::to_string(gap) + " ms", text);
+        }
         // An Enter held for the old place could send the message from the new one.
         for (const int gap : {30, 50, 70, 90, 110}) {
             const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {"\r", gap, click}});

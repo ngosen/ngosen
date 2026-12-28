@@ -1420,6 +1420,7 @@ namespace ngosen {
         bool                         followsLetterInField(const std::string& typed) const;
         bool                         guessesHere() const;
         void                         dropGuessRun();
+        bool                         terminalHoldsLastWord() const;
         // The word as typed when Backspace may take back the fix Đoán dấu made to the last word.
         std::optional<std::string> takeBackFix();
         bool                       undoFixInField(ngosen::KeyPress& keyEvent);

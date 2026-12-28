@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! BiAn inside the engine: its keys skip everything that reads Telex keys.
+
+use std::sync::Arc;
+
+use super::bian::Spelling;
+use super::bian::hints::{KeyHints, hints};
+use super::bian::typing::{Rules, Typing};
+use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
+use crate::macro_table::MacroTable;
+
+const SPACE: u32 = 0x20;
+
+impl BambooEngine {
+    /// An engine for the BiAn typing method. Macros, abbreviations, guesses and suggestions do not
+    /// work with it yet.
+    pub fn new_bian(dictionary: Arc<Dictionary>, macro_table: Arc<MacroTable>) -> Self {
+        let telex = Self::new(input_method_by_name("Telex"), dictionary, macro_table);
+        Self {
+            bian: Some(Typing::default()),
+            ..telex
+        }
+    }
+
+    /// The BiAn word while BiAn reads the keys, not Telex for one word.
+    pub(super) fn bian_open(&self) -> Option<&Typing> {
+        self.bian.as_ref().filter(|bian| !bian.telex)
+    }
+
+    pub(crate) fn types_bian(&self) -> bool {
+        self.bian.is_some()
+    }
+
+    fn bian_rules(&self) -> Rules {
+        Rules {
+            spelling: Spelling {
+                tone_style: self.preeditor.config().tone_style(),
+                y: self.bian_writes_y,
+            },
+            adds_missing_tone: self.bian_adds_missing_tone,
+        }
+    }
+
+    /// What to type next; None while Telex has the word.
+    pub fn bian_hints(&self) -> Option<KeyHints> {
+        let bian = self.bian_open()?;
+        Some(hints(bian.keys(), self.bian_rules().spelling))
+    }
+
+    fn show_bian(&mut self) {
+        let spelling = self.bian_rules().spelling;
+        let shown = self.bian.as_ref().map(|bian| bian.preedit(spelling));
+        self.preedit_text = self.encode_text(&shown.unwrap_or_default());
+    }
+
+    pub(super) fn bian_key(&mut self, key_val: u32, state: u32) -> bool {
+        let rules = self.bian_rules();
+        let Some(bian) = self.bian.as_mut() else {
+            return false;
+        };
+        let c = match key_val {
+            SPACE => Some(' '),
+            _ => typed_char(key_val),
+        };
+        let step = bian.key(key_val, c, !Self::is_valid_state(state), rules);
+        if key_val != KEY_BACKSPACE {
+            self.commit_text = step.commit;
+        }
+        self.bian_change = step.change;
+        self.show_bian();
+        step.used
+    }
+
+    pub(super) fn finish_bian(&mut self) {
+        let spelling = self.bian_rules().spelling;
+        if let Some(bian) = self.bian.as_mut() {
+            self.commit_text = bian.preedit(spelling);
+            bian.clear();
+        }
+        self.preedit_text.clear();
+    }
+
+    /// Opens the word ended last again. The front end calls this only after Backspace took the
+    /// Space after that word, with the field ending in `text`.
+    pub(super) fn reopen_bian(&mut self, text: &str) {
+        self.commit_text.clear();
+        self.bian_change = None;
+        if let Some(bian) = self.bian.as_mut() {
+            bian.reopen(text);
+        }
+        self.show_bian();
+    }
+
+    /// Returns whether BiAn had the word, leaving nothing of it for Telex to reset.
+    pub(super) fn forget_bian(&mut self) -> bool {
+        self.bian_change = None;
+        let Some(bian) = self.bian.as_mut() else {
+            return false;
+        };
+        let telex = bian.telex;
+        bian.clear();
+        if !telex {
+            self.preedit_text.clear();
+            self.commit_text.clear();
+        }
+        !telex
+    }
+
+    /// The keys of the words tone keys joined, the open one included, and the text the field shows
+    /// for them; None when there are none.
+    pub fn bian_words(&self) -> Option<(String, String)> {
+        let (keys, text) = self.bian_open()?.joined(self.bian_rules().spelling)?;
+        Some((keys, self.encode_text(&text)))
+    }
+
+    /// Types the next word in Telex, for names and loans BiAn has no code for. An open word or Space
+    /// is committed first.
+    pub fn type_telex_word(&mut self) {
+        if self.bian_open().is_some() {
+            self.finish_bian();
+            self.bian = Some(Typing::in_telex(true));
+        }
+    }
+
+    /// A key of the one word typed in Telex, after which BiAn reads the keys again.
+    pub(super) fn telex_word_key(&mut self, key_val: u32, state: u32) -> Option<bool> {
+        self.bian.take()?;
+        let used = self.process_key_event(key_val, state);
+        self.bian = Some(Typing::in_telex(self.commit_text.is_empty()));
+        Some(used)
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -12,7 +12,8 @@ impl BambooEngine {
     /// is still to be pulled, in a private field, in a legacy charset, or when `word` composes to
     /// other text.
     pub fn put_swiped(&mut self, word: &str, chosen: bool) -> bool {
-        if word.is_empty()
+        if self.bian_open().is_some()
+            || word.is_empty()
             || !self.preedit_text.is_empty()
             || !self.commit_text.is_empty()
             || self.private_field

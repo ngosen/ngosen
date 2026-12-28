@@ -31,8 +31,8 @@ use letter_case::{LetterCase, capitalize_first};
 use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
-#[cfg(test)]
-mod bian;
+pub(crate) mod bian;
+mod bian_keys;
 mod diacritics;
 mod elongated;
 mod horn_swap;
@@ -446,6 +446,13 @@ impl WordFacts<'_> {
 /// only [`crate::dry::Dry`] keeps it from writing.
 #[derive(Clone)]
 pub struct BambooEngine {
+    /// The word typed with BiAn, or none in any other method.
+    bian: Option<bian::typing::Typing>,
+    bian_change: Option<(String, String)>,
+    /// Gives a BiAn code that is no word the tone key it most likely lacks.
+    pub bian_adds_missing_tone: bool,
+    /// Types lý with the BiAn keys of lí, and the reverse.
+    pub bian_writes_y: bool,
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
     /// Chat abbreviations expanded for everyone; empty turns them off.
@@ -723,6 +730,10 @@ impl BambooEngine {
         macro_table: Arc<MacroTable>,
     ) -> Self {
         Self {
+            bian: None,
+            bian_change: None,
+            bian_adds_missing_tone: true,
+            bian_writes_y: false,
             preeditor: Engine::with_config(input_method, default_config()),
             macro_table,
             shorthand: Arc::default(),
@@ -855,6 +866,9 @@ impl BambooEngine {
     /// frontend replaces such a key once typed, since symbols end the word before the engine can
     /// look it up. Letters in it are ASCII, the keys as typed.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        if self.bian_open().is_some() {
+            return None;
+        }
         let symbols = key.chars().any(|c| c.is_ascii_punctuation())
             && key
                 .chars()
@@ -1242,12 +1256,18 @@ impl BambooEngine {
     }
 
     pub(crate) fn raw_text(&self) -> String {
+        if let Some(bian) = self.bian_open() {
+            return bian.keys().to_owned();
+        }
         self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT)
     }
 
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules
     /// reject it.
     pub(crate) fn composed_text(&self) -> String {
+        if self.bian_open().is_some() {
+            return self.preedit_text.trim_start().to_owned();
+        }
         if let Some(word) = self.short_word() {
             return self.encode_text(&word.text);
         }
@@ -2517,6 +2537,12 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        if self.bian_open().is_some() {
+            return self.bian_key(key_val, state);
+        }
+        if let Some(used) = self.telex_word_key(key_val, state) {
+            return used;
+        }
         self.type_reopened_before(key_val, state);
         self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
@@ -2927,6 +2953,9 @@ impl BambooEngine {
         dictionary: Arc<std::sync::Mutex<timsen::Dictionary>>,
         learning: Arc<Learning>,
     ) {
+        if self.types_bian() {
+            return;
+        }
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
         diacritics.set_adding_marks(self.adds_marks);
@@ -3303,10 +3332,15 @@ impl BambooEngine {
     /// second instead.
     /// Whether `pull_field_change` holds a change the field does not show yet.
     pub(crate) fn has_field_change(&self) -> bool {
-        self.has_slip_change() || self.diacritics.as_ref().is_some_and(|d| d.has_changes())
+        self.bian_change.is_some()
+            || self.has_slip_change()
+            || self.diacritics.as_ref().is_some_and(|d| d.has_changes())
     }
 
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
+        if let Some((old, new)) = self.bian_change.take() {
+            return Some((self.encode_text(&old), self.encode_text(&new)));
+        }
         let guessed = self.diacritics_mut().and_then(|d| d.pull_field_change());
         let (old, new) = self.take_slip_change(guessed)?;
         Some((self.encode_text(&old), self.encode_text(&new)))
@@ -3336,6 +3370,9 @@ impl BambooEngine {
     /// Ends the word just committed without ending the run, for a front end that resets the
     /// engine after each word it types into the field itself.
     pub fn end_word(&mut self) {
+        if self.bian_open().is_some() {
+            return;
+        }
         if !self.preedit_text.is_empty() {
             return self.reset();
         }
@@ -3361,6 +3398,9 @@ impl BambooEngine {
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
     pub fn reset_between_words(&mut self) {
+        if self.bian_open().is_some() {
+            return;
+        }
         let sentence = (
             self.inside_sentence,
             self.erased_words,
@@ -3384,6 +3424,12 @@ impl BambooEngine {
 
     /// Ends the word where it is, as when the field loses focus.
     pub fn commit_preedit(&mut self) {
+        if self.bian_open().is_some() {
+            return self.finish_bian();
+        }
+        if self.bian.is_some() {
+            self.bian = Some(bian::typing::Typing::default());
+        }
         self.finish_short_word();
         self.commit_preedit_and_reset(self.text_of_finished_word());
     }
@@ -3391,6 +3437,9 @@ impl BambooEngine {
     /// The field sent what it holds, as a chat's send button does: the last word was left alone,
     /// as a word typed on is.
     pub fn message_sent(&mut self) {
+        if self.bian_open().is_some() {
+            return self.reset();
+        }
         self.commit_preedit_and_reset(String::new());
         if let Some(d) = self.diacritics_mut() {
             d.sent();
@@ -3399,6 +3448,9 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        if self.forget_bian() {
+            return;
+        }
         self.inside_sentence = false;
         self.quote_open = false;
         self.erased_words = false;
@@ -3641,11 +3693,17 @@ impl BambooEngine {
 
     /// Whether the key can compose a word, as a letter does, or a digit in VNI.
     pub fn composes_with(&self, key_val: u32) -> bool {
+        if let Some(bian) = self.bian_open() {
+            return bian.composes_with(key_char(key_val));
+        }
         self.preeditor.can_process_key(key_char(key_val))
     }
 
     /// Whether the word shows the keys as typed rather than the Vietnamese they compose.
     pub fn shown_as_typed(&self) -> bool {
+        if let Some(bian) = self.bian_open() {
+            return self.preedit_text.trim_start() == bian.keys();
+        }
         self.get_preedit_string() == self.raw_text()
     }
 
@@ -3655,6 +3713,9 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        if self.bian_open().is_some() {
+            return self.reopen_bian(text);
+        }
         let put_back = self.word_put_back(text);
         let typed = self.typed_word_shown_as(text);
         self.forget_slips();
@@ -3725,6 +3786,10 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        // No text tells the BiAn keys that typed it.
+        if self.bian_open().is_some() {
+            return self.reset();
+        }
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
         self.type_again = None;

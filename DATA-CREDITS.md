@@ -20,6 +20,8 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
 - `data/diacritics.timsen`, counted by [Tim Sen](https://github.com/ngosen/timsen), and what is picked
   by its counts: `english-after-english.txt`, `english-over-syllables.txt`, `english-sure.txt` and
   `names-over-syllables.txt` in `bamboo-rs/src/engine`
+- `bamboo-rs/src/engine/bian`: the counts of Tim Sen ordered `next-keys.tsv` and picked
+  `missing-tones.txt` and `english.txt`
 - `misc/capital-shares.tsv`, from Tim Sen too
 - `data/diacritics.names`: the counts decided which names to keep and how to spell them
 - `bamboo-rs/src/engine/english-suggestions.txt`, ordered by its forum pages

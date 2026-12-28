@@ -24,12 +24,23 @@ mod raw_word;
 mod store;
 pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
+pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey};
 pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
 pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
+
+/// The name of the BiAn method for `Settings::input_method`: one key each for the onset, the vowels
+/// and the final of a syllable, then Space or a tone key (`vvtj` is việt). It is not in
+/// [`INPUT_METHODS`]: a program offers it once it handles the open Space below.
+///
+/// A tone key commits the word and leaves the Space after it open: `preedit` is then `" "`, or
+/// `" "` and the next word, and a comma or the like takes its place. Guesses, suggestions, swipes
+/// and `raw_after_slash` do nothing with this method; macros and abbreviations expand only in a
+/// word typed in Telex. `rebuild` drops the word being typed, as no text tells its keys.
+pub const BIAN: &str = "BiAn";
 
 /// The charsets [`convert_text`] takes, as the C interface's `GetCharsetNames` lists them:
 /// "Unicode" first, the rest by name.
@@ -165,6 +176,11 @@ pub struct Settings {
     /// Unicode. Other than Unicode, what reads the field's text back is off, as on Linux: the
     /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
     pub output_charset: String,
+    /// With [`BIAN`], ends a code that is no word as the word it most likely lacks the tone key of
+    /// (`mlt` as một).
+    pub bian_adds_missing_tone: bool,
+    /// With [`BIAN`], types lý, mỹ and the like with the keys of lí and mĩ, and the reverse.
+    pub bian_writes_y: bool,
 }
 
 impl Default for Settings {
@@ -181,6 +197,8 @@ impl Default for Settings {
             restore_non_vietnamese: true,
             prefers_english: false,
             output_charset: "Unicode".to_string(),
+            bian_adds_missing_tone: true,
+            bian_writes_y: false,
         }
     }
 }
@@ -302,11 +320,16 @@ pub struct Peek {
 }
 
 fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
-    let mut engine = BambooEngine::new(
-        input_method_by_name(&settings.input_method),
-        Arc::clone(&lists.dictionary),
-        Arc::new(MacroTable::new(std::iter::empty())),
-    );
+    let dictionary = Arc::clone(&lists.dictionary);
+    let macros = Arc::new(MacroTable::new(std::iter::empty()));
+    let mut engine = if settings.input_method == BIAN {
+        BambooEngine::new_bian(dictionary, macros)
+    } else {
+        let method = input_method_by_name(&settings.input_method);
+        BambooEngine::new(method, dictionary, macros)
+    };
+    engine.bian_adds_missing_tone = settings.bian_adds_missing_tone;
+    engine.bian_writes_y = settings.bian_writes_y;
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.own_words = Arc::clone(&lists.own);
@@ -338,7 +361,8 @@ impl Typing {
             shorthand: None,
             dropped: None,
             counting_plain: true,
-            raw_word: settings.raw_after_slash.then(RawWord::new),
+            raw_word: (settings.raw_after_slash && settings.input_method != BIAN)
+                .then(RawWord::new),
             raw_before_swipe: None,
         }
     }
@@ -505,9 +529,28 @@ impl Typing {
     }
 
     /// The word the keys compose (`tiếng`), with its marks even while the preedit shows the keys;
-    /// empty when the spelling rules reject it.
+    /// empty when the spelling rules reject it. With [`BIAN`], the word as shown.
     pub fn composed_text(&self) -> String {
         self.engine.composed_text()
+    }
+
+    /// With [`BIAN`], the keys that can follow, for a box that helps someone learning it; None in
+    /// another method and in a word typed in Telex.
+    pub fn key_hints(&self) -> Option<KeyHints> {
+        self.engine.bian_hints()
+    }
+
+    /// With [`BIAN`], the keys of the words tone keys ran together, the open one included, and what
+    /// the field shows for them: replace the text with the keys to give back an English word.
+    /// Call `reset` after doing so.
+    pub fn joined_words(&self) -> Option<(String, String)> {
+        self.engine.bian_words()
+    }
+
+    /// With [`BIAN`], types the next word in Telex, for a name or loan BiAn has no keys for. An
+    /// open word or Space is committed: read `take_commit` before the next key.
+    pub fn type_telex_word(&mut self) {
+        self.engine.type_telex_word();
     }
 
     /// The text the last key finished, which takes the place of the word shown; empty when none.
@@ -738,6 +781,10 @@ impl Typing {
     /// with it first, as taking an abbreviation back counts toward keeping it as typed.
     pub fn take_back_shown(&self) -> Option<&str> {
         self.reads_field()?;
+        // The keys of a Telex word cannot open again among BiAn ones.
+        if self.engine.types_bian() {
+            return None;
+        }
         // The change was made for the field as the commit left it.
         if self.engine.has_field_change() {
             return None;
@@ -757,7 +804,7 @@ impl Typing {
     /// such as `undo_fix` before `key`. When the cursor, selection or text changes any other way,
     /// call `reset`, as this does with a word still being typed.
     pub fn end_word(&mut self) {
-        if self.engine.preedit_text.is_empty() {
+        if self.engine.preedit_text.is_empty() || self.engine.types_bian() {
             self.engine.end_word();
         } else {
             self.reset();
@@ -813,6 +860,7 @@ impl Typing {
 
     /// Takes back the word the last commit ended with, without the Space or punctuation after it,
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
+    /// With [`BIAN`] it is empty unless `word` ended last, with the Space after it taken back since.
     pub fn reopen_committed(&mut self, word: &str) {
         if !self.reads(word) {
             return self.reset();

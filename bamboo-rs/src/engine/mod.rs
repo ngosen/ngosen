@@ -31,6 +31,8 @@ use letter_case::{LetterCase, capitalize_first};
 use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
+#[cfg(test)]
+mod bian;
 mod diacritics;
 mod elongated;
 mod horn_swap;

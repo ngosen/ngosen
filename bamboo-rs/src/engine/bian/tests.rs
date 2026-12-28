@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use std::collections::{BTreeMap, HashSet};
+
+use bamboo_core::ToneStyle;
+
+use super::{Spelling, shown, syllable, with_case_of, word};
+use crate::engine::LISTED_WORDS;
+use crate::syllable::is_syllable;
+use crate::text::without_tone_position;
+
+const RELEASED: &str = include_str!("../../../tests/corpus/bian-words.tsv");
+/// Named by bamboo_core the other way round from the usual terms.
+const HOA_ON_O: Spelling = Spelling {
+    tone_style: ToneStyle::Modern,
+    y: false,
+};
+const HOA_ON_A: Spelling = Spelling {
+    tone_style: ToneStyle::Traditional,
+    y: false,
+};
+
+/// The word a code types, `_` at its end standing for Space.
+fn typed(code: &str, spelling: Spelling) -> Option<String> {
+    let end = code.chars().next_back()?;
+    let keys = &code[..code.len() - 1];
+    word(keys, (end != '_').then_some(end), spelling)
+}
+
+fn every_code() -> impl Iterator<Item = String> {
+    let letters = || (b'a'..=b'z').map(char::from);
+    let one = letters().map(String::from);
+    let two = letters().flat_map(move |a| letters().map(move |b| format!("{a}{b}")));
+    let three = letters().flat_map(move |a| {
+        letters().flat_map(move |b| letters().map(move |c| format!("{a}{b}{c}")))
+    });
+    let four = letters().flat_map(move |a| {
+        letters().flat_map(move |d| letters().map(move |c| format!("{a}o{d}{c}")))
+    });
+    (one.chain(two).chain(three).chain(four))
+        .flat_map(|keys| "_sfrxj".chars().map(move |end| format!("{keys}{end}")))
+}
+
+#[test]
+fn types_the_released_words_and_no_others() {
+    let mut released = BTreeMap::new();
+    for row in RELEASED.lines() {
+        let mut columns = row.split('\t');
+        let (code, on_o) = (columns.next().unwrap(), columns.next().unwrap());
+        released.insert(code.to_owned(), (on_o, columns.next().unwrap_or(on_o)));
+    }
+    let mut wrong = Vec::new();
+    for code in every_code() {
+        let want = released.remove(&code);
+        let got = (typed(&code, HOA_ON_O), typed(&code, HOA_ON_A));
+        if got != (want.map(|w| w.0.to_owned()), want.map(|w| w.1.to_owned())) {
+            wrong.push(format!("{code}: {got:?}, released {want:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{} codes: {:#?}", wrong.len(), wrong);
+    assert!(released.is_empty(), "never typed: {released:?}");
+}
+
+#[test]
+fn spells_the_syllable_from_its_parts() {
+    for (keys, want) in [
+        ("vvt", "viêt"),
+        ("cv", "kia"),
+        ("ev", "nghia"),
+        ("ge", "ghe"),
+        ("yvn", "yên"),
+        ("yi", "y"),
+        ("yii", "i"),
+        ("miy", "my"),
+        ("wi", "quy"),
+        ("wvn", "quyên"),
+        ("jio", ""),
+        ("jiu", "giu"),
+        ("jdg", "giêng"),
+        ("ono", "thuơ"),
+        ("boog", "boong"),
+        ("dqk", "đăk"),
+        ("qon", "kon"),
+        ("kcy", ""),
+        ("kc", "khuya"),
+    ] {
+        let keys: Vec<char> = keys.chars().collect();
+        assert_eq!(syllable(&keys).unwrap_or_default(), want, "{keys:?}");
+    }
+}
+
+#[test]
+fn shows_a_word_from_its_first_key() {
+    let steps =
+        |keys: &str| -> Vec<String> { (1..=keys.len()).map(|n| shown(&keys[..n])).collect() };
+    assert_eq!(steps("vvt"), ["v", "via", "viêt"]);
+    assert_eq!(steps("klg"), ["kh", "khô", "không"]);
+    assert_eq!(steps("yah"), ["y", "a", "anh"]);
+    assert_eq!(steps("kc"), ["kh", "khuya"]);
+    // Keys that spell nothing show as typed.
+    assert_eq!(steps("thx"), ["t", "toa", "thx"]);
+    assert!(every_code().all(|keys| !shown(keys.trim_end_matches('_')).is_empty()));
+}
+
+#[test]
+fn writes_y_for_i_when_asked() {
+    let y = Spelling {
+        y: true,
+        ..HOA_ON_O
+    };
+    for (code, usual, with_y) in [
+        ("lis", "lí", "lý"),
+        ("liys", "lý", "lí"),
+        ("cix", "kĩ", "kỹ"),
+        ("si_", "si", "si"),
+    ] {
+        assert_eq!(typed(code, HOA_ON_O).as_deref(), Some(usual), "{code}");
+        assert_eq!(typed(code, y).as_deref(), Some(with_y), "{code}");
+    }
+}
+
+#[test]
+fn takes_the_case_of_the_keys() {
+    for (keys, want) in [
+        ("vvtj", "việt"),
+        ("Vvtj", "Việt"),
+        ("VVTJ", "VIỆT"),
+        ("VVtj", "Việt"),
+        ("vVtj", "việt"),
+        ("A", "Việt"),
+    ] {
+        assert_eq!(with_case_of("việt", keys), want, "{keys}");
+    }
+}
+
+/// Words without a code have to be typed in Telex, so none may join these unnoticed.
+#[test]
+fn has_a_code_for_every_listed_syllable_but_a_few() {
+    let typed: HashSet<String> = (RELEASED.lines())
+        .filter_map(|row| row.split('\t').nth(1))
+        .map(without_tone_position)
+        .collect();
+    let missing: Vec<&str> = (LISTED_WORDS.lines())
+        .filter(|w| is_syllable(w) && !typed.contains(&without_tone_position(w)))
+        // Written z for d or gi, online.
+        .filter(|w| !w.starts_with('z'))
+        .collect();
+    let known = "cíu cẹc gen iêm iêu krái krôm krông ngệ niê quoăng quoẹt quọ roòn ry thým trý týp xy \
+                 ým ýnh ýp ýt đynh ỳnh ỵt ỷnh";
+    assert_eq!(missing, known.split(' ').collect::<Vec<_>>());
+}

@@ -1,0 +1,5 @@
+bian-words.tsv lists every code of the BiAn typing method that types a word, `_` standing for Space, and
+that word in both tone placements where they differ. People learn these codes, so rows are only added.
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later

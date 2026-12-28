@@ -17,9 +17,10 @@ another word in capitals; after is 1 right after an English word. One with a cap
 A word of data/english-common.txt, data/keep-words.txt or the lists now there goes into the list of
 the lowest level where BiAn would change it, when the text has it at least as often as the
 Vietnamese. vietnamese-first.tsv gets those the Vietnamese beats, with the level that starts at.
-One with a first capital is listed again when that spelling goes the other way (`fan`, but Phan).
-after-english.tsv has those that stay as typed only right after an English word, with the levels, in
-the spelling that does. capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
+first-capital.tsv has the words that go the other way with a first capital (`fan`, but Phan), with the
+levels where that spelling is English. after-english.tsv has those that stay as typed only right after
+an English word, spelled as there.
+capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
 another word in capitals.
 """
 
@@ -74,7 +75,7 @@ class Counts:
 
     def of(self, word: str, *cases: str) -> tuple[int, int]:
         english = sum(self.english[case][word] for case in cases)
-        return english, sum(self.vietnamese[case][word] for case in cases)
+        return english, sum(self.vietnamese.get(case, Counter())[word] for case in cases)
 
     def changes(self, word: str) -> bool:
         return self.shown.get(word, word) != word
@@ -87,15 +88,14 @@ def main() -> None:
     kept_already = {word for word in shared if len(word) >= SHARED_LETTERS}
     listed, first = {}, {}
     for level, name in LISTS.items():
-        # Spellings with a capital are worked out anew.
-        for word in (BIAN / name).read_text(encoding="utf-8").split():
-            if word.islower():
-                listed.setdefault(word, level)
+        for word in words(BIAN / name):
+            listed.setdefault(word, level)
     after_english = defaultdict(str)
+    first_capital, differs = defaultdict(str), defaultdict(bool)
     capitals = defaultdict(lambda: {"alone": "", "after": ""})
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
-        known = {word for word in shared | listed.keys() | AFTER_ENGLISH_BY_HAND if word.islower()}
+        known = shared | listed.keys() | {word for word in AFTER_ENGLISH_BY_HAND if word.islower()}
         for word in sorted(known):
             by_default = word in kept_already or listed.get(word, 9) <= level
             both = counts.of(word, "lower", "first")
@@ -110,8 +110,9 @@ def main() -> None:
             lower, capital = keeps
             if lower != by_default:
                 (listed if lower else first).setdefault(word, level)
-            if capital != lower:
-                (listed if capital else first).setdefault(word.capitalize(), level)
+            differs[word] |= capital != lower
+            if capital:
+                first_capital[word] += str(level)
             for case, kept, spelled in (
                 ("lower", lower, word),
                 ("first", capital, word.capitalize()),
@@ -133,7 +134,9 @@ def main() -> None:
                 if english + vietnamese < MIN_CAPITALS:
                     stays = kept and (case == "alone" or word in kept_already)
                 else:
-                    stays = english > vietnamese or kept and not vietnamese
+                    # A line in capitals is more likely Vietnamese typed with Caps Lock.
+                    sure = 2 * vietnamese if case == "after" else vietnamese
+                    stays = english > sure or kept and not vietnamese
                     capitals[word]["counted"] = "yes"
                 if stays:
                     capitals[word][case] += str(level)
@@ -142,6 +145,8 @@ def main() -> None:
         (BIAN / name).write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{level}\n" for word, level in sorted(first.items()))
     (BIAN / "vietnamese-first.tsv").write_text(text, encoding="utf-8")
+    text = "".join(f"{word}\t{first_capital[word]}\n" for word in sorted(differs) if differs[word])
+    (BIAN / "first-capital.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(after_english.items()))
     (BIAN / "after-english.tsv").write_text(text, encoding="utf-8")
     capitals = {word: of for word, of in capitals.items() if "counted" in of}

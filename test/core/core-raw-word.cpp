@@ -324,6 +324,100 @@ void testHiddenPromptEndsRawWord() {
     }
 }
 
+namespace {
+
+    // A URL field that already holds text, and what happens to it between the keys typed there.
+    struct PathField {
+        FakeResources                        resources;
+        FakeLoop                             loop;
+        FakeApp*                             app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+
+        explicit PathField(Mode mode, AppQuirks quirks = {.hidesSelectionEnd = true}) {
+            realMode = mode;
+            realtextLen.store(0);
+            Field field    = makeField();
+            field.frontend = "ibus";
+            field.program  = "org.gnome.Nautilus.desktop";
+            field.url      = true;
+            auto owned     = std::make_unique<FakeApp>(loop, field, quirks);
+            app            = owned.get();
+            state          = std::make_unique<ngosen::TypingState>(&resources, std::move(owned));
+            app->attach(state.get());
+        }
+
+        void type(const std::string& keys) {
+            for (const uint32_t key : keysOf(keys)) {
+                app->type(key);
+                loop.pump(200);
+            }
+        }
+
+        void suggest(const std::string& tail) {
+            app->suggest(tail, true);
+            loop.pump(20);
+        }
+    };
+
+    // Nautilus opens its location bar on '/' and puts the '/' there itself, so only its release comes (#1731).
+    void testSlashTheAppPutIn() {
+        PathField sen(Mode::Sen);
+        sen.app->pageTakesKeyUnreported('/', "/");
+        sen.type("u");
+        sen.suggest("sr/");
+        sen.type("s");
+        check(sen.app->text() == "/us", "sen: a path stays as typed after a '/' the app put in", sen.app->text());
+        sen.suggest("r/");
+        sen.type("r/loocal vieetj ");
+        check(sen.app->text() == "/usr/loocal việt ", "sen: that path ends at a space", sen.app->text());
+
+        PathField preedit(Mode::Preedit);
+        preedit.app->pageInserts("/", "");
+        preedit.type("us");
+        check(preedit.app->text() == "/us", "preedit: a path stays as typed after a '/' the app put in", preedit.app->text());
+        preedit.type("r vieetj ");
+        check(preedit.app->text() == "/usr việt ", "preedit: that path ends at a space", preedit.app->text());
+
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            PathField folder(mode);
+            folder.app->pageInserts("/home/an/", "");
+            folder.type("taif ");
+            check(folder.app->text() == "/home/an/tài ", std::string(modeName(mode)) + ": a name typed after a path already there keeps its tones", folder.app->text());
+        }
+    }
+
+    // GTK reports a completion it selects as plain text after the cursor, and a BackSpace removes only that.
+    void testCompletionReportedUnselected() {
+        for (const std::string tail : {"nh/", "nh cưới/"}) {
+            PathField path(Mode::Sen);
+            path.app->pageInserts("/home/an", "");
+            path.app->pageTakesKeyUnreported('/', "/");
+            path.type("a");
+            path.suggest(tail);
+            path.type("r");
+            check(path.app->text() == "/home/an/ả", "completion '" + tail + "' goes along with the letter it follows", path.app->text());
+        }
+
+        PathField middle(Mode::Sen);
+        middle.app->pageInserts("/home/", "sr/");
+        middle.type("us");
+        check(middle.app->text() == "/home/úsr/", "text already after the cursor is no completion", middle.app->text());
+
+        PathField moved(Mode::Sen, {.hidesCursorMoves = true});
+        moved.app->pageInserts("/home/x", "");
+        moved.app->moveCursor(6);
+        moved.type("as");
+        check(moved.app->text() == "/home/áx", "text after a cursor moved without a report is no completion", moved.app->text());
+
+        PathField replaced(Mode::Sen, {});
+        replaced.app->pageInserts("/home/abc/x", "");
+        replaced.app->select(9, 6);
+        replaced.loop.pump(20);
+        replaced.type("as");
+        check(replaced.app->text() == "/home/á/x", "what is left after typing over a selection is no completion", replaced.app->text());
+    }
+}
+
 int main() {
     testCommands();
     testPathsAfterSpace();
@@ -339,6 +433,8 @@ int main() {
     testSpaceReportedAsNbsp();
     testOptionOff();
     testHiddenPromptEndsRawWord();
+    testSlashTheAppPutIn();
+    testCompletionReportedUnselected();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

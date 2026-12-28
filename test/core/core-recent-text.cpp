@@ -115,7 +115,8 @@ namespace {
                                                                          {"vieet nam\b\b\b\bj ", "việt "},
                                                                          {"mootj hai ba\b\b\b\b\b\b\bs ", "mốt "},
                                                                          {"ban nhaf\b\b\b\bf cho\b\b\b\bs ", "bán "},
-                                                                         {"toi ban b\b\bf roi", "toi bàn roi"}};
+                                                                         {"toi ban b\b\bf roi", "toi bàn roi"},
+                                                                         {"toi \nban b\b\bf ", "toi \nbàn "}};
         for (const auto& field : {electron, makeField("wayland", false), makeField("xim", false, "rusty-teams"), sublime})
             for (const auto& [keys, want] : goesOn)
                 for (const int keyMs : {20, 60, 200}) {
@@ -123,10 +124,22 @@ namespace {
                     check(text == want, "silent field (" + field.frontend + "): " + keys + ", a key each " + std::to_string(keyMs) + " ms", text);
                 }
         // Each of these may have moved the cursor or changed the text, so the key is typed as is.
-        const std::vector<std::pair<std::string, std::string>> forgets = {
-            {"xin ban b\x02\b\bf", "xf ban b"},     {"ban b\x03\b\bf", "banf"}, {"ban b\x1b\b\bf", "banf"},    {"ban b\x04\b\bf", "banf"},
-            {"ban b\b\b\x05s", "banXYZs"},          {"ban. b\b\b\bf", "banf"},  {"xin /ban \bf", "xin /banf"}, {"tan/ban b\b\bf", "tan/banf"},
-            {"/tmp/my-ban b\b\bf", "/tmp/my-banf"}, {"ban b\b\b\x04s", "bans"}};
+        const std::vector<std::pair<std::string, std::string>> forgets = {{"xin ban b\x02\b\bf", "xf ban b"},
+                                                                          {"ban b\x03\b\bf", "banf"},
+                                                                          {"ban b\x1b\b\bf", "banf"},
+                                                                          {"ban b\x04\b\bf", "banf"},
+                                                                          {"ban b\b\b\x05s", "banXYZs"},
+                                                                          {"ban. b\b\b\bf", "banf"},
+                                                                          {"xin /ban \bf", "xin /banf"},
+                                                                          {"tan/ban b\b\bf", "tan/banf"},
+                                                                          {"/tmp/my-ban b\b\bf", "/tmp/my-banf"},
+                                                                          {"/tmp/my-\x03"
+                                                                           "ban b\b\bf",
+                                                                           "/tmp/my-banf"},
+                                                                          {"ban b\b\b\x03"
+                                                                           "an x\b\bf",
+                                                                           "bananf"},
+                                                                          {"ban b\b\b\x04s", "bans"}};
         for (size_t i = 0; i < forgets.size(); ++i) {
             const std::string text = typeInSilentField(electron, forgets[i].first);
             check(text == forgets[i].second, "silent field, forgotten, case " + std::to_string(i), text);
@@ -138,6 +151,11 @@ namespace {
                                  "tuanf\b\x06"
                                  "ban b\b\bf");
         check(isEndsWith(text, "bàn"), "silent field: an unsure word is forgotten with its field", text);
+        Field selecting       = electron;
+        selecting.caretWidth  = 40;
+        selecting.caretHeight = 19;
+        text                  = typeInSilentField(selecting, "ban b\b\bf");
+        check(text == "banf", "silent field: Backspace may erase a suggestion instead", text);
         Field url = electron;
         url.url   = true;
         text      = typeInSilentField(url, "ban b\b\bf");

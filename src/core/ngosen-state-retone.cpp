@@ -252,8 +252,8 @@ namespace ngosen {
     bool TypingState::followsRecentText() const {
         const Field field       = host_->field();
         const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText);
-        return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !isGnomeSearch(field) && !field.hidesText() && !hiddenInput_ && !field.terminal &&
-            !runsShellOnPty(field) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
+        return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !selectsOverAutocompletion(field) && !isGnomeSearch(field) && !field.hidesText() &&
+            !hiddenInput_ && !field.terminal && !runsShellOnPty(field) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
             !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
     }
 
@@ -261,8 +261,11 @@ namespace ngosen {
         constexpr size_t MaxBytes = 400;
         const bool       known    = !recentWordUnsure_ && followsRecentText() && !keyEvent.hasModifier() && buffered_keys_.empty() &&
             (key::isBackspace(keyEvent.sym()) ? eraseFromRecentText(keyEvent, wordBefore) : addToRecentText(keyEvent, wordBefore));
-        if (!known)
+        if (!known) {
+            keepRecentWordStart();
             recentText_.clear();
+            recentTextWhole_ = recentTextWhole_ || key::isEnter(keyEvent.sym());
+        }
         // Backspace can empty our word while the app still shows some of it.
         if (oldPreBuffer_.empty() && !editInFlight() && !key::isBackspace(keyEvent.sym()))
             recentWordUnsure_ = false;
@@ -272,6 +275,15 @@ namespace ngosen {
         // A password must not stay in memory.
         recentOpenWord_ = followsRecentText() ? oldPreBuffer_ : std::string();
         recentTextAtUs_ = monotonicUs();
+    }
+
+    // Forgets the words but keeps the space or symbol the next word starts after.
+    void TypingState::keepRecentWordStart() {
+        const std::u32string text = utf8::decode(recentText_);
+        if (text.empty())
+            return;
+        recentText_      = isWordChar(text.back()) ? std::string() : charsOf(recentText_, text.size() - 1, 1);
+        recentTextWhole_ = false;
     }
 
     bool TypingState::addToRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
@@ -286,15 +298,18 @@ namespace ngosen {
         const std::u32string shown = utf8::decode(recentText_ + added);
         // A symbol after a word may accept what an editor suggests, as . does in VS Code, so the word before it is unsure.
         const bool afterWord = shown.size() > 1 && isWordChar(shown[shown.size() - 2]);
+        recentText_ += added;
         if (shown.back() != ' ' && !isWordChar(shown.back()) && afterWord)
-            recentText_ = charsOf(added, utf8::length(added) - 1, 1);
-        else
-            recentText_ += added;
+            keepRecentWordStart();
         return added.find('\n') == std::string::npos;
     }
 
     bool TypingState::eraseFromRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
         if (keyEvent.accepted())
+            return false;
+        // A wide caret is a selection, such as a suggested rest of the word, which this Backspace erases instead.
+        const Field field = host_->field();
+        if (field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
             return false;
         if (!wordBefore.empty()) {
             std::string shown = wordBefore;
@@ -326,7 +341,7 @@ namespace ngosen {
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
         // Behind a symbol it may be part of a path or a command, which stays as typed.
-        if (start > 0 && text[start - 1] != ' ')
+        if (start > 0 ? text[start - 1] != ' ' : !recentTextWhole_)
             return {};
         const std::u32string letters = text.substr(start);
         if (!isRetonable(letters))

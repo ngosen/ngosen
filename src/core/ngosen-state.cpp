@@ -1263,7 +1263,7 @@ namespace ngosen {
         const uint64_t    commitsBefore = commitCount_;
         const bool        userKey       = typedKey && !isOwnBackspace(keyEvent.sym());
         if (userKey && (!followsRecentText() || wordBefore != recentOpenWord_ || ngosen::monotonicUs() - recentTextAtUs_ > RecentTextUs))
-            recentText_.clear();
+            keepRecentWordStart();
         // The app may erase or type this key amid the letters being replaced, so it no longer shows the word as we know it.
         if (userKey && editInFlight())
             recentWordUnsure_ = true;
@@ -2388,6 +2388,7 @@ namespace ngosen {
                 oldPreBuffer_.clear();
                 hasHistory_       = false;
                 recentWordUnsure_ = false;
+                recentTextWhole_  = true;
             }
         }
         if (host_->field().frontend != "dbus")

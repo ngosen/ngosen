@@ -59,7 +59,7 @@ namespace ngosen {
         }
 
         // Opens a connection that receives raw button presses; nullptr when anything is missing.
-        XcbConnection* openRawButtonConnection(void* xcb, void* xinput, uint8_t& opcode, uint32_t& root) {
+        XcbConnection* openRawButtonConnection(void* xcb, void* xinput, uint8_t& opcode, uint32_t& root, bool& seesAll) {
             auto  connect      = symbol<ConnectFn>(xcb, "xcb_connect");
             auto  disconnect   = symbol<DisconnectFn>(xcb, "xcb_disconnect");
             auto  hasError     = symbol<HasErrorFn>(xcb, "xcb_connection_has_error");
@@ -103,7 +103,8 @@ namespace ngosen {
 
             root = *roots(getSetup(conn)).data;
             XcbEventMask mask{AllMasterDevices, 1, 0};
-            const auto   bits = rawPressMask(major > 2 || minor >= 2);
+            seesAll         = major > 2 || minor >= 2;
+            const auto bits = rawPressMask(seesAll);
             std::memcpy(&mask.mask, bits.data(), bits.size());
             void* error = requestCheck(conn, select(conn, root, 1, &mask));
             if (error != nullptr) {
@@ -358,9 +359,11 @@ namespace ngosen {
             NGOSEN_WARN("XInput2 unavailable: cannot load libxcb-xinput");
             return false;
         }
-        uint8_t        opcode = 0;
-        uint32_t       root   = 0;
-        XcbConnection* conn   = openRawButtonConnection(xcb, xinput, opcode, root);
+        uint8_t  opcode = 0;
+        uint32_t root   = 0;
+        // Before XInput 2.2 taps, and clicks while an app grabs the pointer, go untold.
+        bool           seesAll = false;
+        XcbConnection* conn    = openRawButtonConnection(xcb, xinput, opcode, root, seesAll);
         if (conn == nullptr)
             return false;
         auto getFd        = symbol<GetFdFn>(xcb, "xcb_get_file_descriptor");
@@ -373,7 +376,7 @@ namespace ngosen {
         if (selection != nullptr && !follower.open(xcb, conn, root, selection))
             selection = nullptr;
 
-        if (watching != nullptr)
+        if (watching != nullptr && seesAll)
             watching->store(true, std::memory_order_release);
         pollfd pfd{getFd(conn), POLLIN, 0};
         // The timeout bounds how long shutdown waits for this thread.

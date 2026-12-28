@@ -209,6 +209,7 @@ namespace ngosen {
          */
         bool isEmptyHistory() const;
         void forgetRecentText() {
+            keepRecentWordStart();
             recentText_.clear();
             recentOpenWord_.clear();
             recentWordUnsure_ = recentWordUnsure_ || !oldPreBuffer_.empty();
@@ -250,6 +251,7 @@ namespace ngosen {
         std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string                recentText_;                  ///< What a field that reports no text shows before the open word, as far as we know
+        bool                       recentTextWhole_ = true;      ///< Nothing typed since the cursor was placed is missing before recentText_
         std::string                recentOpenWord_;              ///< The open word after the last key; any other one means text changed between keys
         uint64_t                   recentTextAtUs_   = 0;        ///< When the last key went into it
         bool                       recentWordUnsure_ = false;    ///< The open word was typed over a replacement, so it ends unremembered
@@ -463,6 +465,7 @@ namespace ngosen {
         void        noteRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
         bool        addToRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
         bool        eraseFromRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
+        void        keepRecentWordStart();
         std::string recentWordErasedBackTo(uint32_t sym, uint32_t states) const;
         void        retoneAtWordEnd(size_t tail, Retype retype);
         void        noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);

@@ -214,6 +214,14 @@ namespace ngosen {
         bianBoxShown_ = true;
     }
 
+    // Before the first Space, while the engine still has the key of the word.
+    bool TypingState::secondSpaceTypesWord() const {
+        if (!bian() || !bambooEngine_ || mode() != Mode::Sen)
+            return false;
+        const UniqueCPtr<char> hints(EnginePullBianHints(bambooEngine_.handle()));
+        return hints && std::string_view(hints.get()).find("\ntwice\t") != std::string_view::npos;
+    }
+
     // Punctuation and keys that leave the text end the typing the hints would help with, and a LaTeX
     // command has a list of its own.
     bool TypingState::bianBoxGoesWith(const KeyPress& keyEvent) const {

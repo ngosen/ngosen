@@ -2004,13 +2004,14 @@ namespace ngosen {
         if (engine_->options().doubleSpaceToPeriod) {
             bool isSpaceKey = (currentSym == ngosen::key::space || currentSym == ngosen::key::KP_Space);
             if (isSpaceKey && !keyEvent.hasModifier()) {
-                if (isPrevSpace_) {
+                if (isPrevSpace_ && !secondSpaceIsWord_) {
                     keyEvent.accept();
                     handleDoubleSpaceReplacement();
                     isPrevSpace_ = false;
                     return true;
                 }
-                isPrevSpace_ = true;
+                secondSpaceIsWord_ = !isPrevSpace_ && secondSpaceTypesWord();
+                isPrevSpace_       = true;
             } else {
                 isPrevSpace_ = false;
             }

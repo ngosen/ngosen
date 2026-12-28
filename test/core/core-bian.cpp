@@ -298,6 +298,19 @@ namespace {
         check(status("klg klg klg klg ", 60, false, 2), "", "a word is reminded of three times");
     }
 
+    void testDoubleSpacePeriod() {
+        const auto type = [](int level, const std::string& keys) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod         = "BiAn";
+            resources.mutableOptions().bianLevel           = level;
+            resources.mutableOptions().doubleSpaceToPeriod = true;
+            return typed(apps()[0], keys, 60, resources);
+        };
+        check(type(2, "y  nam "), "anh nam ", "a second Space that types a word is no full stop");
+        check(type(2, "vvtj nam  "), "việt nam. ", "other words still take the full stop");
+        check(type(1, "nam  "), "nam. ", "level 1 has no second Space");
+    }
+
     // The box belongs to BiAn: it leaves with the input method, English mode and the mode menu, and never
     // tells what a private field holds.
     void testBoxLeaves() {
@@ -363,6 +376,7 @@ int main() {
     testPreedit();
     testHint();
     testBoxLeaves();
+    testDoubleSpacePeriod();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";
     return failures == 0 ? 0 : 1;

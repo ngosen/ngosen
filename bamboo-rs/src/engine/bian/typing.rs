@@ -5,9 +5,10 @@
 //! The word being typed with BiAn. A tone key ends a word and shows the Space after it, which stays
 //! open until the next key: a letter goes after it and a comma takes its place.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use super::shortcuts::{BianLevel, combined, second_space, shorter};
 use super::{Spelling, shown, with_case_of, word};
 use crate::engine::{KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 
@@ -15,9 +16,20 @@ pub(super) const TONE_KEYS: &str = "sfrxj";
 
 const CLOSING: &str = ",.;:!?)]}/…";
 
-/// English words whose keys spell something else.
-static ENGLISH: LazyLock<HashSet<&str>> =
-    LazyLock::new(|| include_str!("english.txt").lines().collect());
+/// English words whose keys spell something else, with the lowest level where they do.
+static ENGLISH: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
+    [
+        (include_str!("english.txt"), BianLevel::Full),
+        (include_str!("english-shortcuts.txt"), BianLevel::Shortcuts),
+        (
+            include_str!("english-combined-keys.txt"),
+            BianLevel::CombinedKeys,
+        ),
+    ]
+    .into_iter()
+    .flat_map(|(words, level)| words.lines().map(move |word| (word, level)))
+    .collect()
+});
 
 /// The tone key people mean by a code that is no word without one.
 static MISSING_TONES: LazyLock<HashMap<&str, char>> = LazyLock::new(|| {
@@ -39,18 +51,30 @@ enum Space {
 
 #[derive(Clone)]
 struct Ended {
+    /// The keys pressed for it, less a Space.
+    typed: String,
+    /// The code of the word, in full where a missing tone or a combined key stood for part of it.
     keys: String,
+    /// `keys` end with a tone key.
+    toned: bool,
     /// As the field got it, with the Space before it.
     text: String,
-    toned: bool,
 }
 
 /// A word the open keys end as.
 struct Ending {
     word: String,
-    /// The keys that type it, with a tone key added where they lacked one.
     keys: String,
     toned: bool,
+}
+
+/// A shorter way to type the word just ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ShorterWay {
+    pub word: String,
+    /// The keys to press, Space included.
+    pub keys: String,
 }
 
 #[derive(Clone, Copy)]
@@ -63,8 +87,8 @@ pub(crate) struct Rules {
 #[derive(Clone, Default)]
 pub(crate) struct Typing {
     keys: String,
-    /// `keys` end with their tone key, and the Space after the word is gone.
-    toned: bool,
+    /// The word `keys` ended as, open again after the Space behind it went.
+    reopened: Option<Ended>,
     /// The words since the last Space typed, and after that Space the ones before it.
     ended: Vec<Ended>,
     space: Space,
@@ -91,8 +115,8 @@ impl Step {
     }
 }
 
-fn is_english(keys: &str) -> bool {
-    ENGLISH.contains(keys.to_lowercase().as_str())
+fn is_english(keys: &str, level: BianLevel) -> bool {
+    (ENGLISH.get(keys.to_lowercase().as_str())).is_some_and(|from| *from <= level)
 }
 
 impl Typing {
@@ -115,20 +139,13 @@ impl Typing {
         if self.space == Space::None { "" } else { " " }
     }
 
-    /// The word of `keys` when a tone key ended it.
-    fn toned_word(&self, spelling: Spelling) -> Option<String> {
-        let lower = self.keys.to_lowercase();
-        let tone = lower.chars().last().filter(|_| self.toned)?;
-        word(&lower[..lower.len() - 1], Some(tone), spelling)
-    }
-
-    pub(crate) fn preedit(&self, spelling: Spelling) -> String {
-        let text = if self.keys.is_empty() {
+    pub(crate) fn preedit(&self) -> String {
+        let text = if let Some(word) = &self.reopened {
+            word.text.trim_start().to_owned()
+        } else if self.keys.is_empty() {
             String::new()
         } else {
-            let word = self.toned_word(spelling);
-            let word = word.unwrap_or_else(|| shown(&self.keys.to_lowercase()));
-            with_case_of(&word, &self.keys)
+            with_case_of(&shown(&self.keys.to_lowercase()), &self.keys)
         };
         format!("{}{text}", self.lead())
     }
@@ -143,15 +160,15 @@ impl Typing {
     }
 
     /// The keys and the text of the words joined by tone keys, the open one included.
-    pub(crate) fn joined(&self, spelling: Spelling) -> Option<(String, String)> {
+    pub(crate) fn joined(&self) -> Option<(String, String)> {
         let (mut keys, mut text) = (String::new(), String::new());
         for word in self.run() {
-            keys.push_str(&word.keys);
+            keys.push_str(&word.typed);
             text.push_str(&word.text);
         }
         if !self.keys.is_empty() || !keys.is_empty() {
             keys.push_str(&self.keys);
-            text.push_str(&self.preedit(spelling));
+            text.push_str(&self.preedit());
         }
         (!keys.is_empty()).then_some((keys, text))
     }
@@ -165,7 +182,7 @@ impl Typing {
         rules: Rules,
     ) -> Step {
         match (key_val, c) {
-            _ if shortcut => self.leave(rules.spelling),
+            _ if shortcut => self.leave(),
             (KEY_BACKSPACE, _) => self.backspace(),
             (KEY_RETURN | KEY_KP_ENTER | KEY_TAB, _) => self.end(None, rules),
             (_, Some(c)) if c.is_ascii_alphabetic() => self.letter(c, rules.spelling),
@@ -174,7 +191,7 @@ impl Typing {
                 Step::commit(String::new())
             }
             (_, Some(c)) => self.end(Some(c), rules),
-            _ => self.leave(rules.spelling),
+            _ => self.leave(),
         }
     }
 
@@ -183,12 +200,12 @@ impl Typing {
     }
 
     fn takes_digit(&self) -> bool {
-        !self.toned && (!self.keys.is_empty() || self.space == Space::Shown)
+        self.reopened.is_none() && (!self.keys.is_empty() || self.space == Space::Shown)
     }
 
     /// Text goes on elsewhere: the word stays as the field shows it.
-    fn leave(&mut self, spelling: Spelling) -> Step {
-        let commit = self.preedit(spelling);
+    fn leave(&mut self) -> Step {
+        let commit = self.preedit();
         self.clear();
         Step {
             commit,
@@ -200,8 +217,14 @@ impl Typing {
     /// again with `reopen`, for a front end that can replace it.
     fn backspace(&mut self) -> Step {
         let used = !self.keys.is_empty() || self.space != Space::None;
-        if self.keys.pop().is_some() {
-            self.toned = false;
+        if let Some(word) = self.reopened.take() {
+            // The key that ended the word goes: its tone key, or the Space of a shortcut.
+            if word.toned
+                || shown(&self.keys.to_lowercase()) == word.text.trim_start().to_lowercase()
+            {
+                self.keys.pop();
+            }
+        } else if self.keys.pop().is_some() {
         } else if self.space != Space::None {
             self.space = Space::None;
         } else {
@@ -222,30 +245,27 @@ impl Typing {
         let Some(last) = last else {
             return false;
         };
-        self.toned = last.toned;
-        self.keys = last.keys;
+        self.keys = last.keys.clone();
+        self.reopened = Some(last);
         true
     }
 
     fn letter(&mut self, c: char, spelling: Spelling) -> Step {
-        let base = self.keys[..self.keys.len() - usize::from(self.toned)].to_owned();
+        let toned = self.reopened.as_ref().is_some_and(|word| word.toned);
+        let base = self.keys[..self.keys.len() - usize::from(toned)].to_owned();
         let tone = c.to_ascii_lowercase();
         if !base.is_empty()
             && TONE_KEYS.contains(tone)
             && let Some(word) = word(&base.to_lowercase(), Some(tone), spelling)
         {
             let keys = format!("{base}{c}");
-            let text = format!("{}{}", self.lead(), with_case_of(&word, &keys));
-            self.keep_ended(Ended {
-                keys,
-                text: text.clone(),
-                toned: true,
-            });
-            self.space = Space::Shown;
-            return Step::commit(text);
+            return self.end_with_key(keys.clone(), keys, true, &word);
         }
-        if self.toned {
-            let word = self.preedit(spelling);
+        if let Some((word, keys, toned)) = self.combined(c, spelling) {
+            return self.end_with_key(format!("{}{c}", self.keys), keys, toned, &word);
+        }
+        if self.reopened.is_some() {
+            let word = self.preedit();
             self.clear();
             self.keys.push(c);
             return Step::commit(word);
@@ -259,23 +279,52 @@ impl Typing {
         Step::commit(if settled { " " } else { "" }.to_owned())
     }
 
+    /// The word, its full code and whether that has a tone key, when `c` types the final and what
+    /// ends the word at once.
+    fn combined(&self, c: char, spelling: Spelling) -> Option<(String, String, bool)> {
+        if spelling.level < BianLevel::CombinedKeys
+            || self.keys.len() != 2
+            || self.reopened.is_some()
+        {
+            return None;
+        }
+        let (last, tone) = combined(c)?;
+        let keys = format!("{}{last}", self.keys);
+        let word = word(&keys.to_lowercase(), tone, spelling)?;
+        let tone_key = tone.map_or(String::new(), String::from);
+        Some((word, keys + &tone_key, tone.is_some()))
+    }
+
+    /// Ends the open word with the last of `typed`, which also shows the Space after it.
+    fn end_with_key(&mut self, typed: String, keys: String, toned: bool, word: &str) -> Step {
+        let text = format!("{}{}", self.lead(), with_case_of(word, &typed));
+        self.keep_ended(Ended {
+            typed,
+            keys,
+            toned,
+            text: text.clone(),
+        });
+        self.space = Space::Shown;
+        Step::commit(text)
+    }
+
     fn keep_ended(&mut self, word: Ended) {
         if self.space != Space::Shown {
             self.ended.clear();
         }
         self.ended.push(word);
         self.keys.clear();
-        self.toned = false;
+        self.reopened = None;
     }
 
     /// What the open keys end as when no tone key ends them.
     fn ending(&self, rules: Rules) -> Option<Ending> {
         let lower = self.keys.to_lowercase();
-        if let Some(word) = self.toned_word(rules.spelling) {
+        if let Some(word) = &self.reopened {
             return Some(Ending {
-                word,
-                keys: self.keys.clone(),
-                toned: true,
+                word: word.text.trim_start().to_owned(),
+                keys: word.keys.clone(),
+                toned: word.toned,
             });
         }
         if let Some(plain) = word(&lower, None, rules.spelling) {
@@ -301,23 +350,23 @@ impl Typing {
     }
 
     /// Where in the run the longest English word ending with the open keys starts, and its keys.
-    fn english(&self) -> Option<(usize, String)> {
-        if self.toned {
+    fn english(&self, level: BianLevel) -> Option<(usize, String)> {
+        if self.reopened.is_some() {
             return None;
         }
         let run = self.run();
         (0..=run.len()).find_map(|first| {
-            let words = run[first..].iter().map(|word| word.keys.as_str());
+            let words = run[first..].iter().map(|word| word.typed.as_str());
             let keys: String = words.chain([self.keys.as_str()]).collect();
-            is_english(&keys).then_some((first, keys))
+            is_english(&keys, level).then_some((first, keys))
         })
     }
 
     fn end(&mut self, c: Option<char>, rules: Rules) -> Step {
         if self.keys.is_empty() && self.space != Space::Shown {
-            return self.end_space(c);
+            return self.end_space(c, rules.spelling.level);
         }
-        let english = self.english();
+        let english = self.english(rules.spelling.level);
         let ending = self.ending(rules);
         if c == Some(' ') && english.is_none() && (self.keys.is_empty() || ending.is_some()) {
             return self.end_with_space(ending);
@@ -352,7 +401,12 @@ impl Typing {
     }
 
     /// Ends the Space typed last, or nothing.
-    fn end_space(&mut self, c: Option<char>) -> Step {
+    fn end_space(&mut self, c: Option<char>, level: BianLevel) -> Step {
+        if c == Some(' ')
+            && let Some(step) = self.second_space(level)
+        {
+            return step;
+        }
         let open = self.space == Space::Typed;
         self.clear();
         if !open {
@@ -371,15 +425,56 @@ impl Typing {
         }
     }
 
+    /// Changes the word of one key and Space to the one a second Space gives.
+    fn second_space(&mut self, level: BianLevel) -> Option<Step> {
+        if level < BianLevel::Shortcuts || self.space != Space::Typed {
+            return None;
+        }
+        let last = self.ended.last_mut()?;
+        let mut typed = last.typed.chars();
+        let (Some(onset), None) = (typed.next(), typed.next()) else {
+            return None;
+        };
+        let word = with_case_of(second_space(onset)?, &last.typed);
+        let lead = if last.text.starts_with(' ') { " " } else { "" };
+        let old = std::mem::replace(&mut last.text, format!("{lead}{word}"));
+        last.keys.clone_from(&last.typed);
+        last.toned = false;
+        // A third Space is one more Space.
+        last.typed.push(' ');
+        Some(Step {
+            used: true,
+            commit: " ".to_owned(),
+            change: Some((old + " ", last.text.clone())),
+        })
+    }
+
+    /// A shorter way to type the word just ended, while the Space after it is open.
+    pub(crate) fn shorter_way(&self, level: BianLevel) -> Option<ShorterWay> {
+        let last = self.ended.last()?;
+        if self.space == Space::None || !self.keys.is_empty() || last.typed != last.keys {
+            return None;
+        }
+        let word = last.text.trim_start();
+        let lower = last.keys.to_lowercase();
+        let (code, tone) = lower.split_at(lower.len() - usize::from(last.toned));
+        let keys = shorter(&word.to_lowercase(), code, tone.chars().next(), level)?;
+        Some(ShorterWay {
+            word: word.to_owned(),
+            keys,
+        })
+    }
+
     /// Ends the open word, if any, and leaves the Space typed after it open.
     fn end_with_space(&mut self, ending: Option<Ending>) -> Step {
         let commit = ending.map_or_else(String::new, |ending| {
             let word = with_case_of(&ending.word, &self.keys);
             let text = format!("{}{word}", self.lead());
             self.keep_ended(Ended {
+                typed: self.keys.clone(),
                 keys: ending.keys,
-                text: text.clone(),
                 toned: ending.toned,
+                text: text.clone(),
             });
             text
         });

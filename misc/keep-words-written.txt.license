@@ -1,7 +1,8 @@
 keep-words-written.txt holds words picked by their counts in web pages, and technical terms added by
 hand after typing was seen to change them.
 
-Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
 
 SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 SPDX-License-Identifier: GPL-3.0-or-later

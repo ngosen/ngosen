@@ -7,6 +7,7 @@ added to and taken off that list by hand. The list served as a filter; the count
 Phrases written as one word without marks (`khoahoc`, `dulich`) were taken out afterwards, with
 the two- and three-syllable sequences that held them.
 
-Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
 
 SPDX-License-Identifier: CC-BY-SA-4.0

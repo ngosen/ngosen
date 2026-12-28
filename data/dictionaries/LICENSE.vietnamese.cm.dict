@@ -6,7 +6,8 @@ its count in those pages, a name in data/diacritics.names, a commune in misc/wor
 an ethnic group in misc/word-endings/ethnic-groups.tsv. It also names the ends of listed syllables
 (`ược` of `được`), kept so that a word whose first letters are already there can be finished.
 
-Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
 
 SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 SPDX-License-Identifier: LGPL-2.1-or-later

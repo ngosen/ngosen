@@ -2,7 +2,8 @@ data/kept-misspellings.txt lists misspelt syllables (`phầm`) that stay as writ
 to the keys typed. They are those that earlier versions kept too, that the spelling list lacks, that
 people write often enough by our counts, and whose keys spell no listed English word.
 
-Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
 
 Copyright 2026 Ngó Sen contributors
 

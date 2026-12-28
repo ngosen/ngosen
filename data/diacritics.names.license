@@ -6,4 +6,7 @@ from the spelling on Wikidata. Names below that, and names the corpora write in 
 often than with capitals (ordinary words such as "hỗ trợ"), were left out (research.names
 --capital-share 0.5).
 
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
+
 SPDX-License-Identifier: CC0-1.0

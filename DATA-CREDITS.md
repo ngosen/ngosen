@@ -21,6 +21,7 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
   by its counts: `english-after-english.txt`, `english-over-syllables.txt`, `english-sure.txt` and
   `names-over-syllables.txt` in `bamboo-rs/src/engine`
 - `misc/capital-shares.tsv`, from Tim Sen too
+- `data/diacritics.names`: the counts decided which names to keep and how to spell them
 - `bamboo-rs/src/engine/english-suggestions.txt`, ordered by its forum pages
 - `data/dictionaries/vietnamese.cm.dict` and `vietnamese.cm.sources.tsv`, where "web" marks a count
   in FineWeb-2
@@ -31,7 +32,8 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
 ## Wikipedia and its sister projects
 
 - Vietnamese Wikipedia (`wikimedia/wikipedia` 20231101.vi, CC BY-SA 4.0): `data/diacritics.timsen`,
-  `misc/capital-shares.tsv` and what is picked by them, as above
+  `misc/capital-shares.tsv`, the names kept in `data/diacritics.names`, and what is picked by the
+  counts, as above
 - English Wikipedia, Wikiquote, Wikivoyage and Wikibooks (CC BY-SA 4.0): the English word lists and
   `misc/english-word-counts.tsv`
-- Wikidata (CC0 1.0): `data/diacritics.names`
+- Wikidata (CC0 1.0): the names in `data/diacritics.names`

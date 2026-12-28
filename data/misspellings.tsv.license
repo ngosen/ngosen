@@ -2,7 +2,8 @@ data/misspellings.tsv lists words with one of the tones hỏi and ngã written f
 with the word meant; "older" marks those the spelling list of earlier versions had. Which ones to
 list was decided by counting the words and the words beside them.
 
-Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
 
 Copyright 2026 Ngó Sen contributors
 

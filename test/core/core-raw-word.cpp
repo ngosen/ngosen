@@ -403,6 +403,12 @@ namespace {
         middle.type("us");
         check(middle.app->text() == "/home/úsr/", "text already after the cursor is no completion", middle.app->text());
 
+        PathField moved(Mode::Sen, {.hidesCursorMoves = true});
+        moved.app->pageInserts("/home/x", "");
+        moved.app->moveCursor(6);
+        moved.type("as");
+        check(moved.app->text() == "/home/áx", "text after a cursor moved without a report is no completion", moved.app->text());
+
         PathField replaced(Mode::Sen, {});
         replaced.app->pageInserts("/home/abc/x", "");
         replaced.app->select(9, 6);

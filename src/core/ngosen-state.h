@@ -432,6 +432,7 @@ namespace ngosen {
         bool                           wordStatesKept_    = true;    ///< no key of the word was held and replayed, so wordStates_ has them all
         ptrdiff_t                      reportedWordState_ = -1;      ///< the latest entry of wordStates_ a report has shown, -1 if none
         std::optional<std::string>     tailAtWordStart_;             ///< the text after the cursor when the word being typed began, if reported
+        std::string                    textAtWordStart_;             ///< the whole text reported then
         std::optional<std::string>     selectedBeforeKey_;           ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
         bool                           completionFollowsWord(const Surrounding& s) const;

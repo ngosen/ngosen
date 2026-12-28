@@ -145,6 +145,10 @@ namespace ngosen {
     // wrong, while a backspace sent instead can land after the next commit (#770).
     bool takesDeletionOnStaleCopy(const Field& field);
 
+    // Puts the line breaks of a commit that ends a composition into a page's plain editable box as they are,
+    // where they show as spaces.
+    bool joinsLinesOfComposition(const Field& field);
+
     // Firefox over D-Bus can apply a deletion through its text before a key let through just ahead of it.
     bool deletionOvertakesPassedKey(const Field& field);
 

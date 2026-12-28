@@ -214,6 +214,7 @@ namespace ngosen {
             wordBreakInEdit_         = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
             typedWordBreak_          = false;
             symbolRunAfterBreak_     = false;
+            wordAfterBreak_          = false;
             latexRunAfterTypedBreak_ = false;
         }
         // A word is still open, so setEngine() now would lose it.
@@ -275,6 +276,8 @@ namespace ngosen {
         bool                     typedSpace_            = false; ///< that key was Space
         bool                     wordBreakInEdit_       = false; ///< focus left while a replacement with a typed Space was on its way
         bool                     symbolRunAfterBreak_   = false;
+        bool                     caretPlaced_           = false; ///< focus or a click put the cursor here, or erasing the word begun there did, and no key was typed since
+        bool                     wordAfterBreak_        = false; ///< the open word began after a typed Space or Enter, or where the cursor was placed
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -384,6 +387,7 @@ namespace ngosen {
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
         static std::string textAfterCursor(const Surrounding& s);
+        static std::string plainSpaces(std::string text);
         static bool        cursorIsBeforeAutofill(const Surrounding& s);
         static bool        showsText(const Surrounding& s);
         static bool        showsTextBesidesMark(const Surrounding& s);
@@ -1073,7 +1077,8 @@ namespace ngosen {
         static constexpr int            MinAnswersForPlainCount = 2;
         uint64_t                        commitCount_            = 0;
         Surrounding                     lastReport_;
-        bool                            replaying_ = false; ///< replayBufferedKeys is on the stack
+        bool                            replaying_          = false; ///< replayBufferedKeys is on the stack
+        bool                            replayOpensPreedit_ = false; ///< the keys held go on in the preedit, as typed ones do
         std::unique_ptr<ngosen::Timer>  replay_timer_;
         bool                            rawWord_ = false; ///< the rest of this word goes to the app as typed
 
@@ -1252,6 +1257,39 @@ namespace ngosen {
         void                           dropComposedCommit();
         bool                           composedEndedByUs_ = false; ///< commitBuffer ended the word while its commit waited
         bool                           composedCommitStep();
+        // Sends the lines an editor left out of a commit of several lines (ngosen-state-lines.cpp).
+        struct LineRepair {
+            enum class Stage {
+                Commit,
+                Cursor,
+                LineBreak,
+                Behind, ///< every line is there, with the cursor still inside the last ones
+            };
+            Stage       stage      = Stage::Commit;
+            bool        reported   = false; ///< the field shows what the next step needs
+            bool        newer      = false; ///< the field reported anything since the last step
+            bool        afterClick = false; ///< a click was already known when it started
+            std::string before;
+            std::string after;
+            std::string text;
+            std::string firstLine;
+            std::string rest;
+            std::string textBehind(const std::string& nowBefore, const std::string& nowAfter) const;
+            bool        cursorCountedFromCommit(const std::string& nowBefore, const std::string& nowAfter) const;
+            size_t      passes = 0; ///< bytes of the text still behind the cursor once the last keys are in
+        };
+        std::optional<LineRepair>      lineRepair_; ///< composedWait_ holds the keys while it is set
+        std::unique_ptr<ngosen::Timer> lineRepairTimer_;
+        std::optional<LineRepair>      lineRepairFor(const std::string& text, unsigned int unreportedDeletion = 0) const;
+        void                           startLineRepair(LineRepair repair);
+        void                           waitForLines(uint64_t us);
+        void                           noteLinesReport();
+        bool                           lineRepairStep();
+        bool                           moveBehindLines();
+        void                           endLineRepair(std::string rest);
+        void                           finishLineRepair(bool newer);
+        bool                           repairsLinesFirst(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        void                           leaveLineRepair(bool isFocusOut);
         // The rest of a commit too long for one message, sent a part at a time.
         std::string                    commitRest_;
         std::string                    commitPartEnd_; ///< the end of the last part, which the field shows once it has it
@@ -1429,8 +1467,12 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
-        bool        fieldShowsEnded(const std::string& word) const;
-        void        reopenWordAfterReset();
+        // Nothing if the key goes the usual way, else whether the replay stops there.
+        std::optional<bool> replayKeyWhileOff(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        static bool         endsInPlainCharacter(const std::string& text); ///< one that Backspace erases alone
+        std::string         openWord() const;                              ///< as the field shows it
+        bool                fieldShowsEnded(const std::string& word) const;
+        void                reopenWordAfterReset();
 
         /**
          * @brief Replays keystrokes buffered during replacement.
@@ -1442,6 +1484,7 @@ namespace ngosen {
          */
         void                           replayBufferedKeys(std::string committed = {});
         void                           commitReplayed(std::string& out);
+        void                           commitLastReplayed(std::string& out); ///< nothing more goes out after it
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;
         bool                           holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key);
         bool                           holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);

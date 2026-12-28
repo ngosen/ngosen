@@ -6,6 +6,7 @@ add_library(ngosen_core STATIC
     ngosen-state-convert.cpp
     ngosen-state-guess.cpp
     ngosen-state-latex.cpp
+    ngosen-state-lines.cpp
     ngosen-state-focus.cpp
     ngosen-state-macro.cpp
     ngosen-state-replace.cpp

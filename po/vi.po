@@ -3989,8 +3989,8 @@ msgid "A word left without the tone key it needs gets the tone it nearly always 
 msgstr "Chữ bắt buộc có dấu mà quên phím dấu thì được thêm dấu hay gặp nhất."
 
 #: settings-gui/core/catalog.py
-msgid "Off writes lí, mĩ and kĩ."
-msgstr "Tắt thì viết lí, mĩ, kĩ."
+msgid "On: lis gives lý and liys gives lí. Off: the other way round."
+msgstr "Bật: lis ra lý, liys ra lí. Tắt thì ngược lại."
 
 #: settings-gui/core/catalog.py
 msgid "One way to type each word."

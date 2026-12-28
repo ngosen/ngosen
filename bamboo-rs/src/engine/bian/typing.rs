@@ -59,6 +59,21 @@ static CAPITALS: LazyLock<HashMap<&str, (&str, &str)>> = LazyLock::new(|| {
         .collect()
 });
 
+/// English words Vietnamese text types more often, except right after another English word, with the
+/// levels where that is so.
+static AFTER_ENGLISH: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    (include_str!("after-english.tsv").lines())
+        .filter_map(|line| line.split_once('\t'))
+        .collect()
+});
+
+/// The word before, on the other side of a Space.
+#[derive(Clone, Copy, Default)]
+struct Before {
+    capitals: bool,
+    english: bool,
+}
+
 fn in_capitals(keys: &str) -> bool {
     keys.len() > 1 && keys.bytes().all(|b| b.is_ascii_uppercase())
 }
@@ -132,25 +147,31 @@ pub(crate) struct Rules<'a> {
 }
 
 impl Rules<'_> {
-    /// `after_capitals`: the word before is in capitals.
-    fn is_english(&self, keys: &str, after_capitals: bool) -> bool {
+    fn is_english(&self, keys: &str, before: Before) -> bool {
         let typed = keys;
+        let level = match self.spelling.level {
+            BianLevel::Full => '1',
+            BianLevel::Shortcuts => '2',
+            BianLevel::CombinedKeys | BianLevel::Phrases => '3',
+        };
         let keys = typed.to_lowercase();
         if self.engine.bian_keeps_own_word(&keys) {
             return true;
         }
         if in_capitals(typed) {
             if let Some((alone, after)) = CAPITALS.get(typed) {
-                let level = match self.spelling.level {
-                    BianLevel::Full => '1',
-                    BianLevel::Shortcuts => '2',
-                    BianLevel::CombinedKeys | BianLevel::Phrases => '3',
-                };
-                return if after_capitals { after } else { alone }.contains(level);
+                return if before.capitals { after } else { alone }.contains(level);
             }
-            if after_capitals && keys.len() < SHARED_WORD_LETTERS {
+            if before.capitals && keys.len() < SHARED_WORD_LETTERS {
                 return false;
             }
+        }
+        if before.english
+            && AFTER_ENGLISH
+                .get(typed)
+                .is_some_and(|at| at.contains(level))
+        {
+            return true;
         }
         let from = |words: &HashMap<&str, BianLevel>, keys: &str| {
             (words.get(keys)).is_some_and(|from| *from <= self.spelling.level)
@@ -188,8 +209,9 @@ pub(crate) struct Typing {
     kept_english: Option<(String, String)>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
-    /// The word before the run is in capitals.
-    after_capitals: bool,
+    before: Before,
+    /// The last key ended a word that is no Vietnamese.
+    ended_english: bool,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -283,7 +305,8 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
-        let after_capitals = self.after_capitals;
+        self.ended_english = false;
+        let before = self.before;
         let last = (Some(self.keys.as_str()).filter(|keys| !keys.is_empty()))
             .or_else(|| self.run().last().map(|word| word.typed.as_str()));
         let last_in_capitals = last.is_some_and(in_capitals);
@@ -292,12 +315,15 @@ impl Typing {
         // `100ml` and `200k` are no Vietnamese words.
         self.english |= digits > 0 && c.is_some_and(|c| c.is_ascii_alphabetic()) && !shortcut;
         let step = self.key_after(key_val, c, shortcut, rules);
-        self.after_capitals = match c {
-            _ if shortcut => false,
-            Some(' ') => last_in_capitals,
-            Some(c) if c.is_ascii_alphanumeric() => after_capitals,
-            Some(_) => false,
-            None => key_val == KEY_BACKSPACE && after_capitals,
+        self.before = match c {
+            _ if shortcut => Before::default(),
+            Some(' ') => Before {
+                capitals: last_in_capitals,
+                english: self.ended_english,
+            },
+            Some(c) if c.is_ascii_alphanumeric() => before,
+            None if key_val == KEY_BACKSPACE && had_keys => before,
+            _ => Before::default(),
         };
         // Those before a unit still count once it is erased.
         self.digits = match c {
@@ -530,13 +556,16 @@ impl Typing {
         (0..=run.len()).find_map(|first| {
             let words = run[first..].iter().map(|word| word.typed.as_str());
             let keys: String = words.clone().chain([self.keys.as_str()]).collect();
-            let after_capitals = match first.checked_sub(1) {
-                Some(before) => in_capitals(&run[before].typed),
-                None => self.after_capitals,
+            let before = match first.checked_sub(1) {
+                Some(last) => Before {
+                    capitals: in_capitals(&run[last].typed),
+                    english: false,
+                },
+                None => self.before,
             };
             let kept = words.take(1).any(has_inner_capital)
                 || has_inner_capital(&self.keys) && first == run.len()
-                || rules.is_english(&keys, after_capitals);
+                || rules.is_english(&keys, before);
             kept.then_some((first, keys))
         })
     }
@@ -552,6 +581,7 @@ impl Typing {
         if c == Some(' ') && (self.keys.is_empty() || ending.is_some()) {
             return self.end_with_space(ending);
         }
+        let ended_english = ending.is_none() && self.keys.len() > 1;
         let last = if self.keys.is_empty() {
             self.lead_before(c).to_owned()
         } else {
@@ -563,6 +593,7 @@ impl Typing {
         };
         let after: String = c.into_iter().collect();
         self.clear();
+        self.ended_english = ended_english;
         Step {
             used: c.is_some(),
             commit: last + &after,
@@ -618,6 +649,7 @@ impl Typing {
         let kept = format!("{keys}{after}");
         let mut shown = format!("{lead}{keys}");
         self.clear();
+        self.ended_english = true;
         self.kept_english = (kept != vietnamese).then_some((kept, vietnamese));
         let commit = if c == Some(' ') {
             // The Space stays open for Backspace, which then opens the word at its keys.

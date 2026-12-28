@@ -365,6 +365,22 @@ fn capitals_tell_english_apart() {
 }
 
 #[test]
+fn an_english_word_before_tips_the_scale() {
+    check(&[
+        ("new ver ", "new ver "),
+        ("ios ver ", "ios ver "),
+        ("github Ver ", "github Ver "),
+        ("game on ", "game on "),
+        ("co ver ", "co vẻ "),
+        ("ver ", "vẻ "),
+        ("new, ver ", "new, vẻ "),
+        ("new  ver ", "new  vẻ "),
+        ("new vvtjver ", "new việt vẻ "),
+        ("new vet<r ", "new ver "),
+    ]);
+}
+
+#[test]
 fn an_english_word_gets_no_space_of_its_own() {
     check(&[
         ("docs-site ", "docs-site "),

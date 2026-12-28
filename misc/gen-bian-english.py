@@ -8,17 +8,18 @@
 
 COUNTS: a directory with cap1.tsv, cap2.tsv and cap3.tsv, one per level, counted in Vietnamese text
 of FineWeb-2. The tab-separated rows, with the count in the sixth column, are:
-  E word case - - count shown  an English word or abbreviation, and what BiAn shows for its keys
-  V keys use case - count word a Vietnamese word whose code at that level, or whose full code, is
+  E word case after - count shown  an English word or abbreviation, and what BiAn shows for its keys
+  V keys use case after count word a Vietnamese word whose code at that level, or whose full code, is
                                also one of those; the two uses overlap
 Case is l for lower, n or c for a first capital, u for capitals and U for capitals right after
-another word in capitals. One with a capital inside, i, counts as lower: many type iOS as `ios`.
+another word in capitals; after is 1 right after an English word. One with a capital inside, i, counts as lower: many type iOS as `ios`.
 
 A word of data/english-common.txt, data/keep-words.txt or the lists now there goes into the list of
 the lowest level where BiAn would change it, when the text has it at least as often as the
 Vietnamese. vietnamese-first.tsv gets those the Vietnamese beats, with the level that starts at.
 One with a first capital is listed again when that spelling goes the other way (`fan`, but Phan).
-capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
+after-english.tsv has those that stay as typed only right after an English word, with the levels, in
+the spelling that does. capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
 another word in capitals.
 """
 
@@ -35,6 +36,9 @@ MIN_ENGLISH = 3
 # Fewer uses than this in 13.6 million words is chance.
 MIN_VIETNAMESE = 10
 MIN_CAPITALS = 5
+MIN_AFTER_ENGLISH = 5
+# As in `new ver`, where the text has little to count: `vẻ` comes after `có`.
+AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
 CASES = {"l": "lower", "i": "lower", "n": "first", "c": "first", "u": "alone", "U": "after"}
 
 
@@ -50,14 +54,19 @@ class Counts:
         self.shown = {}
         self.english = defaultdict(Counter)
         uses = defaultdict(lambda: defaultdict(Counter))
+        self.after_english = defaultdict(Counter)
         for line in path.read_text(encoding="utf-8").splitlines():
             row = line.split("\t")
             if row[0] == "E":
                 self.shown[row[1]] = row[6]
                 if row[2] in CASES:
                     self.english[CASES[row[2]]][row[1]] += int(row[5])
+                    if row[3] == "1":
+                        self.after_english[CASES[row[2]]][row[1]] += int(row[5])
             elif row[0] == "V" and row[3] in CASES:
                 uses[CASES[row[3]]][row[1]][row[2]] += int(row[5])
+                if row[4] == "1":
+                    uses["after " + CASES[row[3]]][row[1]][row[2]] += int(row[5])
         self.vietnamese = {
             case: Counter({keys: max(of.values()) for keys, of in words.items()})
             for case, words in uses.items()
@@ -82,10 +91,12 @@ def main() -> None:
         for word in (BIAN / name).read_text(encoding="utf-8").split():
             if word.islower():
                 listed.setdefault(word, level)
+    after_english = defaultdict(str)
     capitals = defaultdict(lambda: {"alone": "", "after": ""})
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
-        for word in shared | listed.keys():
+        known = {word for word in shared | listed.keys() | AFTER_ENGLISH_BY_HAND if word.islower()}
+        for word in sorted(known):
             by_default = word in kept_already or listed.get(word, 9) <= level
             both = counts.of(word, "lower", "first")
             keeps = []
@@ -101,6 +112,18 @@ def main() -> None:
                 (listed if lower else first).setdefault(word, level)
             if capital != lower:
                 (listed if capital else first).setdefault(word.capitalize(), level)
+            for case, kept, spelled in (
+                ("lower", lower, word),
+                ("first", capital, word.capitalize()),
+            ):
+                if kept or not (by_default or counts.changes(word)):
+                    continue
+                english = counts.after_english[case][word]
+                vietnamese = counts.vietnamese.get("after " + case, Counter())[word]
+                # Twice as often, since what the counts call English is a little wider than BiAn does.
+                sure = english >= max(MIN_AFTER_ENGLISH, 2 * vietnamese)
+                if sure or spelled in AFTER_ENGLISH_BY_HAND:
+                    after_english[spelled] += str(level)
         for word in counts.shown:
             kept = word in kept_already or listed.get(word, 9) <= level
             if not kept and not counts.changes(word):
@@ -119,6 +142,8 @@ def main() -> None:
         (BIAN / name).write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{level}\n" for word, level in sorted(first.items()))
     (BIAN / "vietnamese-first.tsv").write_text(text, encoding="utf-8")
+    text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(after_english.items()))
+    (BIAN / "after-english.tsv").write_text(text, encoding="utf-8")
     capitals = {word: of for word, of in capitals.items() if "counted" in of}
     text = "".join(
         f"{word.upper()}\t{of['alone']}\t{of['after']}\n" for word, of in sorted(capitals.items())

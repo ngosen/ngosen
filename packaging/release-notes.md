@@ -2,10 +2,10 @@ Version 1.23.2 phát hành ngày 28/12/2026. Bản này sửa lỗi gõ tiếng 
 
 - Trên X11, **Gõ Sen** nay sửa tiếp được chữ trước khi lỡ gõ thêm rồi xoá lùi trong các app không cho bộ gõ đọc chữ, như Teams, VS Code và Sublime Text. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`, trước đây ra `bàns` (#1729).
 - Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`) (#1719).
+- Trên phiên X11, Gõ Sen gõ đúng dấu trong Minecraft Java. Gõ `trowif` ra `trời`, trước đây ra `trơời` (#1736).
 - Đường dẫn gõ trong thanh địa chỉ Nautilus nay giữ nguyên. Gõ `/us` ra `/us`, trước đây ra `/uú` (#1732).
-- Trong terminal có bật **Sửa chữ gõ sai**, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có (#1717).
-- Khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay (#1723).
-- Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung (#1725).
+- Nếu trước đây bạn đã bật sửa chữ gõ sai cả trong terminal, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có (#1717).
+- Gõ tắt: khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay. Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung (#1723, #1725).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,18 +41,17 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.2-1 được test bằng cách gõ tự động, dùng Telex ở chế độ Gõ Sen, 3 lượt mỗi mục.
+Version 1.23.2-1 được test bằng cách gõ tự động, dùng Telex ở chế độ Gõ Sen.
 
 **Đúng**
 
-- Trên Linux Mint 22 (Cinnamon, X11), VS Code ra đúng `bán` và 4 ca tương tự. Bấm chuột sang chỗ khác rồi xoá cũng không sửa nhầm chữ. Trong GNOME Terminal, bấm Backspace sau khi `odc` bị sửa thành `doc` thì ra lại `odc`.
-- Trên Ubuntu 26.04 (GNOME, Wayland), Nautilus giữ nguyên `/us` và `/home/anh`. Chrome 159 bung đúng `tysm` khi tắt **Tự khôi phục từ gõ sai**. kitty gõ tiếng Việt đúng.
-- Teams và Sublime Text trên Mint X11 đều sửa tiếp được chữ sau khi xoá lùi, đúng 3/3 lượt mỗi app trên bản dựng ngay trước bản này.
-- Ghostty trên Sway gõ đúng khi nối thẳng với fcitx5, test riêng bằng bản dựng của PR.
+- Trên Linux Mint 22 (Cinnamon, X11), VS Code, Teams và Sublime Text đều sửa tiếp được chữ sau khi xoá lùi. Bấm chuột sang chỗ khác rồi xoá cũng không sửa nhầm chữ.
+- Trên Ubuntu 26.04 (GNOME, Wayland), Nautilus giữ nguyên `/us` và `/home/anh`. Chrome 159 bung đúng `tysm` khi tắt **Tự khôi phục từ gõ sai**.
+- Trong GNOME Terminal (Mint) và Ptyxis (Ubuntu), chữ vừa bị sửa trả lại đúng khi bấm Backspace.
 
 **Lỗi còn lại**
 
 - VS Code và Sublime Text trên GNOME Wayland vẫn chưa sửa tiếp được chữ trước sau khi xoá lùi.
 - Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Sau đó Nautilus chỉ hiện ký tự theo phím bấm cho đến khi fcitx5 chạy lại. Lỗi này có từ bản trước.
 
-Chưa test rusty-teams, KDE, màn hình cảm ứng, các distro khác và máy ARM.
+Minecraft Java mới được test bằng một ô gõ chữ dùng cùng thư viện cửa sổ (GLFW), chưa test trong game thật. Ghostty mới được test trên Sway bằng bản dựng riêng của lần sửa đó, chưa test lại trên version này. Chưa test rusty-teams, KDE, màn hình cảm ứng, các distro khác và máy ARM.

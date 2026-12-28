@@ -265,22 +265,22 @@ namespace ngosen {
         // With Vietnamese off a bracket is a bracket, not a letter of the word before it.
         const bool              shortTyping = mode() != ngosen::Mode::Off;
         FcitxBambooEngineOption option      = {
-                 .autoNonVnRestore    = engine_->options().autoNonVnRestore,
-                 .ddFreeStyle         = engine_->options().ddFreeStyle,
-                 .macroEnabled        = engine_->options().enableMacro,
-                 .autoCapitalizeMacro = engine_->options().capitalizeMacro,
-                 .spellCheckWithDicts = true,
-                 .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : outputCharset().data(),
-                 .modernStyle         = engine_->options().modernStyle,
-                 .freeMarking         = engine_->options().freeMarking,
-                 .w2u                 = static_cast<int>(engine_->options().w2u),
-                 .bracketTransform    = shortTyping ? static_cast<int>(engine_->options().bracketTransform) : 0,
-                 .timeFormat          = engine_->options().timeFormat.data(),
-                 .dateFormat          = engine_->options().dateFormat.data(),
-                 .teencode            = teencodeOn_,
-                 .shortFinals         = shortTyping && engine_->options().shortFinals,
-                 .shortOnsets         = shortTyping && engine_->options().shortOnsets,
-                 .fieldHoldsKeys      = !shortTyping,
+            .autoNonVnRestore    = engine_->options().autoNonVnRestore,
+            .ddFreeStyle         = engine_->options().ddFreeStyle,
+            .macroEnabled        = engine_->options().enableMacro,
+            .autoCapitalizeMacro = engine_->options().capitalizeMacro,
+            .spellCheckWithDicts = true,
+            .outputCharset       = engineSpellsPrecomposed_ ? "Unicode" : outputCharset().data(),
+            .modernStyle         = engine_->options().modernStyle,
+            .freeMarking         = engine_->options().freeMarking,
+            .w2u                 = static_cast<int>(engine_->options().w2u),
+            .bracketTransform    = shortTyping ? static_cast<int>(engine_->options().bracketTransform) : 0,
+            .timeFormat          = engine_->options().timeFormat.data(),
+            .dateFormat          = engine_->options().dateFormat.data(),
+            .teencode            = teencodeOn_,
+            .shortFinals         = shortTyping && engine_->options().shortFinals,
+            .shortOnsets         = shortTyping && engine_->options().shortOnsets,
+            .fieldHoldsKeys      = !shortTyping,
         };
 
         EngineSetOption(engine, &option);

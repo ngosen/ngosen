@@ -1144,8 +1144,8 @@ namespace ngosen {
     // fcitx5 reports our own commits too, on some frontends only once the key is handled.
     void TypingState::sendOwnCommit(const std::string& text) {
         ++ownCommitsUnreported_;
-        // A late commit would clear the preedit of the next word.
-        if (mode() == ngosen::Mode::Preedit)
+        // A late commit would clear the preedit of the next word, but one that erases is lost during a key.
+        if (mode() == ngosen::Mode::Preedit && text.find('\x7f') == std::string::npos)
             host_->commitText(text);
         else
             host_->commitAfterKey(text);

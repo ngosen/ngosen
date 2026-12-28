@@ -138,6 +138,11 @@ int main() {
     Terminal preedit(test, engine, ghostty);
     preedit.type({"v", "i", "e", "e", "j", "t"}, 0);
     check("Preedit commits inside the key, before the next word is underlined", "true", preedit.press("space") ? "true" : "false");
+    config.setValueByPath("DoubleSpaceToPeriod", "True");
+    engine.setConfig(config);
+    Terminal period(test, engine, ghostty);
+    period.type({"v", "i", "e", "e", "j", "t", "space"}, 0);
+    check("Preedit erases after the key", "false", period.press("space") ? "true" : "false");
 
     if (failures == 0)
         std::cout << "PASS\n";

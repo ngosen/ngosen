@@ -40,11 +40,14 @@ namespace ngosen {
             // The commit and the open Space go with the change, so what the keys give without it is put
             // together here, and the engine forgets the words the field does not show.
             std::string text = commit + shownAfterCommit();
-            // The Space typed is the one the word already shows.
-            const UniqueCPtr<char> english(EnginePullBianKeptEnglish(bambooEngine_.handle()));
-            if (sym == ' ' && commit == " " && english && *english.get() != 0)
-                text = commit;
-            if (sym == ';' && !isEndsWith(commit, ";"))
+            // For an English word the engine has the Vietnamese whole, with its Space and the key typed.
+            const UniqueCPtr<char> pulled(EnginePullBianKeptEnglish(bambooEngine_.handle()));
+            const std::string      kept       = pulled ? pulled.get() : "";
+            const std::string      vietnamese = kept.substr(kept.find('\t') + 1);
+            const std::string      shown      = guess.before.substr(std::min(guess.before.find_first_not_of(' '), guess.before.size()));
+            if (!kept.empty() && isStartsWith(vietnamese, shown))
+                text = vietnamese.substr(shown.size());
+            else if (sym == ';')
                 text = (commit == " " ? "" : commit) + ";";
             ResetEngine(bambooEngine_.handle());
             return GuessedCommit{.before = {}, .text = text};

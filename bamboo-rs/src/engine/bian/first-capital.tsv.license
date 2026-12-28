@@ -1,0 +1,9 @@
+first-capital.tsv lists words that go the other way with a first capital (fan, but Phan), with the
+levels where that spelling is English: misc/gen-bian-english.py picks them by their counts in the
+forum and technology pages of FineWeb-2. It holds no running text.
+
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: CC-BY-SA-4.0

@@ -190,7 +190,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
     adds 300 phrases that end with the semicolon key, so `ls; cd` in a terminal can change too.
   - The box next to the cursor shows which keys can come next when the user pauses. It can stay on or be turned off,
     and is hidden in password fields.
-  - Space keeps common English words as typed (`ios`, `dashboard`), letters right after a number (`200k`, `100ml`)
+  - Space keeps common English words and abbreviations as typed (`ios`, `dashboard`, `TV`), letters right after a number (`200k`, `100ml`)
     and any word the user added on the "Chữ đã học" (Learned words) page. A tap of Ctrl right after gives the
     Vietnamese (`ios` → `nhó`), and another tap gives the English back. Backspace edits such a word letter by letter.
     Where the input method cannot delete text ("Gạch chân" mode), short words such as `ios` still become `nhó`.

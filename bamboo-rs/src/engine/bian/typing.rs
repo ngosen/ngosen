@@ -46,6 +46,35 @@ static VIETNAMESE_FIRST: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Words in capitals, with the levels where they stay as typed: alone, and after another one, where
+/// the text is more likely a heading.
+static CAPITALS: LazyLock<HashMap<&str, (&str, &str)>> = LazyLock::new(|| {
+    (include_str!("capitals.tsv").lines())
+        .filter_map(|line| {
+            let (word, levels) = line.split_once('\t')?;
+            Some((word, levels.split_once('\t')?))
+        })
+        .collect()
+});
+
+/// Words that go the other way with a first capital (`fan`, but Phan), with the levels where that
+/// spelling is English.
+static FIRST_CAPITAL: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    (include_str!("first-capital.tsv").lines())
+        .filter_map(|line| line.split_once('\t'))
+        .collect()
+});
+
+fn in_capitals(keys: &str) -> bool {
+    keys.len() > 1 && keys.bytes().all(|b| b.is_ascii_uppercase())
+}
+
+/// As in `iOS`. More small letters before it are a word whose last keys got the Shift of the next.
+fn has_inner_capital(keys: &str) -> bool {
+    matches!(keys.as_bytes(), [first, second, _, ..]
+        if first.is_ascii_lowercase() && second.is_ascii_uppercase())
+}
+
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
 const SHARED_WORD_LETTERS: usize = 4;
 
@@ -107,17 +136,39 @@ pub(crate) struct Rules<'a> {
 }
 
 impl Rules<'_> {
-    fn is_english(&self, keys: &str) -> bool {
-        let keys = keys.to_lowercase();
+    /// `after_capitals`: the word before is in capitals.
+    fn is_english(&self, keys: &str, after_capitals: bool) -> bool {
+        let typed = keys;
+        let keys = typed.to_lowercase();
+        let level = match self.spelling.level {
+            BianLevel::Full => '1',
+            BianLevel::Shortcuts => '2',
+            BianLevel::CombinedKeys | BianLevel::Phrases => '3',
+        };
+        if self.engine.bian_keeps_own_word(&keys) {
+            return true;
+        }
+        if in_capitals(typed) {
+            if let Some((alone, after)) = CAPITALS.get(typed) {
+                return if after_capitals { after } else { alone }.contains(level);
+            }
+            if after_capitals && keys.len() < SHARED_WORD_LETTERS {
+                return false;
+            }
+        }
+        if typed.starts_with(|c: char| c.is_ascii_uppercase())
+            && let Some(levels) = FIRST_CAPITAL.get(keys.as_str())
+        {
+            return levels.contains(level);
+        }
         let from = |words: &HashMap<&str, BianLevel>| {
             (words.get(keys.as_str())).is_some_and(|from| *from <= self.spelling.level)
         };
-        self.engine.bian_keeps_own_word(&keys)
-            || !from(&VIETNAMESE_FIRST)
-                && (from(&ENGLISH)
-                    || keys.len() >= SHARED_WORD_LETTERS
-                        && (self.engine.english_words.contains(&keys)
-                            || self.engine.keep_guard.contains(&keys)))
+        !from(&VIETNAMESE_FIRST)
+            && (from(&ENGLISH)
+                || keys.len() >= SHARED_WORD_LETTERS
+                    && (self.engine.english_words.contains(&keys)
+                        || self.engine.keep_guard.contains(&keys)))
     }
 }
 
@@ -138,6 +189,8 @@ pub(crate) struct Typing {
     kept_english: Option<(String, String)>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
+    /// The word before the run is in capitals.
+    after_capitals: bool,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -231,17 +284,30 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
+        let after_capitals = self.after_capitals;
+        let last = (Some(self.keys.as_str()).filter(|keys| !keys.is_empty()))
+            .or_else(|| self.run().last().map(|word| word.typed.as_str()));
+        let last_in_capitals = last.is_some_and(in_capitals);
         let digits = std::mem::take(&mut self.digits);
+        let had_keys = !self.keys.is_empty();
         // `100ml` and `200k` are no Vietnamese words.
         self.english |= digits > 0 && c.is_some_and(|c| c.is_ascii_alphabetic()) && !shortcut;
         let step = self.key_after(key_val, c, shortcut, rules);
-        if self.keys.is_empty() && !shortcut {
-            self.digits = match c {
-                _ if key_val == KEY_BACKSPACE => digits.saturating_sub(1),
-                Some(c) if c.is_ascii_digit() => digits + 1,
-                _ => 0,
-            };
-        }
+        self.after_capitals = match c {
+            _ if shortcut => false,
+            Some(' ') => last_in_capitals,
+            Some(c) if c.is_ascii_alphanumeric() => after_capitals,
+            Some(_) => false,
+            None => key_val == KEY_BACKSPACE && after_capitals,
+        };
+        // Those before a unit still count once it is erased.
+        self.digits = match c {
+            _ if shortcut => 0,
+            _ if key_val == KEY_BACKSPACE => digits.saturating_sub(usize::from(!had_keys)),
+            Some(c) if c.is_ascii_digit() => digits + usize::from(self.keys.is_empty()),
+            Some(c) if c.is_ascii_alphabetic() && !self.keys.is_empty() => digits,
+            _ => 0,
+        };
         step
     }
 
@@ -464,8 +530,15 @@ impl Typing {
         let run = self.run();
         (0..=run.len()).find_map(|first| {
             let words = run[first..].iter().map(|word| word.typed.as_str());
-            let keys: String = words.chain([self.keys.as_str()]).collect();
-            rules.is_english(&keys).then_some((first, keys))
+            let keys: String = words.clone().chain([self.keys.as_str()]).collect();
+            let after_capitals = match first.checked_sub(1) {
+                Some(before) => in_capitals(&run[before].typed),
+                None => self.after_capitals,
+            };
+            let kept = words.take(1).any(has_inner_capital)
+                || has_inner_capital(&self.keys) && first == run.len()
+                || rules.is_english(&keys, after_capitals);
+            kept.then_some((first, keys))
         })
     }
 
@@ -520,7 +593,14 @@ impl Typing {
         let (mut open, mut vietnamese) = (String::new(), String::new());
         let mut after: String = c.into_iter().collect();
         if self.keys.is_empty() {
-            after.insert_str(0, self.lead_before(c));
+            // Only the Vietnamese comes with a Space nobody pressed. Enter needs some text to change by.
+            let space = self.lead_before(c);
+            if c.is_some() {
+                &mut vietnamese
+            } else {
+                &mut after
+            }
+            .push_str(space);
         } else {
             open = format!("{}{}", self.lead(), self.keys);
             vietnamese = match ending.filter(|_| !self.english) {
@@ -571,11 +651,10 @@ impl Typing {
 
     /// The field kept the words the last change would have replaced.
     pub(crate) fn change_not_shown(&mut self) {
-        if self.kept_english.take().is_some() {
-            self.ended.clear();
-            if std::mem::take(&mut self.space_in_field) {
-                self.space = Space::None;
-            }
+        self.kept_english = None;
+        self.ended.clear();
+        if std::mem::take(&mut self.space_in_field) {
+            self.space = Space::None;
         }
     }
 

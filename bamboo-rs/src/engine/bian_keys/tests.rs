@@ -342,6 +342,42 @@ fn the_more_common_word_wins() {
 }
 
 #[test]
+fn capitals_tell_english_apart() {
+    let cases = [
+        ("TV ", "TV "),
+        ("TP ", "TP "),
+        ("FPT, ", "FPT, "),
+        ("vvtjTV ", "việt TV "),
+        // In a heading the keys are more likely Vietnamese.
+        ("EOS ", "EOS "),
+        ("CANON EOS ", "CANON NGÓ "),
+        ("CANON, EOS ", "CANON, EOS "),
+        ("fan ", "fan "),
+        ("Fan ", "Phan "),
+        ("Jun ", "Jun "),
+        ("jun ", "giun "),
+        ("xOs ", "xOs "),
+        ("HafNoij ", "Hà Nọi "),
+        ("vvtJNam ", "việt Nam "),
+        ("vvTJNam ", "việt Nam "),
+        ("FAn ", "Phan "),
+        ("MUA MB ", "MUA MUA "),
+        ("VVTJ ", "VIỆT "),
+    ];
+    check(&cases);
+}
+
+#[test]
+fn an_english_word_gets_no_space_of_its_own() {
+    check(&[
+        ("docs-site ", "docs-site "),
+        ("fix(ios) ", "fix(ios) "),
+        ("test/docs ", "test/docs "),
+        ("vvtj(klg) ", "việt (không) "),
+    ]);
+}
+
+#[test]
 fn a_unit_after_a_number_stays_as_typed() {
     check_at(
         BianLevel::Shortcuts,
@@ -353,6 +389,8 @@ fn a_unit_after_a_number_stays_as_typed() {
             ("mp3 ", "mp3 "),
             ("2nd<k ", "2nk "),
             ("12<k ", "1k "),
+            ("12k<o ", "12o "),
+            ("12ml vvtj", "12ml việt "),
             ("1<k ", "không "),
             ("5y  ", "5y  "),
             ("5< k ", " không "),

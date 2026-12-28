@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -30,3 +31,15 @@ void setXSendSenderForTest(std::function<bool(int)> sender);
 // Under Xwayland: the WM_CLASS instance of the focused X window, or "" when there is none.
 std::string xFocusedWindowClass();
 void        setXFocusedClassForTest(std::function<std::string()> source);
+
+// On X11 and Xwayland alike: the focused window is Minecraft Java, whose GLFW drops a key press that is not
+// newer than the last press of that key. Only its window class tells it from other Java programs.
+bool xFocusTakesOnlyNewerKeys();
+
+// Sends one key event, stamped later than every key before it, to Minecraft. False when another window
+// has focus. code counts X11 keycodes. The event comes back through the input method carrying XSentKeyState.
+bool xsendTimedKey(uint8_t code, uint16_t state, bool release);
+void setXTimedSenderForTest(std::function<bool(int, int, bool)> sender);
+
+// Button5Mask: the wheel never stays down, so no typed key carries it.
+constexpr uint16_t XSentKeyState = 1U << 12;

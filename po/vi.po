@@ -3863,3 +3863,39 @@ msgstr "Còn mẫu chưa lưu"
 #: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
 msgid "Close &without saving"
 msgstr "Đóng, &không lưu"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Space"
+msgstr "cách"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Space twice"
+msgstr "cách hai lần"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "First consonants on other keys (the rest keep their letter)"
+msgstr "Phụ âm đầu đổi phím (phím khác giữ nguyên chữ)"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "After {}, vowels"
+msgstr "Sau {}, nguyên âm ghép được"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "After {}, last consonants"
+msgstr "Sau {}, âm cuối ghép được"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "End the word"
+msgstr "Kết chữ"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Or end the word now"
+msgstr "Hoặc kết chữ ngay"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Phrases"
+msgstr "Cụm chữ"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "{} is no word: Backspace to fix it, or type on to keep the keys"
+msgstr "{} không ra chữ nào: Backspace để sửa, hoặc gõ tiếp để giữ nguyên phím"

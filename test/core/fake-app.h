@@ -266,6 +266,10 @@ namespace ngosen::test {
         bool composesPreedit() const {
             return composing_ && !shownPreedit_.empty();
         }
+        // What the panel holds now, unlike the last preedit sent.
+        const std::string& underlined() const {
+            return underlined_;
+        }
         const std::string& shownPreedit() const {
             return shownPreedit_;
         }
@@ -360,6 +364,7 @@ namespace ngosen::test {
         // fcitx5 drops the candidate list along with the rest of the panel.
         void resetPanel() override {
             hideCandidates();
+            underlined_.clear();
         }
         // fcitx5 sends a cleared preedit to the app only on the next refresh.
         void refreshPreedit() override {
@@ -518,6 +523,7 @@ namespace ngosen::test {
         void           flushHeldLetters();
         size_t         compositionStart_ = 0;
         std::string    shownPreedit_;
+        std::string    underlined_;
         bool           preeditWaits_           = false;
         bool           clearsPreeditAtTurnEnd_ = false;
         void           startComposition();

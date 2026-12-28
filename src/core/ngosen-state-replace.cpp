@@ -625,7 +625,7 @@ namespace ngosen {
         replaceTimer(pacing_.timer);
         // No sentinel will come back, and waiting for it would swallow everything typed next.
         if (!sendBackspaceKeys(pacing_.active ? 1 : expected_backspaces_)) {
-            finishReplacement("backspaces not sent", false);
+            dropFailedDeletion(false);
             return;
         }
         pacing_.out    = pacing_.active ? 1 : 0;
@@ -2127,7 +2127,10 @@ namespace ngosen {
             }
             std::optional<std::string> edited;
             const std::string          wordBefore = oldPreBuffer_;
-            if (backspaceIntoKeysShownAsTyped(edited, deletedPart, addedPart)) {
+            const bool                 reopened   = !openBianWordAgain(deletedPart, addedPart).empty();
+            if (reopened && (!addedPart.empty() || ngosen::utf8::length(deletedPart) > 1))
+                edited = oldPreBuffer_;
+            if (reopened || backspaceIntoKeysShownAsTyped(edited, deletedPart, addedPart)) {
                 if (edited) {
                     const bool folded = foldIntoReplay(out, deletedPart, addedPart);
                     if (!folded)
@@ -2191,10 +2194,13 @@ namespace ngosen {
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            const std::string committed = spelledAtWordEnd(commitF.get());
+            const auto        change    = bian() ? takeGuess(commitF.get(), oldPreBuffer_) : std::nullopt;
+            const std::string shownNext = shownAfterCommit();
+            const std::string committed = spelledAtWordEnd(change ? change->text : commitF.get()) + shownNext;
+            const std::string inField   = (change ? spelledAtWordEnd(change->before) : "") + oldPreBuffer_;
             std::string       deletedPart;
             std::string       addedPart;
-            ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, committed, deletedPart, addedPart);
+            ngosen::utf8::compareAndSplitStrings(inField, committed, deletedPart, addedPart);
             const bool replacing = !deletedPart.empty();
             // The engine ends the word on Enter without taking it, so the Enter still has to go out.
             const std::string owed   = !processed && !sent && ngosen::key::isEnter(sym) ? keyUtf8 : std::string();
@@ -2219,7 +2225,7 @@ namespace ngosen {
             }
             hasHistory_ = false;
             EngineResetAfterWord(bambooEngine_.handle());
-            oldPreBuffer_.clear();
+            oldPreBuffer_ = shownNext;
             ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
             rememberWord(committed, dropped.get());
             if (sent && !replacing)

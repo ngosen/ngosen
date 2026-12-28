@@ -3329,9 +3329,6 @@ impl BambooEngine {
             .unwrap_or_default()
     }
 
-    /// The changes for the front end, in the field's charset: once the last commit is in the
-    /// field, it ends with the first text, from the first word changed on, and should end with the
-    /// second instead.
     /// Whether `pull_field_change` holds a change the field does not show yet.
     pub(crate) fn has_field_change(&self) -> bool {
         self.bian_change.is_some()
@@ -3339,6 +3336,9 @@ impl BambooEngine {
             || self.diacritics.as_ref().is_some_and(|d| d.has_changes())
     }
 
+    /// The changes for the front end, in the field's charset: once the last commit is in the
+    /// field, it ends with the first text, from the first word changed on, and should end with the
+    /// second instead.
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
         if let Some((old, new)) = self.bian_change.take() {
             return Some((self.encode_text(&old), self.encode_text(&new)));

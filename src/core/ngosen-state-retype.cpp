@@ -37,6 +37,8 @@ namespace ngosen {
     } // namespace
 
     void TypingState::noteKeyWhileOff(const ngosen::KeyPress& key) {
+        if (bian())
+            return;
         if (key.isRelease() || key.isModifier())
             return;
         if (!engine_->options().retypeAfterSwitch) {
@@ -183,6 +185,8 @@ namespace ngosen {
     }
 
     void TypingState::offerRetype() {
+        if (bian())
+            return;
         retype_.reset();
         // Still English: keep the text for the toggle key.
         if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)

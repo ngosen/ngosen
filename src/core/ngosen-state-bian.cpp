@@ -1,0 +1,306 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// The BiAn typing method: the Space it shows after a word, words opened again, and the box for learners.
+#include "ngosen-app-quirks.h"
+#include "ngosen-clock.h"
+#include "ngosen-keysym.h"
+#include "ngosen-log.h"
+#include "ngosen-state.h"
+#include "ngosen-strings.h"
+#include "ngosen-utf8.h"
+
+#include <algorithm>
+#include <cctype>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace ngosen {
+
+    namespace {
+        constexpr uint64_t       TapShownUs = 30000;
+
+        std::vector<std::string> split(std::string_view text, char by) {
+            std::vector<std::string> parts;
+            for (size_t at = 0; at <= text.size();) {
+                const size_t end = std::min(text.find(by, at), text.size());
+                parts.emplace_back(text.substr(at, end - at));
+                at = end + 1;
+            }
+            return parts;
+        }
+
+        // The panel draws what is between STX and ETX bold.
+        std::string bold(const std::string& text) {
+            return "\x02" + text + "\x03";
+        }
+
+        std::string filled(std::string text, const std::string& with) {
+            const size_t at = text.find("{}");
+            return at == std::string::npos ? text : text.replace(at, 2, with);
+        }
+
+        // A line of the panel holds a few items before it grows wider than the window it is over.
+        void addLines(std::string& text, const std::vector<std::string>& items) {
+            constexpr size_t PerLine = 6;
+            for (size_t i = 0; i < items.size(); ++i)
+                text += (i % PerLine == 0 ? "\n" : "    ") + items[i];
+        }
+
+        struct HintItems {
+            std::string              shown;
+            std::vector<std::string> next;
+            std::vector<std::string> ends;
+            std::vector<std::string> phrases;
+        };
+    } // namespace
+
+    bool TypingState::bian() const {
+        return inputMethod() == "BiAn";
+    }
+
+    std::string TypingState::shownAfterCommit() const {
+        const UniqueCPtr<char> open(bian() ? EnginePullPreedit(bambooEngine_.handle()) : nullptr);
+        return open ? open.get() : "";
+    }
+
+    // The report may not have caught up with keys typed right after each other.
+    bool TypingState::bianWordsInField(const std::string& words) const {
+        constexpr uint64_t ReportLateUs = 300000;
+        // With a deletion still running, nothing but our own text has gone out since.
+        if (is_deleting_.load(std::memory_order_acquire))
+            return true;
+        if (mode() != Mode::Sen || !canSendBackspaces() || g_mouse_clicked.load(std::memory_order_acquire))
+            return false;
+        return typedBeforeCursor(words) || monotonicUs() - bianKeyAtUs_ < ReportLateUs;
+    }
+
+    // Backspace once the Space after a word is gone opens the word at its keys, less the last one. Returns
+    // the word the field showed, empty when there is none to open.
+    std::string TypingState::openBianWordAgain(std::string& deletedPart, std::string& addedPart) {
+        if (!bian() || !oldPreBuffer_.empty() || bianBackspaceHeld_)
+            return {};
+        const uintptr_t        engine = bambooEngine_.handle();
+        const UniqueCPtr<char> last(EnginePullBianLastEnded(engine));
+        const std::string      word = last ? last.get() : "";
+        if (word.empty() || !bianWordsInField(word))
+            return {};
+        EngineReopenCommitted(engine, word.c_str());
+        EngineProcessKeyEvent(engine, key::BackSpace, 0);
+        const UniqueCPtr<char> open(EnginePullPreedit(engine));
+        const std::string      shown = open ? open.get() : "";
+        utf8::compareAndSplitStrings(word, shown, deletedPart, addedPart);
+        hasHistory_   = true;
+        oldPreBuffer_ = shown;
+        lastWord_.clear();
+        droppedWord_.clear();
+        return word;
+    }
+
+    bool TypingState::reopenBianWord(KeyPress& keyEvent) {
+        std::string       deletedPart;
+        std::string       addedPart;
+        const std::string word = openBianWordAgain(deletedPart, addedPart);
+        if (word.empty())
+            return false;
+        if (addedPart.empty() && utf8::length(deletedPart) == 1) {
+            keyEvent.passToApp();
+            return true;
+        }
+        is_deleting_.store(false, std::memory_order_release);
+        keyEvent.accept();
+        performReplacement(word, deletedPart, addedPart);
+        return true;
+    }
+
+    // Any other method waits for the next key, but this tap shows its change at once.
+    void TypingState::swapBianWordsOnceTyped() {
+        revert_timer_ = host_->startTimer(monotonicUs() + TapShownUs, 0, [this](Timer& timer) {
+            if (!lock_word_pending_)
+                return false;
+            if (is_deleting_.load(std::memory_order_acquire)) {
+                timer.rearm(monotonicUs() + TapShownUs);
+                return true;
+            }
+            flushDeferredCommit();
+            lockWord();
+            return false;
+        });
+    }
+
+    // The words since the last Space change to the keys typed, or the next one is typed in Telex.
+    void TypingState::swapBianWords() {
+        const uintptr_t        engine = bambooEngine_.handle();
+        const UniqueCPtr<char> pulled(EnginePullBianWords(engine));
+        const std::string      words = pulled ? pulled.get() : "";
+        const size_t           tab   = words.find('\t');
+        if (tab == std::string::npos) {
+            if (tapWasQuick_)
+                typeTelexWord();
+            return;
+        }
+        LockedWord word{.keys = words.substr(0, tab), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = true};
+        if (mode() == Mode::Preedit) {
+            // Words a tone key ended are in the field already, so only an open one alone can change here.
+            const UniqueCPtr<char> open(EnginePullPreedit(engine));
+            if (open && word.composed == open.get())
+                commitComposedPreedit(word.keys);
+            return;
+        }
+        if (!canSendBackspaces())
+            return;
+        ResetEngine(engine);
+        oldPreBuffer_.clear();
+        lastWord_.clear();
+        hasHistory_     = false;
+        word.editedAtUs = monotonicUs();
+        lockedWord_     = word;
+        swapLockedWordSoon();
+    }
+
+    void TypingState::typeTelexWord() {
+        if (const std::string space = shownAfterCommit(); mode() == Mode::Preedit && !space.empty())
+            commitComposedPreedit(space);
+        oldPreBuffer_.clear();
+        EngineBianTelexWord(bambooEngine_.handle());
+        // Direct typing has put the open Space in the field already.
+        const UniqueCPtr<char> space(EnginePullCommit(bambooEngine_.handle()));
+        hideBianBox();
+        NGOSEN_INFO("Next word in Telex");
+    }
+
+    void TypingState::hideBianBox() {
+        bianHintTimer_.reset();
+        if (std::exchange(bianBoxShown_, false)) {
+            host_->hideCandidates();
+            host_->setStatus({});
+            host_->refreshPanel();
+        }
+    }
+
+    void TypingState::beforeBianKey(const KeyPress& keyEvent) {
+        if (key::isBackspace(keyEvent.sym())) {
+            // A held Backspace takes the text away a character at a time, in step with what the app shows.
+            constexpr uint64_t RepeatUs = 50000;
+            bianBackspaceHeld_          = monotonicUs() - bianBackspaceAtUs_ < RepeatUs;
+            bianBackspaceAtUs_          = monotonicUs();
+        }
+        // The key takes away the hints of the one before, but not the shorter way of the last word.
+        bianHintTimer_.reset();
+        if (bianBoxShown_ && engine_->options().bianHints != BianHints::Always)
+            showBianBox({});
+    }
+
+    void TypingState::showBianBox(const std::string& hints) {
+        const std::string text = bianReminder_.empty() || hints.empty() ? bianReminder_ + hints : bianReminder_ + "\n" + hints;
+        if (text.empty()) {
+            hideBianBox();
+            return;
+        }
+        host_->hideCandidates();
+        host_->setStatus(text);
+        host_->refreshPanel();
+        bianBoxShown_ = true;
+    }
+
+    void TypingState::noteBianKey(const KeyPress& keyEvent) {
+        if (!bian() || !bambooEngine_ || (mode() != Mode::Sen && mode() != Mode::Preedit))
+            return;
+        bianKeyAtUs_       = monotonicUs();
+        const auto& o      = engine_->options();
+        const auto  text   = host_->keyText(keyEvent.sym());
+        const bool  letter = text == " " || (text.size() == 1 && std::isalpha(static_cast<unsigned char>(text[0])) != 0);
+        // Punctuation and keys that leave the text end the typing the hints would help with.
+        const bool goesOn = !keyEvent.hasModifier() && (letter || key::isBackspace(keyEvent.sym()));
+        if (o.bianHints == BianHints::Off || !goesOn || host_->field().password || terminalHidesInput()) {
+            bianReminder_.clear();
+            bianKeysOpen_ = false;
+            hideBianBox();
+            return;
+        }
+        remindShorterWay();
+        constexpr uint64_t PauseUs = 600000;
+        constexpr uint64_t SoonUs  = 1000;
+        bianHintTimer_             = host_->startTimer(monotonicUs() + (o.bianHints == BianHints::Always ? SoonUs : PauseUs), 0, [this](Timer& timer) {
+            if (!host_->hasFocus() || g_mouse_clicked.load(std::memory_order_acquire))
+                return false;
+            // The panel is refreshed once the old letters are gone.
+            if (is_deleting_.load(std::memory_order_acquire)) {
+                timer.rearm(monotonicUs() + TapShownUs);
+                return true;
+            }
+            showBianBox(bianHintText());
+            return false;
+        });
+    }
+
+    void TypingState::remindShorterWay() {
+        const UniqueCPtr<char> keys(EnginePullRawText(bambooEngine_.handle()));
+        const bool             open = keys && *keys.get() != 0;
+        if (!std::exchange(bianKeysOpen_, open) || open)
+            return;
+        const bool had = !std::exchange(bianReminder_, {}).empty();
+        if (engine_->options().bianHintShorter) {
+            // Shown at each of these words, the box would never leave.
+            constexpr int          TimesPerWord = 3;
+            const UniqueCPtr<char> way(EnginePullBianShorterWay(bambooEngine_.handle()));
+            const auto             parts = split(way ? way.get() : "", '\t');
+            if (parts.size() == 2 && bianReminded_[parts[1]]++ < TimesPerWord)
+                bianReminder_ = parts[0] + ": " + bianKeysToPress(parts[1]);
+        }
+        if (had || !bianReminder_.empty())
+            showBianBox({});
+    }
+
+    // `k ` as `k cách`: a Space at the end of a line cannot be seen.
+    std::string TypingState::bianKeysToPress(const std::string& keys) const {
+        const size_t      end    = keys.find_last_not_of(' ') + 1;
+        const size_t      spaces = keys.size() - end;
+        const std::string space  = spaces == 0 ? "" : spaces == 1 ? host_->translate("Space") : host_->translate("Space twice");
+        return bold(keys.substr(0, end) + (space.empty() ? "" : " " + space));
+    }
+
+    std::string TypingState::bianHintText() const {
+        const UniqueCPtr<char> pulled(EnginePullBianHints(bambooEngine_.handle()));
+        if (!pulled || *pulled.get() == 0)
+            return {};
+        const UniqueCPtr<char> keys(EnginePullRawText(bambooEngine_.handle()));
+        HintItems              items;
+        for (const auto& line : split(pulled.get(), '\n')) {
+            const auto f = split(line, '\t');
+            if (f[0] == "shown")
+                items.shown = f[1];
+            else if (f[0] == "next")
+                items.next.push_back(bold(f[1]) + " " + f[2] + " (" + f[3] + ")");
+            else if (f[0] == "end" && !items.shown.empty())
+                items.ends.push_back((f[1] == " " ? bianKeysToPress(f[1]) : bold(f[1])) + " " + f[2]);
+            else if (f[0] == "twice")
+                items.ends.push_back(bianKeysToPress("  ") + " " + f[1]);
+            else if (constexpr size_t MostPhrases = 6; f[0] == "phrase" && items.phrases.size() < MostPhrases)
+                items.phrases.push_back(bold(f[1]) + " " + f[2]);
+        }
+        std::string text;
+        const auto  add = [&text](const std::string& head, const std::vector<std::string>& of) {
+            if (of.empty())
+                return;
+            text += (text.empty() ? "" : "\n") + head;
+            addLines(text, of);
+        };
+        if (items.shown.empty())
+            add(host_->translate("First consonants on other keys (the rest keep their letter)"), items.next);
+        else if (keys && std::string_view(keys.get()).size() == 1)
+            add(filled(host_->translate("After {}, vowels"), items.shown), items.next);
+        else
+            add(filled(host_->translate("After {}, last consonants"), items.shown), items.next);
+        add(items.next.empty() ? host_->translate("End the word") : host_->translate("Or end the word now"), items.ends);
+        add(host_->translate("Phrases"), items.phrases);
+        if (text.empty())
+            text = filled(host_->translate("{} is no word: Backspace to fix it, or type on to keep the keys"), items.shown);
+        return text;
+    }
+
+} // namespace ngosen

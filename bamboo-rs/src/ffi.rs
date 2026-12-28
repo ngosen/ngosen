@@ -17,6 +17,8 @@ use std::sync::Arc;
 use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::LetterCase;
+use crate::engine::bian::hints::KeyHints;
+use crate::engine::bian::shortcuts::BianLevel;
 use crate::engine::{
     BambooEngine, Dictionary, INPUT_METHOD_NAMES, RevertScope, WordList, input_method_by_name,
 };
@@ -25,6 +27,7 @@ use crate::learned::DiacriticsStore;
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::syllable::is_syllable;
+use crate::typing::BIAN;
 
 /// `FcitxBambooEngineOption` in the header.
 #[repr(C)]
@@ -164,6 +167,79 @@ pub extern "C" fn EnginePullComposed(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.composed_text())).unwrap_or(std::ptr::null_mut())
 }
 
+/// The settings of BiAn: the level from 1 to 4, whether a code that is no word gets the tone key it
+/// most likely lacks, and whether lí is written lý.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetBian(engine: usize, level: u8, adds_missing_tone: u8, writes_y: u8) {
+    handles::with_engine(engine, |e| {
+        e.bian_level = match level {
+            0 | 1 => BianLevel::Full,
+            2 => BianLevel::Shortcuts,
+            3 => BianLevel::CombinedKeys,
+            _ => BianLevel::Phrases,
+        };
+        e.bian_adds_missing_tone = adds_missing_tone != 0;
+        e.bian_writes_y = writes_y != 0;
+    });
+}
+
+/// The keys of the BiAn words joined by tone keys, a tab, and the text the field shows for them;
+/// empty with none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianWords(engine: usize) -> *mut c_char {
+    let words = |e: &mut BambooEngine| e.bian_words().map(|(keys, text)| format!("{keys}\t{text}"));
+    handles::with_engine(engine, |e| c_string(&words(e).unwrap_or_default()))
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// For Backspace once the Space after a BiAn word is gone: the text that word or phrase left in the
+/// field, for `EngineReopenCommitted`; empty when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianLastEnded(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| {
+        c_string(&e.bian_last_ended().unwrap_or_default())
+    })
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// A shorter way to type the BiAn word just ended: the word, a tab and the keys, or empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianShorterWay(engine: usize) -> *mut c_char {
+    let way = |e: &mut BambooEngine| {
+        e.bian_shorter_way()
+            .map(|way| format!("{}\t{}", way.word, way.keys))
+    };
+    handles::with_engine(engine, |e| c_string(&way(e).unwrap_or_default()))
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// What can follow the BiAn keys typed so far, a line each: `shown` and the keys as shown; `next`,
+/// a key, its sound and an example; `end`, a key and the word; `twice` and the word two Spaces type;
+/// `phrase`, its keys and the phrase. Tabs part the fields. Empty while Telex has the word.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianHints(engine: usize) -> *mut c_char {
+    let lines = |hints: KeyHints| {
+        let mut lines = vec![format!("shown\t{}", hints.shown)];
+        let next = hints.next.iter();
+        lines.extend(next.map(|n| format!("next\t{}\t{}\t{}", n.key, n.sound, n.example)));
+        lines.extend(hints.ends.iter().map(|e| format!("end\t{}\t{}", e.key, e.word)));
+        lines.extend(hints.second_space.map(|word| format!("twice\t{word}")));
+        let phrases = hints.phrases.iter();
+        lines.extend(phrases.map(|p| format!("phrase\t{}\t{}", p.keys, p.phrase)));
+        lines.join("\n")
+    };
+    handles::with_engine(engine, |e| {
+        c_string(&e.bian_hints().map(lines).unwrap_or_default())
+    })
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// Types the next word in Telex, for names and loans BiAn has no code for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineBianTelexWord(engine: usize) {
+    handles::with_engine(engine, BambooEngine::type_telex_word);
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineCommitPreedit(engine: usize) {
     handles::with_engine(engine, BambooEngine::commit_preedit);
@@ -258,7 +334,13 @@ pub unsafe extern "C" fn NewEngine(
 ) -> usize {
     // SAFETY: the caller passes a valid C string or null.
     let name = unsafe { string_from_c(name) };
-    let make = |dict, table| BambooEngine::new(input_method_by_name(&name), dict, table);
+    let make = |dict, table| {
+        if name == BIAN {
+            BambooEngine::new_bian(dict, table)
+        } else {
+            BambooEngine::new(input_method_by_name(&name), dict, table)
+        }
+    };
     new_engine_handle(make, dict_handle, table_handle)
 }
 

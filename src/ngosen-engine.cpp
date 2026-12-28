@@ -1034,6 +1034,11 @@ namespace fcitx {
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.shortFinals                    = config_.shortFinals.value();
         o.shortOnsets                    = config_.shortOnsets.value();
+        o.bianLevel                      = config_.bianLevel.value();
+        o.bianHints                      = static_cast<ngosen::BianHints>(config_.bianHints.value());
+        o.bianHintShorter                = config_.bianHintShorter.value();
+        o.bianMendTone                   = config_.bianMendTone.value();
+        o.bianWriteY                     = config_.bianWriteY.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();

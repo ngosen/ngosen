@@ -85,6 +85,16 @@ ShortFinals=False
 # One key for đ, ph, gi and qu at the start of a word
 ShortOnsets=False
 
+BiAnLevel=1
+
+BiAnHints=Pause
+
+BiAnHintShorter=True
+
+BiAnMendTone=True
+
+BiAnWriteY=False
+
 RetypeAfterSwitch=True
 
 # Change the tone of a selected word

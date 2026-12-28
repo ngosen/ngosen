@@ -244,6 +244,7 @@ namespace ngosen {
         std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        bool                       deletionFailed_      = false; ///< The field still holds the word from before the last replacement
         bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         std::optional<std::string> textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
         uint64_t                   lastWordAtUs_ = 0;            ///< When lastWord_ was committed
@@ -621,6 +622,7 @@ namespace ngosen {
         void                           noteKeyReturn();
         void                           stopPacingAfterClick();
         void                           dropTextAfterFocusLoss();
+        void                           dropFailedDeletion(bool fromTimer);
         void                           dropReplacementText(const char* reason);
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -1520,7 +1522,33 @@ namespace ngosen {
         void commitComposedPreedit(const std::string& composed);
         void swapLockedWord();
         void swapLockedWordSoon();
-        void runDueLockSwap();
+
+        // BiAn (ngosen-state-bian.cpp).
+        bool                           bian() const;
+        std::string                    shownAfterCommit() const; ///< The Space BiAn shows after a word, which the next key may still take the place of
+        bool                           bianWordsInField(const std::string& words) const;
+        std::string                    openBianWordAgain(std::string& deletedPart, std::string& addedPart);
+        bool                           reopenBianWord(ngosen::KeyPress& keyEvent);
+        void                           swapBianWords();
+        void                           swapBianWordsOnceTyped();
+        void                           typeTelexWord();
+        void                           hideBianBox();
+        void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
+        void                           showBianBox(const std::string& hints);
+        void                           noteBianKey(const ngosen::KeyPress& keyEvent);
+        void                           remindShorterWay();
+        std::string                    bianKeysToPress(const std::string& keys) const;
+        std::string                    bianHintText() const;
+        std::unique_ptr<ngosen::Timer> bianHintTimer_;
+        bool                           bianBoxShown_ = false;
+        std::string                    bianReminder_;              ///< The shorter way of the last word, until the next one ends
+        std::map<std::string, int>     bianReminded_;              ///< How often each shorter way was shown
+        bool                           bianKeysOpen_      = false; ///< A word was open after the last key
+        bool                           bianBackspaceHeld_ = false;
+        uint64_t                       bianBackspaceAtUs_ = 0;
+        uint64_t                       bianKeyAtUs_       = 0;
+        uint64_t                       bianCommitAtUs_    = 0; ///< When text was last committed
+        void                           runDueLockSwap();
         // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.
         void revertChangedWordsSoon();
         void revertChangedWords();

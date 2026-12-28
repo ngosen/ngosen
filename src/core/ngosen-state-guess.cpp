@@ -16,7 +16,7 @@ namespace ngosen {
 
     std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField) {
         changedEarlierWords_ = false;
-        if (diacritics_ == 0)
+        if (diacritics_ == 0 && !bian())
             return std::nullopt;
         const UniqueCPtr<char> pulled(EnginePullChanges(bambooEngine_.handle()));
         // The old text's byte length comes first, since a macro can put a tab in either text.
@@ -33,6 +33,13 @@ namespace ngosen {
             return std::nullopt;
         }
         GuessedCommit guess{.before = old.substr(0, old.size() - commit.size()), .text = std::string(texts.substr(old.size()))};
+        if (bian()) {
+            if (bianWordsInField(spelledAtWordEnd(guess.before) + wordInField))
+                return guess;
+            NGOSEN_INFO("BiAn: the words before stay as they are");
+            const bool semicolon = live_key_ && live_key_->sym == ';';
+            return GuessedCommit{.before = {}, .text = semicolon ? commit + ";" : commit};
+        }
         if (!fieldShowsGuessed(guess.before, wordInField)) {
             NGOSEN_INFO("Guess: kept as typed, the field no longer shows the words");
             dropGuessRun();

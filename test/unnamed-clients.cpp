@@ -73,9 +73,12 @@ int main(int argc, char** argv) {
         return 1;
     ngosen::UnnamedClients clients;
     clients.watch(&bus);
-    TestInputContext* asking = nullptr;
+    TestInputContext *asking = nullptr, *alsoAsking = nullptr;
     auto              object = bus.addObject(Path, [&](Message& call) {
-        clients.identify(asking);
+        if (asking)
+            clients.identify(asking);
+        if (alsoAsking)
+            clients.identify(alsoAsking);
         call.createReply().send();
         return true;
     });
@@ -93,9 +96,18 @@ int main(int argc, char** argv) {
         return name;
     };
     TestInputContext named(&test.instance, "kate", "dbus"), viaPortal(&test.instance, "", "dbus");
-    asking = &named;
+    asking     = &named;
+    alsoAsking = &viaPortal;
     requestFrom(test, root / "ghostty", "FocusIn");
-    check("a request names one field only", "false", clients.identify(&viaPortal) ? "true" : "false");
+    check("a request names one field only", "0", std::to_string(clients.names().count(&viaPortal)));
+    asking = alsoAsking = nullptr;
+    TestInputContext retried(&test.instance, "", "dbus");
+    requestFrom(test, root / "ghostty", "FocusIn");
+    check("a client that is gone names nothing", "false", clients.identify(&retried) ? "true" : "false");
+    asking = &retried;
+    requestFrom(test, root / "ghostty", "FocusIn");
+    check("a failed lookup is tried again", "1", std::to_string(clients.names().count(&retried)));
+    clients.forget(&retried);
     check("Ghostty takes focus", "com.mitchellh.ghostty", nameAfter("ghostty", "FocusIn", "", "dbus"));
     check("Ghostty sends a key", "com.mitchellh.ghostty", nameAfter("ghostty", "ProcessKeyEvent", "", "dbus"));
     check("other requests name nothing", "", nameAfter("ghostty", "SetCursorRect", "", "dbus"));

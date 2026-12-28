@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 
 namespace ngosen {
 
@@ -33,13 +34,13 @@ namespace ngosen {
         }
 
       private:
-        std::optional<std::string>         executableOf(const std::string& client) const;
+        std::optional<std::string>                          executableOf(const std::string& client) const;
 
-        fcitx::dbus::Bus*                  bus_ = nullptr;
-        std::unique_ptr<fcitx::dbus::Slot> filter_;
-        std::string                        requesting_client_;
-        int                                failed_lookups_ = 0;
-        ClientNames                        names_;
+        fcitx::dbus::Bus*                                   bus_ = nullptr;
+        std::unique_ptr<fcitx::dbus::Slot>                  filter_;
+        std::string                                         requesting_client_;
+        std::unordered_map<const fcitx::InputContext*, int> failed_lookups_;
+        ClientNames                                         names_;
     };
 
 } // namespace ngosen

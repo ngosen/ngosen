@@ -45,19 +45,19 @@ namespace ngosen {
     bool UnnamedClients::identify(const fcitx::InputContext* ic) {
         // Taken once: requests through fcitx5's portal connection pass the filter unseen.
         const std::string client = std::exchange(requesting_client_, {});
-        if (client.empty() || !ic->program().empty() || ic->frontend() != std::string("dbus") || names_.count(ic) != 0 || failed_lookups_ >= MaxFailedLookups)
+        if (client.empty() || !ic->program().empty() || ic->frontend() != std::string("dbus") || names_.count(ic) != 0 || failed_lookups_[ic] >= MaxFailedLookups)
             return false;
         const auto executable = executableOf(client);
         if (!executable) {
-            ++failed_lookups_;
+            ++failed_lookups_[ic];
             return false;
         }
-        failed_lookups_ = 0;
         return !(names_[ic] = appIdOfExecutable(*executable)).empty();
     }
 
     void UnnamedClients::forget(const fcitx::InputContext* ic) {
         names_.erase(ic);
+        failed_lookups_.erase(ic);
     }
 
     std::optional<std::string> UnnamedClients::executableOf(const std::string& client) const {

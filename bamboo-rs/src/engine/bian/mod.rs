@@ -11,6 +11,7 @@ use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use crate::text::with_tone;
 
+pub(crate) mod hints;
 #[cfg(test)]
 mod tests;
 pub(crate) mod typing;

@@ -171,6 +171,12 @@ pub extern "C" fn EnginePullBianWords(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.bian_words())).unwrap_or(std::ptr::null_mut())
 }
 
+/// What can follow the BiAn keys typed so far, with STX and ETX around each key.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianHint(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| c_string(&e.bian_hint())).unwrap_or(std::ptr::null_mut())
+}
+
 /// Types the next word in Telex, for names and loans BiAn has no code for.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineBianTelexWord(engine: usize) {

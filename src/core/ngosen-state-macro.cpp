@@ -426,7 +426,10 @@ namespace ngosen {
         const std::string              words = pulled ? pulled.get() : "";
         const size_t                   tab   = words.find('\t');
         if (tab == std::string::npos) {
-            if (tapWasQuick_ && oldPreBuffer_.empty()) {
+            if (tapWasQuick_) {
+                if (const std::string space = shownAfterCommit(); mode() == ngosen::Mode::Preedit && !space.empty())
+                    commitComposedPreedit(space);
+                oldPreBuffer_.clear();
                 EngineBianTelexWord(engine);
                 NGOSEN_INFO("Next word in Telex");
             }
@@ -535,8 +538,7 @@ namespace ngosen {
         if (!host_->field().surroundingText || !s.isValid() || s.text().empty())
             return true;
         // A late report may still show the form before the last swap.
-        const std::string before = textBeforeCursor(s);
-        if (isEndsWith(before, lockedWord_->keys) || isEndsWith(before, lockedWord_->composed))
+        if (endsBeforeCursor(s, lockedWord_->keys, false) || endsBeforeCursor(s, lockedWord_->composed, false))
             return true;
         lockedWord_.reset();
         return false;

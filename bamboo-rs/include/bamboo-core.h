@@ -50,6 +50,7 @@ extern char*     EnginePullCommit(uintptr_t engine);
 extern uint8_t   EngineCommittedMacro(uintptr_t engine);
 extern void      EngineTypeKeysAgain(uintptr_t engine, const char* keys);
 extern char*     EnginePullBianWords(uintptr_t engine);
+extern char*     EnginePullBianHint(uintptr_t engine);
 extern void      EngineBianTelexWord(uintptr_t engine);
 extern void      EngineSetOption(uintptr_t engine, FcitxBambooEngineOption* option);
 extern uintptr_t NewEngine(cchar* name, uintptr_t dictHandle, uintptr_t tableHandle);

@@ -57,6 +57,45 @@ namespace ngosen {
         return inputMethod() == "BiAn";
     }
 
+    // BiAn shows a Space after a word, which the next key may still take the place of.
+    std::string TypingState::shownAfterCommit() const {
+        const ngosen::UniqueCPtr<char> open(bian() ? EnginePullPreedit(bambooEngine_.handle()) : nullptr);
+        return open ? open.get() : "";
+    }
+
+    void TypingState::hideBianHint() {
+        bianHintTimer_.reset();
+        if (std::exchange(bianHintShown_, false)) {
+            host_->hideCandidates();
+            host_->setStatus({});
+            host_->refreshPanel();
+        }
+    }
+
+    void TypingState::hintBianSoon(const ngosen::KeyPress& keyEvent) {
+        if (!bian() || !bambooEngine_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit))
+            return;
+        // Punctuation and keys that leave the text end the typing the hint would help with.
+        const std::string text   = host_->keyText(keyEvent.sym());
+        const bool        goesOn = text == " " || (text.size() == 1 && std::isalpha(static_cast<unsigned char>(text[0])) != 0);
+        if (keyEvent.hasModifier() || (!goesOn && !ngosen::key::isBackspace(keyEvent.sym())))
+            return;
+        constexpr uint64_t BianHintDelayUs = 600000;
+        bianHintTimer_                     = host_->startTimer(ngosen::monotonicUs() + BianHintDelayUs, 0, [this](ngosen::Timer&) {
+            // A key still on its way changes what the hint should say.
+            if (!host_->hasFocus() || host_->field().password || is_deleting_.load(std::memory_order_acquire) || g_mouse_clicked.load(std::memory_order_acquire) ||
+                terminalHidesInput())
+                return true;
+            const ngosen::UniqueCPtr<char> hint(EnginePullBianHint(bambooEngine_.handle()));
+            if (hint && *hint.get() != 0) {
+                host_->setStatus(hint.get());
+                host_->refreshPanel();
+                bianHintShown_ = true;
+            }
+            return true;
+        });
+    }
+
     const std::string& TypingState::inputMethod() const {
         return own_.inputMethod.empty() ? engine_->options().inputMethod : own_.inputMethod;
     }
@@ -973,7 +1012,8 @@ namespace ngosen {
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
         const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
-        const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit);
+        const std::string        shownNext = shownAfterCommit();
+        const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit) + shownNext;
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
         ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
         std::string              deletedPart;
@@ -1016,7 +1056,7 @@ namespace ngosen {
         hasHistory_ = false;
         // The word is in the field; the run Đoán dấu guesses goes on.
         EngineEndWord(bambooEngine_.handle());
-        oldPreBuffer_.clear();
+        oldPreBuffer_ = shownNext;
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
         textBeforeWord_ = std::move(textBefore);
@@ -1259,6 +1299,8 @@ namespace ngosen {
         // A press reaches the app after anything sent before it; a release types nothing.
         if (!keyEvent.isRelease() && !keepsOnlyCommits())
             flushComposedCommit();
+        if (!keyEvent.isRelease() && !isOwnBackspace(keyEvent.sym()))
+            hideBianHint();
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && !isOwnBackspace(keyEvent.sym()))
             lockedWord_.reset();
         if (!keyEvent.isModifier())
@@ -1301,6 +1343,8 @@ namespace ngosen {
             notePassedLetter(keyEvent, commitsBefore);
         if (typedKey)
             scheduleSlipSearch();
+        if (typedKey && !isOwnBackspace(keyEvent.sym()))
+            hintBianSoon(keyEvent);
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;

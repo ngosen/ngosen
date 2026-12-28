@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use super::bian::Spelling;
+use super::bian::hints::hint;
 use super::bian::typing::Typing;
 use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name};
 use crate::macro_table::MacroTable;
@@ -23,6 +24,15 @@ impl BambooEngine {
     /// The BiAn word while BiAn reads the keys, not Telex for one word.
     pub(super) fn bian_open(&self) -> Option<&Typing> {
         self.bian.as_ref().filter(|bian| !bian.telex)
+    }
+
+    /// What to type next, for the box next to the cursor; empty while Telex has the word.
+    pub fn bian_hint(&self) -> String {
+        let spelling = Spelling {
+            tone_style: self.preeditor.config().tone_style(),
+            y: false,
+        };
+        (self.bian_open()).map_or_else(String::new, |bian| hint(bian.keys(), spelling))
     }
 
     pub(super) fn bian_key(&mut self, key_val: u32, state: u32) -> bool {
@@ -135,16 +145,42 @@ mod tests {
     }
 
     #[test]
+    fn hints_at_the_keys_that_lead_to_words() {
+        let after = |keys: &str| {
+            let mut engine = BambooEngine::new_bian(Arc::default(), Arc::default());
+            for c in keys.chars() {
+                engine.process_key_event(c as u32, 0);
+            }
+            engine.bian_hint().replace(['\u{2}', '\u{3}'], "")
+        };
+        assert_eq!(after("Vvt"), "Kết chữ\ns Viết    j Việt");
+        assert!(after("").contains("o th (thế)"));
+        assert!(after("v").contains("v iê (việc)"));
+        assert!(after("kl").contains("g ng (không)"));
+        assert!(after("kl").contains("Hoặc kết chữ ngay\ncách khô    s khố"));
+        assert!(after("vvq").contains("không ra chữ nào"));
+    }
+
+    #[test]
     fn types_words_with_the_space_after_a_tone_added() {
         for (keys, want) in [
             ("vvt", "viêt"),
-            ("vvtj", "việt"),
+            ("vvtj", "việt "),
+            ("vvtj ", "việt "),
+            ("vvtj ,", "việt,"),
+            ("klg , vvtj", "không, việt "),
+            ("klg !", "không !"),
+            ("klg  .", "không  ."),
+            ("klg . ", "không. "),
+            ("git add .", "git add ."),
+            ("vvtj (", "việt ("),
+            ("vvtj(", "việt ("),
             ("vvtjn", "việt n"),
             ("vvtjnam ", "việt nam "),
             ("Vvtj Nam ", "Việt Nam "),
             ("vvtj.", "việt."),
             ("vvtj, klg ", "việt, không "),
-            ("vvtj\n", "việt\n"),
+            ("vvtj\n", "việt \n"),
             ("j\n", "gì\n"),
             ("vvtj5 ", "việt 5 "),
             ("5 ", "5 "),
@@ -164,7 +200,8 @@ mod tests {
             ("vvtjn<", "việt "),
             ("vvtjn<<", "việt"),
             ("vvtjn<l", "việt l"),
-            ("vvtj<", "việ"),
+            ("vvtj<", "việt"),
+            ("vvtj<<", "việ"),
         ] {
             assert_eq!(field(keys), want, "{keys:?}");
         }
@@ -173,7 +210,7 @@ mod tests {
     #[test]
     fn puts_back_a_known_english_word() {
         for (keys, want) in [
-            ("tes", "té"),
+            ("tes", "té "),
             ("test", "té t"),
             ("test ", "test "),
             ("docs ", "docs "),

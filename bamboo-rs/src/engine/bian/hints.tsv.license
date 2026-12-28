@@ -1,0 +1,5 @@
+hints.tsv lists, for the keys typed so far, the keys that can follow, most used first: the key, the sound it
+stands for and the code of the most used word it leads to, `_` standing for Space.
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later

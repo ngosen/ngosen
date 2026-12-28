@@ -134,6 +134,9 @@ namespace ngosen {
         // Set before activate() when a field comes in; a word being typed first ends as it began.
         void               setOwnTyping(const OwnTyping& own);
         bool               bian() const;
+        std::string        shownAfterCommit() const;
+        void               hideBianHint();
+        void               hintBianSoon(const ngosen::KeyPress& keyEvent);
         const std::string& inputMethod() const;
         const std::string& outputCharset() const;
         void               syncShortTyping();
@@ -245,6 +248,8 @@ namespace ngosen {
         std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        std::unique_ptr<ngosen::Timer> bianHintTimer_; ///< Shows what can follow once typing pauses
+        bool                       bianHintShown_ = false;
         uint64_t                   bianCommitAtUs_      = 0;     ///< When text was last committed
         bool                       deletionFailed_      = false; ///< The field still holds the word from before the last replacement
         bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows

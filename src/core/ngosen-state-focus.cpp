@@ -207,6 +207,8 @@ namespace ngosen {
         // On focus out, activate() decides once it knows whether focus only bounced.
         if (!isFocusOut)
             forgetSelection();
+        bianHintTimer_.reset();
+        bianHintShown_ = false;
         host_->resetPanel();
         host_->refreshPanel();
         if (mode() == ngosen::Mode::Preedit)

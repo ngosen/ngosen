@@ -80,7 +80,8 @@ namespace {
             loop.pump(gapMs);
         }
         loop.pump(600);
-        return app->text();
+        // The Space still open is underlined where nothing deletes.
+        return app->text() + (app->underlined() == " " ? " " : "");
     }
 
     std::string typed(const App& kind, const std::string& keys, int gapMs) {
@@ -95,9 +96,27 @@ namespace {
     };
 
     void testWords() {
-        const Case cases[] = {
-            {"vvtj nam ", "việt nam "}, {"vvtjnam ", "việt nam "}, {"klg<<lg ", "không "}, {"vvtj, klg. ", "việt, không. "}, {"vvtj^", "vvtj"},
-            {"vvtj^^", "việt"},         {"vvt^", "vvt"},           {"test^ ", "test "},    {"github ", "github "},           {"vvtj ^Kroong klg ", "việt Krông không "}};
+        const Case cases[] = {{"vvtj nam ", "việt nam "},
+                              {"vvtjnam ", "việt nam "},
+                              {"klg<<lg ", "không "},
+                              {"vvtj, klg. ", "việt, không. "},
+                              {"vvtj^", "vvtj"},
+                              {"vvtj^^", "việt "},
+                              {"vvtj", "việt "},
+                              {"vvtj<,", "việt,"},
+                              {"vvtj (klg)", "việt (không)"},
+                              {"vvtj!vvtj?", "việt!việt?"},
+                              {"vvtj ,", "việt,"},
+                              {"vvtj  ", "việt  "},
+                              {"klg , nam . ", "không, nam. "},
+                              {"klg /usr ", "không /usr "},
+                              {"git add .", "git add ."},
+                              {"cd^ ..", "cd .."},
+                              {"vvtj ^Kroong, ", "việt Krông, "},
+                              {"vvt^", "vvt"},
+                              {"test^ ", "test "},
+                              {"github ", "github "},
+                              {"vvtj ^Kroong klg ", "việt Krông không "}};
         for (const auto& kind : apps()) {
             for (const auto& c : cases) {
                 // The words are in the field already, and nothing there can take them back.
@@ -158,7 +177,7 @@ namespace {
             App shows               = kind;
             shows.quirks.showsEnter = true;
             check(typed(shows, "j\nklg\n", 60), "gì\nkhông\n", kind.name + ": Enter ends the word first");
-            check(typed(shows, "vvtj\nnam\n", 60), "việt\nnam\n", kind.name + ": Enter after a tone key");
+            check(typed(shows, "vvtj\nnam\n", 60), "việt \nnam\n", kind.name + ": Enter after a tone key");
         }
     }
 
@@ -167,6 +186,32 @@ namespace {
         resources.mutableOptions().inputMethod = "BiAn";
         resources.terminalHidesInput           = true;
         check(typed({"terminal", makeField("dbus", false, "konsole"), {}}, "klgvvtj", 60, resources), "klgvvtj", "a hidden prompt gets the keys");
+    }
+
+    // The box shows once typing pauses, leaves with the next key and never shows at a hidden prompt.
+    void testHint() {
+        const auto status = [](const std::string& keys, int waitMs, bool hidden) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.terminalHidesInput           = hidden;
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, makeField("dbus", false, "konsole"), AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            loop.pump(waitMs);
+            return app->status().substr(0, app->status().find('\n'));
+        };
+        check(status("v", 700, false), "Sau v, nguyên âm ghép được", "hint after the onset");
+        check(status("vvt", 700, false), "Kết chữ", "hint after the final");
+        check(status("vvtj", 700, false), "Phụ âm đầu đổi phím (phím khác giữ nguyên chữ)", "hint after a word");
+        check(status("v", 300, false), "", "no hint while typing goes on");
+        check(status("vvtj,", 700, false), "", "no hint after a comma");
+        check(status("v", 700, true), "", "no hint at a hidden prompt");
     }
 
     void testPreedit() {
@@ -185,6 +230,7 @@ int main() {
     testEnter();
     testHiddenInput();
     testPreedit();
+    testHint();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";
     return failures == 0 ? 0 : 1;

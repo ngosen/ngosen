@@ -2,13 +2,15 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-//! The word being typed with BiAn. A tone key ends a word without a Space, so the next word shows
-//! one before it: ` v`, ` viêt`, ` việt`.
+//! The word being typed with BiAn. A tone key ends a word and shows the Space after it, which stays
+//! open until the next key: a letter goes after it and a comma takes its place.
 
 use super::{Spelling, shown, with_case_of, word};
 use crate::engine::{KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 
 const TONE_KEYS: &str = "sfrxj";
+
+const CLOSING: &str = ",.;:!?)]}/…";
 
 /// English words whose keys spell Vietnamese ones, enough to try how putting them back feels.
 const ENGLISH: &str = "abstract account address adjust android apps assets banks best browser \
@@ -24,8 +26,8 @@ pub(crate) struct Typing {
     keys: String,
     /// The keys and the text of the words a tone key ended since the last Space.
     before: Option<(String, String)>,
-    /// Backspace took the word after the added Space, which stays in the field.
-    bare_space: bool,
+    /// The Space just typed after a Vietnamese word, which a comma or a full stop takes the place of.
+    space: bool,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -65,7 +67,7 @@ impl Typing {
     }
 
     fn lead(&self) -> &'static str {
-        if self.before.is_some() || self.bare_space {
+        if self.before.is_some() || self.space {
             " "
         } else {
             ""
@@ -73,9 +75,6 @@ impl Typing {
     }
 
     pub(crate) fn preedit(&self) -> String {
-        if self.keys.is_empty() && !self.bare_space {
-            return String::new();
-        }
         let text = if self.keys.is_empty() {
             String::new()
         } else {
@@ -119,18 +118,14 @@ impl Typing {
     }
 
     fn backspace(&mut self) -> Step {
+        let used = !self.preedit().is_empty();
         if self.keys.pop().is_none() {
-            let used = self.bare_space;
             self.clear();
-            return Step {
-                used,
-                ..Step::default()
-            };
         }
-        if self.keys.is_empty() {
-            self.bare_space = self.before.take().is_some() || self.bare_space;
+        Step {
+            used,
+            ..Step::default()
         }
-        Step::used()
     }
 
     fn letter(&mut self, c: char, spelling: Spelling) -> Step {
@@ -144,39 +139,65 @@ impl Typing {
             let (keys, text) = self.before.get_or_insert_default();
             keys.push_str(&std::mem::take(&mut self.keys));
             text.push_str(&commit);
-            self.bare_space = false;
             return Step {
                 used: true,
                 commit,
                 change: None,
             };
         }
+        // The Space typed is settled once a word starts after it.
+        let commit = if std::mem::take(&mut self.space) {
+            " "
+        } else {
+            ""
+        };
         self.keys.push(c);
-        Step::used()
+        Step {
+            used: true,
+            commit: commit.to_owned(),
+            change: None,
+        }
     }
 
     fn end(&mut self, c: Option<char>, spelling: Spelling) -> Step {
         let after: String = c.into_iter().collect();
         let Some((keys, _)) = self.joined() else {
-            let commit = self.preedit();
-            self.clear();
+            if !std::mem::take(&mut self.space) {
+                return Step::default();
+            }
+            let lead = if matches!(c, Some(',' | '.')) {
+                ""
+            } else {
+                " "
+            };
             return Step {
-                used: !commit.is_empty() && c.is_some(),
-                commit: if commit.is_empty() {
-                    commit
-                } else {
-                    commit + &after
-                },
+                used: c.is_some(),
+                commit: format!("{lead}{after}"),
                 change: None,
             };
         };
         let english = ENGLISH
             .split_whitespace()
             .any(|w| w.eq_ignore_ascii_case(&keys));
+        let ends = word(&self.keys.to_lowercase(), None, spelling);
+        if c == Some(' ') && !english && (self.keys.is_empty() || ends.is_some()) {
+            let commit = ends.map_or_else(String::new, |w| {
+                format!("{}{}", self.lead(), with_case_of(&w, &self.keys))
+            });
+            self.clear();
+            self.space = true;
+            return Step {
+                used: true,
+                commit,
+                change: None,
+            };
+        }
         let last = if self.keys.is_empty() {
-            String::new()
+            // The Space already shown is the one typed now, and closing marks sit right after the word.
+            let takes_space = c.is_some_and(|c| c == ' ' || CLOSING.contains(c));
+            if takes_space { "" } else { self.lead() }.to_owned()
         } else {
-            let typed = word(&self.keys.to_lowercase(), None, spelling)
+            let typed = ends
                 .filter(|_| !english || self.before.is_some())
                 .map_or_else(|| self.keys.clone(), |w| with_case_of(&w, &self.keys));
             format!("{}{typed}", self.lead())
@@ -186,15 +207,9 @@ impl Typing {
             .filter(|_| english)
             .map(|(_, text)| (text + &commit, keys + &after));
         self.clear();
-        // A Space after an ended word is the app's own key, unless it brings a change.
-        let used = c.is_some() && (change.is_some() || commit != after);
         Step {
-            used,
-            commit: if used || c.is_none() {
-                commit
-            } else {
-                String::new()
-            },
+            used: c.is_some(),
+            commit,
             change,
         }
     }

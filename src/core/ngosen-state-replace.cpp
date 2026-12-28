@@ -2191,7 +2191,8 @@ namespace ngosen {
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            const std::string committed = spelledAtWordEnd(commitF.get());
+            const std::string shownNext = shownAfterCommit();
+            const std::string committed = spelledAtWordEnd(commitF.get()) + shownNext;
             std::string       deletedPart;
             std::string       addedPart;
             ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, committed, deletedPart, addedPart);
@@ -2219,7 +2220,7 @@ namespace ngosen {
             }
             hasHistory_ = false;
             EngineResetAfterWord(bambooEngine_.handle());
-            oldPreBuffer_.clear();
+            oldPreBuffer_ = shownNext;
             ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
             rememberWord(committed, dropped.get());
             if (sent && !replacing)

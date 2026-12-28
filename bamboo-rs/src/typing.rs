@@ -37,8 +37,9 @@ pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
 /// [`INPUT_METHODS`]: a program offers it once it handles the open Space below.
 ///
 /// A tone key commits the word and leaves the Space after it open: `preedit` is then `" "`, or
-/// `" "` and the next word, and a comma or the like takes its place. Macros, abbreviations,
-/// guesses, suggestions, swipes and `raw_after_slash` do nothing with this method.
+/// `" "` and the next word, and a comma or the like takes its place. Guesses, suggestions, swipes
+/// and `raw_after_slash` do nothing with this method; macros and abbreviations expand only in a
+/// word typed in Telex. `rebuild` drops the word being typed, as no text tells its keys.
 pub const BIAN: &str = "BiAn";
 
 /// The charsets [`convert_text`] takes, as the C interface's `GetCharsetNames` lists them:
@@ -528,7 +529,7 @@ impl Typing {
     }
 
     /// The word the keys compose (`tiếng`), with its marks even while the preedit shows the keys;
-    /// empty when the spelling rules reject it.
+    /// empty when the spelling rules reject it. With [`BIAN`], the word as shown.
     pub fn composed_text(&self) -> String {
         self.engine.composed_text()
     }
@@ -780,6 +781,10 @@ impl Typing {
     /// with it first, as taking an abbreviation back counts toward keeping it as typed.
     pub fn take_back_shown(&self) -> Option<&str> {
         self.reads_field()?;
+        // The keys of a Telex word cannot open again among BiAn ones.
+        if self.engine.types_bian() {
+            return None;
+        }
         // The change was made for the field as the commit left it.
         if self.engine.has_field_change() {
             return None;

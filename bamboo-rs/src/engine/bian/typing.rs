@@ -156,10 +156,14 @@ impl Typing {
         (!keys.is_empty()).then_some((keys, text))
     }
 
-    pub(crate) fn key(&mut self, key_val: u32, shortcut: bool, rules: Rules) -> Step {
-        // 0x0100_0000 marks a character that X has no key value for.
-        let c = char::from_u32(key_val & !0x0100_0000)
-            .filter(|_| !(0xff00..0x0100_0000).contains(&key_val));
+    /// `c` is the character `key_val` types, if any.
+    pub(crate) fn key(
+        &mut self,
+        key_val: u32,
+        c: Option<char>,
+        shortcut: bool,
+        rules: Rules,
+    ) -> Step {
         match (key_val, c) {
             _ if shortcut => self.leave(rules.spelling),
             (KEY_BACKSPACE, _) => self.backspace(),
@@ -172,6 +176,10 @@ impl Typing {
             (_, Some(c)) => self.end(Some(c), rules),
             _ => self.leave(rules.spelling),
         }
+    }
+
+    pub(crate) fn composes_with(&self, c: char) -> bool {
+        c.is_ascii_alphabetic() || c.is_ascii_digit() && self.takes_digit()
     }
 
     fn takes_digit(&self) -> bool {
@@ -306,37 +314,13 @@ impl Typing {
     }
 
     fn end(&mut self, c: Option<char>, rules: Rules) -> Step {
-        let after: String = c.into_iter().collect();
         if self.keys.is_empty() && self.space != Space::Shown {
-            let open = self.space == Space::Typed;
-            self.clear();
-            let takes_space = matches!(c, Some(',' | '.'));
-            let lead = if open && !takes_space { " " } else { "" };
-            return Step {
-                used: open && c.is_some(),
-                commit: if open {
-                    format!("{lead}{after}")
-                } else {
-                    String::new()
-                },
-                change: None,
-            };
+            return self.end_space(c);
         }
         let english = self.english();
         let ending = self.ending(rules);
         if c == Some(' ') && english.is_none() && (self.keys.is_empty() || ending.is_some()) {
-            let commit = ending.map_or_else(String::new, |ending| {
-                let word = with_case_of(&ending.word, &self.keys);
-                let text = format!("{}{word}", self.lead());
-                self.keep_ended(Ended {
-                    keys: ending.keys,
-                    text: text.clone(),
-                    toned: ending.toned,
-                });
-                text
-            });
-            self.space = Space::Typed;
-            return Step::commit(commit);
+            return self.end_with_space(ending);
         }
         let last = if self.keys.is_empty() {
             // The Space already shown is the one typed now, and closing marks sit right after the word.
@@ -349,27 +333,76 @@ impl Typing {
             );
             format!("{}{typed}", self.lead())
         };
+        let after: String = c.into_iter().collect();
         let commit = last + &after;
-        let change = english
-            .filter(|(first, _)| *first < self.run().len())
-            .map(|(first, keys)| {
-                let old: String = self.run()[first..]
-                    .iter()
-                    .map(|w| w.text.as_str())
-                    .collect();
-                let lead = if old.starts_with(' ') { " " } else { "" };
-                let end = if self.keys.is_empty() {
-                    &commit
-                } else {
-                    &after
-                };
-                (old + &commit, format!("{lead}{keys}{end}"))
-            });
+        let change = english.and_then(|(first, keys)| {
+            let end = if self.keys.is_empty() {
+                &commit
+            } else {
+                &after
+            };
+            self.change_to_english(first, &commit, keys + end)
+        });
         self.clear();
         Step {
             used: c.is_some(),
             commit,
             change,
         }
+    }
+
+    /// Ends the Space typed last, or nothing.
+    fn end_space(&mut self, c: Option<char>) -> Step {
+        let open = self.space == Space::Typed;
+        self.clear();
+        if !open {
+            return Step::default();
+        }
+        let after: String = c.into_iter().collect();
+        let lead = if matches!(c, Some(',' | '.')) {
+            ""
+        } else {
+            " "
+        };
+        Step {
+            used: c.is_some(),
+            commit: format!("{lead}{after}"),
+            change: None,
+        }
+    }
+
+    /// Ends the open word, if any, and leaves the Space typed after it open.
+    fn end_with_space(&mut self, ending: Option<Ending>) -> Step {
+        let commit = ending.map_or_else(String::new, |ending| {
+            let word = with_case_of(&ending.word, &self.keys);
+            let text = format!("{}{word}", self.lead());
+            self.keep_ended(Ended {
+                keys: ending.keys,
+                text: text.clone(),
+                toned: ending.toned,
+            });
+            text
+        });
+        self.space = Space::Typed;
+        Step::commit(commit)
+    }
+
+    /// The change that makes the words from `first` on, with `commit` after them, `english`; None
+    /// when they are not in the field yet.
+    fn change_to_english(
+        &self,
+        first: usize,
+        commit: &str,
+        english: String,
+    ) -> Option<(String, String)> {
+        let old: String = self.run()[first..]
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect();
+        if old.is_empty() {
+            return None;
+        }
+        let lead = if old.starts_with(' ') { " " } else { "" };
+        Some((old + commit, format!("{lead}{english}")))
     }
 }

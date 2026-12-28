@@ -9,8 +9,10 @@ use std::sync::Arc;
 use super::bian::Spelling;
 use super::bian::hints::{KeyHints, hints};
 use super::bian::typing::{Rules, Typing};
-use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name};
+use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
 use crate::macro_table::MacroTable;
+
+const SPACE: u32 = 0x20;
 
 impl BambooEngine {
     /// An engine for the BiAn typing method. Macros, abbreviations, guesses and suggestions do not
@@ -59,7 +61,11 @@ impl BambooEngine {
         let Some(bian) = self.bian.as_mut() else {
             return false;
         };
-        let step = bian.key(key_val, !Self::is_valid_state(state), rules);
+        let c = match key_val {
+            SPACE => Some(' '),
+            _ => typed_char(key_val),
+        };
+        let step = bian.key(key_val, c, !Self::is_valid_state(state), rules);
         if key_val != KEY_BACKSPACE {
             self.commit_text = step.commit;
         }

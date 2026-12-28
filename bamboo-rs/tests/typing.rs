@@ -118,7 +118,7 @@ fn bian() -> Typing {
         input_method: BIAN.to_string(),
         ..Settings::default()
     };
-    Typing::new(&settings, &Lists::new("", ""))
+    Typing::new(&settings, &Lists::new("", "ok"))
 }
 
 #[test]
@@ -180,4 +180,43 @@ fn bian_takes_no_swipe_and_offers_no_word() {
     type_text(&mut typing, "vv");
     assert!(typing.suggestions().is_empty());
     assert_eq!(typing.rank_keys(&[Key::Char('t')], true), [0.0]);
+}
+
+#[test]
+fn bian_takes_back_nothing_with_backspace_of_its_own() {
+    let mut typing = bian();
+    typing.type_telex_word();
+    type_text(&mut typing, "dduowcjd");
+    typing.set_drop_kept_tail(true);
+    type_text(&mut typing, " ");
+    assert_eq!(typing.take_back_word(), None);
+    type_text(&mut typing, "vvtj");
+    assert_eq!(typing.take_back_word(), None);
+}
+
+#[test]
+fn bian_goes_on_after_a_telex_word_is_committed_or_rebuilt() {
+    let mut typing = bian();
+    typing.type_telex_word();
+    type_text(&mut typing, "nam");
+    typing.rebuild("na");
+    assert_eq!(type_text(&mut typing, "f "), "nà ");
+    assert_eq!(type_text(&mut typing, "vvtj"), "việt");
+
+    let mut typing = bian();
+    typing.type_telex_word();
+    type_text(&mut typing, "nam");
+    typing.commit_word();
+    assert_eq!(typing.take_commit(), "nam");
+    assert_eq!(type_text(&mut typing, "vvtj"), "việt");
+}
+
+#[test]
+fn bian_composes_with_a_digit_only_inside_a_word() {
+    let mut typing = bian();
+    assert!(typing.composes_with(Key::Char('v')));
+    assert!(!typing.composes_with(Key::Char('5')));
+    type_text(&mut typing, "vv");
+    assert!(typing.composes_with(Key::Char('5')));
+    assert!(!typing.composes_with(Key::Char(',')));
 }

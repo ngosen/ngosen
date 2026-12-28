@@ -866,6 +866,9 @@ impl BambooEngine {
     /// frontend replaces such a key once typed, since symbols end the word before the engine can
     /// look it up. Letters in it are ASCII, the keys as typed.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        if self.bian_open().is_some() {
+            return None;
+        }
         let symbols = key.chars().any(|c| c.is_ascii_punctuation())
             && key
                 .chars()
@@ -3424,6 +3427,9 @@ impl BambooEngine {
         if self.bian_open().is_some() {
             return self.finish_bian();
         }
+        if self.bian.is_some() {
+            self.bian = Some(bian::typing::Typing::default());
+        }
         self.finish_short_word();
         self.commit_preedit_and_reset(self.text_of_finished_word());
     }
@@ -3687,16 +3693,16 @@ impl BambooEngine {
 
     /// Whether the key can compose a word, as a letter does, or a digit in VNI.
     pub fn composes_with(&self, key_val: u32) -> bool {
-        if self.bian_open().is_some() {
-            return key_char(key_val).is_ascii_alphabetic();
+        if let Some(bian) = self.bian_open() {
+            return bian.composes_with(key_char(key_val));
         }
         self.preeditor.can_process_key(key_char(key_val))
     }
 
     /// Whether the word shows the keys as typed rather than the Vietnamese they compose.
     pub fn shown_as_typed(&self) -> bool {
-        if self.bian_open().is_some() {
-            return true;
+        if let Some(bian) = self.bian_open() {
+            return self.preedit_text.trim_start() == bian.keys();
         }
         self.get_preedit_string() == self.raw_text()
     }
@@ -3781,8 +3787,8 @@ impl BambooEngine {
 
     pub fn rebuild_from_text(&mut self, text: &str) {
         // No text tells the BiAn keys that typed it.
-        if self.forget_bian() {
-            return;
+        if self.bian_open().is_some() {
+            return self.reset();
         }
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);

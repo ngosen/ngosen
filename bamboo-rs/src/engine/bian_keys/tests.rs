@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::engine::KEY_RETURN;
+use crate::engine::bian::shortcuts::BianLevel;
 
 fn engine() -> BambooEngine {
     BambooEngine::new_bian(Arc::default(), Arc::default())
@@ -20,7 +21,8 @@ fn typed(engine: &mut BambooEngine, keys: &str) -> String {
             continue;
         }
         if c == '<' && engine.preedit_text.is_empty() {
-            let last = text.rsplit(' ').next().unwrap_or_default().to_owned();
+            let last = engine.bian_last_ended().unwrap_or_default();
+            assert!(text.ends_with(&last), "{text:?} should end with {last:?}");
             engine.reopen_committed(&last);
             if engine.preedit_text == last {
                 text.truncate(text.len() - last.len());
@@ -55,9 +57,120 @@ fn typed(engine: &mut BambooEngine, keys: &str) -> String {
     text + &engine.preedit_text
 }
 
+fn at(level: BianLevel) -> BambooEngine {
+    let mut engine = engine();
+    engine.bian_level = level;
+    engine
+}
+
 fn check(cases: &[(&str, &str)]) {
+    check_at(BianLevel::Full, cases);
+}
+
+fn check_at(level: BianLevel, cases: &[(&str, &str)]) {
     for (keys, want) in cases {
-        assert_eq!(typed(&mut engine(), keys), *want, "{keys:?}");
+        assert_eq!(typed(&mut at(level), keys), *want, "{keys:?}");
+    }
+}
+
+#[test]
+fn one_key_types_a_common_word() {
+    check(&[("k ", "k "), ("cs", "cs"), ("y  ", "y  "), ("klw", "klw")]);
+    check_at(
+        BianLevel::Shortcuts,
+        &[
+            ("k ", "không "),
+            ("K ", "Không "),
+            ("k,", "không,"),
+            ("k ,", "không,"),
+            ("cs", "có "),
+            ("csk ", "có không "),
+            ("j ", "gì "),
+            ("k5 ", "k5 "),
+            ("as ", "chắc "),
+            ("ask ", "ask "),
+            ("klw ", "klw "),
+        ],
+    );
+}
+
+#[test]
+fn a_second_space_gives_another_word() {
+    check_at(
+        BianLevel::Shortcuts,
+        &[
+            ("y  ", "anh "),
+            ("Y  ", "Anh "),
+            ("y  ,", "anh,"),
+            ("y   ", "anh  "),
+            ("j  ", "giúp "),
+            ("csy  l ", "có anh lên "),
+            ("klg  ", "không  "),
+            ("cs  ", "có  "),
+        ],
+    );
+}
+
+#[test]
+fn a_third_key_types_the_final_and_the_tone() {
+    check_at(
+        BianLevel::CombinedKeys,
+        &[
+            ("klw", "khống "),
+            ("kld", "không "),
+            ("kld ,", "không,"),
+            ("Kld.", "Không."),
+            ("KLD ", "KHÔNG "),
+            ("ban ", "ban "),
+            ("vvtj", "việt "),
+        ],
+    );
+}
+
+#[test]
+fn a_shorter_word_opens_again_as_its_full_code() {
+    check_at(
+        BianLevel::CombinedKeys,
+        &[
+            ("k <<", "kh"),
+            ("k <<lg ", "không "),
+            ("cs<<", "c"),
+            ("y  <<l", "ô"),
+            ("kld<<", "khô"),
+            ("klw<<", "không"),
+            ("klw<<r", "khổng "),
+            ("KLW<<", "KHÔNG"),
+            ("KLW<<R", "KHỔNG "),
+        ],
+    );
+}
+
+#[test]
+fn tells_a_shorter_way_right_after_the_word() {
+    let way = |level: BianLevel, keys: &str| {
+        let mut engine = at(level);
+        typed(&mut engine, keys);
+        engine.bian_shorter_way().map(|way| (way.word, way.keys))
+    };
+    let some = |word: &str, keys: &str| Some((word.to_owned(), keys.to_owned()));
+    assert_eq!(way(BianLevel::Full, "klg "), None);
+    assert_eq!(way(BianLevel::Shortcuts, "klg "), some("không", "k "));
+    assert_eq!(way(BianLevel::Shortcuts, "Klg "), some("Không", "k "));
+    assert_eq!(way(BianLevel::Shortcuts, "KLG "), None);
+    assert_eq!(way(BianLevel::Shortcuts, "yah "), some("anh", "y  "));
+    assert_eq!(way(BianLevel::Shortcuts, "klg n"), None);
+    assert_eq!(way(BianLevel::Shortcuts, "k "), None);
+    assert_eq!(way(BianLevel::Shortcuts, "vvtj"), None);
+    assert_eq!(way(BianLevel::CombinedKeys, "klgs"), some("khống", "klw"));
+}
+
+#[test]
+fn every_shortcut_types_its_word() {
+    for line in include_str!("../bian/shortcuts.tsv").lines() {
+        let (code, word) = line.split_once('\t').expect("a code and a word");
+        let keys = code.replace('_', " ");
+        let text = typed(&mut at(BianLevel::Shortcuts), &keys);
+        assert_eq!(text.trim_end(), word, "{code}");
     }
 }
 
@@ -250,6 +363,24 @@ fn hints_at_the_keys_that_lead_to_words() {
 
 #[test]
 fn every_line_of_the_tables_types_what_it_says() {
+    let higher = [
+        (
+            BianLevel::Shortcuts,
+            include_str!("../bian/english-shortcuts.txt"),
+        ),
+        (
+            BianLevel::CombinedKeys,
+            include_str!("../bian/english-combined-keys.txt"),
+        ),
+    ];
+    for (level, words) in higher {
+        for word in words.lines() {
+            assert_eq!(
+                typed(&mut at(level), &format!("{word} ")),
+                format!("{word} ")
+            );
+        }
+    }
     let english: Vec<&str> = include_str!("../bian/english.txt").lines().collect();
     for word in &english {
         assert_eq!(
@@ -277,16 +408,22 @@ fn every_line_of_the_tables_types_what_it_says() {
 /// `typed` checks that each change finds its text and that no word is lost.
 #[test]
 fn any_keys_leave_the_field_and_the_engine_in_step() {
-    const KEYS: &[u8] = b"vvtjklgsfrxjaeiounmt,. <<5(\nTES";
+    const KEYS: &[u8] = b"vvtjklgsfrxjaeiounmtdw,. ;;<<5(\nTES";
     let mut seed: u32 = 1;
-    for _ in 0..3000 {
+    let levels = [
+        BianLevel::Full,
+        BianLevel::Shortcuts,
+        BianLevel::CombinedKeys,
+        BianLevel::Phrases,
+    ];
+    for level in levels.into_iter().cycle().take(6000) {
         let keys: String = (0..14)
             .map(|_| {
                 seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
                 KEYS[(seed >> 16) as usize % KEYS.len()] as char
             })
             .collect();
-        let mut engine = engine();
+        let mut engine = at(level);
         typed(&mut engine, &keys);
         assert!(engine.preedit_text.trim_start().chars().all(|c| c != ' '));
         // A line further on, nothing of these keys is left.
@@ -299,4 +436,57 @@ fn any_keys_leave_the_field_and_the_engine_in_step() {
             "after {keys:?}"
         );
     }
+}
+
+#[test]
+fn a_phrase_takes_the_place_of_its_words() {
+    check_at(
+        BianLevel::CombinedKeys,
+        &[("dj;", "được;"), ("on;", "thưa;")],
+    );
+    check_at(
+        BianLevel::Phrases,
+        &[
+            ("on;", "thế nào "),
+            ("On;", "Thế nào "),
+            ("on;,", "thế nào,"),
+            ("on; l ", "thế nào lên "),
+            ("dj", "được "),
+            ("dj;", "đơn giản "),
+            ("vvtjdj;", "việt đơn giản "),
+            ("vvtjon;", "việt thế nào "),
+            ("vvtj on;", "việt thế nào "),
+            ("klg;", "không;"),
+            ("vvtj;", "việt;"),
+            ("dj ;", "được ;"),
+            ("; ", "; "),
+            ("dj;;", "đơn giản;"),
+            ("dj;<<", "dj"),
+        ],
+    );
+}
+
+#[test]
+fn a_phrase_swaps_back_to_its_keys() {
+    let mut engine = at(BianLevel::Phrases);
+    typed(&mut engine, "ls;");
+    let words = engine.bian_words().expect("the phrase just typed");
+    assert_eq!(words, ("ls;".to_owned(), "làm sao ".to_owned()));
+}
+
+#[test]
+fn every_phrase_is_typed_and_hinted() {
+    for line in include_str!("../bian/phrases.tsv").lines() {
+        let (code, phrase) = line.split_once('\t').expect("a code and a phrase");
+        let text = typed(&mut at(BianLevel::Phrases), &format!("{code};"));
+        assert_eq!(text, format!("{phrase} "), "{code}");
+    }
+    let mut engine = at(BianLevel::Phrases);
+    typed(&mut engine, "o");
+    let phrases = engine.bian_hints().expect("BiAn has the word").phrases;
+    assert!(
+        phrases
+            .iter()
+            .any(|hint| hint.keys == "on;" && hint.phrase == "thế nào")
+    );
 }

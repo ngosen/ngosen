@@ -1,0 +1,9 @@
+phrases.tsv lists the phrases the onset keys of their words type, most used first: fixed phrases of two to
+four words, picked by hand from their counts in the forum and dialogue pages of FineWeb-2. It holds no
+running text.
+
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: CC-BY-SA-4.0

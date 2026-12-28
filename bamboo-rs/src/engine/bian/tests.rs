@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use bamboo_core::ToneStyle;
 
+use super::shortcuts::BianLevel;
 use super::{Spelling, shown, syllable, with_case_of, word};
 use crate::engine::LISTED_WORDS;
 use crate::syllable::is_syllable;
@@ -16,10 +17,12 @@ const RELEASED: &str = include_str!("../../../tests/corpus/bian-words.tsv");
 const HOA_ON_O: Spelling = Spelling {
     tone_style: ToneStyle::Modern,
     y: false,
+    level: BianLevel::Full,
 };
 const HOA_ON_A: Spelling = Spelling {
     tone_style: ToneStyle::Traditional,
     y: false,
+    level: BianLevel::Full,
 };
 
 /// The word a code types, `_` at its end standing for Space.

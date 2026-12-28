@@ -10,8 +10,10 @@ use bamboo_core::ToneStyle;
 use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use crate::text::with_tone;
+use shortcuts::{BianLevel, shortcut};
 
 pub(crate) mod hints;
+pub(crate) mod shortcuts;
 #[cfg(test)]
 mod tests;
 pub(crate) mod typing;
@@ -32,6 +34,7 @@ pub(crate) struct Spelling {
     pub(crate) tone_style: ToneStyle,
     /// The keys of `lí` type `lý`, and those of `lý` type `lí`.
     pub(crate) y: bool,
+    pub(crate) level: BianLevel,
 }
 
 const fn onset(key: char) -> Option<&'static str> {
@@ -237,6 +240,11 @@ fn tone_place(letters: &[char], style: ToneStyle) -> Option<usize> {
 pub(crate) fn word(keys: &str, tone: Option<char>, spelling: Spelling) -> Option<String> {
     if keys == "j" && matches!(tone, None | Some('f')) {
         return Some("gì".to_owned());
+    }
+    if spelling.level >= BianLevel::Shortcuts
+        && let Some(word) = shortcut(keys, tone)
+    {
+        return Some(word.to_owned());
     }
     let keys: Vec<char> = keys.chars().collect();
     let syllable = syllable(&keys)?;

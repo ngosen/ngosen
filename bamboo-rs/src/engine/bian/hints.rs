@@ -4,6 +4,9 @@
 
 //! What someone learning BiAn can type next.
 
+use super::shortcuts::{
+    BianLevel, PHRASE_KEY, combined, combined_keys, phrases_from, second_space,
+};
 use super::typing::TONE_KEYS;
 use super::{Spelling, shown, with_case_of, word};
 
@@ -21,6 +24,10 @@ pub struct KeyHints {
     pub next: Vec<NextKey>,
     /// The keys that end it.
     pub ends: Vec<EndKey>,
+    /// The word two Spaces end it as.
+    pub second_space: Option<String>,
+    /// The phrases the keys may still type, most used first.
+    pub phrases: Vec<PhraseHint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,13 +43,31 @@ pub struct NextKey {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct EndKey {
-    /// Space or a tone key.
+    /// Space, a tone key or a key that types the final too.
     pub key: char,
     pub word: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PhraseHint {
+    /// All its keys, `;` included.
+    pub keys: String,
+    pub phrase: String,
+}
+
 fn end_key(keys: &str, key: char, spelling: Spelling) -> Option<String> {
     word(keys, Some(key).filter(|key| *key != ' '), spelling)
+}
+
+fn combined_ends(keys: &str, spelling: Spelling) -> impl Iterator<Item = EndKey> + '_ {
+    let on = spelling.level >= BianLevel::CombinedKeys && keys.len() == 2;
+    combined_keys().filter(move |_| on).filter_map(move |key| {
+        let (last, tone) = combined(key)?;
+        let word = word(&format!("{}{last}", keys.to_lowercase()), tone, spelling)?;
+        let word = with_case_of(&word, keys);
+        Some(EndKey { key, word })
+    })
 }
 
 pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
@@ -74,11 +99,32 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
             let word = with_case_of(&end_key(&lower, key, spelling)?, keys);
             Some(EndKey { key, word })
         })
+        .chain(combined_ends(keys, spelling))
+        .collect();
+    let mut letters = keys.chars();
+    let second_space = match (letters.next(), letters.next()) {
+        (Some(onset), None) if spelling.level >= BianLevel::Shortcuts => {
+            second_space(onset).map(|word| with_case_of(word, keys))
+        }
+        _ => None,
+    };
+    let phrases = phrases_from(keys)
+        .filter(|_| spelling.level >= BianLevel::Phrases)
+        .map(|(code, phrase)| PhraseHint {
+            keys: format!("{code}{PHRASE_KEY}"),
+            phrase: with_case_of(phrase, keys),
+        })
         .collect();
     let shown = if keys.is_empty() {
         String::new()
     } else {
         with_case_of(&shown(&lower), keys)
     };
-    KeyHints { shown, next, ends }
+    KeyHints {
+        shown,
+        next,
+        ends,
+        second_space,
+        phrases,
+    }
 }

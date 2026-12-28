@@ -24,7 +24,9 @@ mod raw_word;
 mod store;
 pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
-pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey};
+pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey, PhraseHint};
+pub use crate::engine::bian::shortcuts::BianLevel;
+pub use crate::engine::bian::typing::ShorterWay;
 pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
@@ -181,6 +183,8 @@ pub struct Settings {
     pub bian_adds_missing_tone: bool,
     /// With [`BIAN`], types lý, mỹ and the like with the keys of lí and mĩ, and the reverse.
     pub bian_writes_y: bool,
+    /// With [`BIAN`], which shorter ways to type are on.
+    pub bian_level: BianLevel,
 }
 
 impl Default for Settings {
@@ -199,6 +203,7 @@ impl Default for Settings {
             output_charset: "Unicode".to_string(),
             bian_adds_missing_tone: true,
             bian_writes_y: false,
+            bian_level: BianLevel::default(),
         }
     }
 }
@@ -330,6 +335,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     };
     engine.bian_adds_missing_tone = settings.bian_adds_missing_tone;
     engine.bian_writes_y = settings.bian_writes_y;
+    engine.bian_level = settings.bian_level;
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.own_words = Arc::clone(&lists.own);
@@ -540,9 +546,22 @@ impl Typing {
         self.engine.bian_hints()
     }
 
+    /// With [`BIAN`], for Backspace once the Space after a word is gone: the text the word or phrase
+    /// left in the field. If the field ends with it, give it to `reopen_committed`; replace it with
+    /// `preedit`, then type the Backspace.
+    pub fn last_ended(&self) -> Option<String> {
+        self.engine.bian_last_ended()
+    }
+
+    /// With [`BIAN`], a shorter way the level set has for the word the last key ended, to show the
+    /// user; None once the next word starts.
+    pub fn shorter_way(&self) -> Option<ShorterWay> {
+        self.engine.bian_shorter_way()
+    }
+
     /// With [`BIAN`], the keys of the words tone keys ran together, the open one included, and what
     /// the field shows for them: replace the text with the keys to give back an English word.
-    /// Call `reset` after doing so.
+    /// Call `reset` after doing so. A word opened again counts as typed by its full code.
     pub fn joined_words(&self) -> Option<(String, String)> {
         self.engine.bian_words()
     }

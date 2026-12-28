@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use super::bian::Spelling;
 use super::bian::hints::{KeyHints, hints};
-use super::bian::typing::{Rules, Typing};
+use super::bian::typing::{Rules, ShorterWay, Typing};
 use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
 use crate::macro_table::MacroTable;
 
@@ -39,6 +39,7 @@ impl BambooEngine {
             spelling: Spelling {
                 tone_style: self.preeditor.config().tone_style(),
                 y: self.bian_writes_y,
+                level: self.bian_level,
             },
             adds_missing_tone: self.bian_adds_missing_tone,
         }
@@ -50,9 +51,13 @@ impl BambooEngine {
         Some(hints(bian.keys(), self.bian_rules().spelling))
     }
 
+    /// A shorter way to type the word just ended, at the level set.
+    pub fn bian_shorter_way(&self) -> Option<ShorterWay> {
+        self.bian_open()?.shorter_way(self.bian_level)
+    }
+
     fn show_bian(&mut self) {
-        let spelling = self.bian_rules().spelling;
-        let shown = self.bian.as_ref().map(|bian| bian.preedit(spelling));
+        let shown = self.bian.as_ref().map(Typing::preedit);
         self.preedit_text = self.encode_text(&shown.unwrap_or_default());
     }
 
@@ -75,12 +80,17 @@ impl BambooEngine {
     }
 
     pub(super) fn finish_bian(&mut self) {
-        let spelling = self.bian_rules().spelling;
         if let Some(bian) = self.bian.as_mut() {
-            self.commit_text = bian.preedit(spelling);
+            self.commit_text = bian.preedit();
             bian.clear();
         }
         self.preedit_text.clear();
+    }
+
+    /// The word or phrase `reopen_committed` would open now, once Backspace took the Space after it.
+    pub fn bian_last_ended(&self) -> Option<String> {
+        let last = self.bian_open()?.last_ended()?;
+        Some(self.encode_text(last))
     }
 
     /// Opens the word ended last again. The front end calls this only after Backspace took the
@@ -112,7 +122,7 @@ impl BambooEngine {
     /// The keys of the words tone keys joined, the open one included, and the text the field shows
     /// for them; None when there are none.
     pub fn bian_words(&self) -> Option<(String, String)> {
-        let (keys, text) = self.bian_open()?.joined(self.bian_rules().spelling)?;
+        let (keys, text) = self.bian_open()?.joined()?;
         Some((keys, self.encode_text(&text)))
     }
 

@@ -453,6 +453,7 @@ pub struct BambooEngine {
     pub bian_adds_missing_tone: bool,
     /// Types lý with the BiAn keys of lí, and the reverse.
     pub bian_writes_y: bool,
+    pub bian_level: bian::shortcuts::BianLevel,
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
     /// Chat abbreviations expanded for everyone; empty turns them off.
@@ -734,6 +735,7 @@ impl BambooEngine {
             bian_change: None,
             bian_adds_missing_tone: true,
             bian_writes_y: false,
+            bian_level: bian::shortcuts::BianLevel::default(),
             preeditor: Engine::with_config(input_method, default_config()),
             macro_table,
             shorthand: Arc::default(),

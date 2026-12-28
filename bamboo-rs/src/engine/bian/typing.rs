@@ -16,8 +16,7 @@ pub(super) const TONE_KEYS: &str = "sfrxj";
 
 const CLOSING: &str = ",.;:!?)]}/…";
 
-/// English words whose keys spell something else, with the lowest level where they do. One with a
-/// capital is for that spelling only.
+/// English words whose keys spell something else, with the lowest level where they do.
 static ENGLISH: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
     [
         (include_str!("english.txt"), BianLevel::Full),
@@ -32,8 +31,7 @@ static ENGLISH: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
     .collect()
 });
 
-/// English words whose keys Vietnamese text types more often, from the level given on; one with a
-/// capital as in `ENGLISH`.
+/// English words whose keys Vietnamese text types more often, from the level given on.
 static VIETNAMESE_FIRST: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
     (include_str!("vietnamese-first.tsv").lines())
         .filter_map(|line| {
@@ -59,16 +57,22 @@ static CAPITALS: LazyLock<HashMap<&str, (&str, &str)>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Words that go the other way with a first capital (`fan`, but Phan), with the levels where that
+/// spelling is English.
+static FIRST_CAPITAL: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    (include_str!("first-capital.tsv").lines())
+        .filter_map(|line| line.split_once('\t'))
+        .collect()
+});
+
 fn in_capitals(keys: &str) -> bool {
     keys.len() > 1 && keys.bytes().all(|b| b.is_ascii_uppercase())
 }
 
-/// `iOS` has a capital inside. One that ends a word is Shift pressed early for the next.
+/// As in `iOS`. More small letters before it are a word whose last keys got the Shift of the next.
 fn has_inner_capital(keys: &str) -> bool {
-    let inner = &keys.as_bytes()[..keys.len().saturating_sub(1)];
-    inner
-        .windows(2)
-        .any(|two| two[0].is_ascii_lowercase() && two[1].is_ascii_uppercase())
+    matches!(keys.as_bytes(), [first, second, _, ..]
+        if first.is_ascii_lowercase() && second.is_ascii_uppercase())
 }
 
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
@@ -136,35 +140,32 @@ impl Rules<'_> {
     fn is_english(&self, keys: &str, after_capitals: bool) -> bool {
         let typed = keys;
         let keys = typed.to_lowercase();
+        let level = match self.spelling.level {
+            BianLevel::Full => '1',
+            BianLevel::Shortcuts => '2',
+            BianLevel::CombinedKeys | BianLevel::Phrases => '3',
+        };
         if self.engine.bian_keeps_own_word(&keys) {
             return true;
         }
         if in_capitals(typed) {
             if let Some((alone, after)) = CAPITALS.get(typed) {
-                let level = match self.spelling.level {
-                    BianLevel::Full => '1',
-                    BianLevel::Shortcuts => '2',
-                    BianLevel::CombinedKeys | BianLevel::Phrases => '3',
-                };
                 return if after_capitals { after } else { alone }.contains(level);
             }
             if after_capitals && keys.len() < SHARED_WORD_LETTERS {
                 return false;
             }
         }
-        let from = |words: &HashMap<&str, BianLevel>, keys: &str| {
-            (words.get(keys)).is_some_and(|from| *from <= self.spelling.level)
-        };
-        if typed.starts_with(|c: char| c.is_ascii_uppercase()) {
-            if from(&VIETNAMESE_FIRST, typed) {
-                return false;
-            }
-            if from(&ENGLISH, typed) {
-                return true;
-            }
+        if typed.starts_with(|c: char| c.is_ascii_uppercase())
+            && let Some(levels) = FIRST_CAPITAL.get(keys.as_str())
+        {
+            return levels.contains(level);
         }
-        !from(&VIETNAMESE_FIRST, &keys)
-            && (from(&ENGLISH, &keys)
+        let from = |words: &HashMap<&str, BianLevel>| {
+            (words.get(keys.as_str())).is_some_and(|from| *from <= self.spelling.level)
+        };
+        !from(&VIETNAMESE_FIRST)
+            && (from(&ENGLISH)
                 || keys.len() >= SHARED_WORD_LETTERS
                     && (self.engine.english_words.contains(&keys)
                         || self.engine.keep_guard.contains(&keys)))

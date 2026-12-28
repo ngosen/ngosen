@@ -359,6 +359,9 @@ fn capitals_tell_english_apart() {
         ("xOs ", "xOs "),
         ("HafNoij ", "Hà Nọi "),
         ("vvtJNam ", "việt Nam "),
+        ("vvTJNam ", "việt Nam "),
+        ("FAn ", "Phan "),
+        ("MUA MB ", "MUA MUA "),
         ("VVTJ ", "VIỆT "),
     ];
     check(&cases);

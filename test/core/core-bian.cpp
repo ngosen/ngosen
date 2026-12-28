@@ -277,6 +277,8 @@ namespace {
         check(typed(fixed, "ios nam ", 60), "nhó nam ", "nothing deletes: ios");
         check(typed(fixed, "ip nam ", 60), "ip nam ", "nothing deletes: ip");
         check(typed(fixed, "ios;", 60), "nhó;", "nothing deletes: ios;");
+        check(typed(fixed, "nam docs(ios) ", 60), "nam đóc (nhó) ", "nothing deletes: docs(ios)");
+        check(typed(fixed, "test nam ", 60), "té t nam ", "nothing deletes: test");
         check(typedAt(2, fixed, "ip <<o ", 60), "io ", "nothing deletes: an English word goes on");
         check(typedAt(2, fixed, "ip <<<o ", 60), "thôi ", "nothing deletes: an English word erased");
     }

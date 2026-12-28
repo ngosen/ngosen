@@ -11,6 +11,8 @@ use std::sync::LazyLock;
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
 use super::{Spelling, shown, with_case_of, word};
 use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
+use crate::syllable::is_syllable;
+use crate::text::without_tones;
 
 pub(super) const TONE_KEYS: &str = "sfrxj";
 
@@ -90,6 +92,9 @@ fn has_inner_capital(keys: &str) -> bool {
         if first.is_ascii_lowercase() && second.is_ascii_uppercase())
 }
 
+/// How many words Backspace can go back to.
+const WORDS_REMEMBERED: usize = 32;
+
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
 const SHARED_WORD_LETTERS: usize = 4;
 
@@ -123,6 +128,77 @@ struct Ended {
     text: String,
     /// Kept as typed.
     english: bool,
+    /// No Vietnamese word, but not known as English either.
+    foreign: bool,
+    /// What the field has between it and the next word, less a Space in the text of that one.
+    after: String,
+    /// No Space or mark typed parts it from what follows.
+    joined: bool,
+    /// Backspace took letters off its end.
+    cut: bool,
+}
+
+impl Ended {
+    fn new(typed: String, keys: String, toned: bool, text: String) -> Self {
+        Self {
+            typed,
+            keys,
+            toned,
+            text,
+            english: false,
+            foreign: false,
+            after: String::new(),
+            joined: true,
+            cut: false,
+        }
+    }
+
+    /// Text that is no word of the run, such as a number.
+    fn mark(after: String) -> Self {
+        Self {
+            after,
+            joined: false,
+            ..Self::new(String::new(), String::new(), false, String::new())
+        }
+    }
+
+    /// Whether `text` is the word up to its vowels, with the consonants after them gone.
+    fn loses_only_its_final(&self, text: &str) -> bool {
+        let is_consonant = |c: char| c.is_ascii_alphabetic() && !"aeiouy".contains(c);
+        let code = &self.keys[..self.keys.len() - usize::from(self.toned)];
+        shown(&code.to_lowercase())
+            .strip_prefix(text)
+            .is_some_and(|rest| !rest.is_empty() && rest.chars().all(is_consonant))
+            && !text.ends_with(is_consonant)
+    }
+
+    /// The keys that show its text, None where no key ends there.
+    fn open_keys(&self) -> Option<&str> {
+        if self.keys.is_empty() || self.text.is_empty() {
+            return None;
+        }
+        if !self.cut || self.english || self.foreign {
+            return Some(&self.keys);
+        }
+        let text = self.text.trim_start().to_lowercase();
+        let text = without_tones(&text).0;
+        (1..=self.keys.len())
+            .rev()
+            .map(|end| &self.keys[..end])
+            .find(|keys| {
+                let shown = shown(&keys.to_lowercase());
+                // Without its final `viê` would be shown as `via`.
+                shown == text || keys.len() == 2 && self.loses_only_its_final(&text)
+            })
+    }
+}
+
+/// The words as the field shows them.
+fn text_of(words: &[Ended]) -> String {
+    words
+        .iter()
+        .flat_map(|word| [word.text.as_str(), word.after.as_str()])
+        .collect()
 }
 
 /// A word the open keys end as.
@@ -198,21 +274,16 @@ pub(crate) struct Typing {
     keys: String,
     /// The word `keys` ended as, open again after the Space behind it went.
     reopened: Option<Ended>,
-    /// The words since the last Space typed, and after that Space the ones before it.
+    /// The words before the open one, the last ones only.
     ended: Vec<Ended>,
     space: Space,
     /// `keys` stay as typed: those of an English word opened again, or of the unit after a number.
     english: bool,
-    /// Digits typed right before the next key.
-    digits: usize,
     /// What the last key kept as English and the Vietnamese it stands for, as the field would show
     /// them, with the Space or mark typed after.
     kept_english: Option<(String, String)>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
-    before: Before,
-    /// The last key ended a word that is no Vietnamese.
-    ended_english: bool,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -275,25 +346,101 @@ impl Typing {
 
     /// The words the open one runs together with.
     fn run(&self) -> &[Ended] {
-        if self.space == Space::Shown {
-            &self.ended
-        } else {
-            &[]
+        if self.space == Space::Typed {
+            return &[];
         }
+        let runs_on = |word: &&Ended| word.joined && (!word.cut || word.english || word.foreign);
+        let run = self.ended.iter().rev().take_while(runs_on).count();
+        &self.ended[self.ended.len() - run..]
+    }
+
+    /// How many words come before the run.
+    fn before_run(&self) -> usize {
+        self.ended.len() - self.run().len()
+    }
+
+    /// The word before the run, when only Spaces part them.
+    fn before(&self) -> Before {
+        let last = self.ended[..self.before_run()].last();
+        let Some(last) = last.filter(|word| !word.typed.is_empty()) else {
+            return Before::default();
+        };
+        let space = self.space == Space::Typed || !last.after.is_empty();
+        if !space || !last.after.chars().all(|c| c == ' ') {
+            return Before::default();
+        }
+        Before {
+            capitals: in_capitals(&last.typed),
+            english: last.english || last.foreign,
+        }
+    }
+
+    /// The open keys belong to an English word already in the field.
+    fn english_goes_on(&self) -> bool {
+        let last = self.run().last();
+        self.space == Space::None && last.is_some_and(|word| word.english && word.after.is_empty())
+    }
+
+    /// `100ml` and `200k` are no Vietnamese words.
+    fn after_digit(&self) -> bool {
+        self.space == Space::None
+            && (self.ended.last())
+                .is_some_and(|word| word.after.ends_with(|c: char| c.is_ascii_digit()))
+    }
+
+    /// Ends the run with `after` behind it in the field.
+    fn settle(&mut self, after: &str) {
+        self.space = Space::None;
+        self.keys.clear();
+        self.reopened = None;
+        self.english = false;
+        match self.ended.last_mut() {
+            Some(last) => {
+                last.after.push_str(after);
+                last.joined &= after.is_empty();
+            }
+            None if !after.is_empty() => self.ended.push(Ended::mark(after.to_owned())),
+            None => {}
+        }
+        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
+        self.ended.drain(..old);
+    }
+
+    /// Takes the field's word for what stands before the cursor, where no key told.
+    pub(crate) fn note_text_before(&mut self, text: &str, rules: Rules) {
+        if !self.ended.is_empty() || !self.keys.is_empty() || self.space != Space::None {
+            return;
+        }
+        let line = text.rsplit('\n').next().unwrap_or_default();
+        let end = line.trim_end_matches(|c: char| !c.is_alphabetic()).len();
+        let start = line[..end]
+            .rfind(|c: char| !c.is_alphanumeric())
+            .map_or(0, |at| {
+                at + line[at..].chars().next().map_or(0, char::len_utf8)
+            });
+        let (word, after) = (&line[start..end], &line[end..]);
+        if word.is_empty() || !word.is_ascii() {
+            self.settle(after);
+            return;
+        }
+        self.ended.push(Ended {
+            foreign: !is_syllable(&word.to_lowercase())
+                || rules.is_english(word, Before::default()),
+            after: after.to_owned(),
+            joined: after.is_empty(),
+            // The keys that typed it are unknown.
+            ..Ended::new(word.to_owned(), String::new(), false, word.to_owned())
+        });
     }
 
     /// The keys and the text of the words joined by tone keys, the open one included.
     pub(crate) fn joined(&self) -> Option<(String, String)> {
-        let (mut keys, mut text) = (String::new(), String::new());
-        for word in self.run() {
-            keys.push_str(&word.typed);
-            text.push_str(&word.text);
-        }
-        if !self.keys.is_empty() || !keys.is_empty() {
-            keys.push_str(&self.keys);
-            text.push_str(&self.preedit());
-        }
-        (!keys.is_empty()).then_some((keys, text))
+        let mut keys: String = self.run().iter().map(|word| word.typed.as_str()).collect();
+        let mut text = text_of(self.run());
+        keys.push_str(&self.keys);
+        text.push_str(&self.preedit());
+        let open = !self.keys.is_empty() || self.space == Space::Shown;
+        (open && !keys.is_empty()).then_some((keys, text))
     }
 
     /// `c` is the character `key_val` types, if any.
@@ -306,35 +453,7 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
-        self.ended_english = false;
-        let before = self.before;
-        let last = (Some(self.keys.as_str()).filter(|keys| !keys.is_empty()))
-            .or_else(|| self.run().last().map(|word| word.typed.as_str()));
-        let last_in_capitals = last.is_some_and(in_capitals);
-        let digits = std::mem::take(&mut self.digits);
-        let had_keys = !self.keys.is_empty();
-        // `100ml` and `200k` are no Vietnamese words.
-        self.english |= digits > 0 && c.is_some_and(|c| c.is_ascii_alphabetic()) && !shortcut;
-        let step = self.key_after(key_val, c, shortcut, rules);
-        self.before = match c {
-            _ if shortcut => Before::default(),
-            Some(' ') => Before {
-                capitals: last_in_capitals,
-                english: self.ended_english,
-            },
-            Some(c) if c.is_ascii_alphanumeric() => before,
-            None if key_val == KEY_BACKSPACE && had_keys => before,
-            _ => Before::default(),
-        };
-        // Those before a unit still count once it is erased.
-        self.digits = match c {
-            _ if shortcut => 0,
-            _ if key_val == KEY_BACKSPACE => digits.saturating_sub(usize::from(!had_keys)),
-            Some(c) if c.is_ascii_digit() => digits + usize::from(self.keys.is_empty()),
-            Some(c) if c.is_ascii_alphabetic() && !self.keys.is_empty() => digits,
-            _ => 0,
-        };
-        step
+        self.key_after(key_val, c, shortcut, rules)
     }
 
     fn key_after(&mut self, key_val: u32, c: Option<char>, shortcut: bool, rules: Rules) -> Step {
@@ -380,7 +499,9 @@ impl Typing {
         if let Some(word) = self.reopened.take() {
             // The key that ended the word goes: its tone key, or the Space of a shortcut.
             if word.toned
-                || shown(&self.keys.to_lowercase()) == word.text.trim_start().to_lowercase()
+                || word.foreign
+                || word.cut
+                || shown(&self.keys.to_lowercase()) == word.text.to_lowercase()
             {
                 self.keys.pop();
             }
@@ -389,14 +510,7 @@ impl Typing {
         } else if self.space != Space::None {
             self.space = Space::None;
         } else {
-            // A field that cannot open an English word again still edits it letter by letter.
-            let mut last = self.ended.pop().filter(|word| word.english);
-            self.ended.clear();
-            if let Some(word) = &mut last {
-                word.keys.pop();
-                word.text.pop();
-            }
-            self.ended.extend(last.filter(|word| !word.keys.is_empty()));
+            self.erase_ended();
         }
         Step {
             used,
@@ -404,37 +518,82 @@ impl Typing {
         }
     }
 
+    /// The field lost its last character, which no open key stands for.
+    fn erase_ended(&mut self) {
+        let Some(last) = self.ended.last_mut() else {
+            return;
+        };
+        if last.after.pop().is_some() {
+            last.joined |= last.after.is_empty();
+        } else {
+            last.text.pop();
+            last.cut = true;
+            if last.english || last.foreign {
+                last.typed.pop();
+                last.keys.pop();
+            }
+        }
+        // The Space in its text stays behind.
+        let space = last.text == " ";
+        if space {
+            last.text.clear();
+        }
+        if last.text.is_empty() && last.after.is_empty() {
+            self.ended.pop();
+            if space && let Some(before) = self.ended.last_mut() {
+                before.after.push(' ');
+            }
+        }
+    }
+
     /// The text `reopen` takes now, a whole phrase where one was typed.
     pub(crate) fn last_ended(&self) -> Option<&str> {
         let last = self.ended.last()?;
-        (self.space == Space::None && self.keys.is_empty()).then(|| last.text.trim_start())
+        let at_its_end = self.space == Space::None && self.keys.is_empty() && last.after.is_empty();
+        (at_its_end && last.open_keys().is_some()).then_some(last.text.as_str())
+    }
+
+    /// As `last_ended` where Backspace took letters off that word, which must open for more letters.
+    pub(crate) fn cut_word(&self) -> Option<&str> {
+        self.last_ended()
+            .filter(|_| self.ended.last().is_some_and(|word| word.cut))
     }
 
     /// Makes the last word ended the open one again, once Backspace took the Space after it.
     pub(crate) fn reopen(&mut self, text: &str) -> bool {
-        let last = (self.last_ended() == Some(text))
-            .then(|| self.ended.pop())
-            .flatten();
-        let digits = self.digits;
-        self.clear();
-        let Some(last) = last else {
-            self.digits = digits;
+        if self.last_ended() != Some(text) {
+            if !text.is_empty() {
+                self.clear();
+            }
+            return false;
+        }
+        let Some(mut last) = self.ended.pop() else {
             return false;
         };
-        self.keys = last.keys.clone();
+        if last.text.starts_with(' ') {
+            last.text.remove(0);
+            self.space = Space::Shown;
+        }
+        self.keys = last.open_keys().unwrap_or_default().to_owned();
         self.english = last.english;
-        self.reopened = (!last.english).then_some(last);
+        // Letters taken off leave a word its keys spell again.
+        self.reopened = (!last.english && !last.cut).then_some(last);
         true
     }
 
     fn letter(&mut self, c: char, spelling: Spelling) -> Step {
-        // With its Space taken back, an English word goes on.
-        if self.keys.is_empty()
-            && self.space == Space::None
-            && self.ended.last().is_some_and(|word| word.english)
-        {
-            self.ended.clear();
-            self.english = true;
+        // One letter is too little to tell what the word becomes.
+        if self.english && !self.english_goes_on() && self.keys.len() == 1 {
+            self.english = self.after_digit();
+        }
+        if self.keys.is_empty() && self.space == Space::None {
+            self.english |= self.after_digit();
+            // With the Space taken back, the last word goes on.
+            if let Some(last) = self.ended.last()
+                && last.after.is_empty()
+            {
+                self.english |= last.english;
+            }
         }
         if self.english {
             self.keys.push(c);
@@ -453,16 +612,16 @@ impl Typing {
         if let Some((word, keys, toned)) = self.combined(c, spelling) {
             return self.end_with_key(format!("{}{c}", self.keys), keys, toned, &word);
         }
-        if self.reopened.is_some() {
-            let word = self.preedit();
-            self.clear();
-            self.keys.push(c);
-            return Step::commit(word);
+        if let Some(word) = self.reopened.take() {
+            let text = word.text.clone();
+            self.ended.push(word);
+            self.keys = c.to_string();
+            return Step::commit(text);
         }
         // The Space typed is settled once a word starts after it.
         let settled = self.space == Space::Typed;
-        if settled || self.space == Space::None && self.keys.is_empty() {
-            self.clear();
+        if settled {
+            self.settle(" ");
         }
         self.keys.push(c);
         Step::commit(if settled { " " } else { "" }.to_owned())
@@ -492,21 +651,12 @@ impl Typing {
     /// Ends the open word with the last of `typed`, which also shows the Space after it.
     fn end_with_key(&mut self, typed: String, keys: String, toned: bool, word: &str) -> Step {
         let text = format!("{}{}", self.lead(), with_case_of(word, &typed));
-        self.keep_ended(Ended {
-            typed,
-            keys,
-            toned,
-            text: text.clone(),
-            english: false,
-        });
+        self.keep_ended(Ended::new(typed, keys, toned, text.clone()));
         self.space = Space::Shown;
         Step::commit(text)
     }
 
     fn keep_ended(&mut self, word: Ended) {
-        if self.space != Space::Shown {
-            self.ended.clear();
-        }
         self.ended.push(word);
         self.keys.clear();
         self.reopened = None;
@@ -550,11 +700,17 @@ impl Typing {
         if self.reopened.is_some() {
             return None;
         }
-        if self.english {
-            return Some((0, self.keys.clone()));
+        let goes_on = self.english_goes_on();
+        // As in `letter`, unless nothing longer turns up.
+        let one_letter = self.keys.len() == 1 && !goes_on && !self.after_digit();
+        if self.english && !one_letter {
+            let last = self.run().last().filter(|_| goes_on);
+            let start = last.map_or("", |word| word.typed.as_str());
+            let first = self.run().len() - usize::from(goes_on);
+            return Some((first, format!("{start}{}", self.keys)));
         }
         let run = self.run();
-        (0..=run.len()).find_map(|first| {
+        let found = (0..=run.len()).find_map(|first| {
             let words = run[first..].iter().map(|word| word.typed.as_str());
             let keys: String = words.clone().chain([self.keys.as_str()]).collect();
             let before = match first.checked_sub(1) {
@@ -562,13 +718,14 @@ impl Typing {
                     capitals: in_capitals(&run[last].typed),
                     english: false,
                 },
-                None => self.before,
+                None => self.before(),
             };
             let kept = words.take(1).any(has_inner_capital)
                 || has_inner_capital(&self.keys) && first == run.len()
                 || rules.is_english(&keys, before);
             kept.then_some((first, keys))
-        })
+        });
+        found.or_else(|| self.english.then(|| (run.len(), self.keys.clone())))
     }
 
     fn end(&mut self, c: Option<char>, rules: Rules) -> Step {
@@ -582,22 +739,37 @@ impl Typing {
         if c == Some(' ') && (self.keys.is_empty() || ending.is_some()) {
             return self.end_with_space(ending);
         }
-        let ended_english = ending.is_none() && self.keys.len() > 1;
-        let last = if self.keys.is_empty() {
-            self.lead_before(c).to_owned()
-        } else {
-            let typed = ending.map_or_else(
-                || self.keys.clone(),
-                |ending| with_case_of(&ending.word, &self.keys),
-            );
-            format!("{}{typed}", self.lead())
-        };
         let after: String = c.into_iter().collect();
-        self.clear();
-        self.ended_english = ended_english;
+        let mut commit = self.lead_before(c).to_owned();
+        if self.keys.is_empty() {
+            commit.push_str(&after);
+            self.settle(&commit);
+        } else {
+            let foreign = ending.is_none();
+            let (word, keys, toned) = ending.map_or_else(
+                || (self.keys.clone(), self.keys.clone(), false),
+                |ending| {
+                    (
+                        with_case_of(&ending.word, &self.keys),
+                        ending.keys,
+                        ending.toned,
+                    )
+                },
+            );
+            let text = format!("{}{word}", self.lead());
+            commit = format!("{text}{after}");
+            self.keep_ended(Ended {
+                foreign,
+                ..Ended::new(self.keys.clone(), keys, toned, text)
+            });
+            self.settle(&after);
+        }
+        if c.is_none() {
+            self.clear();
+        }
         Step {
             used: c.is_some(),
-            commit: last + &after,
+            commit,
             change: None,
         }
     }
@@ -620,7 +792,7 @@ impl Typing {
         keys: &str,
         ending: Option<Ending>,
     ) -> Step {
-        let run: String = (self.run()[first..].iter().map(|word| word.text.as_str())).collect();
+        let run = text_of(&self.run()[first..]);
         let (mut open, mut vietnamese) = (String::new(), String::new());
         let mut after: String = c.into_iter().collect();
         if self.keys.is_empty() {
@@ -649,28 +821,30 @@ impl Typing {
         let vietnamese = format!("{run}{vietnamese}{after}").trim_start().to_owned();
         let kept = format!("{keys}{after}");
         let mut shown = format!("{lead}{keys}");
-        self.clear();
-        self.ended_english = true;
+        self.ended.truncate(self.before_run() + first);
+        self.keep_ended(Ended {
+            english: true,
+            ..Ended::new(keys.to_owned(), keys.to_owned(), false, shown.clone())
+        });
         self.kept_english = (kept != vietnamese).then_some((kept, vietnamese));
         let commit = if c == Some(' ') {
             // The Space stays open for Backspace, which then opens the word at its keys.
+            self.settle("");
             self.space = Space::Typed;
-            self.ended.push(Ended {
-                typed: keys.to_owned(),
-                keys: keys.to_owned(),
-                toned: false,
-                text: shown.clone(),
-                english: true,
-            });
             self.space_in_field = open.is_empty();
             if open.is_empty() { after } else { open }
         } else {
             shown.push_str(&after);
+            self.settle(&after);
             open + &after
         };
+        if c.is_none() {
+            self.ended.clear();
+        }
+        let old = run.clone() + &commit;
         Step {
             used: c.is_some(),
-            change: (!run.is_empty()).then(|| (run + &commit, shown)),
+            change: (!run.is_empty() && old != shown).then_some((old, shown)),
             commit,
         }
     }
@@ -697,22 +871,29 @@ impl Typing {
         {
             return step;
         }
-        let open = self.space == Space::Typed;
-        // `cargo test ./a` keeps the Space it has.
-        let english = self.ended.last().is_some_and(|word| word.english);
-        self.clear();
-        if !open {
+        let after: String = c.into_iter().collect();
+        if self.space != Space::Typed {
+            self.settle(&after);
+            if c.is_none() {
+                self.clear();
+            }
             return Step::default();
         }
-        let after: String = c.into_iter().collect();
+        // `cargo test ./a` keeps the Space it has.
+        let english = self.ended.last().is_some_and(|word| word.english);
         let lead = if !english && matches!(c, Some(',' | '.')) {
             ""
         } else {
             " "
         };
+        let commit = format!("{lead}{after}");
+        self.settle(&commit);
+        if c.is_none() {
+            self.clear();
+        }
         Step {
             used: c.is_some(),
-            commit: format!("{lead}{after}"),
+            commit,
             change: None,
         }
     }
@@ -731,14 +912,14 @@ impl Typing {
             Some((first, typed, phrase))
         })?;
         let phrase = with_case_of(phrase, &typed);
-        let shown: String = run[first..].iter().map(|word| word.text.as_str()).collect();
+        let shown = text_of(&run[first..]);
         let lead = if first < run.len() {
             if shown.starts_with(' ') { " " } else { "" }
         } else {
             self.lead()
         };
         let text = format!("{lead}{phrase}");
-        self.ended.truncate(first);
+        self.ended.truncate(self.before_run() + first);
         // Words already in the field change there, with the Space or keys after them.
         let step = if shown.is_empty() {
             Step::commit(text.clone())
@@ -750,13 +931,12 @@ impl Typing {
                 commit: rest,
             }
         };
-        self.keep_ended(Ended {
-            typed: format!("{typed}{PHRASE_KEY}"),
-            keys: typed,
-            toned: false,
+        self.keep_ended(Ended::new(
+            format!("{typed}{PHRASE_KEY}"),
+            typed,
+            false,
             text,
-            english: false,
-        });
+        ));
         self.space = Space::Shown;
         Some(step)
     }
@@ -789,7 +969,7 @@ impl Typing {
     pub(crate) fn shorter_way(&self, level: BianLevel) -> Option<ShorterWay> {
         let last = self.ended.last()?;
         let open = self.space == Space::None || !self.keys.is_empty();
-        if open || last.english || last.typed != last.keys {
+        if open || last.english || last.foreign || last.typed != last.keys {
             return None;
         }
         let word = last.text.trim_start();
@@ -812,15 +992,11 @@ impl Typing {
         let commit = ending.map_or_else(String::new, |ending| {
             let word = with_case_of(&ending.word, &self.keys);
             let text = format!("{}{word}", self.lead());
-            self.keep_ended(Ended {
-                typed: self.keys.clone(),
-                keys: ending.keys,
-                toned: ending.toned,
-                text: text.clone(),
-                english: false,
-            });
+            let typed = self.keys.clone();
+            self.keep_ended(Ended::new(typed, ending.keys, ending.toned, text.clone()));
             text
         });
+        self.settle("");
         self.space = Space::Typed;
         Step::commit(commit)
     }

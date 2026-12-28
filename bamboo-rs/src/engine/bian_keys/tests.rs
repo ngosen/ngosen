@@ -377,10 +377,85 @@ fn an_english_word_before_tips_the_scale() {
         ("co ver ", "co vẻ "),
         ("ver ", "vẻ "),
         ("new, ver ", "new, vẻ "),
-        ("new  ver ", "new  vẻ "),
+        ("new  ver ", "new  ver "),
         ("new vvtjver ", "new việt vẻ "),
         ("new vet<r ", "new ver "),
     ]);
+}
+
+#[test]
+fn erasing_back_finds_the_words_before() {
+    let cases = [
+        ("vvtj klg nam <<<<<<g ", "việt không "),
+        ("mixed nam <<<<<<r ", "mixer "),
+        ("vvtjnam <<<<<<s ", "viết "),
+        ("vvtq <<j", "việt "),
+        // The word before still counts for the next one.
+        ("new nam <<<<ver ", "new ver "),
+        ("CANON < EOS ", "CANON NGÓ "),
+        ("CANON  EOS ", "CANON  NGÓ "),
+        ("CANON !<EOS ", "CANON NGÓ "),
+        ("CANON EOS <<S ", "CANON NGÓ "),
+        // An English word erased halfway and typed on.
+        ("dashb<<<hboard ", "dashboard "),
+        ("dashb<<<<shboard ", "dashboard "),
+        ("vvtj dashboard <<<<<oard ", "việt dashboard "),
+        ("dashboard nam <<<<<<<<ard ", "dashboard "),
+        // Too little is left to tell, so the keys decide anew.
+        ("test <<<<<vvtj", "việt "),
+        ("test <<<<pnj ", "tợn "),
+    ];
+    let mut wrong = Vec::new();
+    for (keys, want) in cases {
+        let mut engine = engine();
+        engine.english_words = Arc::new(["dashboard".to_owned()].into_iter().collect());
+        let shown = typed(&mut engine, keys);
+        if shown != want {
+            wrong.push((keys, shown, want));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    check_at(BianLevel::Shortcuts, &[("12k <<k ", "12k ")]);
+}
+
+#[test]
+fn letters_go_on_with_a_word_cut_short() {
+    let erased = |keys: &str, erased: usize, more: &str| {
+        let mut engine = engine();
+        engine.english_words = Arc::new(["dashboard".to_owned()].into_iter().collect());
+        let mut text = typed(&mut engine, keys);
+        // A held Backspace takes characters off the field without opening the word.
+        for _ in 0..erased {
+            let used = engine.process_key_event(KEY_BACKSPACE, 0);
+            assert!(!used || text.ends_with(' '), "{keys:?}");
+            text.pop();
+        }
+        if let Some(word) = engine.bian_cut_word() {
+            assert!(text.ends_with(&word), "{text:?} should end with {word:?}");
+            text.truncate(text.len() - word.len());
+            engine.reopen_committed(&word);
+        }
+        text + &typed(&mut engine, more)
+    };
+    assert_eq!(erased("vvtj nam ", 6, "tj "), "việt ");
+    assert_eq!(erased("vvtj nam ", 8, "vtj "), "việt ");
+    assert_eq!(erased("vvtj dashboard nam ", 9, "oard "), "việt dashboard ");
+    assert_eq!(erased("vvtj dashboard ", 9, "pif "), "việt đời ");
+}
+
+#[test]
+fn the_text_before_the_cursor_counts() {
+    let after = |text: &str, keys: &str| {
+        let mut engine = engine();
+        engine.english_words = Arc::new(["dashboard".to_owned()].into_iter().collect());
+        engine.note_text_before(text);
+        typed(&mut engine, keys)
+    };
+    assert_eq!(after("một new ", "ver "), "ver ");
+    assert_eq!(after("một nam ", "ver "), "vẻ ");
+    assert_eq!(after("một ", "ver "), "vẻ ");
+    assert_eq!(after("cái dashb", "vvtj "), "việt ");
+    assert_eq!(after("cái dash", "board "), "board ");
 }
 
 #[test]
@@ -672,4 +747,82 @@ fn every_phrase_is_typed_and_hinted() {
             .iter()
             .any(|hint| hint.keys == "on;" && hint.phrase == "thế nào")
     );
+}
+
+/// Backspace back to where `keys` left off must leave nothing behind, whatever was typed since.
+fn typed_with_slip(right: &str, slip: &str, rest: &str) -> Option<String> {
+    let mut engine = engine();
+    engine.english_words = Arc::new(["dashboard".to_owned()].into_iter().collect());
+    let mut text = typed(&mut engine, right);
+    let want = text.clone();
+    let mut go = |engine: &mut BambooEngine, keys: &str| {
+        for c in keys.chars() {
+            let open = engine.preedit_text.len();
+            let mut field = std::mem::take(&mut text);
+            field.truncate(field.len() - open);
+            if c == '<' && open == 0 {
+                let last = engine.bian_last_ended().unwrap_or_default();
+                engine.reopen_committed(&last);
+                if !last.is_empty() {
+                    field.truncate(field.len() - last.len());
+                }
+            }
+            let used = engine.process_key_event(if c == '<' { KEY_BACKSPACE } else { c as u32 }, 0);
+            field.push_str(&engine.pull_commit());
+            if let Some((old, new)) = engine.pull_field_change() {
+                assert!(field.ends_with(&old), "{field:?} should end with {old:?}");
+                field.truncate(field.len() - old.len());
+                field.push_str(&new);
+            }
+            match c {
+                '<' if !used => drop(field.pop()),
+                c if !used => field.push(c),
+                _ => {}
+            }
+            text = field + &engine.preedit_text;
+        }
+        text.clone()
+    };
+    let mut shown = go(&mut engine, slip);
+    for _ in 0..80 {
+        if shown == want {
+            return Some(go(&mut engine, rest));
+        }
+        shown = go(&mut engine, "<");
+    }
+    None
+}
+
+#[test]
+fn typing_on_after_erasing_a_slip_is_as_without_it() {
+    let words =
+        "vvtj nam klg dashboard test docs oks tli mixed ios new ver abstract 12k hcj CANON EOS";
+    let words: Vec<&str> = words.split(' ').collect();
+    let pick = |seed: usize, n: usize| {
+        let words = (0..n).map(|i| words[(seed / 7usize.pow(i as u32) + i * 5) % words.len()]);
+        words.collect::<Vec<_>>().join(" ") + " "
+    };
+    let (mut tried, mut never, mut wrong) = (0, 0, Vec::new());
+    for seed in 0..6000 {
+        let line = pick(seed, 4);
+        let at = 1 + seed * 13 % (line.len() - 1);
+        let slip = pick(seed * 31 + 3, 1 + seed % 3);
+        let slip = &slip[..slip.len() - seed % 4 % slip.len()];
+        let (right, rest) = line.split_at(at);
+        let want = typed_with_slip(&line, "", "");
+        tried += 1;
+        match typed_with_slip(right, slip, rest) {
+            None => never += 1,
+            shown if shown != want => wrong.push((
+                right.to_owned(),
+                slip.to_owned(),
+                rest.to_owned(),
+                shown,
+                want,
+            )),
+            _ => {}
+        }
+    }
+    assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+    assert!(never * 100 < tried, "{never} of {tried} never got back");
 }

@@ -230,6 +230,8 @@ namespace {
                 check(typedAt(2, kind, "klg nam <<<", gap), "không n", what);
                 check(typedAt(2, kind, "k <<lg ", gap), "khônlg ", what);
                 check(typedAt(2, kind, "klg nam <<<<<<<<<<", gap), "", what);
+                check(typedAt(2, kind, "vvtj nam <<<<<<tj ", gap), "việt ", what);
+                check(typedAt(2, kind, "vvtj dashboard nam <<<<<<<<<oard ", gap), "việt dashboard ", what);
             }
         }
     }
@@ -255,6 +257,11 @@ namespace {
                               {"ip ^", "nhơ "},
                               {"vvtj ios ^nam ", "việt nhó nam "},
                               {"mixed <<r ", "mixer "},
+                              {"vvtj klg nam <<<<<<g ", "việt không "},
+                              {"vvtj nam klg <<<<<<<<<<s ", "viết "},
+                              {"dashboard nam <<<<<<<<ard ", "dashboard "},
+                              {"dashb<<<hboard ", "dashboard "},
+                              {"vvtj test nam <<<<<<<xt ", "việt text "},
                               {"ios <<<", "i"},
                               {"ios <s nam ", "ioss nam "},
                               {"vvtjios <<n ", "việt ion "},

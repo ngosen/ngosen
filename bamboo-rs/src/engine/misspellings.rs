@@ -166,6 +166,7 @@ impl BambooEngine {
     /// after Backspace, when what lags is the longer text. An empty report tells nothing: some
     /// terminals never give another.
     pub(crate) fn note_text_before(&mut self, text: &str) {
+        self.note_text_before_bian(text);
         let open = leaves_sentence_open(text) == Some(true);
         // A report from before the full stop was typed still shows the sentence open.
         if self.erased_words {

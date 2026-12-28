@@ -103,6 +103,23 @@ impl BambooEngine {
         Some(self.encode_text(last))
     }
 
+    /// As `bian_last_ended` where Backspace took letters off that word: the front end opens it before
+    /// the next letter, which then goes on with its keys.
+    pub fn bian_cut_word(&self) -> Option<String> {
+        let word = self.bian_open()?.cut_word()?;
+        Some(self.encode_text(word))
+    }
+
+    /// The end of the text before the cursor, for a word typed where BiAn typed none before it.
+    pub(super) fn note_text_before_bian(&mut self, text: &str) {
+        if let Some(mut bian) = self.bian.take() {
+            if !bian.telex {
+                bian.note_text_before(text, self.bian_rules());
+            }
+            self.bian = Some(bian);
+        }
+    }
+
     /// Opens the word ended last again. The front end calls this only after Backspace took the
     /// Space after that word, with the field ending in `text`.
     pub(super) fn reopen_bian(&mut self, text: &str) {

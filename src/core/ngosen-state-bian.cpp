@@ -101,6 +101,19 @@ namespace ngosen {
         return word;
     }
 
+    // A letter after a word Backspace cut short goes on with the keys of what is left.
+    void TypingState::openCutBianWord(uint32_t sym) {
+        if (!bian() || !oldPreBuffer_.empty() || sym > 0x7f || std::isalpha(static_cast<int>(sym)) == 0)
+            return;
+        const uintptr_t        engine = bambooEngine_.handle();
+        const UniqueCPtr<char> cut(EnginePullBianCutWord(engine));
+        const std::string      word = cut ? cut.get() : "";
+        if (word.empty() || !bianWordsInField(word))
+            return;
+        EngineReopenCommitted(engine, word.c_str());
+        oldPreBuffer_ = word;
+    }
+
     bool TypingState::reopenBianWord(KeyPress& keyEvent) {
         std::string       deletedPart;
         std::string       addedPart;

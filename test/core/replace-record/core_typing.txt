@@ -1615,6 +1615,8 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=none wait=key report ended=key went to another field after 0 ms
 Replace: method=surrounding wait=key report ended=committed after 20 ms
 Replace: method=surrounding wait=key report ended=committed after 20 ms

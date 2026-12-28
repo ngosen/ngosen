@@ -1824,7 +1824,7 @@ namespace ngosen {
         current_backspace_count_ = 0;
         pending_commit_string_.clear();
         logReplaceEnd("committed");
-        if (ngosen::losesDelInsideKeyEvent(host_->field())) {
+        if (ngosen::takesCommitAsKeyText(host_->field())) {
             pending_commit_string_ = std::move(out);
             deferCommit();
             pending_commit_string_.clear();

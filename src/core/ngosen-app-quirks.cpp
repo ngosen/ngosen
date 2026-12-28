@@ -175,9 +175,9 @@ namespace ngosen {
         return !field.surroundingText && (isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
     }
 
-    bool losesDelInsideKeyEvent(const Field& field) {
-        // Ghostty takes text that fcitx5-gtk hands it with a key for that key's own text, and in the kitty
-        // keyboard protocol it reports a key with control characters by its code. VTE has no such protocol.
+    bool takesCommitAsKeyText(const Field& field) {
+        // In the kitty keyboard protocol Ghostty reports a key whose text has a DEL by its code, and an Enter
+        // with text sends only the text. fcitx5-gtk4 hands over what is committed during a key along with it.
         return field.frontend == "dbus" && appName(field) == "com.mitchellh.ghostty";
     }
 

@@ -450,6 +450,7 @@ namespace {
         check(typedAt(2, apps()[0], "y  nam ", 60), "em  nam ", "preedit, a second Space");
         check(typed(apps()[0], "ios nam ", 60), "nhó nam ", "preedit, an English word");
         check(typed(apps()[0], "ip nam ", 60), "ip nam ", "preedit, an English word still open");
+        check(typed(apps()[0], "mixedx ", 60), "mĩ nghễ ", "preedit, a tone key after a listed word");
         check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
         realMode = ngosen::Mode::Sen;
     }

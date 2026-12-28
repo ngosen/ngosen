@@ -205,6 +205,8 @@ Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=forwarded backspaces wait=copy ended=event after 50 ms

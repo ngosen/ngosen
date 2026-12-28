@@ -493,6 +493,11 @@ namespace {
         check(text == "doc ", "terminal on GNOME: odc is fixed", text);
         text = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "doc ", "terminal on GNOME: Backspace only deletes, as backspaces forwarded while it is held are lost", text);
+        Field console           = makeField("ibus", false, "org.gnome.Ptyxis");
+        console.relayedByShell  = true;
+        held.quirks.erasesOnDel = true;
+        text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;

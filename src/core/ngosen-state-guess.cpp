@@ -88,8 +88,8 @@ namespace ngosen {
     bool TypingState::terminalHoldsLastWord() const {
         constexpr uint64_t NoticeFixUs = 5000000;
         const Field        field       = host_->field();
-        return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && !ngosen::keepsLastEditPerTurn(field) &&
-            typedBeforeCursor(lastWord_);
+        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !ngosen::keepsLastEditPerTurn(field);
+        return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && erases && typedBeforeCursor(lastWord_);
     }
 
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.

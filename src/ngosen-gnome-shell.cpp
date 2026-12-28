@@ -216,7 +216,10 @@ namespace ngosen {
         clicks_asked_us_ = now;
         NGOSEN_DEBUG("Ask the GNOME Shell extension to watch for clicks");
         // An extension from before this method answers with an error until the next login.
-        click_call_ = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "WatchClicks").callAsync(ReplyTimeoutUs, [](fcitx::dbus::Message&) { return true; });
+        click_call_ = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "WatchClicks").callAsync(ReplyTimeoutUs, [this](fcitx::dbus::Message& reply) {
+            clicks_watched_ = !reply.isError();
+            return true;
+        });
     }
 
     void GnomeShellWatcher::askOverview() {
@@ -319,6 +322,7 @@ namespace ngosen {
             extension_active_ = false;
             // A reloaded extension has forgotten the watch.
             clicks_asked_us_ = 0;
+            clicks_watched_  = false;
             for (const auto& field : fields) {
                 if (field.key() == "state" && field.value().signature() == "d")
                     extension_active_ = field.value().dataAs<double>() == ExtensionActive;

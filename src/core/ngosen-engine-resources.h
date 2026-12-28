@@ -88,7 +88,7 @@ namespace ngosen {
             return anyPtyHidesInput();
         }
 
-        // Whether a click in this field is sure to reach us even when its app tells nothing.
+        // Whether a click in this field reaches us even when its app tells nothing.
         virtual bool seesClicksIn(const Field& /*field*/) const {
             return false;
         }

@@ -50,6 +50,11 @@ namespace ngosen {
         // Asks the extension to tell clicks for a while; called for each typed key.
         void watchClicks();
 
+        // Whether the extension took the last request.
+        bool tellsClicks() const {
+            return extension_active_ && clicks_watched_;
+        }
+
         // Whether the running extension can press keys, which reach X11 windows like typed ones.
         const bool* pressesKeys() const {
             return &presses_keys_;
@@ -101,6 +106,7 @@ namespace ngosen {
         std::string                             version_;
         bool                                    watch_portal_     = false;
         bool                                    extension_active_ = false;
+        bool                                    clicks_watched_   = false;
         bool                                    drops_keys_       = false;
         bool                                    presses_keys_     = false;
         bool                                    clicks_untold_    = false;

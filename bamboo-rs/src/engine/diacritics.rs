@@ -315,6 +315,8 @@ pub struct Learning {
     recency: Mutex<Recency>,
     /// The words of the user's own file, in lowercase.
     own_words: Mutex<HashSet<String>>,
+    /// Those the user added on their own, not in a phrase.
+    own_alone: Mutex<HashSet<String>>,
 }
 
 /// The lists as this process has them, and as their files held them when last read or written:
@@ -344,14 +346,24 @@ impl Learning {
             lists: Mutex::default(),
             recency: Mutex::default(),
             own_words: Mutex::default(),
+            own_alone: Mutex::default(),
         }
     }
 
-    pub fn set_own_words<'a>(&self, words: impl Iterator<Item = &'a String>) {
-        let words = words
-            .map(|w| crate::text::without_tone_position(&w.to_lowercase()))
-            .collect();
+    pub fn set_own_words(&self, phrases: &[Vec<String>]) {
+        let key = |word: &String| crate::text::without_tone_position(&word.to_lowercase());
+        let words = phrases.iter().flatten().map(key).collect();
+        let alone = phrases.iter().filter(|phrase| phrase.len() == 1);
+        let alone = alone.flatten().map(key).collect();
         *(self.own_words.lock()).unwrap_or_else(|e| e.into_inner()) = words;
+        *(self.own_alone.lock()).unwrap_or_else(|e| e.into_inner()) = alone;
+    }
+
+    /// Whether the user added `word` itself, not only a phrase with it.
+    pub fn has_own_word_alone(&self, word: &str) -> bool {
+        (self.own_alone.lock())
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&crate::text::without_tone_position(word))
     }
 
     pub fn has_own_word(&self, word: &str) -> bool {

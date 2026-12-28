@@ -3204,6 +3204,7 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
+        self.bian_change_not_shown();
         if let Some(counted) = self.choice_counted.take() {
             self.uncount(counted);
         }

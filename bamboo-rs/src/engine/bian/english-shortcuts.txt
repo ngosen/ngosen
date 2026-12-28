@@ -229,6 +229,7 @@ asked
 asking
 asks
 asleep
+asp
 aspect
 aspects
 asphalt
@@ -514,6 +515,7 @@ centre
 centres
 centro
 century
+cfo
 chairs
 chambers
 chapters
@@ -1033,6 +1035,7 @@ eric
 ernst
 eroded
 erotic
+erp
 err
 erroneous
 erupted
@@ -1737,10 +1740,12 @@ islander
 islanders
 islands
 isle
+iso
 isolate
 isolated
 isolation
 isotope
+isp
 israel
 israeli
 issue
@@ -1779,6 +1784,7 @@ keyboardist
 keyboards
 keyword
 keywords
+kfc
 killers
 kilometers
 kilometre
@@ -1932,6 +1938,8 @@ motorsports
 mourn
 mouse
 mozart
+mrs
+msg
 myers
 mysticism
 nationalism
@@ -2095,6 +2103,7 @@ owners
 oxford
 oxidation
 oxide
+oxy
 oxygen
 packers
 painters
@@ -2548,8 +2557,10 @@ proxy
 prudent
 prussia
 prussian
+pry
 pseudo
 pseudonym
+psi
 psyche
 psychedelic
 psychiatric
@@ -2832,7 +2843,10 @@ square
 squares
 squash
 squidward
+sri
+ssd
 ssh
+ssl
 ssp
 staff
 stafford
@@ -3151,10 +3165,12 @@ urgent
 urging
 urine
 url
+urn
 uruguay
 usable
 usage
 usb
+usd
 use
 useful
 usefulness
@@ -3163,6 +3179,7 @@ user
 username
 users
 uses
+uss
 usual
 usually
 utmost
@@ -3257,6 +3274,8 @@ wrongs
 wrote
 wrought
 xss
+xxi
+xxx
 years
 yeast
 yellowish

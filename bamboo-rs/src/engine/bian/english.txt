@@ -203,6 +203,7 @@ authorised
 authoritarian
 aux
 auxiliary
+avg
 awful
 aws
 axiom
@@ -1138,6 +1139,7 @@ easter
 eastern
 eateries
 eats
+eau
 ecclesiastical
 ecosystems
 ecstasy
@@ -1457,6 +1459,7 @@ gesture
 gestures
 get
 gibson
+gif
 gift
 gifted
 gifts
@@ -1470,6 +1473,7 @@ gourmet
 governor
 governorate
 governors
+gp
 grab
 grabs
 grain
@@ -1556,6 +1560,7 @@ hast
 haste
 hastings
 hatred
+hd
 headmaster
 headquartered
 headquarters
@@ -1657,6 +1662,7 @@ hot
 hourly
 housed
 housing
+hp
 hudson
 hugs
 humanitarian
@@ -1699,6 +1705,7 @@ indirect
 indonesia
 indonesian
 industries
+inf
 infamous
 infancy
 infant
@@ -1769,6 +1776,8 @@ investor
 investors
 ion
 ions
+ios
+ip
 ipswich
 iran
 iron
@@ -1779,6 +1788,7 @@ itineraries
 itself
 jackson
 jason
+je
 jeffrey
 jeremy
 jerk
@@ -1804,6 +1814,7 @@ joseph
 josh
 joshua
 json
+jun
 justification
 justified
 justify
@@ -1829,6 +1840,7 @@ kissed
 kisses
 kissing
 kit
+km
 korea
 korean
 kosher
@@ -2226,6 +2238,7 @@ muslim
 muslims
 must
 mustard
+mv
 myself
 mysteries
 mysterious
@@ -2315,6 +2328,7 @@ numbering
 numerous
 nursery
 nut
+ny
 oasis
 oberon
 object
@@ -2335,6 +2349,7 @@ offscreen
 offshore
 offspring
 oneself
+ons
 onset
 onsite
 ontario
@@ -2492,6 +2507,7 @@ patrol
 patrols
 patron
 patrons
+pd
 pedestrian
 pension
 pensions
@@ -2525,6 +2541,7 @@ pilgrims
 pins
 pioneered
 pioneering
+pis
 piss
 pissed
 pistol
@@ -2535,6 +2552,7 @@ pittsburgh
 pixel
 pixels
 pizzeria
+pl
 plaster
 pleased
 pleasing
@@ -2559,6 +2577,7 @@ pouring
 poverty
 powered
 powerless
+pp
 practised
 prairie
 praise
@@ -2884,6 +2903,7 @@ roaring
 robertson
 robinson
 rochester
+rom
 rosa
 rose
 roses
@@ -3027,6 +3047,7 @@ sinister
 sins
 sip
 sirius
+sis
 sister
 sisters
 sits
@@ -3217,6 +3238,7 @@ sustainable
 sustained
 sustaining
 swansea
+swf
 symposium
 syracuse
 syria
@@ -3317,6 +3339,7 @@ texts
 textual
 texture
 textures
+th
 theorem
 theories
 therapist
@@ -3499,6 +3522,7 @@ underway
 underworld
 undisclosed
 unfair
+uni
 unison
 unnecessary
 unopposed
@@ -3712,6 +3736,7 @@ worth
 wrap
 wraps
 wrong
+xm
 yard
 yards
 yarn

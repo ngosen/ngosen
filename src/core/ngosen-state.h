@@ -1532,6 +1532,7 @@ namespace ngosen {
         bool                           bianWordsInField(const std::string& words) const;
         std::string                    openBianWordAgain(std::string& deletedPart, std::string& addedPart);
         bool                           reopenBianWord(ngosen::KeyPress& keyEvent);
+        std::optional<LockedWord>      keptEnglish() const;
         void                           swapBianWords();
         void                           swapBianWordsOnceTyped();
         void                           typeTelexWord();

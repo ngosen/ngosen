@@ -439,6 +439,46 @@ namespace {
         check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
         realMode = ngosen::Mode::Sen;
     }
+
+    // The text remembered for apps that report none is for keys that spell their own letters.
+    void testRecentTextStaysOut() {
+        App silent{"silent editor", makeField("dbus", false, "code"), {}};
+        silent.field.keyEventOrderFix = true;
+        for (const std::string keys : {"git <j ", "git a<<j ", "vvtj nam <<<<<j "}) {
+            std::string got[2];
+            for (const bool seesClicks : {false, true}) {
+                FakeResources resources;
+                resources.mutableOptions().inputMethod = "BiAn";
+                resources.seesClicks                   = seesClicks;
+                got[seesClicks ? 1 : 0]                = typed(silent, keys, 60, resources);
+            }
+            check(got[1], got[0], "a word erased back to in a silent editor: " + keys);
+        }
+    }
+
+    // Nautilus puts the '/' that opens its location bar there itself and reports it late (#1731).
+    void testPathAfterUnseenSlash() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            realMode = mode;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            Field bar                              = makeField("ibus", true, "org.gnome.Nautilus.desktop");
+            bar.url                                = true;
+            auto                owned              = std::make_unique<FakeApp>(loop, bar, AppQuirks{.hidesSelectionEnd = true});
+            FakeApp*            app                = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->pageTakesKeyUnreported('/', "/");
+            for (const char c : std::string("bac ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            loop.pump(600);
+            check(app->text(), "/bac ", mode == ngosen::Mode::Sen ? "sen, a path after an unseen slash" : "preedit, a path after an unseen slash");
+        }
+        realMode = ngosen::Mode::Sen;
+    }
 } // namespace
 
 int main() {
@@ -457,6 +497,8 @@ int main() {
     testHint();
     testBoxLeaves();
     testDoubleSpacePeriod();
+    testRecentTextStaysOut();
+    testPathAfterUnseenSlash();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";
     return failures == 0 ? 0 : 1;

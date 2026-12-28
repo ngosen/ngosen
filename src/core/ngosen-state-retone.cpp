@@ -339,6 +339,9 @@ namespace ngosen {
     }
 
     std::string TypingState::recentWordErasedBackTo(uint32_t sym, uint32_t states) const {
+        // BiAn opens its own words again, and its keys spell another word than these letters.
+        if (bian())
+            return {};
         const std::string key = host_->keyText(sym);
         if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !followsRecentText() || key.size() != 1 ||
             !isWordChar(static_cast<unsigned char>(key[0])))

@@ -17,7 +17,7 @@ another word in capitals; after is 1 right after an English word. One with a cap
 
 A word of data/english-common.txt, data/keep-words.txt or the lists now there goes into the list of
 the lowest level where BiAn would change it, when the text has it at least as often as the
-Vietnamese. vietnamese-first.tsv gets those the Vietnamese beats, with the level that starts at.
+Vietnamese. So does a short one in none of them that the text has often. vietnamese-first.tsv gets those the Vietnamese beats, with the level that starts at.
 first-capital.tsv has the words that go the other way with a first capital (`fan`, but Phan), with the
 levels where that spelling is English. after-english.tsv has those that stay as typed only right after
 an English word, spelled as there. not-early.txt has those BiAn does not show
@@ -40,6 +40,9 @@ MIN_ENGLISH = 3
 MIN_VIETNAMESE = 10
 MIN_CAPITALS = 5
 MIN_AFTER_ENGLISH = 5
+# A word in no list, as the abbreviations `ko` and `stt`, goes by its uses alone.
+MIN_UNLISTED = 20
+UNLISTED_LETTERS = 4
 # As EARLY_WORD_LETTERS in typing.rs.
 EARLY_LETTERS = 5
 # Uses for each time the word would flash in the middle of Vietnamese.
@@ -108,6 +111,12 @@ def main() -> None:
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
         known = shared | listed.keys() | {word for word in AFTER_ENGLISH_BY_HAND if word.islower()}
+        for word in counts.shown.keys() - known:
+            if (
+                len(word) <= UNLISTED_LETTERS
+                and counts.of(word, "lower", "first")[0] >= MIN_UNLISTED
+            ):
+                known.add(word)
         for word in sorted(known):
             by_default = word in kept_already or listed.get(word, 9) <= level
             both = counts.of(word, "lower", "first")

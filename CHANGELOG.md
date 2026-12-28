@@ -13,7 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thêm
 
 - Kiểu gõ mới **BiAn** trên Linux: gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới. Chọn ở **Gõ chữ → Kiểu gõ**; Telex vẫn là mặc định. (#1724, #1726, #1727, #1728)
-- **BiAn**: bấm Space sau các từ tiếng Anh hay gặp như `ios`, `TV` nay giữ nguyên từ; từ dài hiện đúng ngay khi gõ xong. Chạm Ctrl ngay sau đó để đổi sang chữ Việt. (#1735, #1737, #1738, #1739, #1743)
+- **BiAn**: tự giữ nguyên từ tiếng Anh, tên riêng, từ lạ ngoài danh sách và chữ viết tắt như `ko`; từ tiếng Anh dài hiện đúng ngay khi gõ xong, chưa cần bấm Space. Chạm Ctrl ngay sau đó để đổi sang chữ Việt. (#1735, #1737, #1738, #1739, #1743, #1744)
 
 ### Thay đổi
 

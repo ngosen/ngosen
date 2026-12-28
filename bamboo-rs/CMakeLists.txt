@@ -14,7 +14,8 @@ endif()
 set(NGOSEN_CARGO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/target" CACHE INTERNAL "")
 set(NGOSEN_BAMBOO_LIB "${NGOSEN_CARGO_TARGET_DIR}/${NGOSEN_CARGO_PROFILE_DIR}/libngosen_bamboo.a")
 
-file(GLOB_RECURSE NGOSEN_BAMBOO_SRCS src/*.rs src/*.txt src/*.tsv)
+file(GLOB_RECURSE NGOSEN_BAMBOO_SRCS src/*.rs src/*.txt src/*.tsv
+    src/*.weights)
 list(APPEND NGOSEN_BAMBOO_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/../data/dictionaries/vietnamese.cm.dict"
     "${CMAKE_CURRENT_SOURCE_DIR}/../data/chat-shorthand.tsv"
     "${CMAKE_CURRENT_SOURCE_DIR}/../data/chat-words.txt"

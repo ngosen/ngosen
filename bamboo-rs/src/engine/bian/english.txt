@@ -81,6 +81,7 @@ airports
 airs
 airways
 aisle
+ak
 alaska
 alexandria
 alfonso
@@ -114,6 +115,7 @@ answers
 anterior
 anxiety
 anxious
+ap
 aperture
 app
 appeared
@@ -295,6 +297,8 @@ bavaria
 bavarian
 baxter
 bays
+bb
+bbc
 bearing
 bedroom
 bedrooms
@@ -324,6 +328,7 @@ best
 bestowed
 bet
 beverly
+bh
 biased
 birch
 bird
@@ -343,7 +348,10 @@ bistro
 bits
 bitterness
 bliss
+bn
+boi
 bookstore
+bop
 bordeaux
 border
 bordered
@@ -450,6 +458,7 @@ bustling
 busy
 but
 byron
+cac
 cafe
 cafes
 cafeteria
@@ -495,6 +504,7 @@ carlton
 carmen
 carnegie
 carnival
+caro
 carol
 carolina
 caroline
@@ -880,8 +890,10 @@ darren
 dart
 darwin
 dash
+dat
 davidson
 dawson
+dec
 deceased
 decision
 decisions
@@ -930,6 +942,7 @@ degrees
 delivered
 delivering
 delusion
+dep
 departure
 departures
 deposed
@@ -1143,6 +1156,7 @@ eau
 ecclesiastical
 ecosystems
 ecstasy
+edu
 eggs
 eh
 elderly
@@ -1307,6 +1321,7 @@ featured
 featuring
 february
 fellowship
+feo
 ferguson
 ferrari
 ferry
@@ -1389,6 +1404,7 @@ fossils
 foster
 fourth
 fps
+fpt
 francs
 fred
 free
@@ -1419,6 +1435,7 @@ galleries
 gangster
 gap
 gaps
+gara
 garage
 garbage
 garcia
@@ -1448,6 +1465,7 @@ gearbox
 geared
 gems
 generous
+geo
 geoffrey
 george
 georges
@@ -1464,9 +1482,12 @@ gif
 gift
 gifted
 gifts
+gl
 gloria
 gloucester
 gloucestershire
+goc
+goi
 gordon
 gorge
 gossip
@@ -1475,6 +1496,7 @@ governor
 governorate
 governors
 gp
+gpro
 grab
 grabs
 grain
@@ -1530,6 +1552,7 @@ hardship
 hardware
 hardy
 hare
+hari
 harlem
 harm
 harmful
@@ -1569,6 +1592,7 @@ hearing
 hearings
 hearty
 hebrew
+hem
 henri
 henry
 her
@@ -1620,7 +1644,9 @@ histories
 historiography
 history
 hit
+hix
 hm
+hoc
 hoffman
 honesty
 honored
@@ -1666,6 +1692,7 @@ housing
 hp
 hudson
 hugs
+hum
 humanitarian
 humorous
 humphrey
@@ -1778,6 +1805,7 @@ investors
 ion
 ions
 ios
+iot
 ip
 ipswich
 iran
@@ -1804,6 +1832,7 @@ jesuit
 jesus
 jim
 jin
+jisu
 johannesburg
 johnson
 jon
@@ -1828,20 +1857,26 @@ karen
 karl
 karma
 karnataka
+karo
 kashmir
+kat
 kerala
 kernel
 kerr
 kerry
+ket
 kindergarten
 kirby
 kirk
+kise
 kiss
 kissed
 kisses
 kissing
 kit
 km
+ko
+koi
 korea
 korean
 kosher
@@ -1932,6 +1967,7 @@ listings
 lists
 lit
 lobster
+loc
 lofty
 logs
 lord
@@ -2184,6 +2220,7 @@ morals
 more
 moreover
 morgan
+mori
 mormon
 morning
 mornings
@@ -2211,7 +2248,9 @@ mosquitoes
 moss
 most
 mostly
+mot
 motorway
+muc
 munster
 mural
 murals
@@ -2267,7 +2306,9 @@ necessary
 neighboring
 neighbouring
 nelson
+nen
 nerd
+nero
 nerve
 nerves
 nervosa
@@ -2285,9 +2326,12 @@ neutron
 neutrons
 newscast
 newscasts
+nh
 nigeria
 nigerian
+nin
 nixon
+nn
 noise
 noises
 noisy
@@ -2329,6 +2373,7 @@ numbering
 numerous
 nursery
 nut
+nv
 ny
 oasis
 oberon
@@ -2340,6 +2385,7 @@ observes
 obviously
 occasion
 occasions
+oct
 offense
 offenses
 offensive
@@ -2369,6 +2415,7 @@ organs
 oscar
 ostensibly
 otherwise
+ott
 ours
 ourselves
 out
@@ -2475,6 +2522,7 @@ partnerships
 parts
 party
 pas
+pasa
 pascal
 pasha
 pass
@@ -2926,6 +2974,7 @@ russians
 russo
 rust
 rustic
+rut
 sac
 sacred
 safari
@@ -2972,6 +3021,8 @@ screen
 screens
 screw
 scripts
+sd
+sdt
 season
 seasons
 sec
@@ -2980,11 +3031,13 @@ secured
 securing
 semester
 sensing
+seo
 serbia
 serbian
 serbs
 serene
 sergeant
+seri
 serial
 serialized
 serie
@@ -3047,6 +3100,7 @@ simultaneously
 sinister
 sins
 sip
+siri
 sirius
 sis
 sister
@@ -3139,6 +3193,7 @@ strip
 strips
 strong
 structured
+stt
 stuttering
 subdivision
 subdivisions
@@ -3250,6 +3305,7 @@ systematic
 systematically
 systemic
 systems
+tac
 tailored
 tap
 target
@@ -3377,6 +3433,7 @@ thrown
 throws
 thru
 thrust
+ths
 thyself
 tip
 tips
@@ -3386,6 +3443,7 @@ tires
 tissue
 tissues
 tks
+tn
 tofu
 tom
 tons
@@ -3403,6 +3461,7 @@ torque
 torres
 torture
 tortured
+tosh
 toss
 tossed
 tosses
@@ -3547,6 +3606,7 @@ used
 using
 uttered
 utterly
+vao
 variability
 variable
 variables
@@ -3737,7 +3797,10 @@ worth
 wrap
 wraps
 wrong
+xai
+xixa
 xm
+xy
 yard
 yards
 yarn
@@ -3749,6 +3812,7 @@ yesterday
 york
 yorkshire
 zarbon
+zerg
 zero
 zeros
 zip

@@ -5,7 +5,7 @@
 //! The word being typed with BiAn. A tone key ends a word and shows the Space after it, which stays
 //! open until the next key: a letter goes after it and a comma takes its place.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
@@ -97,6 +97,13 @@ const WORDS_REMEMBERED: usize = 32;
 
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
 const SHARED_WORD_LETTERS: usize = 4;
+
+/// Shorter words wait for the key that ends them.
+const EARLY_WORD_LETTERS: usize = 5;
+
+/// English words that turn up in the middle of Vietnamese ones typed without a Space.
+static NOT_EARLY: LazyLock<HashSet<&str>> =
+    LazyLock::new(|| include_str!("not-early.txt").lines().collect());
 
 /// The tone key people mean by a code that is no word without one.
 static MISSING_TONES: LazyLock<HashMap<&str, char>> = LazyLock::new(|| {
@@ -231,6 +238,23 @@ pub(crate) struct Rules<'a> {
 }
 
 impl Rules<'_> {
+    /// Whether a list or the user has `keys`, whatever else makes them English.
+    fn lists(&self, keys: &str) -> bool {
+        let keys = keys.to_lowercase();
+        ENGLISH.contains_key(keys.as_str())
+            || self.engine.english_words.contains(&keys)
+            || self.engine.keep_guard.contains(&keys)
+            || self.engine.bian_keeps_own_word(&keys)
+    }
+
+    /// Whether more letters can make `keys` a longer English word, or they are one.
+    fn starts_english(&self, keys: &str) -> bool {
+        let lower = keys.to_lowercase();
+        self.engine.english_words.starts_word(&lower)
+            || self.engine.keep_guard.starts_word(&lower)
+            || self.lists(&lower)
+    }
+
     fn is_english(&self, keys: &str, before: Before) -> bool {
         let typed = keys;
         let keys = typed.to_lowercase();
@@ -273,6 +297,15 @@ impl Rules<'_> {
     }
 }
 
+/// An English word shown before the key that ends it.
+#[derive(Clone)]
+struct Early {
+    /// What the same keys give without it, to go back to when they turn out to be Vietnamese.
+    vietnamese: Typing,
+    /// Where in the run of `vietnamese` the word starts.
+    first: usize,
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct Typing {
     keys: String,
@@ -288,6 +321,8 @@ pub(crate) struct Typing {
     kept_english: Option<(String, String)>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
+    /// The word is the last of `ended`, all of it in the field.
+    early: Option<Box<Early>>,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -324,7 +359,7 @@ impl Typing {
     }
 
     pub(crate) fn in_english(&self) -> bool {
-        self.english
+        self.english || self.early.is_some()
     }
 
     pub(crate) fn keys(&self) -> &str {
@@ -470,10 +505,20 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
-        self.key_after(key_val, c, shortcut, rules)
+        let step = self.key_after(key_val, c, shortcut, rules);
+        // Only here, as `Early` counts words from the start.
+        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
+        self.ended.drain(..old);
+        step
     }
 
     fn key_after(&mut self, key_val: u32, c: Option<char>, shortcut: bool, rules: Rules) -> Step {
+        if let Some(early) = self.early.take()
+            && let Some(c) = c
+            && !shortcut
+        {
+            return self.key_after_early(*early, key_val, c, rules);
+        }
         match (key_val, c) {
             _ if shortcut => self.leave(),
             (KEY_BACKSPACE, _) => {
@@ -486,7 +531,10 @@ impl Typing {
                 self.backspace()
             }
             (KEY_RETURN | KEY_KP_ENTER | KEY_TAB, _) => self.end(None, rules),
-            (_, Some(c)) if c.is_ascii_alphabetic() => self.letter(c, rules.spelling),
+            (_, Some(c)) if c.is_ascii_alphabetic() => {
+                let step = self.letter(c, rules.spelling);
+                self.show_english_early(step, rules)
+            }
             (_, Some(c)) if c.is_ascii_digit() && self.takes_digit() => {
                 self.keys.push(c);
                 Step::commit(String::new())
@@ -683,8 +731,6 @@ impl Typing {
 
     fn keep_ended(&mut self, word: Ended) {
         self.ended.push(word);
-        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
-        self.ended.drain(..old);
         self.keys.clear();
         self.reopened = None;
         self.english = false;
@@ -753,6 +799,116 @@ impl Typing {
             kept.then_some((first, keys))
         });
         found.or_else(|| self.english.then(|| (run.len(), self.keys.clone())))
+    }
+
+    /// Shows an English word as soon as its last letter is typed.
+    fn show_english_early(&mut self, step: Step, rules: Rules) -> Step {
+        let opens = !self.keys.is_empty();
+        let shows = rules.engine.bian_shows_early && opens == step.commit.is_empty();
+        if !shows || self.english || self.reopened.is_some() {
+            return step;
+        }
+        let run = self.run();
+        let length = run.iter().map(|word| word.typed.len()).sum::<usize>() + self.keys.len();
+        if length < EARLY_WORD_LETTERS {
+            return step;
+        }
+        let Some((first, keys)) = self.english(rules) else {
+            return step;
+        };
+        if self.run().get(first).is_some_and(|word| word.given) {
+            return step;
+        }
+        let shown = self.text_from(first);
+        let lead = if shown.starts_with(' ') { " " } else { "" };
+        let text = format!("{lead}{keys}");
+        if keys.len() < EARLY_WORD_LETTERS
+            || text == shown
+            || !rules.lists(&keys)
+            || NOT_EARLY.contains(keys.to_lowercase().as_str())
+        {
+            return step;
+        }
+        let commit = if opens { self.preedit() } else { step.commit };
+        let vietnamese = std::mem::take(self);
+        let before = vietnamese.before_run() + first;
+        self.ended = vietnamese.ended[..before].to_vec();
+        self.kept_english = Some((keys.clone(), shown.trim_start().to_owned()));
+        self.ended.push(Ended {
+            english: true,
+            ..Ended::new(keys.clone(), keys, false, text.clone())
+        });
+        self.early = Some(Box::new(Early { vietnamese, first }));
+        Step {
+            used: true,
+            commit,
+            change: Some((shown, text)),
+        }
+    }
+
+    /// The words of the run from `first` on as the field shows them, the open one included.
+    fn text_from(&self, first: usize) -> String {
+        let ended = text_of(&self.run()[first..]);
+        if self.keys.is_empty() {
+            ended
+        } else {
+            ended + &self.preedit()
+        }
+    }
+
+    /// A key after a word shown early: it goes on, ends, or was Vietnamese after all.
+    fn key_after_early(&mut self, early: Early, key_val: u32, c: char, rules: Rules) -> Step {
+        let Early {
+            mut vietnamese,
+            first,
+        } = early;
+        let Some(mut word) = self.ended.pop() else {
+            return Step::default();
+        };
+        if c.is_ascii_alphabetic() {
+            word.keys.push(c);
+            word.text.push(c);
+            if rules.starts_english(&word.keys) {
+                vietnamese.letter(c, rules.spelling);
+                word.typed.clone_from(&word.keys);
+                let shown = vietnamese.text_from(first).trim_start().to_owned();
+                self.kept_english = Some((word.keys.clone(), shown));
+                self.ended.push(word);
+                self.early = Some(Box::new(Early { vietnamese, first }));
+                return Step::commit(c.to_string());
+            }
+        } else if vietnamese.english(rules) == Some((first, word.keys.clone())) {
+            let ending = vietnamese.ending(rules);
+            vietnamese.end_english(Some(c), first, &word.keys, ending);
+            vietnamese.space_in_field = false;
+            *self = vietnamese;
+            let commit = if c == ' ' {
+                String::new()
+            } else {
+                c.to_string()
+            };
+            return Step::commit(commit);
+        } else {
+            word.text.push(c);
+        }
+        let shown = text_of(&vietnamese.run()[..first]) + &word.text;
+        let mut text = text_of(vietnamese.run());
+        let step = vietnamese.key_after(key_val, Some(c), false, rules);
+        text.push_str(&step.commit);
+        if !step.used {
+            text.push(c);
+        }
+        if let Some((old, new)) = step.change
+            && let Some(kept) = text.strip_suffix(&old)
+        {
+            text = format!("{kept}{new}");
+        }
+        *self = vietnamese;
+        Step {
+            used: true,
+            commit: c.to_string(),
+            change: Some((shown, text)),
+        }
     }
 
     fn end(&mut self, c: Option<char>, rules: Rules) -> Step {
@@ -888,6 +1044,7 @@ impl Typing {
 
     /// The field kept the words the last change would have replaced.
     pub(crate) fn change_not_shown(&mut self) {
+        self.early = None;
         self.kept_english = None;
         self.ended.clear();
         if std::mem::take(&mut self.space_in_field) {

@@ -183,6 +183,13 @@ pub extern "C" fn EngineSetBian(engine: usize, level: u8, adds_missing_tone: u8,
     });
 }
 
+/// Whether an English word may show before the key that ends it: not where the field cannot take out
+/// what it had of the word.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetBianShowsEarly(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.bian_shows_early = on != 0);
+}
+
 /// The keys of the BiAn words joined by tone keys, a tab, and the text the field shows for them;
 /// empty with none.
 #[unsafe(no_mangle)]

@@ -284,6 +284,10 @@ namespace {
                               {"ip ^", "nhơ "},
                               {"vvtj ios ^nam ", "việt nhó nam "},
                               {"mixed <<r ", "mixer "},
+                              {"mixed", "mixed"},
+                              {"mixed<r ", "mixer "},
+                              {"vvtj mixed, nam ", "việt mixed, nam "},
+                              {"mixed^", "mĩ nghê"},
                               {"vvtj klg nam <<<<<<g ", "việt không "},
                               {"vvtj nam klg <<<<<<<<<<s ", "viết "},
                               {"dashboard nam <<<<<<<<ard ", "dashboard "},
@@ -313,6 +317,7 @@ namespace {
         check(typed(fixed, "ios nam ", 60), "nhó nam ", "nothing deletes: ios");
         check(typed(fixed, "ip nam ", 60), "ip nam ", "nothing deletes: ip");
         check(typed(fixed, "ios;", 60), "nhó;", "nothing deletes: ios;");
+        check(typed(fixed, "azusaotj nam ", 60), "chấu chọt nam ", "nothing deletes: a listed word inside Vietnamese");
         check(typed(fixed, "nam docs(ios) ", 60), "nam đóc (nhó) ", "nothing deletes: docs(ios)");
         check(typed(fixed, "test nam ", 60), "té t nam ", "nothing deletes: test");
         check(typedAt(2, fixed, "ip <<o ", 60), "io ", "nothing deletes: an English word goes on");
@@ -436,6 +441,7 @@ namespace {
         check(typedAt(2, apps()[0], "y  nam ", 60), "em  nam ", "preedit, a second Space");
         check(typed(apps()[0], "ios nam ", 60), "nhó nam ", "preedit, an English word");
         check(typed(apps()[0], "ip nam ", 60), "ip nam ", "preedit, an English word still open");
+        check(typed(apps()[0], "mixedx ", 60), "mĩ nghễ ", "preedit, a tone key after a listed word");
         check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
         realMode = ngosen::Mode::Sen;
     }

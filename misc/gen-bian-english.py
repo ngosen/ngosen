@@ -11,6 +11,7 @@ of FineWeb-2. The tab-separated rows, with the count in the sixth column, are:
   E word case after - count shown  an English word or abbreviation, and what BiAn shows for its keys
   V keys use case after count word a Vietnamese word whose code at that level, or whose full code, is
                                also one of those; the two uses overlap
+  M word count                 times its keys turn up in the middle of Vietnamese without a Space
 Case is l for lower, n or c for a first capital, u for capitals and U for capitals right after
 another word in capitals; after is 1 right after an English word. One with a capital inside, i, counts as lower: many type iOS as `ios`.
 
@@ -19,7 +20,8 @@ the lowest level where BiAn would change it, when the text has it at least as of
 Vietnamese. vietnamese-first.tsv gets those the Vietnamese beats, with the level that starts at.
 first-capital.tsv has the words that go the other way with a first capital (`fan`, but Phan), with the
 levels where that spelling is English. after-english.tsv has those that stay as typed only right after
-an English word, spelled as there.
+an English word, spelled as there. not-early.txt has those BiAn does not show
+before the key that ends them.
 capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
 another word in capitals.
 """
@@ -38,6 +40,12 @@ MIN_ENGLISH = 3
 MIN_VIETNAMESE = 10
 MIN_CAPITALS = 5
 MIN_AFTER_ENGLISH = 5
+# As EARLY_WORD_LETTERS in typing.rs.
+EARLY_LETTERS = 5
+# Uses for each time the word would flash in the middle of Vietnamese.
+MIN_PER_FLASH = 20
+# Fewer in the counts, which hold 13 million Vietnamese words, go unnoticed.
+MIN_FLASHES = 5
 # As in `new ver`, where the text has little to count: `vẻ` comes after `có`.
 AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
 CASES = {"l": "lower", "i": "lower", "n": "first", "c": "first", "u": "alone", "U": "after"}
@@ -56,6 +64,7 @@ class Counts:
         self.english = defaultdict(Counter)
         uses = defaultdict(lambda: defaultdict(Counter))
         self.after_english = defaultdict(Counter)
+        self.flashes = Counter()
         for line in path.read_text(encoding="utf-8").splitlines():
             row = line.split("\t")
             if row[0] == "E":
@@ -64,6 +73,8 @@ class Counts:
                     self.english[CASES[row[2]]][row[1]] += int(row[5])
                     if row[3] == "1":
                         self.after_english[CASES[row[2]]][row[1]] += int(row[5])
+            elif row[0] == "M":
+                self.flashes[row[1]] = int(row[2])
             elif row[0] == "V" and row[3] in CASES:
                 uses[CASES[row[3]]][row[1]][row[2]] += int(row[5])
                 if row[4] == "1":
@@ -92,6 +103,7 @@ def main() -> None:
             listed.setdefault(word, level)
     after_english = defaultdict(str)
     first_capital, differs = defaultdict(str), defaultdict(bool)
+    not_early = set()
     capitals = defaultdict(lambda: {"alone": "", "after": ""})
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
@@ -125,6 +137,12 @@ def main() -> None:
                 sure = english >= max(MIN_AFTER_ENGLISH, 2 * vietnamese)
                 if sure or spelled in AFTER_ENGLISH_BY_HAND:
                     after_english[spelled] += str(level)
+        for word, flashes in counts.flashes.items():
+            uses = sum(of[word] for of in counts.english.values())
+            if len(word) < EARLY_LETTERS or word not in known or flashes < MIN_FLASHES:
+                continue
+            if uses < MIN_PER_FLASH * flashes:
+                not_early.add(word)
         for word in counts.shown:
             kept = word in kept_already or listed.get(word, 9) <= level
             if not kept and not counts.changes(word):
@@ -149,6 +167,8 @@ def main() -> None:
     (BIAN / "first-capital.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(after_english.items()))
     (BIAN / "after-english.tsv").write_text(text, encoding="utf-8")
+    text = "".join(f"{word}\n" for word in sorted(not_early))
+    (BIAN / "not-early.txt").write_text(text, encoding="utf-8")
     capitals = {word: of for word, of in capitals.items() if "counted" in of}
     text = "".join(
         f"{word.upper()}\t{of['alone']}\t{of['after']}\n" for word, of in sorted(capitals.items())

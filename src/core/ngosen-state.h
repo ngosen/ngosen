@@ -111,6 +111,8 @@ namespace ngosen {
          * @param isFocusOut If true, indicates the reset is due to a focus-out event, which may trigger committing the preedit text.
          */
         void reset(bool isFocusOut = false);
+        // Takes the box for BiAn learners off the panel, for the mode menu or another input method.
+        void hideBianBox();
         // reset() for an app that commits the preedit by itself on a reset or focus out, as IBus clients
         // do with IBUS_ENGINE_PREEDIT_COMMIT: the word is dropped instead of committed a second time.
         void resetAfterAppCommit(bool isFocusOut);
@@ -1417,7 +1419,7 @@ namespace ngosen {
             std::string text;   ///< what replaces before and the commit
         };
         // The changes Đoán dấu made at this key, when the field still shows before and wordInField after it.
-        std::optional<GuessedCommit> takeGuess(const std::string& commit, const std::string& wordInField);
+        std::optional<GuessedCommit> takeGuess(const std::string& commit, const std::string& wordInField, uint32_t sym);
         bool                         fieldShowsGuessed(const std::string& before, const std::string& wordInField) const;
         bool                         followsLetterInField(const std::string& typed) const;
         bool                         guessesHere() const;
@@ -1438,7 +1440,7 @@ namespace ngosen {
         bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
-        std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
+        std::string commitGuessInPreedit(const std::string& text, bool keyTaken, uint32_t sym);
         // The engine finished a word: send what differs from the text already typed.
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook);
         // The field reports no text where the word stood, as after a click on another cell.
@@ -1532,8 +1534,8 @@ namespace ngosen {
         void                           swapBianWords();
         void                           swapBianWordsOnceTyped();
         void                           typeTelexWord();
-        void                           hideBianBox();
         void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
+        bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
         void                           showBianBox(const std::string& hints);
         void                           noteBianKey(const ngosen::KeyPress& keyEvent);
         void                           remindShorterWay();

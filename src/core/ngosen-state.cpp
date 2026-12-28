@@ -69,6 +69,7 @@ namespace ngosen {
     }
 
     void TypingState::setEngine() {
+        hideBianBox();
         own_ = ownWanted_;
         bambooEngine_.reset();
         bambooEngine_.reset(newBambooEngine());
@@ -353,7 +354,7 @@ namespace ngosen {
                     host_->refreshPreedit();
                     repair = lineRepairFor(pulled.get());
                 }
-                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
+                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter, currentSym);
                 const bool        repairs   = repair && committed == pulled.get();
                 if (repairs)
                     startLineRepair(std::move(*repair));
@@ -565,6 +566,11 @@ namespace ngosen {
     }
 
     void TypingState::handleSenMode(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        // The field kept the old text, which the engine no longer knows.
+        if (std::exchange(deletionFailed_, false) && bian()) {
+            ResetEngine(bambooEngine_.handle());
+            oldPreBuffer_.clear();
+        }
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
             keyEvent.passToApp();
             return;
@@ -970,7 +976,7 @@ namespace ngosen {
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
-        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
+        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_, currentSym);
         const std::string        shownNext = shownAfterCommit();
         const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit) + shownNext;
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
@@ -1145,11 +1151,6 @@ namespace ngosen {
 
     void TypingState::replaceFromPreedit(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8) {
         hasHistory_ = true;
-        if (std::exchange(deletionFailed_, false) && bian()) {
-            ResetEngine(bambooEngine_.handle());
-            oldPreBuffer_.clear();
-            EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states());
-        }
         realtextLen.fetch_add(1, std::memory_order_acq_rel);
 
         ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
@@ -2341,6 +2342,7 @@ namespace ngosen {
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();
+        deletionFailed_ = false;
         // After focus out a forwarded key may reach the window that took focus.
         if (isFocusOut) {
             keepLastWordAtFocusOut();

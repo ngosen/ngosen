@@ -175,6 +175,8 @@ namespace ngosen {
 
     void TypingState::hideBianBox() {
         bianHintTimer_.reset();
+        bianReminder_.clear();
+        bianKeysOpen_ = false;
         if (std::exchange(bianBoxShown_, false)) {
             host_->hideCandidates();
             host_->setStatus({});
@@ -188,6 +190,11 @@ namespace ngosen {
             constexpr uint64_t RepeatUs = 50000;
             bianBackspaceHeld_          = monotonicUs() - bianBackspaceAtUs_ < RepeatUs;
             bianBackspaceAtUs_          = monotonicUs();
+        }
+        // Before the key, which may put a list of its own on the panel.
+        if (!bianBoxGoesWith(keyEvent)) {
+            hideBianBox();
+            return;
         }
         // The key takes away the hints of the one before, but not the shorter way of the last word.
         bianHintTimer_.reset();
@@ -207,21 +214,22 @@ namespace ngosen {
         bianBoxShown_ = true;
     }
 
+    // Punctuation and keys that leave the text end the typing the hints would help with, and a LaTeX
+    // command has a list of its own.
+    bool TypingState::bianBoxGoesWith(const KeyPress& keyEvent) const {
+        if (!bian() || !bambooEngine_ || (mode() != Mode::Sen && mode() != Mode::Preedit) || engine_->options().bianHints == BianHints::Off)
+            return false;
+        const auto text   = host_->keyText(keyEvent.sym());
+        const bool letter = text == " " || (text.size() == 1 && std::isalpha(static_cast<unsigned char>(text[0])) != 0);
+        return !keyEvent.hasModifier() && (letter || key::isBackspace(keyEvent.sym())) && latexRun_.empty() && !host_->field().hidesText() && !terminalHidesInput();
+    }
+
     void TypingState::noteBianKey(const KeyPress& keyEvent) {
-        if (!bian() || !bambooEngine_ || (mode() != Mode::Sen && mode() != Mode::Preedit))
+        if (bian())
+            bianKeyAtUs_ = monotonicUs();
+        if (!bianBoxGoesWith(keyEvent))
             return;
-        bianKeyAtUs_       = monotonicUs();
-        const auto& o      = engine_->options();
-        const auto  text   = host_->keyText(keyEvent.sym());
-        const bool  letter = text == " " || (text.size() == 1 && std::isalpha(static_cast<unsigned char>(text[0])) != 0);
-        // Punctuation and keys that leave the text end the typing the hints would help with.
-        const bool goesOn = !keyEvent.hasModifier() && (letter || key::isBackspace(keyEvent.sym()));
-        if (o.bianHints == BianHints::Off || !goesOn || host_->field().password || terminalHidesInput()) {
-            bianReminder_.clear();
-            bianKeysOpen_ = false;
-            hideBianBox();
-            return;
-        }
+        const auto& o = engine_->options();
         remindShorterWay();
         constexpr uint64_t PauseUs = 600000;
         constexpr uint64_t SoonUs  = 1000;

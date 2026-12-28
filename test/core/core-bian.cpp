@@ -298,10 +298,54 @@ namespace {
         check(status("klg klg klg klg ", 60, false, 2), "", "a word is reminded of three times");
     }
 
+    // The box belongs to BiAn: it leaves with the input method, English mode and the mode menu, and never
+    // tells what a private field holds.
+    void testBoxLeaves() {
+        const auto status = [](const std::string& keys, bool sensitive, const auto& then) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.mutableOptions().bianLevel   = 2;
+            FakeLoop loop;
+            Field    field            = makeField("dbus", true);
+            field.sensitive           = sensitive;
+            auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            then(resources, state, *app);
+            loop.pump(700);
+            return app->status();
+        };
+        check(status("klg ", false,
+                     [](FakeResources& resources, ngosen::TypingState& state, FakeApp& app) {
+                         resources.mutableOptions().inputMethod = "Telex";
+                         state.setEngine();
+                         app.type('a');
+                     }),
+              "", "the box leaves with BiAn");
+        check(status("klg ", false,
+                     [](FakeResources&, ngosen::TypingState&, FakeApp& app) {
+                         realMode = ngosen::Mode::Off;
+                         app.type('a');
+                     }),
+              "", "the box leaves with Vietnamese");
+        realMode = ngosen::Mode::Sen;
+        check(status("v", false, [](FakeResources&, ngosen::TypingState& state, FakeApp&) { state.hideBianBox(); }), "", "no box over the mode menu");
+        check(status("klg v", true, [](FakeResources&, ngosen::TypingState&, FakeApp&) {}), "", "no box in a private field");
+    }
+
     void testPreedit() {
         realMode = ngosen::Mode::Preedit;
         check(typed(apps()[0], "vvtjnam klg ", 60), "việt nam không ", "preedit");
         check(typed(apps()[0], "vvtjn<<nam ", 60), "việtnam ", "preedit Backspace");
+        // Words already in the field stay there, and no key is lost.
+        check(typedAt(4, apps()[0], "nam dj;", 60), "nam được;", "preedit, a phrase that would change the word before");
+        check(typedAt(2, apps()[0], "y  nam ", 60), "em  nam ", "preedit, a second Space");
+        check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
         realMode = ngosen::Mode::Sen;
     }
 } // namespace
@@ -318,6 +362,7 @@ int main() {
     testHiddenInput();
     testPreedit();
     testHint();
+    testBoxLeaves();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";
     return failures == 0 ? 0 : 1;

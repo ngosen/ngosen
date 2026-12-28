@@ -2194,7 +2194,7 @@ namespace ngosen {
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            const auto        change    = bian() ? takeGuess(commitF.get(), oldPreBuffer_) : std::nullopt;
+            const auto        change    = bian() ? takeGuess(commitF.get(), oldPreBuffer_, sym) : std::nullopt;
             const std::string shownNext = shownAfterCommit();
             const std::string committed = spelledAtWordEnd(change ? change->text : commitF.get()) + shownNext;
             const std::string inField   = (change ? spelledAtWordEnd(change->before) : "") + oldPreBuffer_;

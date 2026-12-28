@@ -1520,6 +1520,7 @@ namespace fcitx {
         if (state != nullptr) {
             state->commitBuffer();
             state->reset();
+            state->hideBianBox();
         }
         currentConfigureApp_ = getProgramName(ic);
         g_mouse_clicked.store(false, std::memory_order_release);

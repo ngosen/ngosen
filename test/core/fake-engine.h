@@ -87,7 +87,11 @@ namespace ngosen::test {
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
+        bool seesClicksIn(const Field& /*field*/) const override {
+            return seesClicks;
+        }
         bool      terminalHidesInput = false;
+        bool      seesClicks         = false;
         Recorder& recorder() override {
             return recorder_;
         }

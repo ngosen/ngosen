@@ -336,7 +336,7 @@ namespace ngosen {
         return type == RawButtonPress && (button < 4 || button > 7);
     }
 
-    bool watchX11PointerClicks(const std::atomic<bool>& stop, const std::function<void()>& onClick, X11Selection* selection) {
+    bool watchX11PointerClicks(const std::atomic<bool>& stop, const std::function<void()>& onClick, X11Selection* selection, std::atomic<bool>* watching) {
         const char* display = std::getenv("DISPLAY");
         if (display == nullptr || *display == 0)
             return false;
@@ -361,6 +361,8 @@ namespace ngosen {
         if (selection != nullptr && !follower.open(xcb, conn, root, selection))
             selection = nullptr;
 
+        if (watching != nullptr)
+            watching->store(true, std::memory_order_release);
         pollfd pfd{getFd(conn), POLLIN, 0};
         // The timeout bounds how long shutdown waits for this thread.
         while (!stop.load(std::memory_order_acquire) && hasError(conn) == 0) {
@@ -376,6 +378,8 @@ namespace ngosen {
                 std::free(event);
             }
         }
+        if (watching != nullptr)
+            watching->store(false, std::memory_order_release);
         disconnect(conn);
         return true;
     }

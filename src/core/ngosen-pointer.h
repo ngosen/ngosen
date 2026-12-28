@@ -34,8 +34,8 @@ namespace ngosen {
     };
 
     // Calls onClick on each non-wheel button press until stop is set, and keeps selection up to date
-    // when given. Returns false at once without an X server or XInput2.
-    bool watchX11PointerClicks(const std::atomic<bool>& stop, const std::function<void()>& onClick, X11Selection* selection = nullptr);
+    // when given. Returns false at once without an X server or XInput2. watching is true while clicks are seen.
+    bool watchX11PointerClicks(const std::atomic<bool>& stop, const std::function<void()>& onClick, X11Selection* selection = nullptr, std::atomic<bool>* watching = nullptr);
 
     // True for an XInput2 raw button press other than the wheel (buttons 4 to 7).
     bool isRawClickEvent(const uint8_t* event, uint8_t xinputOpcode);

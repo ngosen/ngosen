@@ -1063,6 +1063,16 @@ namespace fcitx {
         return std::filesystem::path(diacriticsTable_).replace_filename("diacritics.names").string();
     }
 
+    bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
+#ifdef NGOSEN_HAS_DBUS
+        if (shellTellsClicks_ && gnomeShell_ && gnomeShell_->tellsClicks())
+            return true;
+#endif
+        // Under Wayland the X server sees only clicks on X11 windows, which XIM alone tells apart.
+        const bool wayland = getEnv("XDG_SESSION_TYPE") == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
+        return x11_clicks_watched.load(std::memory_order_acquire) && (!wayland || field.frontend == "xim");
+    }
+
     uintptr_t NgoSenEngine::shellDiacritics() {
         // Tried once, so a missing table is not read again at every selection.
         if (!diacritics_ && !selectionTableTried_) {
@@ -2549,7 +2559,14 @@ namespace fcitx {
 
     void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
         switch (ngosen::shellPressAction(upAtUs, lastKeyPressUs_, lastX11ClickUs_.load(std::memory_order_acquire))) {
-            case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report"); return;
+            case ngosen::ShellPress::LeftToApp:
+                NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report");
+                // A field that reports no text will not tell either.
+                instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+                    stateFor(ic)->forgetRecentText();
+                    return true;
+                });
+                return;
             case ngosen::ShellPress::Duplicate: NGOSEN_DEBUG("Pointer pressed, told by the GNOME Shell extension after the X server did"); return;
             case ngosen::ShellPress::Handle: break;
         }

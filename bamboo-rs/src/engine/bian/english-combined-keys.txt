@@ -1,3 +1,23 @@
+Abe
+Audi
+Bob
+Dead
+Hae
+Half
+Hub
+Ivan
+Jae
+Low
+Mall
+Nov
+Now
+Ole
+One
+Raw
+Sub
+Tea
+Tub
+Yul
 aba
 abandon
 abandoned
@@ -267,7 +287,6 @@ characterized
 charcoal
 charted
 cheerful
-cia
 clad
 clade
 claim
@@ -777,7 +796,6 @@ habit
 habitat
 habitats
 habits
-hae
 hale
 half
 halftime
@@ -995,7 +1013,6 @@ involvement
 involves
 involving
 iowa
-ipl
 ivan
 jacksonville
 jade
@@ -1226,7 +1243,6 @@ navigate
 navigation
 navy
 nazi
-nba
 newcastle
 noah
 nobel
@@ -1257,7 +1273,6 @@ obvious
 occurred
 older
 olds
-ole
 ones
 opacity
 opaque

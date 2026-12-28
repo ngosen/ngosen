@@ -1,3 +1,31 @@
+Ad
+Apps
+Apr
+Bar
+Costa
+Fe
+Fun
+Gar
+Geo
+Hem
+Hum
+Il
+Jam
+Jan
+Ji
+Jo
+Jun
+Lens
+Les
+Luis
+Mar
+Res
+Rex
+Seo
+Sir
+Tags
+Ups
+Yen
 aaron
 absence
 absent
@@ -203,7 +231,6 @@ authorised
 authoritarian
 aux
 auxiliary
-avg
 awful
 aws
 axiom
@@ -1270,6 +1297,7 @@ fairness
 fairs
 fairy
 famously
+fan
 fantasies
 far
 fare
@@ -1459,7 +1487,6 @@ gesture
 gestures
 get
 gibson
-gif
 gift
 gifted
 gifts
@@ -1560,7 +1587,6 @@ hast
 haste
 hastings
 hatred
-hd
 headmaster
 headquartered
 headquarters
@@ -1814,7 +1840,6 @@ joseph
 josh
 joshua
 json
-jun
 justification
 justified
 justify
@@ -2238,7 +2263,6 @@ muslim
 muslims
 must
 mustard
-mv
 myself
 mysteries
 mysterious
@@ -2552,7 +2576,6 @@ pittsburgh
 pixel
 pixels
 pizzeria
-pl
 plaster
 pleased
 pleasing
@@ -3736,7 +3759,6 @@ worth
 wrap
 wraps
 wrong
-xm
 yard
 yards
 yarn

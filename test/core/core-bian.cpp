@@ -261,6 +261,9 @@ namespace {
                               {"200k ", "200k "},
                               {"test ./usr ", "test ./usr "},
                               {"ios  ", "ios  "},
+                              {"docs-ios ", "docs-ios "},
+                              {"TV nam ", "TV nam "},
+                              {"XP ^", "XƠ "},
                               {"ios ^,", "nhó ,"}};
         for (const auto& kind : apps()) {
             if (kind.name == "nothing deletes")

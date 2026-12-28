@@ -1,3 +1,17 @@
+Arc
+Aura
+Carl
+Cre
+Crop
+Cry
+Dash
+Fish
+Fri
+Maxi
+Noise
+Oscar
+Sri
+Tree
 aboard
 abolish
 abolitionist
@@ -515,7 +529,6 @@ centre
 centres
 centro
 century
-cfo
 chairs
 chambers
 chapters
@@ -1035,7 +1048,6 @@ eric
 ernst
 eroded
 erotic
-erp
 err
 erroneous
 erupted
@@ -1745,7 +1757,6 @@ isolate
 isolated
 isolation
 isotope
-isp
 israel
 israeli
 issue
@@ -1784,7 +1795,6 @@ keyboardist
 keyboards
 keyword
 keywords
-kfc
 killers
 kilometers
 kilometre
@@ -2843,10 +2853,8 @@ square
 squares
 squash
 squidward
-sri
 ssd
 ssh
-ssl
 ssp
 staff
 stafford
@@ -3170,7 +3178,6 @@ uruguay
 usable
 usage
 usb
-usd
 use
 useful
 usefulness
@@ -3179,7 +3186,6 @@ user
 username
 users
 uses
-uss
 usual
 usually
 utmost
@@ -3274,7 +3280,6 @@ wrongs
 wrote
 wrought
 xss
-xxi
 xxx
 years
 yeast

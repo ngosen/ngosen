@@ -42,6 +42,8 @@ namespace ngosen {
     // (Ptyxis, GNOME Console, GNOME Terminal) where GTK4 or GNOME Shell drops their purpose: they pass committed
     // text to the shell as is, so a DEL in it erases like Backspace.
     bool erasesWithCommittedDel(const Field& field);
+    // Inside a key event, text with a DEL makes the app send the key instead.
+    bool losesDelInsideKeyEvent(const Field& field);
 
     // True for fields that report the terminal or URL purpose, xterm and GTK4 VTE terminals, where -- is part
     // of a command or a URL, as in git push --force. Firefox's address bar reports nothing that sets it apart.

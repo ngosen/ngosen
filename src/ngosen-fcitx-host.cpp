@@ -180,8 +180,8 @@ namespace ngosen {
     Field FcitxHost::field() const {
         const auto& caps = ic_->capabilityFlags();
         Field       f;
-        f.frontend         = ic_->frontend();
-        f.program          = normalizeProgramName(relayedAppName(ic_->program(), ic_->frontend(), shell_focused_app_));
+        f.frontend = ic_->frontend();
+        f.program  = normalizeProgramName(relayedAppName(client_names_ != nullptr ? clientProgram(ic_, *client_names_) : ic_->program(), ic_->frontend(), shell_focused_app_));
         f.surroundingText  = caps.test(fcitx::CapabilityFlag::SurroundingText);
         f.preedit          = caps.test(fcitx::CapabilityFlag::Preedit);
         f.formattedPreedit = caps.test(fcitx::CapabilityFlag::FormattedPreedit);

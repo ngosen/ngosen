@@ -5550,6 +5550,22 @@ namespace {
         const std::string console = commitsForTiee("kgx", taken);
         check(console == "['<DEL>ê']", "kgx: one commit erases e and types ê", console);
 
+        const std::string ghostty = commitsForTiee("com.mitchellh.ghostty", taken);
+        check(ghostty == "['<DEL>ê']", "ghostty: one commit erases e and types ê", ghostty);
+        {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("dbus", false, "com.mitchellh.ghostty"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (char c : std::string("tiee"))
+                press(state, static_cast<uint32_t>(c));
+            check(host->commits().empty(), "ghostty: the commit waits for the key event to end", join(host->commits()));
+            press(state, static_cast<uint32_t>('s'));
+            loop.pump(100);
+            check(join(host->commits()) == "['\x7fê']['\x7fế']", "ghostty: a key right behind keeps the order", join(host->commits()));
+        }
+
         const std::string viaIbus = commitsForTiee("gtk4-im:ptyxis", taken, "ibus");
         check(viaIbus == "['<DEL>ê']", "ibus ptyxis: one commit erases e and types ê", viaIbus);
 

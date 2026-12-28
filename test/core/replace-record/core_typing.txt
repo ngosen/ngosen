@@ -2214,6 +2214,9 @@ Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms

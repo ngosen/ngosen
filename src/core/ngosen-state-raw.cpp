@@ -52,6 +52,38 @@ namespace ngosen {
         return at;
     }
 
+    // An app may open its location bar on '/' and put the '/' there itself (Nautilus). The word's first key can
+    // come before the app reports that, so the keys after it look too.
+    bool TypingState::followsUnseenSlash() const {
+        const Field       field = host_->field();
+        const Surrounding s     = host_->surrounding();
+        if (!field.url || !field.surroundingText || !s.isValid())
+            return false;
+        const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));
+        const std::string      word = shown ? shown.get() : "";
+        if (word != keysInEngine())
+            return false;
+        const bool inPreedit = mode() == Mode::Preedit;
+        return textBeforeCursor(s) == (inPreedit ? "/" : "/" + word);
+    }
+
+    void TypingState::startWordAfterUnseenSlash(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        const std::string word = keysInEngine();
+        slashWord_             = true;
+        slashWordLen_          = static_cast<int>(utf8::length(word)) + 1;
+        EngineResetBetweenWords(bambooEngine_.handle());
+        oldPreBuffer_.clear();
+        hasHistory_ = false;
+        if (mode() != Mode::Preedit || word.empty())
+            return;
+        // One commit, as GNOME Shell can lose the first of two in a row.
+        host_->resetPanel();
+        keyEvent.accept();
+        commit(word + host_->keyText(currentSym));
+        host_->refreshPanel();
+        host_->refreshPreedit();
+    }
+
     // Commands and paths filter as they are typed, so each key must reach the app unchanged.
     bool TypingState::handleRawWordKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
@@ -82,6 +114,8 @@ namespace ngosen {
             EngineResetBetweenWords(bambooEngine_.handle());
             oldPreBuffer_.clear();
             hasHistory_ = false;
+        } else if (continuesRawWord(currentSym) && followsUnseenSlash()) {
+            startWordAfterUnseenSlash(keyEvent, currentSym);
         } else if (key::isBackspace(currentSym) && !typedSinceFocus_) {
             // Nothing typed here yet, so it deletes none of the user's text and the field still starts a word.
             return false;
@@ -97,6 +131,8 @@ namespace ngosen {
         isPrevSpace_     = false;
         isPrevHyphen_    = false;
         typedSinceFocus_ = true;
+        if (keyEvent.accepted())
+            return true;
         // Firefox applies a key it let through ahead of a commit it already has.
         if (realMode == ngosen::Mode::Sen && typedBeforeCommitArrived(keyEvent, currentSym)) {
             keyEvent.accept();

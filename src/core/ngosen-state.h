@@ -432,8 +432,10 @@ namespace ngosen {
         bool                           wordStatesKept_    = true;    ///< no key of the word was held and replayed, so wordStates_ has them all
         ptrdiff_t                      reportedWordState_ = -1;      ///< the latest entry of wordStates_ a report has shown, -1 if none
         std::optional<std::string>     tailAtWordStart_;             ///< the text after the cursor when the word being typed began, if reported
+        std::string                    textAtWordStart_;             ///< the whole text reported then
         std::optional<std::string>     selectedBeforeKey_;           ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
+        bool                           completionFollowsWord(const Surrounding& s) const;
         struct BackspaceRun {
             std::u32string text; // the field as reported before the first of them
             size_t         cursor = 0;
@@ -470,6 +472,8 @@ namespace ngosen {
         bool selectedAll_     = false; ///< the last key was Ctrl+A
         bool handleRawWordKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool atRawWordStart() const;
+        bool followsUnseenSlash() const;
+        void startWordAfterUnseenSlash(ngosen::KeyPress& keyEvent, uint32_t currentSym);
 
         // LaTeX commands (#1445).
         bool        latexOn_ = false;

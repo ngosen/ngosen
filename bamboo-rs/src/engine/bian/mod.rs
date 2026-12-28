@@ -18,6 +18,7 @@ pub(crate) mod shortcuts;
 #[cfg(test)]
 mod tests;
 pub(crate) mod typing;
+mod unlisted;
 
 /// Place names use it, and the spelling list lacks it.
 const UNLISTED: &str = "kon";

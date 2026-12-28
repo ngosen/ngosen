@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
-use super::{Spelling, shown, with_case_of, word};
+use super::{Spelling, shown, unlisted, with_case_of, word};
 use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 use crate::syllable::is_syllable;
 use crate::text::without_tones;
@@ -799,6 +799,22 @@ impl Typing {
         found.or_else(|| self.english.then(|| (run.len(), self.keys.clone())))
     }
 
+    /// As `english`, for a word in no list, where that joins some of the words before.
+    fn unlisted_english(&self, rules: Rules) -> Option<(usize, String)> {
+        let mut codes: Vec<&str> = self.run().iter().map(|word| word.typed.as_str()).collect();
+        if !self.keys.is_empty() {
+            codes.push(&self.keys);
+        }
+        let last_is_word = if self.keys.is_empty() {
+            (self.run().last()).is_some_and(|word| !word.foreign && !word.english)
+        } else {
+            self.ending(rules).is_some()
+        };
+        let first = unlisted::start(&codes, last_is_word, rules.spelling.level)?;
+        // A code that is no word stays as typed anyway.
+        (first < self.run().len()).then(|| (first, codes[first..].concat()))
+    }
+
     /// Shows an English word as soon as its last letter is typed.
     fn show_english_early(&mut self, step: Step, rules: Rules) -> Step {
         let opens = !self.keys.is_empty();
@@ -916,6 +932,15 @@ impl Typing {
         let ending = self.ending(rules);
         if let Some((first, keys)) = self.english(rules) {
             return self.end_english(c, first, &keys, ending);
+        }
+        if let Some((first, keys)) = self.unlisted_english(rules) {
+            let step = self.end_english(c, first, &keys, ending);
+            // Not sure enough to go on as English once some of it is erased.
+            if let Some(word) = self.ended.last_mut() {
+                word.english = false;
+                word.foreign = true;
+            }
+            return step;
         }
         if c == Some(' ') && (self.keys.is_empty() || ending.is_some()) {
             return self.end_with_space(ending);

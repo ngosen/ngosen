@@ -133,6 +133,7 @@ namespace ngosen {
         };
         // Set before activate() when a field comes in; a word being typed first ends as it began.
         void               setOwnTyping(const OwnTyping& own);
+        bool               bian() const;
         const std::string& inputMethod() const;
         const std::string& outputCharset() const;
         void               syncShortTyping();
@@ -244,6 +245,8 @@ namespace ngosen {
         std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        uint64_t                   bianCommitAtUs_      = 0;     ///< When text was last committed
+        bool                       deletionFailed_      = false; ///< The field still holds the word from before the last replacement
         bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         std::optional<std::string> textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
         uint64_t                   lastWordAtUs_ = 0;            ///< When lastWord_ was committed
@@ -621,6 +624,7 @@ namespace ngosen {
         void                           noteKeyReturn();
         void                           stopPacingAfterClick();
         void                           dropTextAfterFocusLoss();
+        void                           dropFailedDeletion(bool fromTimer);
         void                           dropReplacementText(const char* reason);
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -1519,6 +1523,8 @@ namespace ngosen {
         void lockWord();
         void commitComposedPreedit(const std::string& composed);
         void swapLockedWord();
+        void swapBianWords();
+        void swapBianWordsOnceTyped();
         void swapLockedWordSoon();
         void runDueLockSwap();
         // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.

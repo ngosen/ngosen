@@ -123,6 +123,10 @@ namespace ngosen {
     }
 
     void TypingState::handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        if (bian()) {
+            keyEvent.passToApp();
+            return;
+        }
         const std::string endedWord = std::exchange(offWordKeys_, {});
         reopenWordAfterReset();
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
@@ -346,8 +350,26 @@ namespace ngosen {
         else if (lockedWord_)
             // Swapping again only once the app shows this swap keeps the deletion off text not there yet.
             NGOSEN_INFO("Tap during a swap dropped");
-        else
+        else {
             lock_word_pending_ = true;
+            if (bian())
+                swapBianWordsOnceTyped();
+        }
+    }
+
+    // Any other method waits for the next key, but this tap shows its change at once.
+    void TypingState::swapBianWordsOnceTyped() {
+        revert_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer& timer) {
+            if (!lock_word_pending_)
+                return false;
+            if (is_deleting_.load(std::memory_order_acquire)) {
+                timer.rearm(ngosen::monotonicUs() + LockKeyUpUs);
+                return true;
+            }
+            flushDeferredCommit();
+            lockWord();
+            return false;
+        });
     }
 
     void TypingState::cancelModifierTap() {
@@ -360,6 +382,10 @@ namespace ngosen {
             swapLockedWordSoon();
         if (lockedWord_)
             return;
+        if (bian()) {
+            swapBianWords();
+            return;
+        }
         // A tap between words leaves the last word open to Backspace.
         const uintptr_t          engine = bambooEngine_.handle();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
@@ -393,6 +419,38 @@ namespace ngosen {
             swapLockedWordSoon();
     }
 
+    // The words since the last Space change to the keys typed, or the next one is typed in Telex.
+    void TypingState::swapBianWords() {
+        const uintptr_t                engine = bambooEngine_.handle();
+        const ngosen::UniqueCPtr<char> pulled(EnginePullBianWords(engine));
+        const std::string              words = pulled ? pulled.get() : "";
+        const size_t                   tab   = words.find('\t');
+        if (tab == std::string::npos) {
+            if (tapWasQuick_ && oldPreBuffer_.empty()) {
+                EngineBianTelexWord(engine);
+                NGOSEN_INFO("Next word in Telex");
+            }
+            return;
+        }
+        LockedWord word{.keys = words.substr(0, tab), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = true};
+        if (mode() == ngosen::Mode::Preedit) {
+            // Words a tone key ended are in the field already, so only an open one alone can change here.
+            const ngosen::UniqueCPtr<char> open(EnginePullPreedit(engine));
+            if (open && word.composed == open.get())
+                commitComposedPreedit(word.keys);
+            return;
+        }
+        if (!canSendBackspaces())
+            return;
+        ResetEngine(engine);
+        oldPreBuffer_.clear();
+        lastWord_.clear();
+        hasHistory_     = false;
+        word.editedAtUs = ngosen::monotonicUs();
+        lockedWord_     = word;
+        swapLockedWordSoon();
+    }
+
     void TypingState::swapLockedWordSoon() {
         lockSwapDue_     = true;
         lock_swap_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
@@ -404,6 +462,16 @@ namespace ngosen {
     void TypingState::runDueLockSwap() {
         if (!std::exchange(lockSwapDue_, false))
             return;
+        // A tap right after the last key comes before the app reports the word.
+        constexpr uint64_t WordShownUs = 300000;
+        if (bian() && lockedWord_ && ngosen::monotonicUs() - lockedWord_->editedAtUs < WordShownUs && !g_mouse_clicked.load(std::memory_order_acquire)) {
+            const LockedWord word = *lockedWord_;
+            if (is_deleting_.load(std::memory_order_acquire) || !lockedWordStillThere()) {
+                lockedWord_ = word;
+                swapLockedWordSoon();
+                return;
+            }
+        }
         if (lockedWord_ && !is_deleting_.load(std::memory_order_acquire) && lockedWordStillThere())
             swapLockedWord();
     }

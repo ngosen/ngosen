@@ -268,7 +268,7 @@ int main() {
     }
 
     auto* methodMenu = ui.lookupAction("ngosen-input-method");
-    check("input method menu exists", methodMenu != nullptr && methodMenu->menu() != nullptr && methodMenu->menu()->actions().size() == 2);
+    check("input method menu exists", methodMenu != nullptr && methodMenu->menu() != nullptr && methodMenu->menu()->actions().size() == 3);
     auto* telex = dynamic_cast<fcitx::SimpleAction*>(ui.lookupAction("ngosen-input-method-Telex"));
     auto* vni   = dynamic_cast<fcitx::SimpleAction*>(ui.lookupAction("ngosen-input-method-VNI"));
     check("input method menu lists Telex and VNI", telex != nullptr && vni != nullptr);

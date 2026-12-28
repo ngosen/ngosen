@@ -164,6 +164,19 @@ pub extern "C" fn EnginePullComposed(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.composed_text())).unwrap_or(std::ptr::null_mut())
 }
 
+/// The keys of the BiAn words joined by tone keys, a tab, and the text the field shows for them;
+/// empty with none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianWords(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| c_string(&e.bian_words())).unwrap_or(std::ptr::null_mut())
+}
+
+/// Types the next word in Telex, for names and loans BiAn has no code for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineBianTelexWord(engine: usize) {
+    handles::with_engine(engine, BambooEngine::type_telex_word);
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineCommitPreedit(engine: usize) {
     handles::with_engine(engine, BambooEngine::commit_preedit);
@@ -258,7 +271,13 @@ pub unsafe extern "C" fn NewEngine(
 ) -> usize {
     // SAFETY: the caller passes a valid C string or null.
     let name = unsafe { string_from_c(name) };
-    let make = |dict, table| BambooEngine::new(input_method_by_name(&name), dict, table);
+    let make = |dict, table| {
+        if name == "BiAn" {
+            BambooEngine::new_bian(dict, table)
+        } else {
+            BambooEngine::new(input_method_by_name(&name), dict, table)
+        }
+    };
     new_engine_handle(make, dict_handle, table_handle)
 }
 

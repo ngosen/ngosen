@@ -31,8 +31,8 @@ use letter_case::{LetterCase, capitalize_first};
 use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
-#[cfg(test)]
 mod bian;
+mod bian_keys;
 mod diacritics;
 mod elongated;
 mod horn_swap;
@@ -446,6 +446,9 @@ impl WordFacts<'_> {
 /// only [`crate::dry::Dry`] keeps it from writing.
 #[derive(Clone)]
 pub struct BambooEngine {
+    /// The word typed with BiAn, or none in any other method.
+    pub(crate) bian: Option<bian::typing::Typing>,
+    bian_change: Option<(String, String)>,
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
     /// Chat abbreviations expanded for everyone; empty turns them off.
@@ -724,6 +727,8 @@ impl BambooEngine {
     ) -> Self {
         Self {
             preeditor: Engine::with_config(input_method, default_config()),
+            bian: None,
+            bian_change: None,
             macro_table,
             shorthand: Arc::default(),
             dictionary,
@@ -1242,12 +1247,18 @@ impl BambooEngine {
     }
 
     pub(crate) fn raw_text(&self) -> String {
+        if let Some(bian) = self.bian_open() {
+            return bian.keys().to_owned();
+        }
         self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT)
     }
 
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules
     /// reject it.
     pub(crate) fn composed_text(&self) -> String {
+        if self.bian_open().is_some() {
+            return self.preedit_text.clone();
+        }
         if let Some(word) = self.short_word() {
             return self.encode_text(&word.text);
         }
@@ -2517,6 +2528,12 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        if self.bian_open().is_some() {
+            return self.bian_key(key_val, state);
+        }
+        if let Some(used) = self.telex_word_key(key_val, state) {
+            return used;
+        }
         self.type_reopened_before(key_val, state);
         self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
@@ -3307,6 +3324,10 @@ impl BambooEngine {
     }
 
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
+        if self.bian_open().is_some() {
+            let (old, new) = self.bian_change.take()?;
+            return Some((self.encode_text(&old), self.encode_text(&new)));
+        }
         let guessed = self.diacritics_mut().and_then(|d| d.pull_field_change());
         let (old, new) = self.take_slip_change(guessed)?;
         Some((self.encode_text(&old), self.encode_text(&new)))
@@ -3336,6 +3357,9 @@ impl BambooEngine {
     /// Ends the word just committed without ending the run, for a front end that resets the
     /// engine after each word it types into the field itself.
     pub fn end_word(&mut self) {
+        if self.bian_open().is_some() {
+            return;
+        }
         if !self.preedit_text.is_empty() {
             return self.reset();
         }
@@ -3361,6 +3385,9 @@ impl BambooEngine {
 
     /// `reset` where the cursor has not moved, as at a second space: the sentence goes on.
     pub fn reset_between_words(&mut self) {
+        if self.bian_open().is_some() {
+            return;
+        }
         let sentence = (
             self.inside_sentence,
             self.erased_words,
@@ -3384,6 +3411,9 @@ impl BambooEngine {
 
     /// Ends the word where it is, as when the field loses focus.
     pub fn commit_preedit(&mut self) {
+        if self.bian_open().is_some() {
+            return self.finish_bian();
+        }
         self.finish_short_word();
         self.commit_preedit_and_reset(self.text_of_finished_word());
     }
@@ -3399,6 +3429,9 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        if self.forget_bian() {
+            return;
+        }
         self.inside_sentence = false;
         self.quote_open = false;
         self.erased_words = false;
@@ -3646,6 +3679,9 @@ impl BambooEngine {
 
     /// Whether the word shows the keys as typed rather than the Vietnamese they compose.
     pub fn shown_as_typed(&self) -> bool {
+        if self.bian_open().is_some() {
+            return true;
+        }
         self.get_preedit_string() == self.raw_text()
     }
 

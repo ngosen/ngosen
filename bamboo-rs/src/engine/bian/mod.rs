@@ -13,6 +13,7 @@ use crate::text::with_tone;
 
 #[cfg(test)]
 mod tests;
+pub(crate) mod typing;
 
 /// Place names use it, and the spelling list lacks it.
 const UNLISTED: &str = "kon";

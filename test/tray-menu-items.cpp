@@ -94,11 +94,11 @@ EnableDictionary=True
 
     auto* inputMethod = entryNamed(context, "ngosen-input-method");
     check("the entry names the input method", inputMethod && inputMethod->shortText(&context) == "Input Method (Telex)");
-    check("the current input method is marked", inputMethod && choices(context, *inputMethod) == std::vector<std::string>{"✔ Telex", "VNI"});
+    check("the current input method is marked", inputMethod && choices(context, *inputMethod) == std::vector<std::string>{"✔ Telex", "VNI", "BiAn"});
     if (inputMethod) {
-        inputMethod->menu()->actions().back()->activate(&context);
+        inputMethod->menu()->actions().at(1)->activate(&context);
         check("picking VNI renames the entry", inputMethod->shortText(&context) == "Input Method (VNI)");
-        check("picking VNI moves the mark", choices(context, *inputMethod) == std::vector<std::string>{"Telex", "✔ VNI"});
+        check("picking VNI moves the mark", choices(context, *inputMethod) == std::vector<std::string>{"Telex", "✔ VNI", "BiAn"});
     }
     auto* charset = entryNamed(context, "ngosen-charset");
     check("the entry names the charset", charset && charset->shortText(&context) == "Charset (Unicode)");

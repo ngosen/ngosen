@@ -339,6 +339,7 @@ LANGUAGE_NAMES = {"Vietnamese": "Tiếng Việt", "English": "English"}
 TYPING_EXAMPLES = {
     "Telex": "vieetj → việt",
     "VNI": "vie65t → việt",
+    "BiAn": "vvtj → việt",
     "VIQR": "vie^.t → việt",
     "Telex + VNI": "vieetj → việt",
     "Telex + VNI + VIQR": "vieetj → việt",

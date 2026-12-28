@@ -386,6 +386,7 @@ namespace fcitx {
         Init();
         {
             auto imNames = convertToStringList(GetInputMethodNames());
+            imNames.insert(imNames.begin() + 2, "BiAn");
             imNames.push_back("Custom");
             imNames_ = std::move(imNames);
         }
@@ -443,7 +444,7 @@ namespace fcitx {
 
         // The menu offers the two methods most people switch between; the rest stay in the settings window.
         initChoiceMenu(
-            inputMethodAction_, inputMethodSubAction_, inputMethodMenu_, InputMethodActionId, _("Input Method"), "input-keyboard", {"Telex", "VNI"},
+            inputMethodAction_, inputMethodSubAction_, inputMethodMenu_, InputMethodActionId, _("Input Method"), "input-keyboard", {"Telex", "VNI", "BiAn"},
             [this](InputContext* ic, const std::string& name) {
                 if (config_.inputMethod.value() == name)
                     return;

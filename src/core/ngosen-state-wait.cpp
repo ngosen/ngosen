@@ -177,7 +177,7 @@ namespace ngosen {
                          }
                          if (!sendBackspaceKeys(count)) {
                              pacing_.active = false;
-                             finishReplacement("backspaces not sent", true);
+                             dropFailedDeletion(true);
                              return false;
                          }
                          pacing_.out    = count;
@@ -202,6 +202,19 @@ namespace ngosen {
     void TypingState::dropTextAfterFocusLoss() {
         NGOSEN_INFO("Timer: input context lost focus, dropping text");
         dropReplacementText("focus lost, text dropped");
+    }
+
+    // The old text is still in the field, so the new text would come out twice.
+    void TypingState::dropFailedDeletion(bool fromTimer) {
+        if (!bian()) {
+            finishReplacement("backspaces not sent", fromTimer);
+            return;
+        }
+        deletionFailed_ = true;
+        dropBackspaceCheck();
+        dropReplacementText("backspaces not sent, text dropped");
+        is_deleting_.store(false);
+        replayBufferedKeys();
     }
 
     void TypingState::dropReplacementText(const char* reason) {
@@ -672,7 +685,7 @@ namespace ngosen {
         const Field field       = host_->field();
         const bool  appFitted   = !ngosen::namesNoApp(field) && engine_->copyFitted(field.frontend, field.program);
         const bool  waitsLonger = (((sinceFocus_.copyFitted || appFitted) && ngosen::reportsReplacementsWithLaterKey(field)) || ngosen::appliesDeletionsEarly(field) ||
-                                   ngosen::buffersTypedLetters(field)) &&
+                                  ngosen::buffersTypedLetters(field)) &&
             !sinceFocus_.longWaitRanOut;
         copyWaitLong_ = untilCopyFits && waitsLonger;
         // The Backspace that takes a completion away runs late in LibreOffice, like any Backspace there.
@@ -1038,7 +1051,7 @@ namespace ngosen {
         // An editor replacing a selection can show an empty line after the empty field, before the letter (voz.vn).
         const bool letterNotShown = firstLetterPending && cellStartedAtKey_ == keyCount_ && s.text().find_first_not_of('\n') == std::string::npos;
         const bool newField       = (hasLastSurrounding_ && !sameText && s.cursor() == 0 && s.anchor() == 0 && !oldPreBuffer_.empty() && !letterNotShown && !completesLetter(s) &&
-                                     (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
+                               (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
         // With no key since our replacement only that replacement changes the field, so a report of another
         // place is a click the app tells in no other way. In any app, a page that swaps the shown word for
@@ -1075,6 +1088,8 @@ namespace ngosen {
         if (keysInNewCell && !is_deleting_.load(std::memory_order_acquire)) {
             NGOSEN_INFO("Keys went to another cell, starting a new word");
             clearAllBuffers();
+            if (bian())
+                return;
             EngineRebuildFromText(bambooEngine_.handle(), keysInNewCell->c_str());
             oldPreBuffer_ = *keysInNewCell;
             return;
@@ -1120,8 +1135,12 @@ namespace ngosen {
         if (EngineProcessKeyEvent(bambooEngine_.handle(), key.sym, key.state) == 0U)
             return;
         ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
-        oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
-        hasHistory_   = true;
+        // The field holds the key as typed, where BiAn may show more.
+        if (bian())
+            oldPreBuffer_ = host_->keyText(key.sym);
+        else
+            oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
+        hasHistory_ = true;
     }
 
     void TypingState::noteCommit(const std::string& text) {
@@ -1154,6 +1173,7 @@ namespace ngosen {
         }
         flushComposedCommit();
         ++commitCount_;
+        bianCommitAtUs_ = ngosen::monotonicUs();
         countCommit(text);
         // A field that rewrites what we commit never shows it; keep only the latest commits.
         if (mode() == ngosen::Mode::Sen && ngosen::appliesEarlyKeysFirst(host_->field()))

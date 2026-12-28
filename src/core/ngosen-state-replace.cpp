@@ -625,7 +625,7 @@ namespace ngosen {
         replaceTimer(pacing_.timer);
         // No sentinel will come back, and waiting for it would swallow everything typed next.
         if (!sendBackspaceKeys(pacing_.active ? 1 : expected_backspaces_)) {
-            finishReplacement("backspaces not sent", false);
+            dropFailedDeletion(false);
             return;
         }
         pacing_.out    = pacing_.active ? 1 : 0;

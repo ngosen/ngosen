@@ -16,7 +16,7 @@ namespace ngosen {
 
     std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField) {
         changedEarlierWords_ = false;
-        if (diacritics_ == 0)
+        if (diacritics_ == 0 && !bian())
             return std::nullopt;
         const UniqueCPtr<char> pulled(EnginePullChanges(bambooEngine_.handle()));
         // The old text's byte length comes first, since a macro can put a tab in either text.

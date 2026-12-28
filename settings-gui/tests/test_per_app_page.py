@@ -112,6 +112,17 @@ class CoreTest(PerAppTestCase):
         locked = {s.table: bool(s.locked) for s in row.switches}
         self.assertEqual(locked, {TEENCODE: True, VIM: False, LATEX: True})
 
+    def test_teencode_has_nothing_to_do_in_an_app_that_types_bian(self):
+        def locked(values=None, **tables):
+            row = self.row(self.listing(values, **tables), "zalo")
+            return next(bool(s.locked) for s in row.switches if s.table == TEENCODE)
+
+        self.assertFalse(locked())
+        self.assertTrue(locked({"InputMethod": "BiAn"}))
+        self.assertTrue(locked(input_method_apps=[{"App": "zalo", "Value": "BiAn"}]))
+        telex = [{"App": "zalo", "Value": "Telex"}]
+        self.assertFalse(locked({"InputMethod": "BiAn"}, input_method_apps=telex))
+
     def choice(self, listing, key, table):
         return next(c for c in self.row(listing, key).choices if c.table == table)
 

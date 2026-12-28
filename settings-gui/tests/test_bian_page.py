@@ -11,6 +11,7 @@ from unittest import mock
 from support import FakeDBusHandler, app, shown
 from core.brand import BIAN_ICON
 from core.catalog import VALUE_HINTS, WEB_LINKS, SettingsCategory, bian_url
+from qtpy.QtCore import QPoint
 from qtpy.QtGui import QColor, QPalette
 from qtpy.QtWidgets import QLabel, QPushButton
 from ui import brand
@@ -163,6 +164,13 @@ class BianPageTest(unittest.TestCase):
         self.assertIn("Tap Ctrl to keep the word as typed", page_status.bian_notes(model))
         model.current["LockWordModifier"] = "Ctrl"
         self.assertNotIn("Tap Ctrl", page_status.bian_notes(model))
+
+    def test_the_note_of_the_quick_page_is_above_the_macros(self):
+        window = self.window(BIAN)
+        page = window.show_page("quick")
+        (note,) = page.findChildren(QLabel, "BianNote")
+        self.assertTrue(shown(note))
+        self.assertLess(note.mapTo(page, QPoint()).y(), page.table.mapTo(page, QPoint()).y())
 
     def test_other_pages_say_what_bian_does_not_use(self):
         window = self.window(BIAN)

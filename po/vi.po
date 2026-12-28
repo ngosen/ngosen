@@ -4067,3 +4067,7 @@ msgstr "Gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải h�
 #: settings-gui/core/catalog.py settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
 msgid "BiAn typing"
 msgstr "Gõ BiAn"
+
+#: settings-gui/core/per_app_page.py
+msgid "Not in use with BiAn yet."
+msgstr "Chưa chạy với BiAn."

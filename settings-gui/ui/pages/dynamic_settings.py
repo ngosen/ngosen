@@ -343,6 +343,7 @@ class DynamicSettingsPage(QWidget):
         self._convert_box = None
         self._learned = None
         self._lifted_savings_note = None
+        self._bian_note_lifted = False
         self._page_link_notes = {}
         self._following = False
         # Rows of each folded group by its header, and which groups the user opened.
@@ -438,7 +439,8 @@ class DynamicSettingsPage(QWidget):
             self._follow_toggle_key = lambda: None
             self._retone_note = None
             self._running_line = None
-            self._bian_note = None
+            if not self._bian_note_lifted:
+                self._bian_note = None
             self._bian_button = None
             self._savings_note = None
             self._short_typing_note = None
@@ -638,11 +640,16 @@ class DynamicSettingsPage(QWidget):
 
     def _render_bian_note(self):
         """What BiAn does not use on this page, or on its own page what it needs."""
+        if not self._bian_note_lifted:
+            self.container_layout.addWidget(self._new_bian_note())
+        self._show_bian_note(self.model)
+
+    def _new_bian_note(self):
         self._bian_note = HintLabel("")
         self._bian_note.setObjectName("BianNote")
         self._bian_note.searchable = False
-        self.container_layout.addWidget(self._bian_note)
-        self._show_bian_note(self.model)
+        self._bian_note.hide()
+        return self._bian_note
 
     def _show_bian_note(self, model):
         if self._bian_note is None:
@@ -910,6 +917,11 @@ class DynamicSettingsPage(QWidget):
             self._lifted_savings_note = self._savings_note or HintLabel("")
             self._lifted_savings_note.setVisible(self._savings_note is not None)
         return self._lifted_savings_note
+
+    def lift_bian_note(self):
+        """Hands over the note about BiAn, as it is about the page's own settings too."""
+        self._bian_note_lifted = True
+        return self._bian_note or self._new_bian_note()
 
     def _show_savings(self):
         for key, hint in self._method_hints.items():

@@ -430,7 +430,8 @@ CHOICE_NAMES = {
 
 
 def choice_name(key, value):
-    return _(CHOICE_NAMES.get(key, {}).get(value, value))
+    name = CHOICE_NAMES.get(key, {}).get(value, value)
+    return name if key == "UiLanguage" else _(name)
 
 
 # What a word looks like while typing it, shown under the input method.

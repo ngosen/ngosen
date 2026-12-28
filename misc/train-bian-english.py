@@ -7,8 +7,9 @@ from Vietnamese typed with BiAn, from real text. Needs numpy, scipy and scikit-l
 
     misc/train-bian-english.py CODES TEXT
 
-CODES: a directory with cap1.tsv, cap2.tsv and cap3.tsv, one per level, with a row for each word: the
-word, its keys, and 1 where only a Space ends it or 0 where a tone key does.
+CODES: a directory with cap1.tsv, cap2.tsv and cap3.tsv, one per level, with a row for each code: its
+word, its keys, and 1 where only a Space ends it or 0 where its last key does. The code people use
+for a word comes first.
 TEXT: Vietnamese text of FineWeb-2.
 
 Each run of words the scheme types without a Space counts as Vietnamese, and so do some with a slip
@@ -53,8 +54,10 @@ class Scheme:
 
     def __init__(self, path: Path) -> None:
         rows = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()]
-        self.keys = {word: (keys, space == "1") for word, keys, space in rows}
-        self.ends_itself = {keys for keys, space in self.keys.values() if not space}
+        self.keys = {}
+        for word, keys, space in rows:
+            self.keys.setdefault(word, (keys, space == "1"))
+        self.ends_itself = {keys for _, keys, space in rows if space == "0"}
 
     def split(self, word: str) -> list[str]:
         """The codes the letters of `word` would be."""

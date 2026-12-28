@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Kiểu gõ mới **BiAn** trên Linux: gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới. Chọn ở **Gõ chữ → Kiểu gõ**; Telex vẫn là mặc định. (#NNNN)
+
 ### Thay đổi
 
 - Phần ghi công các nguồn dữ liệu của danh sách từ và bảng Đoán dấu nay gom về một tệp, `DATA-CREDITS.md`. (#1716)

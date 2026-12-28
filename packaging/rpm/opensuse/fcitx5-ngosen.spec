@@ -52,6 +52,7 @@ rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/licenses/%{name}/GPL-3.0-or-later.txt
 %{_datadir}/licenses/%{name}/LGPL-2.1-or-later.txt
 %{_datadir}/licenses/%{name}/CC-BY-SA-4.0.txt
+%{_datadir}/licenses/%{name}/DATA-CREDITS.md
 %{_datadir}/licenses/%{name}/*.license
 
 %dir %{_datadir}/licenses/%{name}

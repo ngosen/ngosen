@@ -1,10 +1,8 @@
 data/misspellings.tsv lists words with one of the tones hỏi and ngã written for the other, each
-with the word meant; "older" marks those the spelling list of earlier versions had. Which ones to list was decided by counting the words and
-the words beside them in FineWeb-2 vie_Latn
-(https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under the
-Open Data Commons Attribution License (ODC-By) v1.0; no text of that data set is copied here.
+with the word meant; "older" marks those the spelling list of earlier versions had. Which ones to
+list was decided by counting the words and the words beside them.
 
-ODC-By v1.0: https://opendatacommons.org/licenses/by/1-0/
+Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
 
 Copyright 2026 Ngó Sen contributors
 

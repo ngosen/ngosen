@@ -1,9 +1,7 @@
 data/chat-shorthand.tsv lists chat abbreviations and the words they stand for, written by hand.
-Which abbreviations to list was decided by counting them in the forum pages of FineWeb-2 vie_Latn
-(https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under the
-Open Data Commons Attribution License (ODC-By) v1.0; no text of that data set is copied here.
+Which abbreviations to list was decided by counting them in forum pages.
 
-ODC-By v1.0: https://opendatacommons.org/licenses/by/1-0/
+Data sources: DATA-CREDITS.md in https://github.com/ngosen/ngosen
 
 Copyright 2026 Ngó Sen contributors
 

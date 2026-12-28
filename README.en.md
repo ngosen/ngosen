@@ -686,12 +686,10 @@ The core that turns `tieengs` into `tiếng` is the Rust
 The English word lists are Ngó Sen's own, made from
 [Moby Words](https://en.wikipedia.org/wiki/Moby_Project) by Grady Ward (public domain) and picked by
 their counts in English Wikipedia, Wikiquote, Wikivoyage and Wikibooks (CC BY-SA 4.0).
-The Vietnamese spelling list is Ngó Sen's own, made from counts in
-[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0) and the spelling
-rules.
+The Vietnamese spelling list is Ngó Sen's own, made from word counts and the spelling rules.
 The table behind diacritic guessing holds word-sequence counts, no sentences, made by
-[Tim Sen](https://github.com/ngosen/timsen) from Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2
-(ODC-By 1.0); it is licensed CC BY-SA 4.0.
+[Tim Sen](https://github.com/ngosen/timsen); it is licensed CC BY-SA 4.0.
+[DATA-CREDITS.md](DATA-CREDITS.md) credits the data everything was counted in.
 All Ngó Sen packages, including Debian 12, use the Rust version.
 
 Issues and pull requests from before 10/10/2026 are in the archive repo

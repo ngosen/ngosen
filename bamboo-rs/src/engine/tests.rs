@@ -1376,6 +1376,29 @@ fn test_repeated_tone_key_keeps_a_macro() {
     assert_eq!(e.commit_text, "X ");
 }
 
+/// Without the restore, mark keys inside a macro key change what shows.
+#[test]
+fn a_macro_key_that_spells_no_syllable_expands_by_its_keys() {
+    for (keys, want) in [
+        ("tysm", "X"),
+        ("tyssm", "X"),
+        ("brief", "Y"),
+        ("as", "á"),
+        ("asap", "ấp"),
+        ("rose", "roé"),
+    ] {
+        for end in [KEY_SPACE, KEY_RETURN] {
+            let mut e = engine_with_default_settings("Telex");
+            e.auto_non_vn_restore = false;
+            e.macro_table =
+                macro_table(&[("tysm", "X"), ("brief", "Y"), ("as", "Z"), ("asap", "Z")]);
+            type_keys(&mut e, keys);
+            e.process_key_event(end, 0);
+            assert_eq!(e.commit_text.trim_end(), want, "{keys} {end:#x}");
+        }
+    }
+}
+
 #[test]
 fn test_vietnamese_word_before_digits_keeps_its_marks() {
     for (keys, want) in [

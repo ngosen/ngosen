@@ -14,6 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - **Sửa chữ gõ sai** trong terminal như kitty, Konsole: bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ, như trong trình duyệt. Gõ `odc` ra `doc`, Backspace ra lại `odc`. (#1717)
 - Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`); trước đây chữ có dấu ra lẫn phím thô, như `tie61ngếng`. (#1719)
+- Khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay; trước đây ra `tým` và phải gõ `tyssm` mới bung. Chữ tiếng Việt vẫn gõ như cũ, `as` vẫn ra `á`. (#1723)
 - Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung. Trước đây khi bật **Sửa chữ gõ sai**, chữ như `tbong` có thể bị đổi thành `trong`. (#1725)
 
 ## [1.23.1-1] — 28/12/2026

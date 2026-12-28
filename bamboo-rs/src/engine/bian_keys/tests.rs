@@ -139,6 +139,8 @@ fn a_shorter_word_opens_again_as_its_full_code() {
             ("kld<<", "khô"),
             ("klw<<", "không"),
             ("klw<<r", "khổng "),
+            ("KLW<<", "KHÔNG"),
+            ("KLW<<R", "KHỔNG "),
         ],
     );
 }
@@ -154,6 +156,7 @@ fn tells_a_shorter_way_right_after_the_word() {
     assert_eq!(way(BianLevel::Full, "klg "), None);
     assert_eq!(way(BianLevel::Shortcuts, "klg "), some("không", "k "));
     assert_eq!(way(BianLevel::Shortcuts, "Klg "), some("Không", "k "));
+    assert_eq!(way(BianLevel::Shortcuts, "KLG "), None);
     assert_eq!(way(BianLevel::Shortcuts, "yah "), some("anh", "y  "));
     assert_eq!(way(BianLevel::Shortcuts, "klg n"), None);
     assert_eq!(way(BianLevel::Shortcuts, "k "), None);

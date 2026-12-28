@@ -299,8 +299,13 @@ impl Typing {
         let (last, tone) = combined(c)?;
         let keys = format!("{}{last}", self.keys);
         let word = word(&keys.to_lowercase(), tone, spelling)?;
-        let tone_key = tone.map_or(String::new(), String::from);
-        Some((word, keys + &tone_key, tone.is_some()))
+        let mut added = String::from(last);
+        added.extend(tone);
+        // The full code keeps the case the word opens again in.
+        if self.keys.chars().chain([c]).all(char::is_uppercase) {
+            added = added.to_uppercase();
+        }
+        Some((word, format!("{}{added}", self.keys), tone.is_some()))
     }
 
     /// Ends the open word with the last of `typed`, which also shows the Space after it.
@@ -510,6 +515,11 @@ impl Typing {
         let lower = last.keys.to_lowercase();
         let (code, tone) = lower.split_at(lower.len() - usize::from(last.toned));
         let keys = shorter(&word.to_lowercase(), code, tone.chars().next(), level)?;
+        // One capital gives only a capital first letter.
+        let all_capitals = word.chars().nth(1).is_some_and(char::is_uppercase);
+        if all_capitals && keys.trim_end().len() == 1 {
+            return None;
+        }
         Some(ShorterWay {
             word: word.to_owned(),
             keys,

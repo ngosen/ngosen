@@ -554,14 +554,14 @@ impl Typing {
     }
 
     /// With [`BIAN`], a shorter way the level set has for the word the last key ended, to show the
-    /// user; None on any later key.
+    /// user; None once the next word starts.
     pub fn shorter_way(&self) -> Option<ShorterWay> {
         self.engine.bian_shorter_way()
     }
 
     /// With [`BIAN`], the keys of the words tone keys ran together, the open one included, and what
     /// the field shows for them: replace the text with the keys to give back an English word.
-    /// Call `reset` after doing so.
+    /// Call `reset` after doing so. A word opened again counts as typed by its full code.
     pub fn joined_words(&self) -> Option<(String, String)> {
         self.engine.bian_words()
     }

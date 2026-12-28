@@ -4,6 +4,8 @@ Wikiquote, Wikivoyage and Wikibooks (CC BY-SA 4.0), and the words of misc/keep-w
 (GPL-3.0-or-later), counted in FineWeb-2
 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2, ODC-By 1.0) or added by hand.
 
+ODC-By v1.0: https://opendatacommons.org/licenses/by/1-0/
+
 SPDX-FileCopyrightText: Wikipedia, Wikiquote, Wikivoyage and Wikibooks contributors
 SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 SPDX-License-Identifier: CC-BY-SA-4.0 AND GPL-3.0-or-later

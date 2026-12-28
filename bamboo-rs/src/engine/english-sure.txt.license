@@ -5,7 +5,10 @@ Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2 vie_Latn
 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by Hugging Face under the
 Open Data Commons Attribution License (ODC-By) v1.0.
 
+The list was made from those counts and holds no text of FineWeb-2.
+ODC-By v1.0: https://opendatacommons.org/licenses/by/1-0/
+
 SPDX-FileCopyrightText: Wikipedia, Wikiquote, Wikivoyage and Wikibooks contributors
 SPDX-FileCopyrightText: Hugging Face (FineWeb-2)
 SPDX-FileCopyrightText: 2026 Ngó Sen contributors
-SPDX-License-Identifier: CC-BY-SA-4.0 AND ODC-By-1.0
+SPDX-License-Identifier: CC-BY-SA-4.0

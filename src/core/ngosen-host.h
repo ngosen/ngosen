@@ -76,6 +76,7 @@ namespace ngosen {
         bool        relayedByShell   = false; // GNOME Shell passes the app's edits on through mutter
         bool        unnamedClient    = false; // an old fcitx5 does not say which IBus client this is; it may be GNOME Shell
         bool        shellPressesKeys = false; // GNOME Shell can press keys for us that reach the app like typed ones
+        bool        x11Window        = false; // the window is on the X server in $DISPLAY, Xwayland included
         int         caretWidth       = 0;     // size of the cursor rectangle the app last reported, in pixels
         int         caretHeight      = 0;
 
@@ -99,6 +100,14 @@ namespace ngosen {
         virtual ~Host() = default;
 
         virtual void commitText(const std::string& text) = 0;
+        // For apps that take a commit made during a key event for that key's own text; others get it at once.
+        virtual void commitAfterKey(const std::string& text) {
+            commitText(text);
+        }
+        // Whether a commit is queued or so recent that a key passed on now can reach the app first.
+        virtual bool commitOnItsWay() const {
+            return false;
+        }
         // time is the X server time XIM stamps on the key; other frontends ignore it.
         virtual void forwardKey(EditKey key, bool release, uint32_t time) = 0;
         // Any key as the user pressed it, with its modifier states and hardware keycode.

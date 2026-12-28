@@ -378,10 +378,11 @@ namespace fcitx {
 
     NgoSenEngine::NgoSenEngine(Instance* instance) :
         instance_(instance), factory_([this](InputContext& ic) {
-            return new TypingStateProperty(std::make_unique<ngosen::TypingState>(
-                this,
-                std::make_unique<ngosen::FcitxHost>(&ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()),
-                                                    shellPressesKeys(), [this](int count) { return shellPressBackSpace(count); })));
+            return new TypingStateProperty(
+                std::make_unique<ngosen::TypingState>(this,
+                                                      std::make_unique<ngosen::FcitxHost>(
+                                                          &ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()),
+                                                          shellPressesKeys(), [this](int count) { return shellPressBackSpace(count); }, &clientNames())));
         }) { //NOLINT
         Init();
         {
@@ -428,6 +429,9 @@ namespace fcitx {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
             if (ic == activeContext_)
                 activeContext_ = nullptr;
+#ifdef NGOSEN_HAS_DBUS
+            unnamedClients_.forget(ic);
+#endif
             if (namesNoWindow(stripImClientPrefix(ic->program()))) {
                 const std::string appName = contextRuleName(ic);
                 clearAppRule(appName);
@@ -508,6 +512,7 @@ namespace fcitx {
                 NGOSEN_WARN(std::string("Could not register ") + NgoSenDBusObject::Path + " on D-Bus; ngosen-save-log will not work");
                 dbusObject_.reset();
             }
+            unnamedClients_.watch(dbusAddon->call<IDBusModule::bus>());
             // As fcitx5 5.1.22 does it, which needs Wayland to tell windows apart.
             const std::string sessionType = getEnv("XDG_SESSION_TYPE");
             const bool        watchPortal = sessionType == "wayland" && !ngosen::fcitxNamesGnomeApps(Instance::version());
@@ -1058,6 +1063,11 @@ namespace fcitx {
         return std::filesystem::path(diacriticsTable_).replace_filename("diacritics.names").string();
     }
 
+    // The GNOME Shell extension reads the buttons now and then, so it can miss a click or tell it after the next key.
+    bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
+        return x11_clicks_watched.load(std::memory_order_acquire) && field.x11Window && (field.frontend == "xim" || field.frontend == "dbus");
+    }
+
     uintptr_t NgoSenEngine::shellDiacritics() {
         // Tried once, so a missing table is not read again at every selection.
         if (!diacritics_ && !selectionTableTried_) {
@@ -1214,6 +1224,7 @@ namespace fcitx {
         if (ic->capabilityFlags().test(CapabilityFlag::Preedit))
             instance_->inputContextManager().setPreeditEnabledByDefault(true);
 
+        identifyClient(ic);
         std::string appName = getProgramName(ic);
         NGOSEN_INFO("App name: " + appName);
         noteApp(appName);
@@ -1255,6 +1266,13 @@ namespace fcitx {
         auto* ic = keyEvent.inputContext();
         if (!keyEvent.isRelease())
             lastKeyPressUs_ = ngosen::monotonicUs();
+        // The focus request that made fcitx5 load Ngó Sen came too early to be seen.
+        if (identifyClient(ic)) {
+            const std::string appName = getProgramName(ic);
+            noteApp(appName);
+            applyAppSwitches(ic, appName);
+            applyAppMode(ic, appName);
+        }
         dropStaleSurroundingText(ic);
         // Only a pressed key reaches the menu; a release may end a key held across a click.
         if (isModeMenuOpen(ic) && !keyEvent.isRelease()) {
@@ -2483,6 +2501,23 @@ namespace fcitx {
         return panelLabel(instance_->currentUI(), realMode != NgoSenMode::Off);
     }
 
+    bool NgoSenEngine::identifyClient([[maybe_unused]] InputContext* ic) {
+#ifdef NGOSEN_HAS_DBUS
+        return unnamedClients_.identify(ic);
+#else
+        return false;
+#endif
+    }
+
+    const ngosen::ClientNames& NgoSenEngine::clientNames() const {
+#ifdef NGOSEN_HAS_DBUS
+        return unnamedClients_.names();
+#else
+        static const ngosen::ClientNames none;
+        return none;
+#endif
+    }
+
     std::string NgoSenEngine::getProgramName(InputContext* ic) const {
         return programNameWith(ic, shellFocusedApp_);
     }
@@ -2492,7 +2527,7 @@ namespace fcitx {
             return "unknown-app";
         }
         // The same app reaches fcitx5 by D-Bus without IBus's prefix; one name keeps its rules together.
-        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellApp));
+        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ngosen::clientProgram(ic, clientNames()), ic->frontend(), &shellApp));
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 

@@ -455,6 +455,62 @@ namespace {
     void testGuessKeepsPlainWordsAmongMarkedOnes();
     void testFixingDefaultsToTheStrongest();
 
+    // Terminals report no text, yet fix words too, so Backspace must take a fix back there as well.
+    void testTerminalTakesFixBack() {
+        Field flagged    = makeField("wayland_v2", true, "kitty");
+        flagged.terminal = true;
+        const ngosen::test::AppQuirks                                              erases{.erasesOnDel = true, .reportsEmptyText = true};
+        const std::vector<std::tuple<std::string, Field, ngosen::test::AppQuirks>> terminals = {
+            {"kitty, Wayland", flagged, erases},
+            {"kitty, X11", makeField("ibus", false, "GLFW_Application"), {.takesReleaseAsPress = true, .erasesOnDel = true}},
+            {"Konsole", makeField("ibus", true, "konsole"), {.reportsEmptyText = true}}};
+        for (const auto& [name, field, quirks] : terminals) {
+            const GuessRun run{.quirks = quirks, .inTerminals = true};
+            std::string    text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ", run);
+            check(text == "toi gõ phím ", "terminal: a syllable typed wrong is fixed (" + name + ")", text);
+            text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi \b ", run);
+            check(text == "toi gõ phmi ", "terminal: Backspace right after a fix brings back what was typed (" + name + ")", text);
+            text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi a\b\b ", run);
+            check(text == "toi gõ phím ", "terminal: Backspace after another key only deletes (" + name + ")", text);
+        }
+        const GuessRun users{.quirks = erases, .fixStrength = 2, .guess = false, .fix = true, .wide = true, .inTerminals = true, .shippedTable = true};
+        std::string    text = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc ", users);
+        check(text == "doc ", "terminal: odc is fixed", text);
+        text = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ls ", users);
+        check(text == "odc ls ", "terminal: odc taken back stays as typed", text);
+        GuessRun slow = users;
+        slow.keyMs    = 4000;
+        text          = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
+        check(text == "odc ", "terminal: a fix noticed after some seconds can be taken back", text);
+        slow.keyMs = 6000;
+        text       = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
+        check(text == "doc ", "terminal: much later, Backspace only deletes, as a click may have moved the cursor", text);
+        Field onGnome           = makeField("ibus", false, "kitty.desktop");
+        onGnome.reportedProgram = "gnome-shell";
+        GuessRun held           = users;
+        held.quirks             = {.keyHoldMs = 30, .dropsForwardedHeldKey = true};
+        text                    = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc ", held);
+        check(text == "doc ", "terminal on GNOME: odc is fixed", text);
+        text = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "doc ", "terminal on GNOME: Backspace only deletes, as backspaces forwarded while it is held are lost", text);
+        onGnome.reportedProgram.clear();
+        onGnome.unnamedClient = true;
+        text                  = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "doc ", "terminal on GNOME with an older fcitx5: Backspace only deletes", text);
+        Field console           = makeField("ibus", false, "org.gnome.Ptyxis");
+        console.relayedByShell  = true;
+        held.quirks.erasesOnDel = true;
+        text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
+        bool     learned = false;
+        GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
+        learns.quirks.showsEnter = true;
+        text                     = typeGuessingInApp(flagged, ngosen::Mode::Sen, "phmi \nphmi \nphmi \nphmi ", learns);
+        check(text == "phím \nphím \nphím \nphím ", "terminal: a fix left alone is made every time", text);
+        text = typeGuessingInApp(flagged, ngosen::Mode::Sen, "phmi \b \nphmi \b \nphmi \b \nphmi ", learns);
+        check(text == "phmi \nphmi \nphmi \nphmi ", "terminal: a word taken back again and again is no longer fixed", text);
+    }
+
     // A key read as the tone key beside it is a typo fix, made with or without the Đoán dấu store.
     void testToneKeySlipFollowsFixing() {
         const Field editor = makeField("wayland", true);
@@ -5510,6 +5566,9 @@ namespace {
 
         const std::string console = commitsForTiee("kgx", taken);
         check(console == "['<DEL>ê']", "kgx: one commit erases e and types ê", console);
+
+        const std::string ghostty = commitsForTiee("com.mitchellh.ghostty", taken);
+        check(ghostty == "['<DEL>ê']", "ghostty: one commit erases e and types ê", ghostty);
 
         const std::string viaIbus = commitsForTiee("gtk4-im:ptyxis", taken, "ibus");
         check(viaIbus == "['<DEL>ê']", "ibus ptyxis: one commit erases e and types ê", viaIbus);
@@ -11604,6 +11663,7 @@ int main() {
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();
     testPreeditSpaceFixUndone();
+    testTerminalTakesFixBack();
     testSpaceFixInSlowApp();
     testEnglishWordKeepsDoubledLetter();
     testHoldsWordAcrossReload();

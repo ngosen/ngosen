@@ -11,6 +11,7 @@
 
 std::thread          mouse_thread = std::thread();
 ngosen::X11Selection x11_selection;
+std::atomic<bool>    x11_clicks_watched{false};
 
 namespace {
     std::function<void()> on_click;
@@ -28,7 +29,7 @@ void mousePressResetThread() {
     // Wayland reports clicks to no one but the app; checkCursorJump covers that case. Xwayland still
     // reports clicks on X11 windows.
     // Xwayland's primary selection also carries what Wayland apps select, which no X11 window owns.
-    ngosen::watchX11PointerClicks(stop_flag_monitor, markMouseClick, getEnv("WAYLAND_DISPLAY").empty() ? &x11_selection : nullptr);
+    ngosen::watchX11PointerClicks(stop_flag_monitor, markMouseClick, getEnv("WAYLAND_DISPLAY").empty() ? &x11_selection : nullptr, &x11_clicks_watched);
 }
 
 void startMouseReset(std::function<void()> onClick) {

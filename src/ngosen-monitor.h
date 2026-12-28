@@ -16,11 +16,13 @@
 
 #include "ngosen-pointer.h"
 
+#include <atomic>
 #include <functional>
 #include <thread>
 
 extern std::thread          mouse_thread;
 extern ngosen::X11Selection x11_selection;
+extern std::atomic<bool>    x11_clicks_watched; ///< Whether the monitor thread sees clicks on X11 windows
 
 /**
  * @brief Thread function for mouse press detection and reset.

@@ -73,6 +73,14 @@ target_link_libraries(core_retone PRIVATE ngosen_core)
 add_test(NAME core_retone COMMAND core_retone)
 set_tests_properties(core_retone PROPERTIES LABELS "unit;core" TIMEOUT 120 ENVIRONMENT "DISPLAY=")
 
+add_executable(core_recent_text core-recent-text.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
+target_compile_definitions(core_recent_text PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
+    NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"
+    NGOSEN_TEST_KEEP_WORDS="${PROJECT_SOURCE_DIR}/data/keep-words.txt")
+target_link_libraries(core_recent_text PRIVATE ngosen_core)
+add_test(NAME core_recent_text COMMAND core_recent_text)
+set_tests_properties(core_recent_text PROPERTIES LABELS "unit;core" TIMEOUT 120 ENVIRONMENT "DISPLAY=")
+
 add_executable(core_raw_word core-raw-word.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
 target_compile_definitions(core_raw_word PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
     NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"

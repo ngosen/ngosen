@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.1
+Version:        1.23.2
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -111,6 +111,12 @@ else
 fi
 
 %changelog
+* Mon Dec 28 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.2-1
+- Direct typing: a word erased back to can be changed again in apps on X11 that do not report their text, such as Teams, VS Code and Sublime Text (#1729)
+- Direct typing works in Ghostty when it connects to fcitx5 itself (#1719), and paths typed in the address bar of Nautilus stay as typed (#1732)
+- In terminals, Backspace right after a corrected typo brings back the letters as typed, except in kitty and Konsole on GNOME Wayland (#1717)
+- A macro whose keys spell no Vietnamese word, such as tysm, expands at once when English words are not restored (#1723), and names and English words inside a macro stay as written (#1725)
+
 * Sun Dec 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.1-1
 - Macros of several lines keep every line in Lexical, the editor of Messenger, and in Firefox's plain editable boxes, and the text typed next goes behind them in Tiptap and Quill (#1706)
 - A macro key such as #dc expands first in a field and after a word is erased (#1705), and in Google Docs in Chrome on Wayland (#1708)

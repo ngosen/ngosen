@@ -82,10 +82,21 @@ namespace ngosen {
         EngineSetChangesNothing(bambooEngine_.handle(), engine_->options().usesDiacritics() ? 0 : 1);
     }
 
+    // A terminal never shows its text, yet words are fixed there too. The last commit is trusted only for
+    // a moment, since a click in Vim or tmux moves the cursor without telling us. GNOME Shell drops the
+    // backspaces we forward while the user still holds Backspace down.
+    bool TypingState::terminalHoldsLastWord() const {
+        constexpr uint64_t NoticeFixUs = 5000000;
+        const Field        field       = host_->field();
+        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !(ngosen::keepsLastEditPerTurn(field) || field.unnamedClient);
+        return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && erases && typedBeforeCursor(lastWord_);
+    }
+
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.
     std::optional<std::string> TypingState::takeBackFix() {
-        const Surrounding s = host_->surrounding();
-        if (diacritics_ == 0 || lastWord_.empty() || !reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, lastWord_, false))
+        const Surrounding s          = host_->surrounding();
+        const bool        fieldShows = reportsTextInTime() && s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, lastWord_, false);
+        if (diacritics_ == 0 || lastWord_.empty() || (!fieldShows && !terminalHoldsLastWord()))
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineUndoFix(bambooEngine_.handle()));
         if (!shown)

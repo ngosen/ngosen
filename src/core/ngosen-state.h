@@ -210,6 +210,7 @@ namespace ngosen {
         bool isEmptyHistory() const;
         void forgetRecentText() {
             recentText_.clear();
+            recentOpenWord_.clear();
             recentWordUnsure_ = recentWordUnsure_ || !oldPreBuffer_.empty();
         }
         // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.

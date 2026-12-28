@@ -269,7 +269,8 @@ namespace ngosen {
         // Only the words near the end can be erased back to, so the rest is dropped a word at a time.
         if (recentText_.size() > MaxBytes)
             recentText_.erase(0, recentText_.find(' ', recentText_.size() - MaxBytes));
-        recentOpenWord_ = oldPreBuffer_;
+        // A password must not stay in memory.
+        recentOpenWord_ = followsRecentText() ? oldPreBuffer_ : std::string();
         recentTextAtUs_ = monotonicUs();
     }
 

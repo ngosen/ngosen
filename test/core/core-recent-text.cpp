@@ -24,6 +24,9 @@ using ngosen::Field;
 
 namespace ngosen::test {
     struct StateProbe {
+        static std::string recentOpenWord(const TypingState& state) {
+            return state.recentOpenWord_;
+        }
         static std::string recentText(const TypingState& state) {
             return state.recentText_.empty() ? std::string() : state.recentText_ + state.oldPreBuffer_;
         }
@@ -152,6 +155,23 @@ namespace {
         check(text == "banf ", "silent field: Preedit", text);
     }
 
+    void testPasswordIsNotKept() {
+        realMode                  = ngosen::Mode::Sen;
+        Field password            = makeField("dbus", false, "code");
+        password.keyEventOrderFix = true;
+        password.password         = true;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.seesClicks      = true;
+        auto                owned = std::make_unique<FakeApp>(loop, password, AppQuirks{});
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("example"))
+            app->type(static_cast<uint32_t>(key));
+        check(StateProbe::recentOpenWord(state).empty() && StateProbe::recentText(state).empty(), "a password is not kept", "(hidden)");
+    }
+
     // What is remembered must end what the field shows, whatever rewrites words behind the user's back.
     void testRecentTextIsWhatTheFieldShows() {
         realMode                   = ngosen::Mode::Sen;
@@ -203,6 +223,7 @@ namespace {
 
 int main() {
     testWordErasedBackToInSilentField();
+    testPasswordIsNotKept();
     testRecentTextIsWhatTheFieldShows();
     if (failures == 0)
         std::cout << "all recent text checks passed\n";

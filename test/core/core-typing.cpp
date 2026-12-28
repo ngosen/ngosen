@@ -502,6 +502,11 @@ namespace {
         held.quirks.erasesOnDel = true;
         text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
+        Field game         = makeField("xim", false, "java");
+        game.newerKeysOnly = true;
+        const GuessRun plays{.quirks = {.dropsOldKeyPresses = true, .erasesBeforeIme = true}, .inTerminals = true};
+        text = typeGuessingInApp(game, ngosen::Mode::Sen, "toi go phmi \b ", plays);
+        check(text == "toi gõ phím ", "minecraft: Backspace only deletes, as the game has already acted on it", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;

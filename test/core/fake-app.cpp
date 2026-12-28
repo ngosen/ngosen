@@ -152,6 +152,10 @@ namespace ngosen::test {
         }
         // As the fcitx5 shell does, a terminal hiding input gets the key without the typing logic.
         const bool hidden = state_->passesHiddenInput();
+        if (sym == key::BackSpace && quirks_.erasesBeforeIme) {
+            lastBackSpaceAt_ = time;
+            eraseBefore(1);
+        }
         if (!hidden)
             handleKey(down);
         if (std::exchange(showsOnNextKey_, false)) {
@@ -173,6 +177,8 @@ namespace ngosen::test {
                 later(keyDelayMs(), [this, soft = state == modifier::Shift] { insert(soft ? U"\u2028" : U"\n", true); });
             else if ((sym == key::Tab || sym == key::ISO_Left_Tab) && quirks_.showsTab)
                 later(quirks_.lagMs, [this, back = sym == key::ISO_Left_Tab || (state & modifier::Shift) != 0U] { insert(back ? U"⇤" : U"⇥", true); });
+            else if (sym == key::BackSpace && quirks_.erasesBeforeIme)
+                noteTypedKey();
             else if (sym == key::BackSpace) {
                 lastBackSpaceAt_ = time;
                 later(quirks_.lagMs, [this] {

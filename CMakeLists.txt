@@ -136,7 +136,7 @@ install(FILES
         LICENSES/GPL-3.0-or-later.txt
         LICENSES/LGPL-2.1-or-later.txt
         LICENSES/CC-BY-SA-4.0.txt
-        LICENSES/ODC-By-1.0.txt
+        DATA-CREDITS.md
         ${NGOSEN_BUILT_IN_LIST_LICENSES}
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}
 )

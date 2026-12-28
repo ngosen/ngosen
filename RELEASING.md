@@ -35,7 +35,7 @@ The release is `X.Y.Z-N` (`N` is the packaging revision) with epoch 1, tagged `n
    version everywhere:
    - `CMakeLists.txt` (`project(... VERSION X.Y.Z)`)
    - `packaging/arch/PKGBUILD`, `packaging/aur/PKGBUILD` and `packaging/aur/bin/PKGBUILD` (`pkgver`,
-     `pkgrel`)
+     `pkgrel`, and `license` in the two AUR ones as in the Arch one)
    - `packaging/rpm/fedora/fcitx5-ngosen.spec` and `packaging/rpm/opensuse/fcitx5-ngosen.spec` (`Version`,
      `Release`, a new `%changelog` entry)
    - `packaging/debian/changelog` (new entry `fcitx5-ngosen (1:X.Y.Z-N)`)

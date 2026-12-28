@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- **Gõ Sen** trong Minecraft Java trên X11 nay gõ đúng dấu; trước đây `trowif` ra `trơời`. (#1736)
+
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi Backspace trong terminal và hai lỗi gõ tắt.
 Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.2-1).

@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.1-1] — 28/12/2026
+Sửa lỗi gõ tắt trên trang web, nhất là mẫu nhiều dòng và từ gõ tắt bắt đầu bằng `#`.
+Tải ở [ngosen-1.23.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.1-1).
+
 ### Sửa
 
 - Từ gõ tắt có ký hiệu như `#dc` nay bung được khi gõ ngay đầu một ô vừa bấm vào, và ở đầu dòng trong khung soạn của vài trang web; trước đây có lúc phải bấm Enter hoặc phím cách trước. (#1705)

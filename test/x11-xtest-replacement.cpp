@@ -9,6 +9,8 @@
 #include "ngosen-xtest.h"
 #include "test-input-context.h"
 
+#include <fcitx/focusgroup.h>
+
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -55,10 +57,12 @@ namespace {
         fcitx::NgoSenEngine&              engine;
         fcitx::InputMethodEntry&          entry;
         std::vector<int>&                 sent;
+        fcitx::FocusGroup*                window = nullptr; // the X display new contexts are on
 
         std::unique_ptr<TestInputContext> open(const std::string& program, const std::string& frontend, fcitx::CapabilityFlags caps, int caretWidth = 0) {
             sent.clear();
             auto context = std::make_unique<TestInputContext>(&testInstance.instance, program, frontend);
+            context->setFocusGroup(window);
             context->setCapabilityFlags(caps);
             context->setCursorRect(fcitx::Rect(100, 80, 100 + caretWidth, 97));
             context->focusIn();
@@ -529,6 +533,22 @@ int main() {
         return 1;
     if (!keepsForwarding(h, "xfce4-terminal", "dbus", chromeCaps))
         return 1;
+    // XTEST backspaces share one time, so Minecraft takes one of them.
+    setXFocusedClassForTest([] { return "Minecraft* 1.21.4"; });
+    fcitx::FocusGroup screen("x11::0", testInstance.instance.inputContextManager());
+    fcitx::FocusGroup otherScreen("x11::1", testInstance.instance.inputContextManager());
+    h.window = &screen;
+    if (!keepsForwarding(h, "java", "xim", fcitx::CapabilityFlags{}))
+        return 1;
+    h.window = &otherScreen;
+    if (!pressesBackSpaceThroughXTest(h, "java", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
+        return 1;
+    h.window = &screen;
+    setXFocusedClassForTest([] { return "jetbrains-idea"; });
+    if (!pressesBackSpaceThroughXTest(h, "java", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
+        return 1;
+    setXFocusedClassForTest({});
+    h.window = nullptr;
     // XTEST would work for xterm too, but a DEL in the commit needs no wait.
     if (!erasesWithCommittedDel(h, "xterm", "xim", fcitx::CapabilityFlags{}))
         return 1;

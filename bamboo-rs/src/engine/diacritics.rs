@@ -2936,6 +2936,8 @@ impl Diacritics {
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
+        // No key slipped in a macro's text: a word of it nothing knows is a name or foreign.
+        let macro_unknown = near.is_none() && slipped;
         // After other words the table can tell which reading is meant.
         let not_as_keys = std::mem::take(&mut self.next_not_as_keys)
             && run.is_empty()
@@ -3015,7 +3017,13 @@ impl Diacritics {
                 run.push_misspelled(word, raw, nearby.as_slice(), f64::NEG_INFINITY);
             }
             // The words after a word left as typed read it as typed; it still counts as typed plain.
-            _ if as_typed || leave || meant_plain || kept || self.changes_nothing => {
+            _ if as_typed
+                || leave
+                || meant_plain
+                || kept
+                || macro_unknown
+                || self.changes_nothing =>
+            {
                 run.push_as_typed(word)
             }
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),

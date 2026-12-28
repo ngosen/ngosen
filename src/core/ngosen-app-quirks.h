@@ -12,8 +12,9 @@
 namespace ngosen {
 
     // True when the frontend can deliver backspaces itself, so XTEST is not needed: the Wayland
-    // input-method frontend, GPUI apps over XIM, XIM clients under Xwayland when GNOME Shell cannot press
-    // keys for us, and IBus, D-Bus and fcitx4 clients other than SDL and those takesSentKeyEvents picks.
+    // input-method frontend, GPUI apps and Minecraft over XIM, other XIM clients under Xwayland when GNOME
+    // Shell cannot press keys for us, and IBus, D-Bus and fcitx4 clients other than SDL and those
+    // takesSentKeyEvents picks.
     bool forwardsBackspaces(const Field& field);
 
     // True for GPUI apps over XIM (Zed, rusty-teams): they apply forwarded keys before a commit sent
@@ -42,6 +43,9 @@ namespace ngosen {
     // (Ptyxis, GNOME Console, GNOME Terminal) where GTK4 or GNOME Shell drops their purpose: they pass committed
     // text to the shell as is, so a DEL in it erases like Backspace.
     bool erasesWithCommittedDel(const Field& field);
+    // True for apps that take a commit made during a key event for that key's own text, so a DEL in it or the
+    // key itself is lost.
+    bool takesCommitAsKeyText(const Field& field);
 
     // True for fields that report the terminal or URL purpose, xterm and GTK4 VTE terminals, where -- is part
     // of a command or a URL, as in git push --force. Firefox's address bar reports nothing that sets it apart.

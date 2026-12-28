@@ -187,6 +187,17 @@ namespace ngosen {
         backspaceRun_->lastUs = monotonicUs();
     }
 
+    namespace {
+        bool isCombining(char32_t c) {
+            return c >= 0x300 && c <= 0x36F;
+        }
+
+        // One Backspace may erase an emoji or a letter with all its marks, so the count tells nothing there.
+        bool isErasedAlone(char32_t c) {
+            return c < 0x300 || (c >= 0x1E00 && c <= 0x1EFF) || (c >= 0x2010 && c <= 0x2027);
+        }
+    } // namespace
+
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
         if (bian())
             return {};
@@ -207,10 +218,7 @@ namespace ngosen {
         const std::u32string text = utf8::decode(s.text());
         if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
             return {};
-        // One Backspace may erase an emoji or a letter with all its marks, so the count tells nothing there.
-        const auto isCombining    = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
-        const auto isOneKeystroke = [](char32_t c) { return c < 0x300 || (c >= 0x1E00 && c <= 0x1EFF) || (c >= 0x2010 && c <= 0x2027); };
-        if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isOneKeystroke))
+        if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isErasedAlone))
             return {};
         size_t start = s.cursor();
         while (start > 0 && isWordChar(text[start - 1]))
@@ -246,19 +254,125 @@ namespace ngosen {
         return committed && shown + " " == committed.get();
     }
 
+    // A click we miss would leave us changing text elsewhere, so such a field needs a sure sign of each one.
+    bool TypingState::followsRecentText() const {
+        const Field field       = host_->field();
+        const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText);
+        return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !selectsOverAutocompletion(field) && !isGnomeSearch(field) && !field.hidesText() &&
+            !hiddenInput_ && !field.terminal && !runsShellOnPty(field) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
+            !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
+    void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
+        constexpr size_t MaxBytes = 400;
+        const bool       known    = !recentWordUnsure_ && followsRecentText() && !keyEvent.hasModifier() && buffered_keys_.empty() &&
+            (key::isBackspace(keyEvent.sym()) ? eraseFromRecentText(keyEvent, wordBefore) : addToRecentText(keyEvent, wordBefore));
+        if (!known) {
+            keepRecentWordStart();
+            recentText_.clear();
+            // After an arrow, Enter or a shortcut a word starts anew, as it does for the engine.
+            recentTextWhole_ = recentTextWhole_ || keyEvent.hasModifier() || !(typesText(keyEvent, keyEvent.sym()) || key::isBackspace(keyEvent.sym()));
+        }
+        // Backspace can empty our word while the app still shows some of it.
+        if (oldPreBuffer_.empty() && !editInFlight() && !key::isBackspace(keyEvent.sym()))
+            recentWordUnsure_ = false;
+        // Only the words near the end can be erased back to, so the rest is dropped a word at a time.
+        if (recentText_.size() > MaxBytes)
+            recentText_.erase(0, recentText_.find(' ', recentText_.size() - MaxBytes));
+        // A password must not stay in memory.
+        recentOpenWord_ = followsRecentText() ? oldPreBuffer_ : std::string();
+        recentTextAtUs_ = monotonicUs();
+    }
+
+    // Forgets the words but keeps the space or symbol the next word starts after.
+    void TypingState::keepRecentWordStart() {
+        const std::u32string text = utf8::decode(recentText_);
+        if (text.empty())
+            return;
+        recentText_      = isWordChar(text.back()) ? std::string() : charsOf(recentText_, text.size() - 1, 1);
+        recentTextWhole_ = false;
+    }
+
+    bool TypingState::addToRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
+        const std::string text = host_->keyText(keyEvent.sym());
+        if (!typesText(keyEvent, keyEvent.sym()) || text.empty())
+            return false;
+        if (!oldPreBuffer_.empty())
+            return true;
+        if (lastWord_.empty() && (!wordBefore.empty() || keyEvent.accepted()))
+            return false;
+        const std::string    added = lastWord_.empty() ? text : lastWord_;
+        const std::u32string shown = utf8::decode(recentText_ + added);
+        // A symbol after a word may accept what an editor suggests, as . does in VS Code, so the word before it is unsure.
+        const bool afterWord = shown.size() > 1 && isWordChar(shown[shown.size() - 2]);
+        recentText_ += added;
+        if (shown.back() != ' ' && !isWordChar(shown.back()) && afterWord)
+            keepRecentWordStart();
+        return added.find('\n') == std::string::npos;
+    }
+
+    bool TypingState::eraseFromRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
+        if (keyEvent.accepted())
+            return false;
+        // A wide caret is a selection, such as a suggested rest of the word, which this Backspace erases instead.
+        const Field field = host_->field();
+        if (field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
+            return false;
+        if (!wordBefore.empty()) {
+            std::string shown = wordBefore;
+            utf8::eraseLastCodepoint(shown);
+            // The app erased one letter; the engine may also have moved the tone mark.
+            recentWordUnsure_ = shown != oldPreBuffer_;
+            return !recentWordUnsure_;
+        }
+        const std::u32string text = utf8::decode(recentText_);
+        if (!text.empty() && !isErasedAlone(text.back()))
+            return false;
+        utf8::eraseLastCodepoint(recentText_);
+        // Backspace may have reopened the last word, which is then no longer before the open one.
+        if (!isEndsWith(recentText_, oldPreBuffer_)) {
+            recentWordUnsure_ = true;
+            return false;
+        }
+        recentText_.resize(recentText_.size() - oldPreBuffer_.size());
+        return true;
+    }
+
+    std::string TypingState::recentWordErasedBackTo(uint32_t sym, uint32_t states) const {
+        const std::string key = host_->keyText(sym);
+        if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !followsRecentText() || key.size() != 1 ||
+            !isWordChar(static_cast<unsigned char>(key[0])))
+            return {};
+        const std::u32string text  = utf8::decode(recentText_);
+        size_t               start = text.size();
+        while (start > 0 && isWordChar(text[start - 1]))
+            --start;
+        // Behind a symbol it may be part of a path or a command, which stays as typed.
+        if (start > 0 ? text[start - 1] != ' ' : !recentTextWhole_)
+            return {};
+        const std::u32string letters = text.substr(start);
+        if (!isRetonable(letters))
+            return {};
+        const std::string word = charsOf(recentText_, start, letters.size());
+        return keyChangesWord(word, sym, states) ? word : std::string();
+    }
+
     void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {
-        const std::string word = wordErasedBackTo(sym, states);
+        const bool        fromMemory = !recentText_.empty();
+        const std::string word       = fromMemory ? recentWordErasedBackTo(sym, states) : wordErasedBackTo(sym, states);
         if (word.empty())
             return;
         // A new tone alone is offered as a retone, which Tab or Esc takes back.
         const std::string toned = retoned(word, sym, states);
-        if (!toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+        if (!fromMemory && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
             return;
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));
         if (shown && word == shown.get()) {
             oldPreBuffer_ = word;
             hasHistory_   = true;
+            if (fromMemory)
+                recentText_.resize(recentText_.size() - word.size());
         } else
             EngineResetBetweenWords(bambooEngine_.handle());
     }

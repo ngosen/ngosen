@@ -1376,6 +1376,29 @@ fn test_repeated_tone_key_keeps_a_macro() {
     assert_eq!(e.commit_text, "X ");
 }
 
+/// Without the restore, mark keys inside a macro key change what shows.
+#[test]
+fn a_macro_key_that_spells_no_syllable_expands_by_its_keys() {
+    for (keys, want) in [
+        ("tysm", "X"),
+        ("tyssm", "X"),
+        ("brief", "Y"),
+        ("as", "á"),
+        ("asap", "ấp"),
+        ("rose", "roé"),
+    ] {
+        for end in [KEY_SPACE, KEY_RETURN] {
+            let mut e = engine_with_default_settings("Telex");
+            e.auto_non_vn_restore = false;
+            e.macro_table =
+                macro_table(&[("tysm", "X"), ("brief", "Y"), ("as", "Z"), ("asap", "Z")]);
+            type_keys(&mut e, keys);
+            e.process_key_event(end, 0);
+            assert_eq!(e.commit_text.trim_end(), want, "{keys} {end:#x}");
+        }
+    }
+}
+
 #[test]
 fn test_vietnamese_word_before_digits_keeps_its_marks() {
     for (keys, want) in [
@@ -3039,7 +3062,7 @@ fn an_undo_names_the_text_to_delete() {
     }
     let mut e = engine_on(&shared_dictionary());
     e.macro_enabled = true;
-    e.macro_table = macro_table(&[("tgp", "toi go phmi")]);
+    e.macro_table = macro_table(&[("tgp", "toi go phim")]);
     let mut field = Vec::new();
     type_keys(&mut e, "tgp");
     e.process_key_event(KEY_TAB, 0);
@@ -3551,19 +3574,19 @@ fn go_near(_: &str) -> Vec<WordNear> {
     }]
 }
 
-/// Commits tôi and then ngo, a macro's text or typed, which is fixed; undoes the fix and commits
-/// ngo again unchanged.
-fn ngo_put_back(d: &mut Diacritics, typed: bool) {
+/// Commits tôi and then go, a macro's text or typed, which gets its mark; takes that back and
+/// commits go again unchanged.
+fn go_put_back(d: &mut Diacritics, typed: bool) {
     let mut field = Vec::new();
     d.committed("toi ", "toi ", true, &no_words_near, None);
     field.push("toi".to_string());
-    let keys = if typed { "ngo " } else { "" };
-    d.committed("ngo ", keys, typed, &go_near, None);
-    field.push("ngo".to_string());
+    let keys = if typed { "go " } else { "" };
+    d.committed("go ", keys, typed, &go_near, None);
+    field.push("go".to_string());
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["toi", "gõ"], "fixed");
+    assert_eq!(field, ["toi", "gõ"], "marked");
     assert!(d.undo_fix().is_some());
-    d.committed("ngo.", "ngo.", true, &no_words_near, None);
+    d.committed("go.", "go.", true, &no_words_near, None);
 }
 
 #[test]
@@ -3571,12 +3594,12 @@ fn a_macro_word_put_back_does_not_count_toward_keeping_a_word() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     for typed in [false, false, true] {
         let mut d = Diacritics::new(Arc::clone(&dictionary), Arc::clone(&learning));
-        ngo_put_back(&mut d, typed);
+        go_put_back(&mut d, typed);
     }
     let mut d = Diacritics::new(Arc::clone(&dictionary), Arc::clone(&learning));
-    let mut field = vec!["toi".to_string(), "ngo".to_string()];
+    let mut field = vec!["toi".to_string(), "go".to_string()];
     d.committed("toi ", "toi ", true, &no_words_near, None);
-    d.committed("ngo ", "ngo ", true, &go_near, None);
+    d.committed("go ", "go ", true, &go_near, None);
     apply_changes(d.pull_changes(), &mut field);
     assert_eq!(field, ["toi", "gõ"], "put back once only");
 }
@@ -4181,10 +4204,10 @@ fn undone_macro_word(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> 
     let mut field = Vec::new();
     d.committed("toi ", "toi ", true, &no_words_near, None);
     field.push("toi".to_string());
-    d.committed("ngo ", "", false, &no_words_near, None);
-    field.push("ngo".to_string());
+    d.committed("go ", "", false, &no_words_near, None);
+    field.push("go".to_string());
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["toi", "gõ"], "the macro's word is fixed");
+    assert_eq!(field, ["toi", "gõ"], "the macro's word gets its mark");
     assert!(d.undo_fix().is_some());
     d
 }
@@ -4193,7 +4216,7 @@ fn undone_macro_word(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> 
 fn an_undone_macro_word_is_never_learned() {
     let dictionary = shared_dictionary();
     let mut d = undone_macro_word(&dictionary);
-    d.committed("ngo.", "ngo.", true, &no_words_near, None);
+    d.committed("go.", "go.", true, &no_words_near, None);
     assert!(dictionary.lock().unwrap().is_empty());
 }
 
@@ -4665,22 +4688,17 @@ fn a_word_reopened_and_ended_again_is_left_alone_once() {
 }
 
 #[test]
-fn a_macro_word_taken_back_from_its_fix_does_not_count() {
+fn a_macro_word_nothing_knows_does_not_count() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
     for _ in 0..2 {
-        let mut field = Vec::new();
         d.committed("toi ", "toi ", true, &no_words_near, None);
-        field.push("toi".to_string());
-        d.committed("ngo ", "", false, &no_words_near, None);
-        field.push("ngo".to_string());
-        apply_changes(d.pull_changes(), &mut field);
-        assert_eq!(field, ["toi", "gõ"], "the macro's word is fixed");
-        assert!(d.undo_fix().is_some());
-        d.committed("ngo.", "ngo.", true, &no_words_near, None);
+        d.committed("khum.", "", false, &no_words_near, None);
     }
-    type_alone(&mut d, "ngo", 1);
-    assert!(dictionary.lock().unwrap().is_empty());
+    type_alone(&mut d, "khum", 1);
+    assert!(!knows(&dictionary, "khum"), "typed once only");
+    type_alone(&mut d, "khum", 1);
+    assert!(knows(&dictionary, "khum"));
 }
 
 #[test]

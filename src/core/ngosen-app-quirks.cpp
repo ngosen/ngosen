@@ -55,13 +55,13 @@ namespace ngosen {
             return program == "wps" || program == "et" || program == "wpp" || program == "wpsoffice";
         }
 
-        // GTK4 VTE terminals reach fcitx5 without the terminal purpose: fcitx5-gtk4 and fcitx5's IBus frontend drop it.
-        bool isGtk4VteTerminal(const Field& field) {
+        // GTK4 terminals reach fcitx5 without the terminal purpose: fcitx5-gtk4 up to 5.1.8 and fcitx5's IBus frontend drop it.
+        bool isGtk4Terminal(const Field& field) {
             const bool gtk4Module = (field.frontend == "dbus" && !field.keyEventOrderFix) || (field.frontend == "ibus" && isStartsWith(field.program, "gtk4-im:"));
             if (!gtk4Module)
                 return false;
             const std::string name = appName(field);
-            return name == "ptyxis" || name == "kgx";
+            return name == "ptyxis" || name == "kgx" || name == "com.mitchellh.ghostty";
         }
 
         // On X11 kitty talks to IBus itself, under the client name of its GLFW fork and with no input purpose.
@@ -104,7 +104,8 @@ namespace ngosen {
             // A forwarded key that reaches a client inside one of its own XIM requests comes back to us
             // and lands after the commit (WordCraft); XTEST keys queue in order like typed ones. LibreOffice's
             // X11 interface keeps only one of several forwarded keys, but takes the ones GNOME Shell presses.
-            return commitsWithForwardedKeys(field) || (!xtestAvailable() && !takesSentKeyEvents(field) && !field.shellPressesKeys);
+            // Pressed backspaces share one time, and GLFW acts even on the one that marks their end.
+            return commitsWithForwardedKeys(field) || field.newerKeysOnly || (!xtestAvailable() && !takesSentKeyEvents(field) && !field.shellPressesKeys);
         }
         if (field.frontend == "ibus") {
             // SDL takes only commits and preedit from the IM.
@@ -172,11 +173,17 @@ namespace ngosen {
         // XIM has no input purpose, so xterm is known only by name.
         if (field.frontend == "xim")
             return appName(field) == "xterm";
-        return !field.surroundingText && (isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
+        return !field.surroundingText && (isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
+    }
+
+    bool takesCommitAsKeyText(const Field& field) {
+        // In the kitty keyboard protocol Ghostty reports a key whose text has a DEL by its code, and an Enter
+        // with text sends only the text. fcitx5-gtk4 hands over what is committed during a key along with it.
+        return field.frontend == "dbus" && appName(field) == "com.mitchellh.ghostty";
     }
 
     bool takesDoubleHyphenLiterally(const Field& field) {
-        if (field.terminal || field.url || isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
+        if (field.terminal || field.url || isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
             return true;
         // XIM has no input purpose, so xterm is known only by name.
         return field.frontend == "xim" && appName(field) == "xterm";
@@ -191,7 +198,7 @@ namespace ngosen {
     }
 
     bool runsShellOnPty(const Field& field) {
-        if (isGtk4VteTerminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
+        if (isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field))
             return true;
         // Konsole and xfce4-terminal set no terminal flag, GNOME Terminal over D-Bus and XIM clients no input
         // purpose; the names are the terminals whose app id was read on a real desktop.

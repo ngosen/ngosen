@@ -478,6 +478,13 @@ namespace {
         check(text == "doc ", "terminal: odc is fixed", text);
         text = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ls ", users);
         check(text == "odc ls ", "terminal: odc taken back stays as typed", text);
+        GuessRun slow = users;
+        slow.keyMs    = 4000;
+        text          = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
+        check(text == "odc ", "terminal: a fix noticed after some seconds can be taken back", text);
+        slow.keyMs = 6000;
+        text       = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
+        check(text == "doc ", "terminal: much later, Backspace only deletes, as a click may have moved the cursor", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;

@@ -12,7 +12,7 @@ from support import FakeDBusHandler, app, shown
 from core.brand import BIAN_ICON
 from core.catalog import VALUE_HINTS, WEB_LINKS, SettingsCategory, bian_url
 from qtpy.QtCore import QPoint
-from qtpy.QtGui import QColor, QPalette
+from qtpy.QtGui import QColor, QImageReader, QPalette
 from qtpy.QtWidgets import QLabel, QPushButton
 from ui import brand
 from ui.main_window import NgoSenSettingsWindow
@@ -87,6 +87,7 @@ class BianPageTest(unittest.TestCase):
         window._refresh_statuses()
         self.assertEqual(self.titled(window), "Typing")
 
+    @unittest.skipUnless(b"svg" in QImageReader.supportedImageFormats(), "no SVG image plugin")
     def test_the_icon_takes_the_text_colour_of_the_window(self):
         path = str(
             Path(__file__).parents[2] / f"data/icons/hicolor/scalable/actions/{BIAN_ICON}.svg"

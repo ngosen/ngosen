@@ -360,7 +360,7 @@ namespace fcitx {
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
         Option<bool>              autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence"),
-                                                    ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
+                                                                 ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
         Option<bool>              capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the start of a line"), ngosen::defaultOptions.capitalizeStartOfText};
         Option<bool>              doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
         Option<bool>              doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};

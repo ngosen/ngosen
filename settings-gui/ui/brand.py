@@ -146,6 +146,9 @@ def symbolic_icon(name, palette):
     ):
         for size in (16, 22, 24, 32, 48) if path else ():
             pixmap = QIcon(path).pixmap(size, size)
+            if pixmap.isNull():
+                # Qt has no SVG plugin here.
+                return QIcon()
             painter = QPainter(pixmap)
             painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
             painter.fillRect(pixmap.rect(), palette.color(role))

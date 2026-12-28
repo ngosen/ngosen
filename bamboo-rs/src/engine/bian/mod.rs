@@ -11,8 +11,10 @@ use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use crate::text::with_tone;
 
+pub(crate) mod hints;
 #[cfg(test)]
 mod tests;
+pub(crate) mod typing;
 
 /// Place names use it, and the spelling list lacks it.
 const UNLISTED: &str = "kon";

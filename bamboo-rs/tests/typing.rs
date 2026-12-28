@@ -4,7 +4,7 @@
 
 //! The typing API as a touch keyboard uses it, from outside the crate.
 
-use ngosen_bamboo::typing::{Guessing, INPUT_METHODS, Key, Lists, Settings, Store, Typing};
+use ngosen_bamboo::typing::{BIAN, Guessing, INPUT_METHODS, Key, Lists, Settings, Store, Typing};
 
 fn type_text(typing: &mut Typing, text: &str) -> String {
     let mut committed = String::new();
@@ -111,4 +111,73 @@ fn a_keyboard_guesses_marks_with_a_store() {
     assert_eq!(typing.take_back_pick().as_deref(), Some("việt "));
     assert_eq!(typing.preedit(), "vie");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+fn bian() -> Typing {
+    let settings = Settings {
+        input_method: BIAN.to_string(),
+        ..Settings::default()
+    };
+    Typing::new(&settings, &Lists::new("", ""))
+}
+
+#[test]
+fn bian_leaves_the_space_after_a_tone_open() {
+    let mut typing = bian();
+    assert_eq!(type_text(&mut typing, "vvtj"), "việt");
+    typing.end_word();
+    assert_eq!(typing.preedit(), " ");
+    assert_eq!(type_text(&mut typing, "nam"), "");
+    assert_eq!(typing.preedit(), " nam");
+    assert_eq!(typing.composed_text(), "nam");
+    assert_eq!(type_text(&mut typing, ","), " nam,");
+    let peek = typing.peek(Key::Char('k'));
+    assert!(peek.took && peek.preedit == "kh");
+    assert_eq!(typing.preedit(), "");
+}
+
+#[test]
+fn bian_gives_english_back_as_a_change() {
+    let mut typing = bian();
+    assert_eq!(type_text(&mut typing, "test "), "té t ");
+    let change = typing.take_change();
+    assert_eq!(change, Some(("té t ".into(), "test ".into())));
+}
+
+#[test]
+fn bian_opens_the_last_word_again() {
+    let mut typing = bian();
+    type_text(&mut typing, "vvtj");
+    assert!(typing.key(Key::Backspace));
+    typing.reopen_committed("việt");
+    assert_eq!(typing.preedit(), "việt");
+    assert!(typing.key(Key::Backspace));
+    assert_eq!(typing.preedit(), "viêt");
+}
+
+#[test]
+fn bian_settings_and_hints() {
+    let settings = Settings {
+        input_method: BIAN.to_string(),
+        bian_writes_y: true,
+        ..Settings::default()
+    };
+    let mut typing = Typing::new(&settings, &Lists::new("", ""));
+    assert_eq!(type_text(&mut typing, "lis"), "lý");
+    typing.reset();
+    type_text(&mut typing, "vv");
+    let hints = typing.key_hints().expect("BiAn gives hints");
+    assert!(hints.next.iter().any(|next| next.key == 't'));
+    let telex = Typing::new(&Settings::default(), &Lists::new("", ""));
+    assert_eq!(telex.key_hints(), None);
+}
+
+#[test]
+fn bian_takes_no_swipe_and_offers_no_word() {
+    let mut typing = bian();
+    typing.set_suggesting(true);
+    assert!(!typing.put_swiped("việt", true));
+    type_text(&mut typing, "vv");
+    assert!(typing.suggestions().is_empty());
+    assert_eq!(typing.rank_keys(&[Key::Char('t')], true), [0.0]);
 }

@@ -1,0 +1,302 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::*;
+use crate::engine::KEY_RETURN;
+
+fn engine() -> BambooEngine {
+    BambooEngine::new_bian(Arc::default(), Arc::default())
+}
+
+/// The field after `keys`, with `<` for Backspace and `^` for the next word in Telex. Backspace
+/// right after a word opens it again, as a front end that knows the field's text does.
+fn typed(engine: &mut BambooEngine, keys: &str) -> String {
+    let mut text = String::new();
+    for c in keys.chars() {
+        if c == '^' {
+            engine.type_telex_word();
+            text.push_str(&engine.pull_commit());
+            continue;
+        }
+        if c == '<' && engine.preedit_text.is_empty() {
+            let last = text.rsplit(' ').next().unwrap_or_default().to_owned();
+            engine.reopen_committed(&last);
+            if engine.preedit_text == last {
+                text.truncate(text.len() - last.len());
+            }
+        }
+        let key = match c {
+            '<' => KEY_BACKSPACE,
+            '\n' => KEY_RETURN,
+            c => c as u32,
+        };
+        let before = engine.preedit_text.clone();
+        let used = engine.process_key_event(key, 0);
+        let commit = engine.pull_commit();
+        text.push_str(&commit);
+        if let Some((old, new)) = engine.pull_field_change() {
+            assert!(text.ends_with(&old), "{text:?} should end with {old:?}");
+            text.truncate(text.len() - old.len());
+            text.push_str(&new);
+        }
+        if !commit.is_empty() {
+            engine.end_word();
+        } else if !used && c != '<' {
+            assert_eq!(before, "", "{keys:?} lost its word");
+        }
+        match c {
+            '<' if !used => drop(text.pop()),
+            '<' => {}
+            c if !used => text.push(c),
+            _ => {}
+        }
+    }
+    text + &engine.preedit_text
+}
+
+fn check(cases: &[(&str, &str)]) {
+    for (keys, want) in cases {
+        assert_eq!(typed(&mut engine(), keys), *want, "{keys:?}");
+    }
+}
+
+#[test]
+fn types_words_with_the_space_after_a_tone_added() {
+    check(&[
+        ("vvt", "viêt"),
+        ("vvtj", "việt "),
+        ("vvtj ", "việt "),
+        ("vvtjklg ", "việt không "),
+        ("Vvtj Nam ", "Việt Nam "),
+        ("vvtj5 ", "việt 5 "),
+        ("vvtj\n", "việt \n"),
+        ("j\n", "gì\n"),
+        ("5 ", "5 "),
+        ("github ", "github "),
+        ("vvt ", "vvt "),
+    ]);
+}
+
+#[test]
+fn a_mark_takes_the_place_of_the_space() {
+    check(&[
+        ("vvtj,", "việt,"),
+        ("vvtj.", "việt."),
+        ("vvtj!", "việt!"),
+        ("vvtj(", "việt ("),
+        ("vvtj ,", "việt,"),
+        ("klg , vvtj", "không, việt "),
+        ("klg . ", "không. "),
+        ("klg !", "không !"),
+        ("klg  .", "không  ."),
+        ("git add .", "git add ."),
+    ]);
+}
+
+#[test]
+fn backspace_takes_one_key() {
+    check(&[
+        ("klg<", "khô"),
+        ("klg<<<", ""),
+        ("klg<<<<", ""),
+        ("vvtjn<", "việt "),
+        ("vvtjn<<", "việt"),
+        ("vvtj<", "việt"),
+    ]);
+}
+
+#[test]
+fn backspace_opens_the_last_word_again() {
+    check(&[
+        ("vvtj<<", "viêt"),
+        ("vvtj<<s", "viết "),
+        ("vvtj<<<", "via"),
+        ("vvtj <<s", "viết "),
+        ("nam <<", "na"),
+        ("nam <<i ", "nai "),
+        ("Vvtj<<S", "Viết "),
+        ("mlt <<s", "mốt "),
+        ("j <<", "gi"),
+        ("vvtjklg <<", "việt khô"),
+        ("vvtj<l", "việtl"),
+        ("vvtj<,", "việt,"),
+    ]);
+}
+
+#[test]
+fn a_word_opened_again_keeps_its_tone_until_a_key_changes_it() {
+    let reopened = |keys: &str| {
+        let mut engine = engine();
+        typed(&mut engine, "vvtj<");
+        engine.reopen_committed("việt");
+        assert_eq!(engine.preedit_text, "việt");
+        typed(&mut engine, keys)
+    };
+    assert_eq!(reopened("s"), "viết ");
+    assert_eq!(reopened("l"), "việtl");
+    assert_eq!(reopened(" "), "việt ");
+    assert_eq!(reopened(","), "việt,");
+    assert_eq!(reopened("5"), "việt5");
+}
+
+#[test]
+fn only_the_last_word_opens_again() {
+    let mut engine = engine();
+    typed(&mut engine, "vvtj<");
+    engine.reopen_committed("nam");
+    assert_eq!(engine.preedit_text, "");
+    typed(&mut engine, "vvtj");
+    engine.reopen_committed("việt");
+    assert_eq!(engine.preedit_text, "", "the Space is still there");
+}
+
+#[test]
+fn puts_back_english() {
+    check(&[
+        ("tes", "té "),
+        ("test", "té t"),
+        ("test ", "test "),
+        ("Test.", "Test."),
+        ("test<<<", "te"),
+        ("docs ", "docs "),
+        ("this ", "this "),
+        ("this, ", "this, "),
+        ("this (", "this ("),
+        ("abstract\n", "abstract\n"),
+        ("tes ", "té "),
+        ("vvtjtest ", "việt test "),
+        ("vvtjthis.", "việt this."),
+    ]);
+}
+
+#[test]
+fn adds_the_tone_a_code_lacks() {
+    check(&[
+        ("mlt ", "một "),
+        ("Mlt,", "Một,"),
+        ("MLT ", "MLT "),
+        ("vn ", "vn "),
+    ]);
+    let mut engine = engine();
+    engine.bian_adds_missing_tone = false;
+    assert_eq!(typed(&mut engine, "mlt "), "mlt ");
+}
+
+#[test]
+fn types_one_word_in_telex() {
+    check(&[
+        ("^dduwowcj klg ", "được không "),
+        ("vvtj^Ddoongf klg ", "việt Đồng không "),
+    ]);
+}
+
+#[test]
+fn a_shortcut_or_a_lost_focus_leaves_the_word_as_shown() {
+    let mut engine = engine();
+    typed(&mut engine, "vvt");
+    let control = 1 << 2;
+    assert!(!engine.process_key_event('c' as u32, control));
+    assert_eq!(engine.pull_commit(), "viêt");
+    assert_eq!(engine.preedit_text, "");
+    typed(&mut engine, "vvt");
+    engine.commit_preedit();
+    assert_eq!(engine.pull_commit(), "viêt");
+}
+
+#[test]
+fn tells_the_keys_of_words_run_together() {
+    let words = |keys: &str| {
+        let mut engine = engine();
+        typed(&mut engine, keys);
+        engine.bian_words()
+    };
+    let pair = |keys: &str, text: &str| Some((keys.to_owned(), text.to_owned()));
+    assert_eq!(words("tes"), pair("tes", "té "));
+    assert_eq!(words("test"), pair("test", "té t"));
+    assert_eq!(words("tes "), None);
+    assert_eq!(words("tes<"), None);
+    assert_eq!(words(""), None);
+}
+
+#[test]
+fn hints_at_the_keys_that_lead_to_words() {
+    let hints = |keys: &str| {
+        let mut engine = engine();
+        typed(&mut engine, keys);
+        engine.bian_hints().expect("BiAn has the word")
+    };
+    let next = |keys: &str| -> Vec<String> {
+        let next = hints(keys).next;
+        next.iter()
+            .map(|n| format!("{} {} {}", n.key, n.sound, n.example))
+            .collect()
+    };
+    let ends = |keys: &str| -> Vec<String> {
+        let ends = hints(keys).ends;
+        ends.iter()
+            .map(|e| format!("{} {}", e.key, e.word))
+            .collect()
+    };
+    assert!(next("").iter().any(|key| key.starts_with("o th ")));
+    assert!(next("v").contains(&"v iê việc".to_owned()));
+    assert!(next("kl").contains(&"g ng không".to_owned()));
+    assert_eq!(ends("kl"), ["  khô", "s khố", "r khổ", "j khộ"]);
+    assert_eq!(ends("Vvt"), ["s Viết", "j Việt"]);
+    assert_eq!(hints("Vvt").shown, "Viêt");
+    let none = hints("vvq");
+    assert!(none.next.is_empty() && none.ends.is_empty());
+}
+
+#[test]
+fn every_line_of_the_tables_types_what_it_says() {
+    let english: Vec<&str> = include_str!("../bian/english.txt").lines().collect();
+    for word in &english {
+        assert_eq!(
+            typed(&mut engine(), &format!("{word} ")),
+            format!("{word} ")
+        );
+    }
+    for code in include_str!("../bian/missing-tones.txt").lines() {
+        if english.contains(&&code[..code.len() - 1]) {
+            continue;
+        }
+        let with_tone = typed(&mut engine(), code);
+        let without = typed(&mut engine(), &format!("{} ", &code[..code.len() - 1]));
+        assert_eq!(without, with_tone, "{code}");
+    }
+    for line in include_str!("../bian/next-keys.tsv").lines() {
+        let (keys, items) = line.split_once('\t').expect("keys and what follows them");
+        let mut engine = engine();
+        typed(&mut engine, keys);
+        let next = engine.bian_hints().expect("BiAn has the word").next;
+        assert_eq!(next.len(), items.split(' ').count(), "{keys:?}");
+    }
+}
+
+/// `typed` checks that each change finds its text and that no word is lost.
+#[test]
+fn any_keys_leave_the_field_and_the_engine_in_step() {
+    const KEYS: &[u8] = b"vvtjklgsfrxjaeiounmt,. <<5(\nTES";
+    let mut seed: u32 = 1;
+    for _ in 0..3000 {
+        let keys: String = (0..14)
+            .map(|_| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+                KEYS[(seed >> 16) as usize % KEYS.len()] as char
+            })
+            .collect();
+        let mut engine = engine();
+        typed(&mut engine, &keys);
+        assert!(engine.preedit_text.trim_start().chars().all(|c| c != ' '));
+        // A line further on, nothing of these keys is left.
+        engine.process_key_event(KEY_RETURN, 0);
+        engine.pull_commit();
+        engine.pull_field_change();
+        assert_eq!(
+            typed(&mut engine, "vvtj klg."),
+            "việt không.",
+            "after {keys:?}"
+        );
+    }
+}

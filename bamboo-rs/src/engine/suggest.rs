@@ -62,6 +62,9 @@ impl BambooEngine {
     /// With English words on, a box left empty gets listed ones. A word kept as English over a
     /// syllable offers that syllable first, and a syllable shown over an English word that word.
     pub fn suggestions(&mut self) -> Vec<String> {
+        if self.bian_open().is_some() {
+            return Vec::new();
+        }
         // Read before the lists are made, so a forget in between makes them stale.
         let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
         let other = (self.syllable_kept_as_english()).or_else(|| self.english_under_syllable());

@@ -1,0 +1,10 @@
+english.txt lists English words whose keys spell something else in BiAn: words of
+misc/english-word-counts.tsv, from English Wikipedia, Wikiquote, Wikivoyage and Wikibooks
+(CC BY-SA 4.0), that are more common than what the keys spell, plus a few computing terms.
+
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
+
+SPDX-FileCopyrightText: Wikipedia, Wikiquote, Wikivoyage and Wikibooks contributors
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: CC-BY-SA-4.0

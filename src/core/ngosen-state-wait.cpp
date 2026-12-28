@@ -1140,7 +1140,7 @@ namespace ngosen {
             oldPreBuffer_ = host_->keyText(key.sym);
         else
             oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
-        hasHistory_   = true;
+        hasHistory_ = true;
     }
 
     void TypingState::noteCommit(const std::string& text) {

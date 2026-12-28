@@ -222,7 +222,12 @@ pub extern "C" fn EnginePullBianHints(engine: usize) -> *mut c_char {
         let mut lines = vec![format!("shown\t{}", hints.shown)];
         let next = hints.next.iter();
         lines.extend(next.map(|n| format!("next\t{}\t{}\t{}", n.key, n.sound, n.example)));
-        lines.extend(hints.ends.iter().map(|e| format!("end\t{}\t{}", e.key, e.word)));
+        lines.extend(
+            hints
+                .ends
+                .iter()
+                .map(|e| format!("end\t{}\t{}", e.key, e.word)),
+        );
         lines.extend(hints.second_space.map(|word| format!("twice\t{word}")));
         let phrases = hints.phrases.iter();
         lines.extend(phrases.map(|p| format!("phrase\t{}\t{}", p.keys, p.phrase)));

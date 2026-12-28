@@ -253,7 +253,7 @@ HINTS = {
     "BiAnMendTone": N_(
         "A word left without the tone key it needs gets the tone it nearly always has."
     ),
-    "BiAnWriteY": N_("Off writes lí, mĩ and kĩ."),
+    "BiAnWriteY": N_("On: lis gives lý and liys gives lí. Off: the other way round."),
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),

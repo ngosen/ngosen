@@ -6,7 +6,10 @@
 #include "ngosen-gnome-shell.h"
 #include "test-input-context.h"
 
+#if __has_include(<fcitx-utils/dbus/variant.h>)
 #include <fcitx-utils/dbus/variant.h>
+#define NGOSEN_READS_GNOME_EXTENSION
+#endif
 
 namespace {
     using namespace fcitx::dbus;
@@ -55,6 +58,7 @@ namespace {
         return true;
     }
 
+#ifdef NGOSEN_READS_GNOME_EXTENSION
     // Clicks count as seen only once an extension has taken the request to watch them.
     bool checkClicksTold(TestInstance& test, Bus& shell, Bus& bus) {
         auto& loop       = test.instance.eventLoop();
@@ -85,6 +89,7 @@ namespace {
         }
         return true;
     }
+#endif
 } // namespace
 
 int main(int argc, char** argv) {
@@ -134,5 +139,9 @@ int main(int argc, char** argv) {
         std::cerr << "New app kept Chrome's first backspace\n";
         return 1;
     }
-    return checkClicksTold(test, shell, bus) ? 0 : 1;
+#ifdef NGOSEN_READS_GNOME_EXTENSION
+    if (!checkClicksTold(test, shell, bus))
+        return 1;
+#endif
+    return 0;
 }

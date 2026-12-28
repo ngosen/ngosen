@@ -83,10 +83,13 @@ namespace ngosen {
     }
 
     // A terminal never shows its text, yet words are fixed there too. The last commit is trusted only for
-    // a moment, since a click in Vim or tmux moves the cursor without telling us.
+    // a moment, since a click in Vim or tmux moves the cursor without telling us. GNOME Shell drops the
+    // backspaces we forward while the user still holds Backspace down.
     bool TypingState::terminalHoldsLastWord() const {
         constexpr uint64_t NoticeFixUs = 5000000;
-        return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(host_->field()) && typedBeforeCursor(lastWord_);
+        const Field        field       = host_->field();
+        return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && !ngosen::keepsLastEditPerTurn(field) &&
+            typedBeforeCursor(lastWord_);
     }
 
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.

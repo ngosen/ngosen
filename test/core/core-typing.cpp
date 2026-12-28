@@ -485,6 +485,14 @@ namespace {
         slow.keyMs = 6000;
         text       = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
         check(text == "doc ", "terminal: much later, Backspace only deletes, as a click may have moved the cursor", text);
+        Field onGnome           = makeField("ibus", false, "kitty.desktop");
+        onGnome.reportedProgram = "gnome-shell";
+        GuessRun held           = users;
+        held.quirks             = {.keyHoldMs = 30, .dropsForwardedHeldKey = true};
+        text                    = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc ", held);
+        check(text == "doc ", "terminal on GNOME: odc is fixed", text);
+        text = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "doc ", "terminal on GNOME: Backspace only deletes, as backspaces forwarded while it is held are lost", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;

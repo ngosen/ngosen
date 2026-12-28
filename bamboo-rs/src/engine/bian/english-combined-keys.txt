@@ -153,6 +153,7 @@ beautifully
 beauty
 beaver
 beavis
+bed
 beds
 bee
 beef
@@ -206,6 +207,7 @@ boeing
 boer
 bowes
 bowie
+bowl
 bowled
 bowler
 bowling
@@ -218,6 +220,7 @@ buddy
 budget
 budgets
 buzz
+cab
 cabaret
 cabbage
 cabin
@@ -406,6 +409,7 @@ covenant
 cover
 coverage
 covid
+cow
 cowardly
 cowboy
 cowboys
@@ -446,10 +450,12 @@ dealer
 dealing
 deals
 dealt
+dean
 dear
 death
 deaths
 decisive
+dee
 deed
 deeds
 deemed
@@ -779,6 +785,7 @@ hall
 halloween
 halls
 hallway
+halt
 halted
 halves
 havana
@@ -851,6 +858,7 @@ honorable
 honourable
 hopefully
 hover
+how
 howe
 however
 hub
@@ -1110,6 +1118,7 @@ malayalam
 malcolm
 male
 males
+mali
 malice
 malicious
 malignant
@@ -1194,6 +1203,7 @@ movie
 movies
 moving
 mozambique
+mud
 muddy
 mult
 multi
@@ -1285,6 +1295,7 @@ overweight
 overwhelmed
 overwhelming
 overwhelmingly
+owed
 owen
 owens
 owes
@@ -1399,6 +1410,7 @@ rally
 ralph
 raven
 ravens
+raw
 razor
 reach
 reachable
@@ -1509,6 +1521,7 @@ rode
 rodeo
 rodriguez
 rods
+roe
 roland
 role
 roles
@@ -1523,11 +1536,13 @@ rower
 rowing
 rows
 rowspan
+rub
 rubber
 rubble
 ruby
 rude
 rudolf
+rue
 rule
 ruled
 ruler
@@ -1789,8 +1804,10 @@ talk
 talked
 talking
 talks
+tall
 taller
 tally
+tea
 teach
 teacher
 teaches
@@ -1948,6 +1965,7 @@ valued
 values
 valve
 valves
+via
 viable
 viaduct
 vladimir
@@ -1995,6 +2013,7 @@ wavelength
 wavelengths
 waves
 waving
+weak
 weaken
 weakened
 weakening

@@ -40,6 +40,7 @@ advisor
 advisors
 advisory
 afar
+afc
 affect
 affected
 affecting
@@ -167,7 +168,9 @@ aristocratic
 aristotle
 arithmetic
 arizona
+ark
 arlington
+arm
 armament
 armed
 armenia
@@ -175,6 +178,7 @@ armenian
 armenians
 armies
 armour
+arms
 army
 arnold
 aromatic
@@ -220,6 +224,7 @@ ash
 ashamed
 ashley
 aside
+ask
 asked
 asking
 asks
@@ -786,9 +791,11 @@ crushed
 crushing
 crust
 cruz
+cry
 crying
 crystal
 crystals
+css
 culinary
 culture
 cultures
@@ -957,6 +964,7 @@ drummers
 drums
 drunk
 drunken
+dry
 drying
 duchess
 dumbledore
@@ -1017,6 +1025,7 @@ entire
 entrepreneurs
 entrusted
 entry
+era
 eras
 erase
 ere
@@ -1400,6 +1409,7 @@ fruitful
 frustrated
 frustrating
 frustration
+fry
 future
 futures
 galaxy
@@ -1602,6 +1612,7 @@ hours
 house
 houses
 howard
+hrs
 hungary
 hungry
 hunters
@@ -1757,6 +1768,7 @@ jewish
 journalism
 journalist
 journalists
+js
 judaism
 judiciary
 jumpers
@@ -2000,6 +2012,7 @@ officials
 offline
 offs
 offset
+oft
 often
 oilers
 oldest
@@ -2033,6 +2046,7 @@ ordinances
 ordinary
 ordination
 ordnance
+ore
 oregon
 org
 organ
@@ -2078,6 +2092,7 @@ orthodox
 orthogonal
 osaka
 oscillator
+oslo
 others
 outdoors
 outpost
@@ -2830,6 +2845,7 @@ squash
 squidward
 sri
 ssd
+ssh
 ssl
 ssp
 staff
@@ -3104,6 +3120,7 @@ truthful
 truths
 try
 trying
+ts
 tsar
 tsunami
 tuberculosis

@@ -48,10 +48,10 @@ impl BambooEngine {
         }
     }
 
-    /// Whether the user added `keys`, which then win over the Vietnamese they type. A syllable among
-    /// their words, as in a phrase, is no such word.
+    /// Whether the user added `keys` as a word of its own, which then wins over the Vietnamese they
+    /// type.
     pub(super) fn bian_keeps_own_word(&self, keys: &str) -> bool {
-        let added = |words: &Arc<Learning>| words.has_own_word(keys);
+        let added = |words: &Arc<Learning>| words.has_own_word_alone(keys);
         (self.is_own_word(keys) || self.my_words.as_ref().is_some_and(added)) && !is_built_in(keys)
     }
 
@@ -141,6 +141,13 @@ impl BambooEngine {
     pub fn bian_kept_english(&self) -> Option<(String, String)> {
         let (english, vietnamese) = self.bian_open()?.kept_english()?;
         Some((self.encode_text(english), self.encode_text(vietnamese)))
+    }
+
+    pub(super) fn bian_change_not_shown(&mut self) {
+        if let Some(bian) = &mut self.bian {
+            bian.change_not_shown();
+            self.show_bian();
+        }
     }
 
     /// Types the next word in Telex, for names and loans BiAn has no code for. An open word or Space

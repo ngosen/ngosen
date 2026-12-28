@@ -44,7 +44,7 @@ namespace ngosen {
             const UniqueCPtr<char> english(EnginePullBianKeptEnglish(bambooEngine_.handle()));
             if (sym == ' ' && commit == " " && english && *english.get() != 0)
                 text = commit;
-            if (sym == ';')
+            if (sym == ';' && !isEndsWith(commit, ";"))
                 text = (commit == " " ? "" : commit) + ";";
             ResetEngine(bambooEngine_.handle());
             return GuessedCommit{.before = {}, .text = text};

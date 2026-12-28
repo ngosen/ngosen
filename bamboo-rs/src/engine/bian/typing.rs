@@ -131,11 +131,13 @@ pub(crate) struct Typing {
     space: Space,
     /// `keys` stay as typed: those of an English word opened again, or of the unit after a number.
     english: bool,
-    /// The last key typed a digit and no word is open.
-    after_digit: bool,
+    /// Digits typed right before the next key.
+    digits: usize,
     /// What the last key kept as English and the Vietnamese it stands for, as the field would show
     /// them, with the Space or mark typed after.
     kept_english: Option<(String, String)>,
+    /// The Space shown before the last key is in the field, and only the change takes it out.
+    space_in_field: bool,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
 }
@@ -228,11 +230,18 @@ impl Typing {
         rules: Rules,
     ) -> Step {
         self.kept_english = None;
+        self.space_in_field = false;
+        let digits = std::mem::take(&mut self.digits);
         // `100ml` and `200k` are no Vietnamese words.
-        let after_digit = std::mem::take(&mut self.after_digit);
-        self.english |= after_digit && c.is_some_and(|c| c.is_ascii_alphabetic()) && !shortcut;
+        self.english |= digits > 0 && c.is_some_and(|c| c.is_ascii_alphabetic()) && !shortcut;
         let step = self.key_after(key_val, c, shortcut, rules);
-        self.after_digit = c.is_some_and(|c| c.is_ascii_digit()) && self.keys.is_empty();
+        if self.keys.is_empty() && !shortcut {
+            self.digits = match c {
+                _ if key_val == KEY_BACKSPACE => digits.saturating_sub(1),
+                Some(c) if c.is_ascii_digit() => digits + 1,
+                _ => 0,
+            };
+        }
         step
     }
 
@@ -288,7 +297,14 @@ impl Typing {
         } else if self.space != Space::None {
             self.space = Space::None;
         } else {
+            // A field that cannot open an English word again still edits it letter by letter.
+            let mut last = self.ended.pop().filter(|word| word.english);
             self.ended.clear();
+            if let Some(word) = &mut last {
+                word.keys.pop();
+                word.text.pop();
+            }
+            self.ended.extend(last.filter(|word| !word.keys.is_empty()));
         }
         Step {
             used,
@@ -307,8 +323,10 @@ impl Typing {
         let last = (self.last_ended() == Some(text))
             .then(|| self.ended.pop())
             .flatten();
+        let digits = self.digits;
         self.clear();
         let Some(last) = last else {
+            self.digits = digits;
             return false;
         };
         self.keys = last.keys.clone();
@@ -532,6 +550,7 @@ impl Typing {
                 text: shown.clone(),
                 english: true,
             });
+            self.space_in_field = open.is_empty();
             if open.is_empty() { after } else { open }
         } else {
             shown.push_str(&after);
@@ -548,6 +567,16 @@ impl Typing {
     /// show them.
     pub(crate) fn kept_english(&self) -> Option<&(String, String)> {
         self.kept_english.as_ref()
+    }
+
+    /// The field kept the words the last change would have replaced.
+    pub(crate) fn change_not_shown(&mut self) {
+        if self.kept_english.take().is_some() {
+            self.ended.clear();
+            if std::mem::take(&mut self.space_in_field) {
+                self.space = Space::None;
+            }
+        }
     }
 
     /// Ends the Space typed last, or nothing.
@@ -626,7 +655,7 @@ impl Typing {
         if level < BianLevel::Shortcuts || self.space != Space::Typed {
             return None;
         }
-        let last = self.ended.last_mut()?;
+        let last = self.ended.last_mut().filter(|word| !word.english)?;
         let mut typed = last.typed.chars();
         let (Some(onset), None) = (typed.next(), typed.next()) else {
             return None;

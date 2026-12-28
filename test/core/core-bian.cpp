@@ -273,6 +273,9 @@ namespace {
         const App fixed = apps()[4];
         check(typed(fixed, "ios nam ", 60), "nhó nam ", "nothing deletes: ios");
         check(typed(fixed, "ip nam ", 60), "ip nam ", "nothing deletes: ip");
+        check(typed(fixed, "ios;", 60), "nhó;", "nothing deletes: ios;");
+        check(typedAt(2, fixed, "ip <<o ", 60), "io ", "nothing deletes: an English word goes on");
+        check(typedAt(2, fixed, "ip <<<o ", 60), "thôi ", "nothing deletes: an English word erased");
     }
 
     void testEnter() {

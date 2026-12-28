@@ -70,18 +70,13 @@ def main() -> None:
         for word in kept_already | listed.keys():
             if vietnamese[word] >= MIN_VIETNAMESE and vietnamese[word] > english[word]:
                 first.setdefault(word, level)
-    # One that Vietnamese beats from its own level on would never be kept.
-    listed = {word: level for word, level in listed.items() if first.get(word, 9) > level}
-    first = {word: at for word, at in first.items() if word in kept_already or word in listed}
     for level, name in LISTS.items():
         text = "".join(f"{word}\n" for word in sorted(listed) if listed[word] == level)
         (BIAN / name).write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{level}\n" for word, level in sorted(first.items()))
     (BIAN / "vietnamese-first.tsv").write_text(text, encoding="utf-8")
-    added, dropped = listed.keys() - before.keys(), before.keys() - listed.keys()
-    print(
-        f"{len(listed)} listed: {len(added)} added, {len(dropped)} dropped; {len(first)} Vietnamese first"
-    )
+    added = listed.keys() - before.keys()
+    print(f"{len(listed)} listed: {len(added)} added; {len(first)} Vietnamese first")
 
 
 if __name__ == "__main__":

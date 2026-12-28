@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use std::collections::HashMap;
+
 use super::*;
 use crate::engine::bian::shortcuts::BianLevel;
 use crate::engine::{KEY_RETURN, WordList};
@@ -350,6 +352,9 @@ fn a_unit_after_a_number_stays_as_typed() {
             ("vvtj5tb ", "việt 5tb "),
             ("mp3 ", "mp3 "),
             ("2nd<k ", "2nk "),
+            ("12<k ", "1k "),
+            ("1<k ", "không "),
+            ("5y  ", "5y  "),
             ("5< k ", " không "),
         ],
     );
@@ -485,8 +490,17 @@ fn every_line_of_the_tables_types_what_it_says() {
             include_str!("../bian/english-combined-keys.txt"),
         ),
     ];
+    let first = include_str!("../bian/vietnamese-first.tsv");
+    let first: HashMap<&str, &str> = first.lines().filter_map(|l| l.split_once('\t')).collect();
+    // The Vietnamese its keys type comes first at that level.
+    let beaten = |word: &str, level: &str| first.get(word).is_some_and(|from| *from <= level);
     for (level, words) in higher {
-        for word in words.lines() {
+        let at_level = if level == BianLevel::Shortcuts {
+            "2"
+        } else {
+            "3"
+        };
+        for word in words.lines().filter(|word| !beaten(word, at_level)) {
             assert_eq!(
                 typed(&mut at(level), &format!("{word} ")),
                 format!("{word} ")
@@ -494,6 +508,9 @@ fn every_line_of_the_tables_types_what_it_says() {
         }
     }
     let english: Vec<&str> = include_str!("../bian/english.txt").lines().collect();
+    let english: Vec<&str> = (english.into_iter())
+        .filter(|word| !beaten(word, "1"))
+        .collect();
     for word in &english {
         assert_eq!(
             typed(&mut engine(), &format!("{word} ")),

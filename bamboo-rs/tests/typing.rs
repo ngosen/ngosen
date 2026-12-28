@@ -223,3 +223,20 @@ fn bian_composes_with_a_digit_only_inside_a_word() {
     assert!(typing.composes_with(Key::Char('5')));
     assert!(!typing.composes_with(Key::Char(',')));
 }
+
+#[test]
+fn bian_keeps_one_space_when_the_change_is_refused() {
+    let mut typing = bian();
+    assert_eq!(type_text(&mut typing, "ios "), "nhó ");
+    assert!(typing.take_change().is_some());
+    typing.edit_dropped();
+    typing.end_word();
+    assert_eq!(typing.kept_english(), None);
+    assert_eq!(typing.preedit(), "");
+    // Only `t` came with the Space here, so the Space is still to come.
+    let mut typing = bian();
+    type_text(&mut typing, "test ");
+    assert!(typing.take_change().is_some());
+    typing.edit_dropped();
+    assert_eq!(typing.preedit(), " ");
+}

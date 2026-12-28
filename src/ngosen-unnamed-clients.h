@@ -11,6 +11,7 @@
 #include <fcitx-utils/dbus/bus.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace ngosen {
@@ -32,11 +33,12 @@ namespace ngosen {
         }
 
       private:
-        std::string                        executableOf(const std::string& client) const;
+        std::optional<std::string>         executableOf(const std::string& client) const;
 
         fcitx::dbus::Bus*                  bus_ = nullptr;
         std::unique_ptr<fcitx::dbus::Slot> filter_;
         std::string                        requesting_client_;
+        int                                failed_lookups_ = 0;
         ClientNames                        names_;
     };
 

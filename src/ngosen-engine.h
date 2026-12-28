@@ -411,7 +411,6 @@ namespace fcitx {
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> contextDestroyedWatcher_;
-        std::unique_ptr<HandlerTableEntry<EventHandler>> clientFocusWatcher_;
 
         // Text typed while another input method is on, for TypingState::offerRetype.
         std::unique_ptr<HandlerTableEntry<EventHandler>>              keyWhileOffWatcher_;

@@ -93,7 +93,7 @@ namespace ngosen {
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
         lastWord_.clear();
-        if (deletedPart.empty() && !ngosen::takesCommitAsKeyText(field)) {
+        if (deletedPart.empty()) {
             commit(addedPart);
             keyEvent.passToApp();
             return true;
@@ -118,12 +118,7 @@ namespace ngosen {
 
     void TypingState::sendEnterAfterReplacement() {
         enter_after_replacement_ = false;
-        if (enter_key_live_)
-            return;
-        // fcitx5-gtk4 drops forwarded keys; to a terminal Enter is this character.
-        if (ngosen::takesCommitAsKeyText(host_->field()))
-            commit("\r");
-        else
+        if (!enter_key_live_)
             forwardTap(enter_after_key_);
     }
 

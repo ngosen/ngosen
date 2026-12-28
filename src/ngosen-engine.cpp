@@ -424,9 +424,6 @@ namespace fcitx {
                                                            [this](Event& event) { stateFor(static_cast<InputContextEvent&>(event).inputContext())->forgetKeysWhileOff(); }));
         leaveTextWatchers_.push_back(instance_->watchEvent(EventType::InputContextReset, EventWatcherPhase::Default,
                                                            [this](Event& event) { stateFor(static_cast<InputContextEvent&>(event).inputContext())->fieldResetWhileOff(); }));
-        // Before fcitx5 activates the input method, so the app's own mode applies at once.
-        clientFocusWatcher_ = instance_->watchEvent(EventType::InputContextFocusIn, EventWatcherPhase::PreInputMethod,
-                                                    [this](Event& event) { identifyClient(static_cast<InputContextEvent&>(event).inputContext()); });
         // A ctx_ rule names a context address, which a later window may reuse.
         contextDestroyedWatcher_ = instance_->watchEvent(EventType::InputContextDestroyed, EventWatcherPhase::Default, [this](Event& event) {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
@@ -1222,6 +1219,7 @@ namespace fcitx {
         if (ic->capabilityFlags().test(CapabilityFlag::Preedit))
             instance_->inputContextManager().setPreeditEnabledByDefault(true);
 
+        identifyClient(ic);
         std::string appName = getProgramName(ic);
         NGOSEN_INFO("App name: " + appName);
         noteApp(appName);

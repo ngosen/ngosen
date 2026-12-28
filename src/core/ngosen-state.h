@@ -530,6 +530,7 @@ namespace ngosen {
         // The steps of keyEvent, in order. A true result means the key needs nothing more.
         bool     skipsKey(ngosen::KeyPress& keyEvent);
         void     settleBeforeKey();
+        void     keepKeyBehindCommit(ngosen::KeyPress& keyEvent);
         uint32_t trackCapitalization(ngosen::KeyPress& keyEvent);
         bool     atStartOfLine() const;
         void     forwardTap(ngosen::EditKey key);

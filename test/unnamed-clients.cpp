@@ -80,7 +80,8 @@ int main(int argc, char** argv) {
         return true;
     });
 
-    const auto        nameAfter = [&](const char* program, const char* member, const std::string& reported, const char* frontend) {
+    std::filesystem::copy_file(self, root / "ghostty");
+    const auto nameAfter = [&](const char* program, const char* member, const std::string& reported, const char* frontend) {
         const auto copy = root / program;
         std::filesystem::copy_file(self, copy, std::filesystem::copy_options::overwrite_existing);
         TestInputContext context(&test.instance, reported, frontend);
@@ -91,6 +92,10 @@ int main(int argc, char** argv) {
         check("a closed field is forgotten", "0", std::to_string(clients.names().size()));
         return name;
     };
+    TestInputContext named(&test.instance, "kate", "dbus"), viaPortal(&test.instance, "", "dbus");
+    asking = &named;
+    requestFrom(test, root / "ghostty", "FocusIn");
+    check("a request names one field only", "false", clients.identify(&viaPortal) ? "true" : "false");
     check("Ghostty takes focus", "com.mitchellh.ghostty", nameAfter("ghostty", "FocusIn", "", "dbus"));
     check("Ghostty sends a key", "com.mitchellh.ghostty", nameAfter("ghostty", "ProcessKeyEvent", "", "dbus"));
     check("other requests name nothing", "", nameAfter("ghostty", "SetCursorRect", "", "dbus"));

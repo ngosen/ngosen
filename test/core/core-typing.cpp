@@ -3018,26 +3018,6 @@ namespace {
         setXTestSenderForTest({});
         check(text == "không\n", "macro Enter: a terminal that erases with DEL still expands on X11", text);
 
-        // Ghostty drops an Enter that comes with text, and its GTK module drops forwarded keys.
-        for (const auto& [expansion, committed] : {std::pair<std::string, std::string>{"không",
-                                                                                       "['\x7f"
-                                                                                       "hông']['\r']"},
-                                                   {"kok", "['k']['\r']"}}) {
-            realMode = ngosen::Mode::Sen;
-            FakeLoop      loop;
-            FakeResources resources;
-            resources.setMacros({{"ko", expansion}});
-            auto                owned = std::make_unique<FakeHost>(loop, makeField("dbus", false, "com.mitchellh.ghostty"));
-            FakeHost*           host  = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            press(state, static_cast<uint32_t>('k'));
-            press(state, static_cast<uint32_t>('o'));
-            const bool taken = press(state, ngosen::key::Return);
-            check(taken && host->commits().empty(), "macro Enter: Ghostty gets nothing inside the key event", join(host->commits()));
-            loop.pump(100);
-            check(join(host->commits()) == committed, "macro Enter: Ghostty gets the text, then the Enter", join(host->commits()));
-        }
-
         // Calc moves to the next cell on Enter and reports it empty while the expansion waits.
         realMode = ngosen::Mode::Sen;
         FakeLoop      loop;
@@ -5572,19 +5552,6 @@ namespace {
 
         const std::string ghostty = commitsForTiee("com.mitchellh.ghostty", taken);
         check(ghostty == "['<DEL>ê']", "ghostty: one commit erases e and types ê", ghostty);
-        {
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<FakeHost>(loop, makeField("dbus", false, "com.mitchellh.ghostty"));
-            FakeHost*           host  = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            for (char c : std::string("tiee"))
-                press(state, static_cast<uint32_t>(c));
-            check(host->commits().empty(), "ghostty: the commit waits for the key event to end", join(host->commits()));
-            press(state, static_cast<uint32_t>('s'));
-            loop.pump(100);
-            check(join(host->commits()) == "['\x7fê']['\x7fế']", "ghostty: a key right behind keeps the order", join(host->commits()));
-        }
 
         const std::string viaIbus = commitsForTiee("gtk4-im:ptyxis", taken, "ibus");
         check(viaIbus == "['<DEL>ê']", "ibus ptyxis: one commit erases e and types ê", viaIbus);

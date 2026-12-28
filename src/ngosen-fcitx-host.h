@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <vector>
 
 namespace fcitx {
     class CommonCandidateList;
@@ -37,6 +38,7 @@ namespace ngosen {
             client_names_(clientNames) {}
 
         void                       commitText(const std::string& text) override;
+        bool                       commitOnItsWay() const override;
         void                       forwardKey(EditKey key, bool release, uint32_t time) override;
         void                       forwardKeyPress(uint32_t sym, uint32_t states, uint32_t code, bool release, uint32_t time) override;
         void                       deleteSurrounding(int offset, unsigned int size) override;
@@ -73,6 +75,10 @@ namespace ngosen {
         const bool*              shell_presses_keys_;
         std::function<bool(int)> shell_press_backspace_;
         const ClientNames*       client_names_;
+        // Commits waiting for the key event to end.
+        std::vector<std::string> queued_commits_;
+        std::unique_ptr<Timer>   queue_timer_;
+        uint64_t                 queue_sent_us_ = 0;
     };
 
     class FcitxKeyPress final : public KeyPress {

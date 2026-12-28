@@ -12,11 +12,14 @@
 #include <cstdint>
 #include <filesystem>
 #include <system_error>
+#include <utility>
 
 namespace ngosen {
 
     namespace {
         constexpr uint64_t ReplyTimeoutUs = 100000;
+        // Each failure can hold up typing for that long.
+        constexpr int MaxFailedLookups = 3;
     }
 
     std::string appIdOfExecutable(std::string path) {
@@ -40,21 +43,29 @@ namespace ngosen {
     }
 
     bool UnnamedClients::identify(const fcitx::InputContext* ic) {
-        if (requesting_client_.empty() || !ic->program().empty() || ic->frontend() != std::string("dbus") || names_.count(ic) != 0)
+        // Taken once: requests through fcitx5's portal connection pass the filter unseen.
+        const std::string client = std::exchange(requesting_client_, {});
+        if (client.empty() || !ic->program().empty() || ic->frontend() != std::string("dbus") || names_.count(ic) != 0 || failed_lookups_ >= MaxFailedLookups)
             return false;
-        return !(names_[ic] = appIdOfExecutable(executableOf(requesting_client_))).empty();
+        const auto executable = executableOf(client);
+        if (!executable) {
+            ++failed_lookups_;
+            return false;
+        }
+        failed_lookups_ = 0;
+        return !(names_[ic] = appIdOfExecutable(*executable)).empty();
     }
 
     void UnnamedClients::forget(const fcitx::InputContext* ic) {
         names_.erase(ic);
     }
 
-    std::string UnnamedClients::executableOf(const std::string& client) const {
+    std::optional<std::string> UnnamedClients::executableOf(const std::string& client) const {
         auto request = bus_->createMethodCall("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetConnectionUnixProcessID");
         request << client;
         auto reply = request.call(ReplyTimeoutUs);
         if (reply.isError())
-            return {};
+            return std::nullopt;
         uint32_t pid = 0;
         reply >> pid;
         std::error_code error;

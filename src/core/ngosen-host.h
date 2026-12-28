@@ -99,6 +99,10 @@ namespace ngosen {
         virtual ~Host() = default;
 
         virtual void commitText(const std::string& text) = 0;
+        // Whether a commit is queued or so recent that a key passed on now can reach the app first.
+        virtual bool commitOnItsWay() const {
+            return false;
+        }
         // time is the X server time XIM stamps on the key; other frontends ignore it.
         virtual void forwardKey(EditKey key, bool release, uint32_t time) = 0;
         // Any key as the user pressed it, with its modifier states and hardware keycode.

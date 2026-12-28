@@ -1296,6 +1296,24 @@ namespace ngosen {
         const ngosen::Surrounding s = host_->surrounding();
         if (ngosen::utf8::length(s.text()) == s.cursor())
             realtextLen.store(s.cursor(), std::memory_order_release);
+        keepKeyBehindCommit(keyEvent);
+    }
+
+    // Commits stay in order among themselves, so the key goes as the text it types.
+    void TypingState::keepKeyBehindCommit(ngosen::KeyPress& keyEvent) {
+        if (keyEvent.accepted() || keyEvent.isRelease() || keyEvent.isModifier() || keyEvent.hasModifier() || !host_->commitOnItsWay())
+            return;
+        const uint32_t sym  = keyEvent.sym();
+        std::string    text = host_->keyText(sym);
+        if (ngosen::key::isBackspace(sym))
+            text = "\x7f";
+        else if (ngosen::key::isEnter(sym))
+            text = "\r";
+        // A bare ESC character could join the next key into an Alt shortcut, and the text of Delete is Backspace's DEL.
+        if (text.empty() || sym == ngosen::key::Escape || sym == ngosen::key::Delete)
+            return;
+        keyEvent.accept();
+        sendOwnCommit(text);
     }
 
     // The slip search Space makes after a word the table does not know runs while no key comes, a

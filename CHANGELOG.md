@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Kiểu gõ mới **BiAn** trên Linux: gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới. Chọn ở **Gõ chữ → Kiểu gõ**; Telex vẫn là mặc định. (#NNNN)
+- Kiểu gõ mới **BiAn** trên Linux: gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới. Chọn ở **Gõ chữ → Kiểu gõ**; Telex vẫn là mặc định. (#1724, #1726, #1727, #1728)
 
 ### Thay đổi
 

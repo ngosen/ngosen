@@ -493,6 +493,10 @@ namespace {
         check(text == "doc ", "terminal on GNOME: odc is fixed", text);
         text = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "doc ", "terminal on GNOME: Backspace only deletes, as backspaces forwarded while it is held are lost", text);
+        onGnome.reportedProgram.clear();
+        onGnome.unnamedClient = true;
+        text                  = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
+        check(text == "doc ", "terminal on GNOME with an older fcitx5: Backspace only deletes", text);
         Field console           = makeField("ibus", false, "org.gnome.Ptyxis");
         console.relayedByShell  = true;
         held.quirks.erasesOnDel = true;

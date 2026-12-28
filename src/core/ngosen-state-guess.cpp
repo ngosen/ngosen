@@ -88,7 +88,7 @@ namespace ngosen {
     bool TypingState::terminalHoldsLastWord() const {
         constexpr uint64_t NoticeFixUs = 5000000;
         const Field        field       = host_->field();
-        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !ngosen::keepsLastEditPerTurn(field);
+        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !(ngosen::keepsLastEditPerTurn(field) || field.unnamedClient);
         return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && erases && typedBeforeCursor(lastWord_);
     }
 

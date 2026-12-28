@@ -1144,7 +1144,11 @@ namespace ngosen {
     // fcitx5 reports our own commits too, on some frontends only once the key is handled.
     void TypingState::sendOwnCommit(const std::string& text) {
         ++ownCommitsUnreported_;
-        host_->commitText(text);
+        // A late commit would clear the preedit of the next word.
+        if (mode() == ngosen::Mode::Preedit)
+            host_->commitText(text);
+        else
+            host_->commitAfterKey(text);
     }
 
     void TypingState::commit(const std::string& text) {

@@ -99,6 +99,10 @@ namespace ngosen {
         virtual ~Host() = default;
 
         virtual void commitText(const std::string& text) = 0;
+        // For apps that take a commit made during a key event for that key's own text; others get it at once.
+        virtual void commitAfterKey(const std::string& text) {
+            commitText(text);
+        }
         // Whether a commit is queued or so recent that a key passed on now can reach the app first.
         virtual bool commitOnItsWay() const {
             return false;

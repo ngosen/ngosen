@@ -64,6 +64,10 @@ namespace ngosen {
                 recorder_.add("commit", quoted(text));
                 host_->commitText(text);
             }
+            void commitAfterKey(const std::string& text) override {
+                recorder_.add("commit", quoted(text));
+                host_->commitAfterKey(text);
+            }
             bool commitOnItsWay() const override {
                 return host_->commitOnItsWay();
             }

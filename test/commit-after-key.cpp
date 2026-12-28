@@ -133,6 +133,12 @@ int main() {
     check("GNOME Console gets it inside the key", "true", console.type({"a", "a"}, 20) ? "true" : "false");
     check("GNOME Console shows it", "â", console.shown());
 
+    config.setValueByPath("Mode", "Preedit");
+    engine.setConfig(config);
+    Terminal preedit(test, engine, ghostty);
+    preedit.type({"v", "i", "e", "e", "j", "t"}, 0);
+    check("Preedit commits inside the key, before the next word is underlined", "true", preedit.press("space") ? "true" : "false");
+
     if (failures == 0)
         std::cout << "PASS\n";
     return failures == 0 ? 0 : 1;

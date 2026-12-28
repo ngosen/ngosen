@@ -132,8 +132,15 @@ namespace ngosen {
     } // namespace
 
     void FcitxHost::commitText(const std::string& text) {
-        if (!takesCommitAsKeyText(field())) {
+        if (queued_commits_.empty())
             ic_->commitString(text);
+        else
+            queued_commits_.push_back(text);
+    }
+
+    void FcitxHost::commitAfterKey(const std::string& text) {
+        if (!takesCommitAsKeyText(field())) {
+            commitText(text);
             return;
         }
         queued_commits_.push_back(text);

@@ -69,7 +69,10 @@ namespace ngosen {
         uint32_t pid = 0;
         reply >> pid;
         std::error_code error;
-        return std::filesystem::read_symlink("/proc/" + std::to_string(pid) + "/exe", error).string();
+        const auto      path = std::filesystem::read_symlink("/proc/" + std::to_string(pid) + "/exe", error);
+        if (error)
+            return std::nullopt;
+        return path.string();
     }
 
 } // namespace ngosen

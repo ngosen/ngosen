@@ -38,6 +38,7 @@ namespace ngosen {
             client_names_(clientNames) {}
 
         void                       commitText(const std::string& text) override;
+        void                       commitAfterKey(const std::string& text) override;
         bool                       commitOnItsWay() const override;
         void                       forwardKey(EditKey key, bool release, uint32_t time) override;
         void                       forwardKeyPress(uint32_t sym, uint32_t states, uint32_t code, bool release, uint32_t time) override;

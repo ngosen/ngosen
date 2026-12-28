@@ -270,6 +270,7 @@ namespace ngosen {
         std::string              symbolRunShown_; ///< words the run's symbols ended, as committed
         std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
+        bool                     secondSpaceIsWord_     = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
         bool                     afterBackspace_        = false;
@@ -1534,6 +1535,7 @@ namespace ngosen {
         void                           swapBianWords();
         void                           swapBianWordsOnceTyped();
         void                           typeTelexWord();
+        bool                           secondSpaceTypesWord() const;
         void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
         bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
         void                           showBianBox(const std::string& hints);

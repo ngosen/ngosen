@@ -221,6 +221,12 @@ class PerAppList:
         charsets = [value if value in known else shared for _name, value in app.shown(CHARSET)]
         return "Unicode" in (charsets or [shared])
 
+    def _types_bian(self, app):
+        """Whether every name the app has types BiAn."""
+        shared = self.values.get("InputMethod")
+        methods = [value or shared for _name, value in app.shown(METHOD)]
+        return set(methods or [shared]) == {"BiAn"}
+
     def _switch(self, table, app, silent):
         title, hint = SWITCHES[table]
         locked = ""
@@ -228,6 +234,8 @@ class PerAppList:
             locked = _("Nothing to do while the app types no Vietnamese.")
         elif table == TEENCODE and str(self.values.get("AutoNonVnRestore")).lower() == "false":
             locked = _("Not needed while Auto Restore Invalid Words is off.")
+        elif table == TEENCODE and self._types_bian(app):
+            locked = _("Not in use with BiAn yet.")
         elif table == LATEX and not self._types_unicode(app):
             locked = _("Works only with the Unicode charset.")
         return Switch(

@@ -5,6 +5,7 @@
 
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
+    CHOICE_NAMES,
     DEPENDS,
     HINTS,
     LEARNING_GROUP,
@@ -19,9 +20,13 @@ from core.catalog import (
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
+    VALUE_HINTS,
     VNI_EXAMPLES,
     VNI_HINTS,
+    WEB_LINKS,
     SettingsCategory,
+    bian_url,
+    choice_name,
     group_size,
     offered_values,
     on_off_label,
@@ -38,7 +43,13 @@ from core import global_shortcut, key_savings, page_status
 from ui_gtk import brand
 from ui_gtk.check_page import copy_text, open_uri
 from ui_gtk.hotkey_button import HotkeyButton
-from ui_gtk.status_row import older_fcitx_group, show_status, status_row
+from ui_gtk.status_row import (
+    bian_group,
+    older_fcitx_group,
+    show_bian,
+    show_status,
+    status_row,
+)
 from ui_gtk.whats_new import tip_text
 
 
@@ -103,6 +114,7 @@ class SettingsPage:
 
     def __init__(self, model, on_change, category, title, icon, other_methods=False):
         self.model = model
+        self.category = category
         self.on_change = on_change
         self.other_methods = other_methods
         self.rows = {}
@@ -117,6 +129,9 @@ class SettingsPage:
             self.page.set_description(_(PAGE_LINES[category]))
         older, self.older_note = older_fcitx_group(model, category)
         self.page.add(older)
+        self.bian_group, self.bian_note = bian_group(model, category)
+        if category != SettingsCategory.BIAN:
+            self.page.add(self.bian_group)
         self._add_header()
         self.folds = {}
         for title, keys in SETTINGS_MAP[category].items():
@@ -141,14 +156,31 @@ class SettingsPage:
                 if item:
                     for row in self._rows_for(item):
                         holder.add(row)
+            for link in WEB_LINKS.get(title, []):
+                holder.add(self._web_link_row(*link))
             self._add_extras(title, holder)
             self.page.add(group)
+        if category == SettingsCategory.BIAN:
+            self.page.add(self.bian_group)
         for key, row in self.rows.items():
             row.setting_key = key
         self._apply_locks()
 
     def _add_header(self):
         """Rows a page shows above its settings."""
+
+    def _web_link_row(self, label, hint, place):
+        row = Adw.ActionRow(
+            title=_(label).rstrip("…"),
+            subtitle=_(hint) if hint else "",
+            use_markup=False,
+            activatable=True,
+        )
+        row.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
+        row.connect(
+            "activated", lambda r: open_uri(r, bian_url(place, self.model.value_of("BiAnLevel")))
+        )
+        return row
 
     def _add_extras(self, title, group):
         """Rows a page adds after a group's settings."""
@@ -167,9 +199,14 @@ class SettingsPage:
             self.model.follow(model)
             self._show_values()
         self._show_method_hints()
+        self._show_bian_note(model)
+
+    def _show_bian_note(self, model):
+        show_bian(self.bian_group, self.bian_note, model, self.category)
 
     def _show_method_hints(self):
-        for key in (VNI_HINTS.keys() | VNI_EXAMPLES.keys()) & self.rows.keys():
+        follows = VNI_HINTS.keys() | VNI_EXAMPLES.keys() | VALUE_HINTS.keys()
+        for key in follows & self.rows.keys():
             if key not in key_savings.KEYS:
                 hint = page_status.hint(self.model, key)
                 show_hint(self.rows[key], key, hint, page_status.example(self.model, key))
@@ -185,7 +222,7 @@ class SettingsPage:
             return
         self.on_change(key, value)
         self._apply_locks()
-        if key == "InputMethod":
+        if key == "InputMethod" or key in VALUE_HINTS:
             self._show_method_hints()
 
     def _show_values(self):
@@ -216,7 +253,7 @@ class SettingsPage:
         self._apply_locks()
 
     def _shown(self, key, value):
-        return _(value)
+        return choice_name(key, value)
 
     def value(self, key):
         return str(self.model.current.get(key, self.model.default(key)))
@@ -230,8 +267,8 @@ class SettingsPage:
             return [self._mode_row(key, label, annotations)]
         if key in ON_OFF_ENUMS:
             return [self._on_off_row(key)]
-        if "Enum" in annotations:
-            row = self._combo_row(key, label, annotations["Enum"])
+        if "Enum" in annotations or key in CHOICE_NAMES:
+            row = self._combo_row(key, label, annotations.get("Enum"))
             if key == "InputMethod":
                 self._show_example(row)
             return [row]
@@ -476,10 +513,12 @@ class TypingPage(SettingsPage):
         on_tip=None,
         open_check=None,
         open_learned=None,
+        open_bian=None,
         other_methods=False,
     ):
         self.tip = tip
         self.open_learned = open_learned
+        self.open_bian = open_bian
         self.on_tip = on_tip
         self.open_check = open_check
         self.learned = Learned(model.dbus)
@@ -538,8 +577,24 @@ class TypingPage(SettingsPage):
     def _rows_for(self, item):
         rows = super()._rows_for(item)
         if item[0] == "InputMethod":
-            rows.append(self.custom_note)
+            rows += [self._bian_row(rows[0]), self.custom_note]
         return rows
+
+    def _bian_row(self, combo):
+        """Leads to the BiAn page while BiAn is chosen."""
+        row = Adw.ActionRow(title=_("Open the BiAn page"), use_markup=False, activatable=True)
+        row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        row.connect("activated", lambda _r: self.open_bian and self.open_bian())
+        # Search finds the page's own settings.
+        row.searchable = False
+        self.bian_row = row
+
+        def show(*_args):
+            row.set_visible(combo.values[combo.get_selected()] == "BiAn")
+
+        combo.connect("notify::selected", show)
+        show()
+        return row
 
     def refresh_status(self):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
@@ -553,6 +608,7 @@ class TypingPage(SettingsPage):
         )
         # What fcitx5 uses, so a refused change is not reported as running.
         self.running_row.set_title(page_status.running_line(model))
+        self._show_bian_note(model)
         self._show_learned()
 
     def _show_learned(self):

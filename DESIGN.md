@@ -62,7 +62,13 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   above their fields.
 - Sidebar: the wordmark, a search field, then eight pages with a small line icon each:
   Gõ chữ, Gõ nhanh, Nâng cao, Theo từng app, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
-  the platform's selection look.
+  the platform's selection look. A ninth page, Gõ BiAn, comes right after Gõ chữ while the common
+  Kiểu gõ or that of any app is BiAn.
+- Gõ BiAn (its icon is a B made of two stacked keycaps): Học BiAn (links to the lessons on the website), Cấp độ, Khung gợi ý and Cách gõ, then a note on
+  the features BiAn does not use. The level's own line and example change with the choice. Under
+  Kiểu gõ, BiAn shows its example and a Mở trang Gõ BiAn button. Gõ chữ, Gõ nhanh and Nâng cao say which
+  of their settings BiAn does not use. While the page is hidden its settings keep their values, and
+  search still finds them but leads to Kiểu gõ.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
   Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
   Chế độ và bảng mã holds the default mode and the output charset.
@@ -152,7 +158,7 @@ settings only through `settings-gui/core/`, so both windows save the same values
 
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
-- **Stock widgets.** `AdwNavigationSplitView` with the seven pages in the sidebar, as in GNOME
+- **Stock widgets.** `AdwNavigationSplitView` with the same pages in the sidebar, as in GNOME
   Settings; below about 600sp only one side shows. The arrow keys change the page there, and Tab
   goes past the sidebar in one step. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A

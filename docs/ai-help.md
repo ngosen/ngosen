@@ -182,6 +182,16 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - `nhuwg` + Space gives `nhưng`, and `tienf` + Space gives `tiền`: when the word ends and the result is a known
   word, Telex can complete a final `ng` (Unicode charset) or add a missing circumflex or horn (with "Tự khôi
   phục từ gõ sai" on). Teencode keeps `nhưg`.
+- `vvtj` gives `việt` in BiAn. Each syllable is the initial key, the rhyme key, then a tone key (`s`, `f`, `r`, `x`,
+  `j` as in Telex) or Space. Telex is still the default. The "Gõ BiAn" (BiAn typing) page is in the settings only while BiAn is
+  selected, for every app or for a single one.
+  - Level 1, "Gõ đủ" (every word in full), is the default. Level 2 adds shortcuts: 151 common words from one letter
+    and Space, 24 more with a second Space. Level 3 adds nine keys that combine a final consonant and a tone. Level 4
+    adds 300 phrases that end with the semicolon key, so `ls; cd` in a terminal can change too.
+  - The box next to the cursor shows which keys can come next when the user pauses. It can stay on or be turned off,
+    and is hidden in password fields.
+  - Macros, "Gõ ngắn" (short typing), "Đoán dấu" (word guessing), "Cứu dấu" (tone fixing) and typo correction do not
+    work with BiAn yet. To learn the keys, see the [BiAn lessons](https://ngosen.github.io/bian/) (in Vietnamese).
 
 ## Known problems
 

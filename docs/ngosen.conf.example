@@ -85,14 +85,20 @@ ShortFinals=False
 # One key for đ, ph, gi and qu at the start of a word
 ShortOnsets=False
 
+# BiAn level
 BiAnLevel=1
 
+# Show the keys that can follow
+# Values: Pause | Always | Off
 BiAnHints=Pause
 
+# Remind of the shorter way
 BiAnHintShorter=True
 
+# Add the tone key a word lacks
 BiAnMendTone=True
 
+# Write y for i in lý, mỹ, kỹ
 BiAnWriteY=False
 
 RetypeAfterSwitch=True

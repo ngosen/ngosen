@@ -3,7 +3,7 @@ Version 1.23.2 phát hành ngày 28/12/2026. Bản này sửa lỗi gõ tiếng 
 - Trên X11, **Gõ Sen** nay sửa tiếp được chữ trước khi lỡ gõ thêm rồi xoá lùi trong các app không cho bộ gõ đọc chữ, như Teams, VS Code và Sublime Text. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`, trước đây ra `bàns` (#1729).
 - Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`) (#1719).
 - Đường dẫn gõ trong thanh địa chỉ Nautilus nay giữ nguyên. Gõ `/us` ra `/us`, trước đây ra `/uú` (#1732).
-- Trong terminal có bật **Sửa chữ gõ sai**, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty trên GNOME Wayland thì chưa có (#1717).
+- Trong terminal có bật **Sửa chữ gõ sai**, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có (#1717).
 - Khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay (#1723).
 - Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung (#1725).
 

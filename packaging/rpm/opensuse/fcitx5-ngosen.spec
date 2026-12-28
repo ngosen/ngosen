@@ -114,7 +114,7 @@ fi
 * Mon Dec 28 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.2-1
 - Direct typing: a word erased back to can be changed again in apps on X11 that do not report their text, such as Teams, VS Code and Sublime Text (#1729)
 - Direct typing works in Ghostty when it connects to fcitx5 itself (#1719), and paths typed in the address bar of Nautilus stay as typed (#1732)
-- In terminals, Backspace right after a corrected typo brings back the letters as typed, except in kitty on GNOME Wayland (#1717)
+- In terminals, Backspace right after a corrected typo brings back the letters as typed, except in kitty and Konsole on GNOME Wayland (#1717)
 - A macro whose keys spell no Vietnamese word, such as tysm, expands at once when English words are not restored (#1723), and names and English words inside a macro stay as written (#1725)
 
 * Sun Dec 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.1-1

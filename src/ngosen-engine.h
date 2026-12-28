@@ -243,6 +243,7 @@ namespace fcitx {
             return diacritics_.handle();
         }
         uintptr_t         shellDiacritics() override;
+        bool              seesClicksIn(const ngosen::Field& field) const override;
 
         ngosen::Recorder& recorder() override {
             return recorder_;

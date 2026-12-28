@@ -208,11 +208,18 @@ namespace ngosen {
          * @return True if no history.
          */
         bool isEmptyHistory() const;
+        void forgetRecentText() {
+            keepRecentWordStart();
+            recentText_.clear();
+            recentOpenWord_.clear();
+            recentWordUnsure_ = recentWordUnsure_ || !oldPreBuffer_.empty();
+        }
         // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
         // The commit still to come holds a Space, which counts again if focus only bounced. An Enter may be dropped.
         void forgetTypedBreak(bool focusLeft = false) {
-            wordBreakInEdit_         = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
-            typedWordBreak_          = false;
+            wordBreakInEdit_ = focusLeft && (wordBreakInEdit_ || (typedWordBreak_ && typedSpace_ && is_deleting_.load()));
+            typedWordBreak_  = false;
+            forgetRecentText();
             symbolRunAfterBreak_     = false;
             wordAfterBreak_          = false;
             latexRunAfterTypedBreak_ = false;
@@ -243,6 +250,12 @@ namespace ngosen {
         std::string                offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
         std::string                offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string                lastWord_;                    ///< The word and break we last committed, while only backspaces follow
+        std::string                recentText_;                  ///< What a field that reports no text shows before the open word, as far as we know
+        bool                       recentTextWhole_ = true;      ///< Nothing typed since the cursor was placed is missing before recentText_
+        std::string                recentOpenWord_;              ///< The open word after the last key; any other one means text changed between keys
+        uint64_t                   recentTextAtUs_   = 0;        ///< When the last key went into it
+        bool                       recentWordUnsure_ = false;    ///< The open word was typed over a replacement, so it ends unremembered
+        bool                       keySentBack_      = false;    ///< The key being handled is one the app already took
         std::string                droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                       changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         std::optional<std::string> textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
@@ -450,6 +463,12 @@ namespace ngosen {
         bool        keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const;
         // Goes on with that word in direct typing, unless the key only changes its tone.
         void        reopenWordErasedBackTo(uint32_t sym, uint32_t states);
+        bool        followsRecentText() const;
+        void        noteRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
+        bool        addToRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
+        bool        eraseFromRecentText(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
+        void        keepRecentWordStart();
+        std::string recentWordErasedBackTo(uint32_t sym, uint32_t states) const;
         void        retoneAtWordEnd(size_t tail, Retype retype);
         void        noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);
         void        retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8);

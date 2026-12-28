@@ -14,6 +14,7 @@
 #include "ngosen-monitor.h"
 #include "ngosen-program-name.h"
 #include "ngosen-ui-text.h"
+#include "ngosen-utils.h"
 #include "ngosen-xtest.h"
 
 #ifdef NGOSEN_HAS_CLIPBOARD
@@ -218,6 +219,7 @@ namespace ngosen {
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
         // The settings window asks for both cases at once, as no other app does: fcitx5-qt reports it as python3.
         f.macroTextBox = caps.test(fcitx::CapabilityFlag::Uppercase) && caps.test(fcitx::CapabilityFlag::Lowercase);
+        f.x11Window    = ic_->display() == "x11:" + getEnv("DISPLAY");
         f.caretWidth   = ic_->cursorRect().width();
         f.caretHeight  = ic_->cursorRect().height();
         if (f.program != ic_->program())

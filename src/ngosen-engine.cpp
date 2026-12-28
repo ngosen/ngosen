@@ -1063,6 +1063,11 @@ namespace fcitx {
         return std::filesystem::path(diacriticsTable_).replace_filename("diacritics.names").string();
     }
 
+    // The GNOME Shell extension reads the buttons now and then, so it can miss a click or tell it after the next key.
+    bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
+        return x11_clicks_watched.load(std::memory_order_acquire) && field.x11Window && (field.frontend == "xim" || field.frontend == "dbus");
+    }
+
     uintptr_t NgoSenEngine::shellDiacritics() {
         // Tried once, so a missing table is not read again at every selection.
         if (!diacritics_ && !selectionTableTried_) {

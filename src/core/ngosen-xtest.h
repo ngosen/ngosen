@@ -33,11 +33,11 @@ std::string xFocusedWindowClass();
 void        setXFocusedClassForTest(std::function<std::string()> source);
 
 // On X11 and Xwayland alike: the focused window is Minecraft Java, whose GLFW drops a key press that is not
-// newer than the last press of that key. Only the window title tells it from other Java programs.
+// newer than the last press of that key. Only its window class tells it from other Java programs.
 bool xFocusTakesOnlyNewerKeys();
 
-// Sends one key event, stamped later than every key before it, to the focused X window. code counts X11
-// keycodes. The event comes back through the input method carrying XSentKeyState.
+// Sends one key event, stamped later than every key before it, to Minecraft. False when another window
+// has focus. code counts X11 keycodes. The event comes back through the input method carrying XSentKeyState.
 bool xsendTimedKey(uint8_t code, uint16_t state, bool release);
 void setXTimedSenderForTest(std::function<bool(int, int, bool)> sender);
 

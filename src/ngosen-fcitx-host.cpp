@@ -243,7 +243,7 @@ namespace ngosen {
         // Keys GNOME Shell presses go to the focused window; only X11 windows need them.
         f.shellPressesKeys = shell_presses_keys_ != nullptr && *shell_presses_keys_ && f.frontend == "xim";
         // fcitx5 names the program, which is java for every Java game.
-        f.newerKeysOnly = f.frontend == "xim" && takesOnlyNewerKeys();
+        f.newerKeysOnly = f.frontend == "xim" && f.x11Window && takesOnlyNewerKeys();
         return f;
     }
 

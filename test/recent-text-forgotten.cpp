@@ -43,8 +43,6 @@ namespace {
 
 int main() {
     configureTestPaths("fcitx5-ngosen-recent-text-forgotten");
-    unsetenv("WAYLAND_DISPLAY");
-    unsetenv("XDG_SESSION_TYPE");
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
     fcitx::RawConfig    config;
@@ -62,20 +60,19 @@ int main() {
     };
     const auto nothing = [](fcitx::InputContext*) {};
     x11_clicks_watched.store(true);
-    check(changesWord(testInstance.instance, engine, nothing), "the word erased back to is changed");
+    auto&             contexts = testInstance.instance.inputContextManager();
+    fcitx::FocusGroup x11("x11:", contexts);
+    fcitx::FocusGroup otherX11("x11::1", contexts);
+    fcitx::FocusGroup wayland("wayland:", contexts);
+    check(changesWord(testInstance.instance, engine, nothing, &x11), "the word erased back to is changed");
     const auto appResets = [&engine](fcitx::InputContext* context) {
         fcitx::InputContextEvent reset(context, fcitx::EventType::InputContextReset);
         engine.reset(fcitx::InputMethodEntry("ngosen", "Ngó Sen", "vi", "ngosen"), reset);
     };
-    check(!changesWord(testInstance.instance, engine, appResets), "an app's reset forgets the word");
-    setenv("XDG_SESSION_TYPE", "wayland", 1);
-    auto&             contexts = testInstance.instance.inputContextManager();
-    fcitx::FocusGroup x11("x11::0", contexts);
-    fcitx::FocusGroup wayland("wayland:", contexts);
-    check(changesWord(testInstance.instance, engine, nothing, &x11), "the word is changed in an X11 window under Wayland");
+    check(!changesWord(testInstance.instance, engine, appResets, &x11), "an app's reset forgets the word");
     check(!changesWord(testInstance.instance, engine, nothing, &wayland), "the word is not remembered in a Wayland window, where clicks go unseen");
-    unsetenv("XDG_SESSION_TYPE");
+    check(!changesWord(testInstance.instance, engine, nothing, &otherX11), "the word is not remembered on an X server nobody watches");
     x11_clicks_watched.store(false);
-    check(!changesWord(testInstance.instance, engine, nothing), "the word is not remembered where clicks go unseen");
+    check(!changesWord(testInstance.instance, engine, nothing, &x11), "the word is not remembered when the watcher does not run");
     return failures == 0 ? 0 : 1;
 }

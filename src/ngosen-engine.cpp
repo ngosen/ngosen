@@ -1065,9 +1065,7 @@ namespace fcitx {
 
     // The GNOME Shell extension reads the buttons now and then, so it can miss a click or tell it after the next key.
     bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
-        const bool wayland = getEnv("XDG_SESSION_TYPE") == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
-        // Under Wayland the X server sees only clicks on X11 windows.
-        return x11_clicks_watched.load(std::memory_order_acquire) && (!wayland || field.frontend == "xim" || (field.frontend == "dbus" && field.x11Window));
+        return x11_clicks_watched.load(std::memory_order_acquire) && field.x11Window && (field.frontend == "xim" || field.frontend == "dbus");
     }
 
     uintptr_t NgoSenEngine::shellDiacritics() {

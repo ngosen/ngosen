@@ -280,14 +280,17 @@ namespace ngosen {
             return false;
         if (!oldPreBuffer_.empty())
             return true;
-        if (!lastWord_.empty()) {
-            recentText_ += lastWord_;
-            return lastWord_.find('\n') == std::string::npos;
-        }
-        if (!wordBefore.empty() || keyEvent.accepted())
+        if (lastWord_.empty() && (!wordBefore.empty() || keyEvent.accepted()))
             return false;
-        recentText_ += text;
-        return true;
+        const std::string    added = lastWord_.empty() ? text : lastWord_;
+        const std::u32string shown = utf8::decode(recentText_ + added);
+        // A symbol after a word may accept what an editor suggests, as . does in VS Code, so the word before it is unsure.
+        const bool afterWord = shown.size() > 1 && isWordChar(shown[shown.size() - 2]);
+        if (shown.back() != ' ' && !isWordChar(shown.back()) && afterWord)
+            recentText_ = charsOf(added, utf8::length(added) - 1, 1);
+        else
+            recentText_ += added;
+        return added.find('\n') == std::string::npos;
     }
 
     bool TypingState::eraseFromRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
@@ -322,7 +325,7 @@ namespace ngosen {
         size_t               start = text.size();
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
-        if (start > 0 && isCombining(text[start - 1]))
+        if (start > 0 && (isCombining(text[start - 1]) || (text[start - 1] == '/' && engine_->options().rawWordAfterSlash)))
             return {};
         const std::u32string letters = text.substr(start);
         if (!isRetonable(letters))

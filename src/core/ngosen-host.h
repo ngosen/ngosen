@@ -76,7 +76,7 @@ namespace ngosen {
         bool        relayedByShell   = false; // GNOME Shell passes the app's edits on through mutter
         bool        unnamedClient    = false; // an old fcitx5 does not say which IBus client this is; it may be GNOME Shell
         bool        shellPressesKeys = false; // GNOME Shell can press keys for us that reach the app like typed ones
-        bool        x11Window        = false; // the app says its window is on an X server, Xwayland included
+        bool        x11Window        = false; // the window is on the X server in $DISPLAY, Xwayland included
         int         caretWidth       = 0;     // size of the cursor rectangle the app last reported, in pixels
         int         caretHeight      = 0;
 

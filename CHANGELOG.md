@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.23.2-1] — 28/12/2026
-Sửa lỗi Gõ Sen trong app không cho bộ gõ đọc chữ, Ghostty, Nautilus và terminal, cùng hai lỗi gõ tắt.
+Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi Backspace trong terminal và hai lỗi gõ tắt.
 Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.2-1).
 
 ### Sửa

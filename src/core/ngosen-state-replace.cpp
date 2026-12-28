@@ -716,6 +716,20 @@ namespace ngosen {
     void TypingState::noteTailAtWordStart() {
         const Surrounding s = host_->surrounding();
         tailAtWordStart_    = s.isValid() ? std::optional<std::string>(textAfterCursor(s)) : std::nullopt;
+        textAtWordStart_    = s.text();
+    }
+
+    // GTK reports a completion it selects before the selection, so it looks like plain text. Text that was after
+    // the cursor when the word began, or is left of a selection typed over, is no completion. An app may not
+    // report a cursor move before the word, so the whole text is compared too.
+    bool TypingState::completionFollowsWord(const Surrounding& s) const {
+        if (!s.isValid() || s.cursor() != s.anchor() || !tailAtWordStart_ || oldPreBuffer_.empty())
+            return false;
+        const std::string tail   = textAfterCursor(s);
+        const std::string before = textBeforeCursor(s);
+        if (tail.empty() || tail.find('\n') != std::string::npos || isEndsWith(*tailAtWordStart_, tail) || !isEndsWith(before, oldPreBuffer_))
+            return false;
+        return before.substr(0, before.size() - oldPreBuffer_.size()) + tail != textAtWordStart_;
     }
 
     bool TypingState::showsTextAfterDeleting(const Surrounding& s, unsigned int chars) {
@@ -1140,7 +1154,8 @@ namespace ngosen {
             // The isAutofillCertain function has been optimized to differentiate
             // between browser autofill and AI ghost text.
             // isAutofillCertain runs first so its realtextLen update still happens.
-            if (isAutofillCertain(surrounding) || (isFirefoxAddressBar && onlyCurrentWordBeforeCursor(surrounding, oldPreBuffer_))) {
+            if (isAutofillCertain(surrounding) || (isFirefoxAddressBar && onlyCurrentWordBeforeCursor(surrounding, oldPreBuffer_)) ||
+                (host_->field().url && completionFollowsWord(surrounding))) {
                 ++expected_backspaces_;
             }
         }

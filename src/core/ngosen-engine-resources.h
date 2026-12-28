@@ -88,6 +88,11 @@ namespace ngosen {
             return anyPtyHidesInput();
         }
 
+        // Whether a click in this field is sure to reach us even when its app tells nothing.
+        virtual bool seesClicksIn(const Field& /*field*/) const {
+            return false;
+        }
+
         // Kept for the convert key pressed again in that app, which may open a new field for it.
         void keepConversionRest(ConversionRest rest) {
             conversionRests_.push_back(std::move(rest));

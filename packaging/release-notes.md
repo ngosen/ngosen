@@ -1,11 +1,11 @@
-Version 1.23.1 phát hành ngày 28/12/2026. Bản này chủ yếu sửa lỗi gõ tắt trên trang web.
+Version 1.23.2 phát hành ngày 28/12/2026. Bản này sửa lỗi gõ tiếng Việt và gõ tắt.
 
-- Mẫu gõ tắt nhiều dòng nay ra đủ dòng sau chữ đã có trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical). Lỗi này vẫn còn trên Chrome chạy X11. Trong ô soạn thảo trên Firefox, mẫu nay xuống dòng đúng (#1706, #1711, #1712).
-- Trong Tiptap và Quill trên Chrome chạy Wayland, chữ gõ ngay sau mẫu nhiều dòng nay hiện đúng chỗ (#1706).
-- Từ gõ tắt như `#dc` nay bung được ngay đầu ô vừa bấm vào; trên Chrome còn bung được sau khi xoá hết một từ (#1705).
-- Từ gõ tắt như `#dc` nay bung được trong Google Docs trên Chrome chạy Wayland (#1708).
-- Với Telex, thêm một `e` để bỏ dấu mũ trong từ tiếng Anh nay cho kết quả đúng. Gõ `keeep` ra `keep`, trước đây ra `kêep` (#1709).
-- Trên NixOS, lệnh cài hoặc gỡ nay chỉ tới mục NixOS trong README, nơi có hướng dẫn tải bản build sẵn (#1704).
+- Trên X11, **Gõ Sen** nay sửa tiếp được chữ trước khi lỡ gõ thêm rồi xoá lùi trong các app không cho bộ gõ đọc chữ, như Teams, VS Code và Sublime Text. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`, trước đây ra `bàns` (#1729).
+- Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`) (#1719).
+- Trên phiên X11, Gõ Sen gõ đúng dấu trong Minecraft Java. Gõ `trowif` ra `trời`, trước đây ra `trơời` (#1736).
+- Đường dẫn gõ trong thanh địa chỉ Nautilus nay giữ nguyên. Gõ `/us` ra `/us`, trước đây ra `/uú` (#1732).
+- Nếu trước đây bạn đã bật sửa chữ gõ sai cả trong terminal, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có (#1717).
+- Gõ tắt: khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay. Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung (#1723, #1725).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,18 +41,17 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.1-1 được test bằng cách gõ tự động trên máy ảo Ubuntu 24.04 (GNOME), dùng Telex ở chế độ Gõ Sen, với Chrome 156 và Firefox 159.
+Version 1.23.2-1 được test bằng cách gõ tự động, dùng Telex ở chế độ Gõ Sen.
 
 **Đúng**
 
-- Chrome trên Wayland chèn đúng mẫu nhiều dòng sau chữ có sẵn trong Lexical (khung soạn Messenger dùng) và Tiptap, kể cả khi nhấn Enter ngay sau phím cách trong Lexical. `#dc` bung ở đầu ô và trong Google Docs.
-- Firefox trên Wayland chèn đúng mẫu nhiều dòng trong Lexical và ô soạn thảo thường. `#dc` bung ở đầu ô.
-- Chrome trên cả Wayland và X11 cho `keeep` ra `keep` và `queeem` ra `quê em`.
+- Trên Linux Mint 22 (Cinnamon, X11), VS Code, Teams và Sublime Text đều sửa tiếp được chữ sau khi xoá lùi. Bấm chuột sang chỗ khác rồi xoá cũng không sửa nhầm chữ.
+- Trên Ubuntu 26.04 (GNOME, Wayland), Nautilus giữ nguyên `/us` và `/home/anh`. Chrome 159 bung đúng `tysm` khi tắt **Tự khôi phục từ gõ sai**.
+- Trong GNOME Terminal (Mint) và Ptyxis (Ubuntu), chữ vừa bị sửa trả lại đúng khi bấm Backspace.
 
 **Lỗi còn lại**
 
-- Chrome trên X11 chỉ giữ dòng đầu của mẫu trong Lexical. Trong Tiptap, chữ gõ tiếp bị chèn vào giữa mẫu.
-- Firefox trên X11 thỉnh thoảng chỉ giữ dòng đầu của mẫu trong Lexical.
-- Firefox chưa bung `#dc` khi xoá hết một từ rồi gõ `#dc` trong Lexical và Tiptap. Trong Tiptap, mẫu còn mất dòng trống ở giữa.
+- VS Code và Sublime Text trên GNOME Wayland vẫn chưa sửa tiếp được chữ trước sau khi xoá lùi.
+- Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Sau đó Nautilus chỉ hiện ký tự theo phím bấm cho đến khi fcitx5 chạy lại. Lỗi này có từ bản trước.
 
-Chưa test trực tiếp trên Messenger (chỉ test trang dùng cùng khung soạn), KDE, các distro khác, máy ARM và lệnh cài trên NixOS.
+Minecraft Java mới được test bằng một ô gõ chữ dùng cùng thư viện cửa sổ (GLFW), chưa test trong game thật. Ghostty mới được test trên Sway bằng bản dựng riêng của lần sửa đó, chưa test lại trên version này. Chưa test rusty-teams, KDE, màn hình cảm ứng, các distro khác và máy ARM.

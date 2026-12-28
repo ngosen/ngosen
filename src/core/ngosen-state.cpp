@@ -26,8 +26,10 @@ namespace ngosen {
 
     // Chromium asks the input method about each key before it handles the key, so our Shift release
     // coming back does not mean the Left presses before it have moved the selection yet.
-    constexpr uint64_t    XTestSelectSettleUs = 50000;
-    constexpr const char* DecomposedCharset   = "Unicode tổ hợp";
+    constexpr uint64_t XTestSelectSettleUs = 50000;
+    // Covers what clicks we may still miss, such as a tap on a touch screen.
+    constexpr uint64_t    RecentTextUs      = 5000000;
+    constexpr const char* DecomposedCharset = "Unicode tổ hợp";
 
     TypingState::TypingState(ngosen::EngineResources* engine, std::unique_ptr<ngosen::Host> host) :
         engine_(engine), host_(ngosen::recordingHost(std::move(host), engine->recorder())) {
@@ -1236,8 +1238,9 @@ namespace ngosen {
         const auto               f           = host_->field();
         const std::string        program     = f.reportedProgram.empty() ? f.program : f.program + " (" + f.reportedProgram + ")";
         std::string field = "frontend=" + f.frontend + " program=" + program + " surrounding=" + (f.surroundingText ? "1" : "0") + " preedit=" + (f.preedit ? "1" : "0") +
-            (f.sendsNoKeys ? " sendsNoKeys=1" : "") + (f.preeditFallback ? " preeditFallback=1" : "") + (f.password ? " password=1" : "") + (f.sensitive ? " sensitive=1" : "") +
-            (f.terminal ? " terminal=1" : "") + (f.url ? " url=1" : "") + " mode=" + modeNames[static_cast<int>(mode())];
+            (f.sendsNoKeys ? " sendsNoKeys=1" : "") + (f.newerKeysOnly ? " newerKeysOnly=1" : "") + (f.preeditFallback ? " preeditFallback=1" : "") +
+            (f.password ? " password=1" : "") + (f.sensitive ? " sensitive=1" : "") + (f.terminal ? " terminal=1" : "") + (f.url ? " url=1" : "") +
+            " mode=" + modeNames[static_cast<int>(mode())];
         auto& recorder = engine_->recorder();
         recorder.addField(field);
         if (f.hidesText()) {
@@ -1288,6 +1291,13 @@ namespace ngosen {
         const bool        typedKey      = !keyEvent.isRelease() && !keyEvent.isModifier();
         const std::string wordBefore    = typedKey ? openWord() : std::string();
         const uint64_t    commitsBefore = commitCount_;
+        const bool        userKey       = typedKey && !isOwnBackspace(keyEvent.sym());
+        if (userKey && (!followsRecentText() || wordBefore != recentOpenWord_ || ngosen::monotonicUs() - recentTextAtUs_ > RecentTextUs))
+            keepRecentWordStart();
+        // The app may erase or type this key amid the letters being replaced, so it no longer shows the word as we know it.
+        if (userKey && editInFlight())
+            recentWordUnsure_ = true;
+        keySentBack_ = false;
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
@@ -1296,6 +1306,8 @@ namespace ngosen {
         // The app would take a key that goes on ahead of the rest of the text.
         if (!sendingBefore && longCommitWait_ && !keyEvent.accepted() && !keyEvent.isRelease() && !keyEvent.isModifier())
             holdKeyForLongCommit(keyEvent, keyEvent.sym(), true);
+        if (userKey && !keySentBack_)
+            noteRecentText(keyEvent, wordBefore);
         if (typedKey)
             noteBackspaceRun(keyEvent, beforeBackspace);
         if (std::exchange(retypeAtRelease_, false))
@@ -1327,6 +1339,24 @@ namespace ngosen {
         const ngosen::Surrounding s = host_->surrounding();
         if (ngosen::utf8::length(s.text()) == s.cursor())
             realtextLen.store(s.cursor(), std::memory_order_release);
+        keepKeyBehindCommit(keyEvent);
+    }
+
+    // Commits stay in order among themselves, so the key goes as the text it types.
+    void TypingState::keepKeyBehindCommit(ngosen::KeyPress& keyEvent) {
+        if (keyEvent.accepted() || keyEvent.isRelease() || keyEvent.isModifier() || keyEvent.hasModifier() || !host_->commitOnItsWay())
+            return;
+        const uint32_t sym  = keyEvent.sym();
+        std::string    text = host_->keyText(sym);
+        if (ngosen::key::isBackspace(sym))
+            text = "\x7f";
+        else if (ngosen::key::isEnter(sym))
+            text = "\r";
+        // A bare ESC character could join the next key into an Alt shortcut, and the text of Delete is Backspace's DEL.
+        if (text.empty() || sym == ngosen::key::Escape || sym == ngosen::key::Delete)
+            return;
+        keyEvent.accept();
+        sendOwnCommit(text);
     }
 
     // The slip search Space makes after a word the table does not know runs while no key comes, a
@@ -1530,6 +1560,7 @@ namespace ngosen {
         const bool sentBack     = resentNow || (!is_deleting_.load(std::memory_order_acquire) && host_->field().frontend == "xim");
         if (sameAsLast && sentBack) {
             NGOSEN_INFO("App sent a key back: " + logged(keyEvent.name()));
+            keySentBack_ = true;
             keyEvent.passToApp();
             return true;
         }
@@ -2396,7 +2427,9 @@ namespace ngosen {
             if (!keepOpenWord && !keepRun) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
-                hasHistory_ = false;
+                hasHistory_       = false;
+                recentWordUnsure_ = false;
+                recentTextWhole_  = true;
             }
         }
         if (host_->field().frontend != "dbus")
@@ -2481,6 +2514,7 @@ namespace ngosen {
     void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         lockedWord_.reset();
+        recentText_.clear();
         if (is_deleting_.load(std::memory_order_acquire) || longCommitWait_) {
             return;
         }

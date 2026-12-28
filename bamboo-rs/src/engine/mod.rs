@@ -1196,14 +1196,28 @@ impl BambooEngine {
         self.last_spaced_word()
     }
 
-    /// The keys of the word, where the field shows them and they are a macro key of the user's.
-    fn typed_macro_key(&self) -> Option<String> {
-        if !self.field_holds_keys {
-            return None;
-        }
+    /// The keys of the word that ends, shown as `word`, when they are a macro key of the user's and
+    /// count for it: the field shows them, or would with the restore on (`tysm` shown as `tým`).
+    fn typed_macro_key(&self, word: &str) -> Option<String> {
         let keys = self.raw_text();
         let typed = keys.rsplit(' ').next().unwrap_or_default();
-        self.is_own_macro(typed).then(|| typed.to_string())
+        let counts = || {
+            self.field_holds_keys
+                || !self.auto_non_vn_restore
+                    && !self.is_own_macro(word)
+                    && self.spells_no_vietnamese()
+        };
+        (self.is_own_macro(typed) && counts()).then(|| typed.to_string())
+    }
+
+    /// Whether the word is no syllable, or one that no word begins with (`brìe`).
+    fn spells_no_vietnamese(&self) -> bool {
+        let word = self.word_facts();
+        !word.is_vietnamese_prefix()
+            || self.spell_check_with_dicts
+                && !self.dictionary.is_empty()
+                && !self.dictionary.starts_word(word.lower())
+                && !(self.learned()).is_some_and(|d| d.learned_new_starts(word.lower()))
     }
 
     fn last_spaced_word(&self) -> String {
@@ -1819,7 +1833,7 @@ impl BambooEngine {
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
         };
-        let typed_key = self.typed_macro_key();
+        let typed_key = self.typed_macro_key(old_text);
         let looked_up = typed_key.as_deref().unwrap_or(old_text);
         let expansion = self.expansion_of(looked_up, Some(key)).or(correction);
         if expansion.is_none() && key == '\'' && self.keys_start_contraction() {
@@ -2646,7 +2660,8 @@ impl BambooEngine {
                     self.settle_unmarked_word(None);
                 }
                 self.finish_short_word();
-                let word = self.macro_word();
+                let shown = self.macro_word();
+                let word = self.typed_macro_key(&shown).unwrap_or(shown);
                 // As at a word break, no rule replaces a swiped word.
                 let enter = enter && self.commits_swipe.is_none();
                 let misspelt = enter

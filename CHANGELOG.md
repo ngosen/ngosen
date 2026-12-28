@@ -19,6 +19,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Phần ghi công các nguồn dữ liệu của danh sách từ và bảng Đoán dấu nay gom về một tệp, `DATA-CREDITS.md`. (#1716)
 
+## [1.23.2-1] — 28/12/2026
+Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.
+Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.2-1).
+
+### Sửa
+
+- **Sửa chữ gõ sai** trong terminal như kitty, Konsole: bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ, như trong trình duyệt. Gõ `odc` ra `doc`, Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có. (#1717)
+- Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`); trước đây chữ có dấu ra lẫn phím thô, như `tie61ngếng`. (#1719)
+- Khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay; trước đây ra `tým` và phải gõ `tyssm` mới bung. Chữ tiếng Việt vẫn gõ như cũ, `as` vẫn ra `á`. (#1723)
+- Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung. Trước đây khi bật **Sửa chữ gõ sai**, chữ như `tbong` có thể bị đổi thành `trong`. (#1725)
+- **Gõ Sen** trên X11: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được cả trong Teams, VS Code, Sublime Text: `banf b`, xoá hai lần, gõ `s` ra `bán`. (#1729)
+- Gõ đường dẫn trong thanh địa chỉ của Nautilus nay giữ nguyên như đã gõ; trước đây `/us` ra `/uú`. (#1732)
+- **Gõ Sen** trong Minecraft Java trên X11 nay gõ đúng dấu; trước đây `trowif` ra `trơời`. (#1736)
+
 ## [1.23.1-1] — 28/12/2026
 Sửa lỗi gõ tắt trên trang web, nhất là mẫu nhiều dòng và từ gõ tắt bắt đầu bằng `#`.
 Tải ở [ngosen-1.23.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.1-1).

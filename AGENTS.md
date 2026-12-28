@@ -72,7 +72,9 @@ a careful human wrote it, and the person sending it must be able to explain ever
   queue in order like typed ones. Under Xwayland, where XTEST asks the user first, Wine and
   WordCraft get key events sent to their window; other XIM clients forward, since Emacs and XInput2
   clients drop sent events. GPUI apps (Zed, rusty-teams) forward on X11 too, with the commit right behind
-  the backspaces, so they draw the new letter in the same frame (#1406). xterm erases with a DEL
+  the backspaces, so they draw the new letter in the same frame (#1406). Minecraft Java
+  gets forwarded keys on both: its GLFW drops a key press not newer than the last one, and pressed
+  backspaces share one time. xterm erases with a DEL
   in the commit, on X11 and Xwayland alike. Keep the XIM cases in `test/x11-xtest-replacement.cpp`
   passing.
 - **Reuse one build directory.** A full Rust or C++ build writes over 1 GB, and a new directory

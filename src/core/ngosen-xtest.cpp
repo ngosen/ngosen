@@ -5,10 +5,13 @@
  */
 #include "ngosen-xtest.h"
 #include "ngosen-log.h"
+#include "ngosen-strings.h"
 
 #include <cstdint>
 #include <cstdlib>
+#include <algorithm>
 #include <cstring>
+#include <ctime>
 #include <dlfcn.h>
 #include <string>
 #include <utility>
@@ -144,12 +147,17 @@ namespace {
     constexpr uint32_t KeyPressMask   = 1;
     constexpr uint32_t KeyReleaseMask = 2;
 
+    // Minecraft Java sets no window class, so GLFW copies the title, which ends in the game's version.
+    bool isMinecraft(const std::string& windowClass) {
+        return isStartsWith(windowClass, "Minecraft");
+    }
+
     // Under Xwayland, XTEST input goes through the compositor, which asks the user first. Events sent to
     // the focused X window stay inside Xwayland and reach the client through its input method module like typed keys.
     class XSend {
       public:
         XSend() {
-            if (!envSet("DISPLAY") || !envSet("WAYLAND_DISPLAY")) {
+            if (!envSet("DISPLAY")) {
                 return;
             }
             void* xcb = dlopen("libxcb.so.1", RTLD_NOW | RTLD_LOCAL);
@@ -187,20 +195,40 @@ namespace {
                 return false;
             }
             for (int i = 0; i < count; ++i) {
-                sendKey(window, KeyPress, KeyPressMask);
-                sendKey(window, KeyRelease, KeyReleaseMask);
+                sendKey(window, KeyPress, BackSpaceCode, 0, 0);
+                sendKey(window, KeyRelease, BackSpaceCode, 0, 0);
             }
             flush_(conn_);
             return true;
         }
 
+        bool sendTimed(uint8_t code, uint16_t state, bool release) {
+            if (!release) {
+                // Focus may have moved to an app that would lose text.
+                const uint32_t window = focusWindow();
+                timed_window_         = window != 0 && isMinecraft(classOf(window)) ? window : 0;
+                // The X server stamps keys with this clock too, so ours are newer than every typed one.
+                timespec now{};
+                clock_gettime(CLOCK_MONOTONIC, &now);
+                const uint64_t ms = static_cast<uint64_t>(now.tv_sec) * 1000 + static_cast<uint64_t>(now.tv_nsec) / 1000000;
+                timed_at_         = std::max(ms, timed_at_ + 1);
+            }
+            if (timed_window_ == 0 || conn_ == nullptr) {
+                return false;
+            }
+            sendKey(timed_window_, release ? KeyRelease : KeyPress, code, static_cast<uint16_t>(state | XSentKeyState), static_cast<uint32_t>(timed_at_));
+            return flush_(conn_) > 0;
+        }
+
         // The instance part of WM_CLASS.
         std::string focusedClass() {
-            if (getProperty_ == nullptr || propReply_ == nullptr || propValue_ == nullptr || propLength_ == nullptr) {
-                return {};
-            }
             const uint32_t window = focusWindow();
-            if (window == 0) {
+            return window == 0 ? std::string() : classOf(window);
+        }
+
+      private:
+        std::string classOf(uint32_t window) const {
+            if (getProperty_ == nullptr || propReply_ == nullptr || propValue_ == nullptr || propLength_ == nullptr) {
                 return {};
             }
             void* reply = propReply_(conn_, getProperty_(conn_, 0, window, WmClassAtom, StringAtom, 0, 64), nullptr);
@@ -214,7 +242,6 @@ namespace {
             return name;
         }
 
-      private:
         uint32_t focusWindow() {
             // Xwayland restarts when the compositor stops it while no X client is left.
             if (hasError_(conn_) != 0) {
@@ -249,18 +276,22 @@ namespace {
             conn_ = conn;
         }
 
-        void sendKey(uint32_t window, uint8_t type, uint32_t mask) const {
+        void sendKey(uint32_t window, uint8_t type, uint8_t code, uint16_t state, uint32_t time) const {
             XcbKeyEvent event{};
             event.responseType = type;
-            event.detail       = BackSpaceCode;
+            event.detail       = code;
+            event.time         = time;
+            event.state        = state;
             event.root         = root_;
             event.event        = window;
             event.sameScreen   = 1;
-            sendEvent_(conn_, 1, window, mask, reinterpret_cast<const char*>(&event));
+            sendEvent_(conn_, 1, window, type == KeyPress ? KeyPressMask : KeyReleaseMask, reinterpret_cast<const char*>(&event));
         }
 
         XcbConnection*  conn_          = nullptr;
         uint32_t        root_          = 0;
+        uint32_t        timed_window_  = 0;
+        uint64_t        timed_at_      = 0;
         ConnectFn       connect_       = nullptr;
         HasErrorFn      hasError_      = nullptr;
         FlushFn         flush_         = nullptr;
@@ -281,9 +312,13 @@ namespace {
         return instance;
     }
 
-    XSend& xwayland() {
+    XSend& windowSender() {
         static XSend instance;
         return instance;
+    }
+
+    bool underXwayland() {
+        return envSet("WAYLAND_DISPLAY") && windowSender().available();
     }
 
     std::function<bool(int)>& testSender() {
@@ -293,6 +328,11 @@ namespace {
 
     std::function<bool(int)>& testXSender() {
         static std::function<bool(int)> sender;
+        return sender;
+    }
+
+    std::function<bool(int, int, bool)>& testTimedSender() {
+        static std::function<bool(int, int, bool)> sender;
         return sender;
     }
 
@@ -322,17 +362,17 @@ void setXTestSenderForTest(std::function<bool(int)> sender) {
 }
 
 bool xsendAvailable() {
-    return testXSender() ? true : xwayland().available();
+    return testXSender() ? true : underXwayland();
 }
 
 bool xsendKeys(int count) {
     if (testXSender()) {
         return testXSender()(count);
     }
-    if (!xwayland().available() || count <= 0) {
+    if (count <= 0 || !underXwayland()) {
         return false;
     }
-    return xwayland().send(count);
+    return windowSender().send(count);
 }
 
 void setXSendSenderForTest(std::function<bool(int)> sender) {
@@ -343,7 +383,25 @@ std::string xFocusedWindowClass() {
     if (testXClass()) {
         return testXClass()();
     }
-    return xwayland().available() ? xwayland().focusedClass() : std::string();
+    return underXwayland() ? windowSender().focusedClass() : std::string();
+}
+
+bool xFocusTakesOnlyNewerKeys() {
+    if (testXClass()) {
+        return isMinecraft(testXClass()());
+    }
+    return windowSender().available() && isMinecraft(windowSender().focusedClass());
+}
+
+bool xsendTimedKey(uint8_t code, uint16_t state, bool release) {
+    if (testTimedSender()) {
+        return testTimedSender()(code, state, release);
+    }
+    return windowSender().available() && windowSender().sendTimed(code, state, release);
+}
+
+void setXTimedSenderForTest(std::function<bool(int, int, bool)> sender) {
+    testTimedSender() = std::move(sender);
 }
 
 void setXFocusedClassForTest(std::function<std::string()> source) {

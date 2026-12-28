@@ -45,7 +45,12 @@ namespace {
     // XI2 masks are byte arrays the server never swaps: event 15 is bit 7 of byte 1 on every host.
     bool selectsRawButtonPress() {
         const std::array<uint8_t, 4> expected{0x00, 0x80, 0x00, 0x00};
-        const std::array<uint8_t, 4> actual = ngosen::rawButtonPressMask();
+        const std::array<uint8_t, 4> actual = ngosen::rawPressMask(false);
+        // Event 22 is bit 6 of byte 2.
+        if (ngosen::rawPressMask(true) != std::array<uint8_t, 4>{0x00, 0x80, 0x40, 0x00}) {
+            std::cerr << "Step: raw press mask with touches\n";
+            return false;
+        }
         if (actual == expected)
             return true;
         std::cerr << "Step: raw button press mask\nExpected: 00 80 00 00\nActual:" << std::hex;
@@ -329,6 +334,13 @@ int main() {
     ok &= expectClick("button release", 35, XInputOpcode, 16, 1, false);
     ok &= expectClick("event of another extension", 35, XInputOpcode + 1, 15, 1, false);
     ok &= expectClick("core key press", 2, XInputOpcode, 15, 1, false);
+    ok &= expectClick("a touch, which may press a key of an on-screen keyboard", 35, XInputOpcode, 22, 1, false);
+    uint8_t touch[32];
+    rawEvent(touch, 35, XInputOpcode, 22, 1);
+    if (!ngosen::isRawTouchEvent(touch, XInputOpcode)) {
+        std::cerr << "Step: touch\nExpected: touch\nActual: no touch\n";
+        ok = false;
+    }
     ok &= selectsRawButtonPress();
 
     // ctest runs with an empty DISPLAY: the watcher must give up at once so the server path takes over.

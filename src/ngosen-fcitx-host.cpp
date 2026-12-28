@@ -14,6 +14,7 @@
 #include "ngosen-monitor.h"
 #include "ngosen-program-name.h"
 #include "ngosen-ui-text.h"
+#include "ngosen-utils.h"
 #include "ngosen-xtest.h"
 
 #ifdef NGOSEN_HAS_CLIPBOARD
@@ -145,7 +146,32 @@ namespace ngosen {
     } // namespace
 
     void FcitxHost::commitText(const std::string& text) {
-        ic_->commitString(text);
+        if (queued_commits_.empty())
+            ic_->commitString(text);
+        else
+            queued_commits_.push_back(text);
+    }
+
+    void FcitxHost::commitAfterKey(const std::string& text) {
+        if (!takesCommitAsKeyText(field())) {
+            commitText(text);
+            return;
+        }
+        queued_commits_.push_back(text);
+        if (queued_commits_.size() > 1)
+            return;
+        queue_timer_ = startTimer(monotonicUs(), 0, [this](Timer&) {
+            for (const std::string& queued : std::exchange(queued_commits_, {}))
+                ic_->commitString(queued);
+            queue_sent_us_ = monotonicUs();
+            return false;
+        });
+    }
+
+    bool FcitxHost::commitOnItsWay() const {
+        // The app reads a key's answer at once but a commit only on its next turn.
+        constexpr uint64_t OvertakeUs = 50000;
+        return !queued_commits_.empty() || (queue_sent_us_ != 0 && monotonicUs() < queue_sent_us_ + OvertakeUs);
     }
 
     void FcitxHost::forwardKey(EditKey key, bool release, uint32_t time) {
@@ -190,11 +216,20 @@ namespace ngosen {
         return !fromQtOrGtkModule || caps.test(CapabilityFlag::NoSpellCheck);
     }
 
+    bool FcitxHost::takesOnlyNewerKeys() const {
+        const uint64_t focusedAt = focus_in_us_ != nullptr ? *focus_in_us_ : 0;
+        if (window_asked_at_ != focusedAt) {
+            window_asked_at_       = focusedAt;
+            takes_only_newer_keys_ = xFocusTakesOnlyNewerKeys();
+        }
+        return takes_only_newer_keys_;
+    }
+
     Field FcitxHost::field() const {
         const auto& caps = ic_->capabilityFlags();
         Field       f;
-        f.frontend         = ic_->frontend();
-        f.program          = normalizeProgramName(relayedAppName(ic_->program(), ic_->frontend(), shell_focused_app_));
+        f.frontend = ic_->frontend();
+        f.program  = normalizeProgramName(relayedAppName(client_names_ != nullptr ? clientProgram(ic_, *client_names_) : ic_->program(), ic_->frontend(), shell_focused_app_));
         f.surroundingText  = caps.test(fcitx::CapabilityFlag::SurroundingText);
         f.preedit          = caps.test(fcitx::CapabilityFlag::Preedit);
         f.formattedPreedit = caps.test(fcitx::CapabilityFlag::FormattedPreedit);
@@ -206,6 +241,7 @@ namespace ngosen {
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
         // The settings window asks for both cases at once, as no other app does: fcitx5-qt reports it as python3.
         f.macroTextBox = caps.test(fcitx::CapabilityFlag::Uppercase) && caps.test(fcitx::CapabilityFlag::Lowercase);
+        f.x11Window    = ic_->display() == "x11:" + getEnv("DISPLAY");
         f.caretWidth   = ic_->cursorRect().width();
         f.caretHeight  = ic_->cursorRect().height();
         if (f.program != ic_->program())
@@ -219,6 +255,8 @@ namespace ngosen {
         f.sendsNoKeys = shell_drops_keys_ != nullptr && *shell_drops_keys_ && f.frontend == "ibus" && ic_->program() == "gnome-shell";
         // Keys GNOME Shell presses go to the focused window; only X11 windows need them.
         f.shellPressesKeys = shell_presses_keys_ != nullptr && *shell_presses_keys_ && f.frontend == "xim";
+        // fcitx5 names the program, which is java for every Java game.
+        f.newerKeysOnly = f.frontend == "xim" && f.x11Window && takesOnlyNewerKeys();
         return f;
     }
 

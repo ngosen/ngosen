@@ -67,6 +67,8 @@ namespace ngosen {
         std::string                keyText(uint32_t sym) const override;
 
       private:
+        bool                     takesOnlyNewerKeys() const;
+
         fcitx::InputContext*     ic_;
         fcitx::Instance*         instance_;
         const bool*              shell_drops_keys_;
@@ -79,7 +81,10 @@ namespace ngosen {
         // Commits waiting for the key event to end.
         std::vector<std::string> queued_commits_;
         std::unique_ptr<Timer>   queue_timer_;
-        uint64_t                 queue_sent_us_ = 0;
+        // Asked of the X server once per focus change; the field is read many times per key.
+        mutable std::optional<uint64_t> window_asked_at_;
+        mutable bool                    takes_only_newer_keys_ = false;
+        uint64_t                        queue_sent_us_         = 0;
     };
 
     class FcitxKeyPress final : public KeyPress {

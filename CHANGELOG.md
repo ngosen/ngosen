@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.23.2-1] — 28/12/2026
-Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi Backspace trong terminal và hai lỗi gõ tắt.
+Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.
 Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.2-1).
 
 ### Sửa
@@ -22,6 +22,7 @@ Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 - Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung. Trước đây khi bật **Sửa chữ gõ sai**, chữ như `tbong` có thể bị đổi thành `trong`. (#1725)
 - **Gõ Sen** trên X11: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được cả trong Teams, VS Code, Sublime Text: `banf b`, xoá hai lần, gõ `s` ra `bán`. (#1729)
 - Gõ đường dẫn trong thanh địa chỉ của Nautilus nay giữ nguyên như đã gõ; trước đây `/us` ra `/uú`. (#1732)
+- **Gõ Sen** trong Minecraft Java trên X11 nay gõ đúng dấu; trước đây `trowif` ra `trơời`. (#1736)
 
 ## [1.23.1-1] — 28/12/2026
 Sửa lỗi gõ tắt trên trang web, nhất là mẫu nhiều dòng và từ gõ tắt bắt đầu bằng `#`.

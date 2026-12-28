@@ -12,8 +12,9 @@
 namespace ngosen {
 
     // True when the frontend can deliver backspaces itself, so XTEST is not needed: the Wayland
-    // input-method frontend, GPUI apps over XIM, XIM clients under Xwayland when GNOME Shell cannot press
-    // keys for us, and IBus, D-Bus and fcitx4 clients other than SDL and those takesSentKeyEvents picks.
+    // input-method frontend, GPUI apps and Minecraft over XIM, other XIM clients under Xwayland when GNOME
+    // Shell cannot press keys for us, and IBus, D-Bus and fcitx4 clients other than SDL and those
+    // takesSentKeyEvents picks.
     bool forwardsBackspaces(const Field& field);
 
     // True for GPUI apps over XIM (Zed, rusty-teams): they apply forwarded keys before a commit sent

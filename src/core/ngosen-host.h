@@ -77,6 +77,7 @@ namespace ngosen {
         bool        unnamedClient    = false; // an old fcitx5 does not say which IBus client this is; it may be GNOME Shell
         bool        shellPressesKeys = false; // GNOME Shell can press keys for us that reach the app like typed ones
         bool        x11Window        = false; // the window is on the X server in $DISPLAY, Xwayland included
+        bool        newerKeysOnly    = false; // the app drops a key press stamped no later than the last press of that key
         int         caretWidth       = 0;     // size of the cursor rectangle the app last reported, in pixels
         int         caretHeight      = 0;
 

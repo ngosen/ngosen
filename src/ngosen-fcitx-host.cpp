@@ -203,6 +203,15 @@ namespace ngosen {
         return !fromQtOrGtkModule || caps.test(CapabilityFlag::NoSpellCheck);
     }
 
+    bool FcitxHost::takesOnlyNewerKeys() const {
+        const uint64_t focusedAt = focus_in_us_ != nullptr ? *focus_in_us_ : 0;
+        if (window_asked_at_ != focusedAt) {
+            window_asked_at_       = focusedAt;
+            takes_only_newer_keys_ = xFocusTakesOnlyNewerKeys();
+        }
+        return takes_only_newer_keys_;
+    }
+
     Field FcitxHost::field() const {
         const auto& caps = ic_->capabilityFlags();
         Field       f;
@@ -233,6 +242,8 @@ namespace ngosen {
         f.sendsNoKeys = shell_drops_keys_ != nullptr && *shell_drops_keys_ && f.frontend == "ibus" && ic_->program() == "gnome-shell";
         // Keys GNOME Shell presses go to the focused window; only X11 windows need them.
         f.shellPressesKeys = shell_presses_keys_ != nullptr && *shell_presses_keys_ && f.frontend == "xim";
+        // fcitx5 names the program, which is java for every Java game.
+        f.newerKeysOnly = f.frontend == "xim" && takesOnlyNewerKeys();
         return f;
     }
 

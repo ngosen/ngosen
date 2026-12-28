@@ -529,6 +529,14 @@ int main() {
         return 1;
     if (!keepsForwarding(h, "xfce4-terminal", "dbus", chromeCaps))
         return 1;
+    // XTEST backspaces share one time, so Minecraft takes one of them.
+    setXFocusedClassForTest([] { return "Minecraft* 1.21.4"; });
+    if (!keepsForwarding(h, "java", "xim", fcitx::CapabilityFlags{}))
+        return 1;
+    setXFocusedClassForTest([] { return "jetbrains-idea"; });
+    if (!pressesBackSpaceThroughXTest(h, "java", "xim", fcitx::CapabilityFlags{}, fcitx::KeyStates(fcitx::KeyState::Repeat)))
+        return 1;
+    setXFocusedClassForTest({});
     // XTEST would work for xterm too, but a DEL in the commit needs no wait.
     if (!erasesWithCommittedDel(h, "xterm", "xim", fcitx::CapabilityFlags{}))
         return 1;

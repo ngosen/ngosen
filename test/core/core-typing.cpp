@@ -7102,6 +7102,13 @@ namespace {
         const std::vector<uint32_t> keys = {ngosen::key::BackSpace, 't', 'i', 'e', 'e', 'n', 'g', 's'};
         const std::string           text = ngosen::test::typeInApp(makeField("xim", false, "glfw"), glfw, keys, std::vector<int>(keys.size(), 20));
         check(text == "tiếng", "glfw: forwarded backspaces are newer than a typed one", text);
+
+        // GNOME Shell's keys share one time too.
+        Field game            = makeField("xim", false, "java");
+        game.shellPressesKeys = true;
+        game.newerKeysOnly    = true;
+        const std::string sen = ngosen::test::typeInApp(game, glfw, keys, std::vector<int>(keys.size(), 20));
+        check(sen == "tiếng", "minecraft: backspaces are forwarded where GNOME Shell could press them", sen);
     }
 
     // A field that deletes only through its surrounding text, behind GNOME Shell's IBus bridge.

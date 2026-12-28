@@ -50,6 +50,7 @@ extern char*     EnginePullCommit(uintptr_t engine);
 extern uint8_t   EngineCommittedMacro(uintptr_t engine);
 extern void      EngineTypeKeysAgain(uintptr_t engine, const char* keys);
 extern void      EngineSetBian(uintptr_t engine, uint8_t level, uint8_t addsMissingTone, uint8_t writesY);
+extern void      EngineSetBianShowsEarly(uintptr_t engine, uint8_t on);
 extern char*     EnginePullBianWords(uintptr_t engine);
 extern char*     EnginePullBianKeptEnglish(uintptr_t engine);
 extern char*     EnginePullBianLastEnded(uintptr_t engine);

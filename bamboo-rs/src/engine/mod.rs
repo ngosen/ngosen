@@ -451,6 +451,8 @@ pub struct BambooEngine {
     bian_change: Option<(String, String)>,
     /// Gives a BiAn code that is no word the tone key it most likely lacks.
     pub bian_adds_missing_tone: bool,
+    /// Shows an English word of BiAn before the key that ends it.
+    pub(crate) bian_shows_early: bool,
     /// Types lý with the BiAn keys of lí, and the reverse.
     pub bian_writes_y: bool,
     pub bian_level: bian::shortcuts::BianLevel,
@@ -734,6 +736,7 @@ impl BambooEngine {
             bian: None,
             bian_change: None,
             bian_adds_missing_tone: true,
+            bian_shows_early: true,
             bian_writes_y: false,
             bian_level: bian::shortcuts::BianLevel::default(),
             preeditor: Engine::with_config(input_method, default_config()),

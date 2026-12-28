@@ -802,7 +802,8 @@ impl Typing {
     /// Shows an English word as soon as its last letter is typed.
     fn show_english_early(&mut self, step: Step, rules: Rules) -> Step {
         let opens = !self.keys.is_empty();
-        if self.english || self.reopened.is_some() || opens != step.commit.is_empty() {
+        let shows = rules.engine.bian_shows_early && opens == step.commit.is_empty();
+        if !shows || self.english || self.reopened.is_some() {
             return step;
         }
         let run = self.run();

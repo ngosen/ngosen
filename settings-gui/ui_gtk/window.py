@@ -10,8 +10,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from core.brand import APP_ID  # noqa: E402
-from core.catalog import SUBPAGES, locked_by  # noqa: E402
+from core.brand import APP_ID, BIAN_ICON  # noqa: E402
+from core.catalog import SUBPAGES, SettingsCategory, locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
@@ -22,7 +22,14 @@ from core.whats_new_content import random_tip  # noqa: E402
 from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 from i18n import _  # noqa: E402
 
-from core import backup, check_reminder, defaults, macro_templates, settings_snapshot  # noqa: E402
+from core import (  # noqa: E402
+    backup,
+    check_reminder,
+    defaults,
+    macro_templates,
+    page_status,
+    settings_snapshot,
+)
 from ui_gtk import brand, pages, per_app, search  # noqa: E402
 from ui_gtk.advanced import AdvancedPage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
@@ -138,7 +145,7 @@ class Window(Adw.ApplicationWindow):
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
-        self.typing = self.quick = self.advanced = self.convert = None
+        self.typing = self.bian = self.quick = self.advanced = self.convert = None
         self.macros = self.dictionary = self.keymap = self.per_app = self.learned = None
         old_templates, self.templates = self.templates or self.waiting_templates, None
         if old_templates:
@@ -157,7 +164,11 @@ class Window(Adw.ApplicationWindow):
                 on_tip=self.show_tips,
                 open_check=lambda: self.show_page("check"),
                 open_learned=lambda: self.show_page("learned"),
+                open_bian=lambda: self.show_page("bian"),
                 other_methods=bool(others),
+            )
+            self.bian = pages.SettingsPage(
+                self.model, self.save, SettingsCategory.BIAN, _("BiAn typing"), BIAN_ICON
             )
             self.learned = LearnedPage(self.dbus, self.show_check_message)
             table = MacroTable(self.dbus)
@@ -197,6 +208,7 @@ class Window(Adw.ApplicationWindow):
             )
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
+            ("bian", _("BiAn typing"), BIAN_ICON, _widget(self.bian), True),
             (
                 "quick",
                 _("Quick typing"),
@@ -283,6 +295,7 @@ class Window(Adw.ApplicationWindow):
             if name in self.tabs:
                 self.tabs[name].set_visible_child_name(name)
         self.stack.set_visible_child_name(shown)
+        self._show_bian_entry()
 
     def undo(self):
         """Puts back the settings from before the last save."""
@@ -298,8 +311,10 @@ class Window(Adw.ApplicationWindow):
         self._show(Adw.Toast(title=_("Change undone.")))
 
     def _refresh_statuses(self):
+        self._show_bian_entry()
         for page in (
             self.typing,
+            self.bian,
             self.quick,
             self.advanced,
             self.macros,
@@ -525,6 +540,7 @@ class Window(Adw.ApplicationWindow):
             if name == "check":
                 row.append(self.badge)
             self.sidebar.append(row)
+        self._show_bian_entry()
         self.sidebar.select_row(self.sidebar.get_row_at_index(0))
         self.sidebar.connect("row-selected", self._on_selected)
         self.sidebar.connect("row-activated", self._on_row)
@@ -637,8 +653,23 @@ class Window(Adw.ApplicationWindow):
         self.back.page_name = parent
         self._refresh_statuses()
 
+    def _show_bian_entry(self):
+        """The BiAn page is in the sidebar while anything types BiAn; returns whether it is."""
+        index = [name for name, *_rest in self.pages].index("bian")
+        entry = self.sidebar.get_row_at_index(index)
+        model = page_status.read(self.dbus)
+        # A window opened without fcitx5 has no BiAn page to show; one it stops under keeps it.
+        used = page_status.types_bian(model) if model or not self.bian else entry.get_visible()
+        entry.set_visible(used)
+        if not used and self.stack.get_visible_child_name() == "bian":
+            self.show_page("typing")
+        return used
+
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
+        if name == "bian" and not self._show_bian_entry():
+            self.open_setting("InputMethod")
+            return
         # The macros share the Quick typing page.
         name = "quick" if name == "macros" else name
         if name in self.tabs:
@@ -660,6 +691,7 @@ class Window(Adw.ApplicationWindow):
         """Shows and focuses the row of a setting; False for a key no page shows."""
         for name, page in (
             ("typing", self.typing),
+            ("bian", self.bian),
             ("quick", self.quick),
             ("advanced", self.advanced),
             ("per-app", self.per_app),
@@ -668,6 +700,8 @@ class Window(Adw.ApplicationWindow):
         ):
             control = page.control_for(key) if page else None
             if control is not None:
+                if name == "bian" and not self._show_bian_entry():
+                    return self.open_setting("InputMethod")
                 self.show_page(name)
                 # A locked row takes no focus, so the user lands on what unlocks it.
                 row = page.control_for(locked_by(key, page.value_of) or key)

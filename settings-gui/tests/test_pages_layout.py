@@ -232,7 +232,7 @@ class RunningLineTest(unittest.TestCase):
         return [combo.itemData(i) for i in range(combo.count())]
 
     def test_a_retired_input_method_shows_only_to_who_uses_it(self):
-        offered = ["Telex", "VNI", "Telex + VNI", "Custom"]
+        offered = ["Telex", "VNI", "BiAn", "Telex + VNI", "Custom"]
         self.assertEqual(self.offered(self.typing_page(FakeDBusHandler())), offered)
         fake = FakeDBusHandler({"InputMethod": "VIQR"})
         page = self.typing_page(fake)

@@ -366,12 +366,12 @@ namespace fcitx {
         Option<bool> doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
         Option<bool> shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};
         Option<bool> shortOnsets{this, "ShortOnsets", _("One key for đ, ph, gi and qu at the start of a word"), ngosen::defaultOptions.shortOnsets};
-        // Hidden until the settings window has the BiAn page.
-        HiddenOption<int, IntConstrain> bianLevel{this, "BiAnLevel", _("BiAn level"), ngosen::defaultOptions.bianLevel, IntConstrain(1, 4)};
-        HiddenOption<BiAnHintMode>      bianHints{this, "BiAnHints", _("Show the keys that can follow"), static_cast<BiAnHintMode>(ngosen::defaultOptions.bianHints)};
-        HiddenOption<bool>              bianHintShorter{this, "BiAnHintShorter", _("Remind of the shorter way"), ngosen::defaultOptions.bianHintShorter};
-        HiddenOption<bool>              bianMendTone{this, "BiAnMendTone", _("Add the tone key a word lacks"), ngosen::defaultOptions.bianMendTone};
-        HiddenOption<bool>              bianWriteY{this, "BiAnWriteY", _("Write y for i in lý, mỹ, kỹ"), ngosen::defaultOptions.bianWriteY};
+        Option<int, IntConstrain> bianLevel{this, "BiAnLevel", _("BiAn level"), ngosen::defaultOptions.bianLevel, IntConstrain(1, 4)};
+        OptionWithAnnotation<BiAnHintMode, BiAnHintModeI18NAnnotation> bianHints{this, "BiAnHints", _("Show the keys that can follow"),
+                                                                                 static_cast<BiAnHintMode>(ngosen::defaultOptions.bianHints)};
+        Option<bool>                    bianHintShorter{this, "BiAnHintShorter", _("Remind of the shorter way"), ngosen::defaultOptions.bianHintShorter};
+        Option<bool>                    bianMendTone{this, "BiAnMendTone", _("Add the tone key a word lacks"), ngosen::defaultOptions.bianMendTone};
+        Option<bool>                    bianWriteY{this, "BiAnWriteY", _("Write y for i in lý, mỹ, kỹ"), ngosen::defaultOptions.bianWriteY};
         HiddenOption<bool>              retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
         Option<bool>                    retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
         HiddenOption<bool>              rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};

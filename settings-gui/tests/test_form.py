@@ -510,7 +510,7 @@ class HintTest(unittest.TestCase):
                 for key in keys:
                     if key in self.NO_HINT:
                         continue
-                    hint = HINTS.get(key) or EXAMPLES[key]
+                    hint = page_status.hint(page.model, key) or EXAMPLES[key]
                     if key in key_savings.KEYS:
                         # These hints also say how many keys the setting saves.
                         hint = page_status.hint_with_saving(page.model, key)

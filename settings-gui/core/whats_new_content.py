@@ -17,6 +17,16 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.24",
+        "title": N_("BiAn, a way to type with fewer keys"),
+        "how": N_(
+            "About a third fewer keys than Telex, but the keys have to be learned. Choose BiAn as the"
+            " input method: a BiAn page appears with its levels and a link to the lessons."
+        ),
+        "example": "vvtj → việt",
+        "target": ("setting", "InputMethod"),
+    },
+    {
         "version": "1.23",
         "title": N_("Messages of several lines"),
         "how": N_(

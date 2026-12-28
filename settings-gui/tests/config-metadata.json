@@ -30,12 +30,13 @@
      "Enum": {
       "0": "Telex",
       "1": "VNI",
-      "2": "Telex + VNI",
-      "3": "Telex + VNI + VIQR",
-      "4": "VIQR",
-      "5": "Microsoft layout",
-      "6": "VNI Bàn phím tiếng Pháp",
-      "7": "Custom"
+      "2": "BiAn",
+      "3": "Telex + VNI",
+      "4": "Telex + VNI + VIQR",
+      "5": "VIQR",
+      "6": "Microsoft layout",
+      "7": "VNI Bàn phím tiếng Pháp",
+      "8": "Custom"
      },
      "LaunchSubConfig": "True"
     }
@@ -333,6 +334,55 @@
     "ShortOnsets",
     "Boolean",
     "One key for đ, ph, gi and qu at the start of a word",
+    "False",
+    {}
+   ],
+   [
+    "BiAnLevel",
+    "Integer",
+    "BiAn level",
+    "1",
+    {
+     "IntMin": "1",
+     "IntMax": "4"
+    }
+   ],
+   [
+    "BiAnHints",
+    "Enum",
+    "Show the keys that can follow",
+    "Pause",
+    {
+     "EnumI18n": {
+      "0": "Pause",
+      "1": "Always",
+      "2": "Off"
+     },
+     "Enum": {
+      "0": "Pause",
+      "1": "Always",
+      "2": "Off"
+     }
+    }
+   ],
+   [
+    "BiAnHintShorter",
+    "Boolean",
+    "Remind of the shorter way",
+    "True",
+    {}
+   ],
+   [
+    "BiAnMendTone",
+    "Boolean",
+    "Add the tone key a word lacks",
+    "True",
+    {}
+   ],
+   [
+    "BiAnWriteY",
+    "Boolean",
+    "Write y for i in lý, mỹ, kỹ",
     "False",
     {}
    ],

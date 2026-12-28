@@ -60,7 +60,7 @@ namespace {
     }
 
     // \x02 is a click we see, \x03 a pause, \x04 the app's reset, \x05 another addon committing XYZ.
-    // \x06 is focus leaving and coming back to an empty field.
+    // \x06 is focus leaving and coming back to an empty field, \x0e the End key.
     std::string typeInSilentField(const Field& field, const std::string& typed, bool seesClicks = true, ngosen::Mode mode = ngosen::Mode::Sen, int keyMs = 50,
                                   bool erasesMarksWithLetter = false) {
         realMode = mode;
@@ -87,6 +87,7 @@ namespace {
                 case '\x04': state.appReset(); break;
                 case '\x05': app->commitText("XYZ"); break;
                 case '\x06': state.reset(true); break;
+                case '\x0e': app->type(ngosen::key::End); break;
                 case '\n': app->type(ngosen::key::Return); break;
                 case '\x1b': app->type(ngosen::key::Escape); break;
                 case '\b': app->type(ngosen::key::BackSpace); break;
@@ -116,6 +117,9 @@ namespace {
                                                                          {"mootj hai ba\b\b\b\b\b\b\bs ", "mốt "},
                                                                          {"ban nhaf\b\b\b\bf cho\b\b\b\bs ", "bán "},
                                                                          {"toi ban b\b\bf roi", "toi bàn roi"},
+                                                                         {"toi \x0e"
+                                                                          "ban b\b\bf ",
+                                                                          "toi bàn "},
                                                                          {"toi \nban b\b\bf ", "toi \nbàn "}};
         for (const auto& field : {electron, makeField("wayland", false), makeField("xim", false, "rusty-teams"), sublime})
             for (const auto& [keys, want] : goesOn)

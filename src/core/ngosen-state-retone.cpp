@@ -264,7 +264,8 @@ namespace ngosen {
         if (!known) {
             keepRecentWordStart();
             recentText_.clear();
-            recentTextWhole_ = recentTextWhole_ || key::isEnter(keyEvent.sym());
+            // After an arrow, Enter or a shortcut a word starts anew, as it does for the engine.
+            recentTextWhole_ = recentTextWhole_ || keyEvent.hasModifier() || !(typesText(keyEvent, keyEvent.sym()) || key::isBackspace(keyEvent.sym()));
         }
         // Backspace can empty our word while the app still shows some of it.
         if (oldPreBuffer_.empty() && !editInFlight() && !key::isBackspace(keyEvent.sym()))

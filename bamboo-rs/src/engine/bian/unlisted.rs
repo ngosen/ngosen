@@ -62,9 +62,9 @@ fn score(codes: &[&str]) -> Option<i32> {
 /// Shorter codes leave fewer letters to tell by, so it takes more to be sure.
 fn least(level: BianLevel) -> i32 {
     match level {
-        BianLevel::Full => 36,
-        BianLevel::Shortcuts => 48,
-        BianLevel::CombinedKeys | BianLevel::Phrases => 60,
+        BianLevel::Full => 44,
+        BianLevel::Shortcuts => 60,
+        BianLevel::CombinedKeys | BianLevel::Phrases => 78,
     }
 }
 

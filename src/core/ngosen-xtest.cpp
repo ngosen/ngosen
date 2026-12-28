@@ -9,10 +9,10 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <algorithm>
 #include <cstring>
 #include <ctime>
 #include <dlfcn.h>
-#include <optional>
 #include <string>
 #include <utility>
 
@@ -210,13 +210,13 @@ namespace {
                 // The X server stamps keys with this clock too, so ours are newer than every typed one.
                 timespec now{};
                 clock_gettime(CLOCK_MONOTONIC, &now);
-                const auto ms = static_cast<uint32_t>(static_cast<uint64_t>(now.tv_sec) * 1000 + static_cast<uint64_t>(now.tv_nsec) / 1000000);
-                timed_at_     = !timed_at_ || static_cast<int32_t>(ms - *timed_at_) > 0 ? ms : *timed_at_ + 1;
+                const uint64_t ms = static_cast<uint64_t>(now.tv_sec) * 1000 + static_cast<uint64_t>(now.tv_nsec) / 1000000;
+                timed_at_         = std::max(ms, timed_at_ + 1);
             }
-            if (timed_window_ == 0 || !timed_at_ || conn_ == nullptr) {
+            if (timed_window_ == 0 || conn_ == nullptr) {
                 return false;
             }
-            sendKey(timed_window_, release ? KeyRelease : KeyPress, code, static_cast<uint16_t>(state | XSentKeyState), *timed_at_);
+            sendKey(timed_window_, release ? KeyRelease : KeyPress, code, static_cast<uint16_t>(state | XSentKeyState), static_cast<uint32_t>(timed_at_));
             return flush_(conn_) > 0;
         }
 
@@ -288,23 +288,23 @@ namespace {
             sendEvent_(conn_, 1, window, type == KeyPress ? KeyPressMask : KeyReleaseMask, reinterpret_cast<const char*>(&event));
         }
 
-        XcbConnection*          conn_         = nullptr;
-        uint32_t                root_         = 0;
-        uint32_t                timed_window_ = 0;
-        std::optional<uint32_t> timed_at_;
-        ConnectFn               connect_       = nullptr;
-        HasErrorFn              hasError_      = nullptr;
-        FlushFn                 flush_         = nullptr;
-        DisconnectFn            disconnect_    = nullptr;
-        GetSetupFn              getSetup_      = nullptr;
-        RootsIteratorFn         rootsIterator_ = nullptr;
-        GetFocusFn              getFocus_      = nullptr;
-        FocusReplyFn            focusReply_    = nullptr;
-        SendEventFn             sendEvent_     = nullptr;
-        GetPropertyFn           getProperty_   = nullptr;
-        PropReplyFn             propReply_     = nullptr;
-        PropValueFn             propValue_     = nullptr;
-        PropLengthFn            propLength_    = nullptr;
+        XcbConnection*  conn_          = nullptr;
+        uint32_t        root_          = 0;
+        uint32_t        timed_window_  = 0;
+        uint64_t        timed_at_      = 0;
+        ConnectFn       connect_       = nullptr;
+        HasErrorFn      hasError_      = nullptr;
+        FlushFn         flush_         = nullptr;
+        DisconnectFn    disconnect_    = nullptr;
+        GetSetupFn      getSetup_      = nullptr;
+        RootsIteratorFn rootsIterator_ = nullptr;
+        GetFocusFn      getFocus_      = nullptr;
+        FocusReplyFn    focusReply_    = nullptr;
+        SendEventFn     sendEvent_     = nullptr;
+        GetPropertyFn   getProperty_   = nullptr;
+        PropReplyFn     propReply_     = nullptr;
+        PropValueFn     propValue_     = nullptr;
+        PropLengthFn    propLength_    = nullptr;
     };
 
     const XTest& display() {

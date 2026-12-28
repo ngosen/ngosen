@@ -8316,6 +8316,11 @@ namespace {
         for (const int gap : {15, 35, 55, 75, 95})
             expect("a macro typed across two repairs with Vietnamese off, " + std::to_string(gap) + " ms",
                    typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 5}, {"h", gap}, {"n ", 0}}), "ab one\n\ntwo\nthree Hanoi ");
+        const auto left = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.resetAfterAppCommit(true); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap}, {"x", 1, left}});
+            check(text.find("two") == std::string::npos && text.find('x') == std::string::npos, "line repair: Preedit in a field left, " + std::to_string(gap) + " ms", text);
+        }
         const auto same = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("ab one", 5); };
         for (const int gap : {45, 55}) {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, same}});

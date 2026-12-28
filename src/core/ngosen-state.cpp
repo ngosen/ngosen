@@ -2341,6 +2341,8 @@ namespace ngosen {
             keepLastWordAtFocusOut();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
+            if (lineRepair_)
+                leaveLineRepair(true);
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))

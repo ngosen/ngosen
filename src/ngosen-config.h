@@ -359,31 +359,31 @@ namespace fcitx {
         Option<bool>       chatShorthandInTerminals{this, "ChatShorthandInTerminals", _("Also in terminals, with slip fixes"), ngosen::defaultOptions.chatShorthandInTerminals};
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
-        Option<bool> autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence"),
+        Option<bool>              autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence"),
                                                     ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
-        Option<bool> capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the start of a line"), ngosen::defaultOptions.capitalizeStartOfText};
-        Option<bool> doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
-        Option<bool> doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
-        Option<bool> shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};
-        Option<bool> shortOnsets{this, "ShortOnsets", _("One key for đ, ph, gi and qu at the start of a word"), ngosen::defaultOptions.shortOnsets};
+        Option<bool>              capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the start of a line"), ngosen::defaultOptions.capitalizeStartOfText};
+        Option<bool>              doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
+        Option<bool>              doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
+        Option<bool>              shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};
+        Option<bool>              shortOnsets{this, "ShortOnsets", _("One key for đ, ph, gi and qu at the start of a word"), ngosen::defaultOptions.shortOnsets};
         Option<int, IntConstrain> bianLevel{this, "BiAnLevel", _("BiAn level"), ngosen::defaultOptions.bianLevel, IntConstrain(1, 4)};
         OptionWithAnnotation<BiAnHintMode, BiAnHintModeI18NAnnotation> bianHints{this, "BiAnHints", _("Show the keys that can follow"),
                                                                                  static_cast<BiAnHintMode>(ngosen::defaultOptions.bianHints)};
-        Option<bool>                    bianHintShorter{this, "BiAnHintShorter", _("Remind of the shorter way"), ngosen::defaultOptions.bianHintShorter};
-        Option<bool>                    bianMendTone{this, "BiAnMendTone", _("Add the tone key a word lacks"), ngosen::defaultOptions.bianMendTone};
-        Option<bool>                    bianWriteY{this, "BiAnWriteY", _("Write y for i in lý, mỹ, kỹ"), ngosen::defaultOptions.bianWriteY};
-        HiddenOption<bool>              retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
-        Option<bool>                    retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
-        HiddenOption<bool>              rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
-        Option<bool>                    guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
-        Option<bool>                    fixMisspellings{this, "FixMisspellings", _("Fix mixed-up hỏi and ngã"), ngosen::defaultOptions.fixMisspellings};
-        Option<bool>                    fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
-        HiddenOption<bool>              guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
-        Option<bool>                    learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        Option<bool>                    autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
-        Option<bool>                    preferEnglish{this, "PreferEnglish", _("Prefer English words with the same keys"), ngosen::defaultOptions.preferEnglish};
-        HiddenOption<bool>              modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
-        HiddenOption<bool>              freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
+        Option<bool>       bianHintShorter{this, "BiAnHintShorter", _("Remind of the shorter way"), ngosen::defaultOptions.bianHintShorter};
+        Option<bool>       bianMendTone{this, "BiAnMendTone", _("Add the tone key a word lacks"), ngosen::defaultOptions.bianMendTone};
+        Option<bool>       bianWriteY{this, "BiAnWriteY", _("Write y for i in lý, mỹ, kỹ"), ngosen::defaultOptions.bianWriteY};
+        HiddenOption<bool> retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
+        Option<bool>       retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
+        HiddenOption<bool> rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
+        Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
+        Option<bool>       fixMisspellings{this, "FixMisspellings", _("Fix mixed-up hỏi and ngã"), ngosen::defaultOptions.fixMisspellings};
+        Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
+        HiddenOption<bool> guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        Option<bool>       autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
+        Option<bool>       preferEnglish{this, "PreferEnglish", _("Prefer English words with the same keys"), ngosen::defaultOptions.preferEnglish};
+        HiddenOption<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
+        HiddenOption<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
         OptionWithAnnotation<TrayIconSize, TrayIconSizeI18NAnnotation> trayIconSize{this, "TrayIconSize", _("Tray Icon Size"), TrayIconSize::Normal};
         OptionWithAnnotation<TrayIconKind, TrayIconKindI18NAnnotation> trayIconKind{this, "TrayIconKind", _("Tray Icon Shows"), TrayIconKind::ColourIcon};
         // The settings window copies the picked images into the user's icon theme and stores the copies here.

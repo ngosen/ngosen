@@ -502,6 +502,11 @@ namespace {
         held.quirks.erasesOnDel = true;
         text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
+        Field game         = makeField("xim", false, "java");
+        game.newerKeysOnly = true;
+        const GuessRun plays{.quirks = {.dropsOldKeyPresses = true, .erasesBeforeIme = true}, .inTerminals = true};
+        text = typeGuessingInApp(game, ngosen::Mode::Sen, "toi go phmi \b ", plays);
+        check(text == "toi gõ phím ", "minecraft: Backspace only deletes, as the game has already acted on it", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;
@@ -8316,6 +8321,11 @@ namespace {
         for (const int gap : {15, 35, 55, 75, 95})
             expect("a macro typed across two repairs with Vietnamese off, " + std::to_string(gap) + " ms",
                    typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 5}, {"h", gap}, {"n ", 0}}), "ab one\n\ntwo\nthree Hanoi ");
+        const auto left = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.resetAfterAppCommit(true); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap}, {"x", 1, left}});
+            check(text.find("two") == std::string::npos && text.find('x') == std::string::npos, "line repair: Preedit in a field left, " + std::to_string(gap) + " ms", text);
+        }
         const auto same = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("ab one", 5); };
         for (const int gap : {45, 55}) {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, same}});

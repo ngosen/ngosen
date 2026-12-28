@@ -50,6 +50,7 @@ namespace ngosen::test {
         bool resetsBeforeLeaving    = false; // resets the context before each of those leaves, as fcitx5 may on focus out
         bool redrawsOnlyOnDeletion  = false; // redraws after deletions but not insertions, as a plain Draft.js box in Chrome on GNOME does
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
+        bool erasesBeforeIme        = false; // acts on a typed Backspace before the input method sees it, as GLFW does under XIM
         bool keepsOneForwardedKey   = false; // applies only the first of the backspaces forwarded between edits, as LibreOffice's X11 interface does over XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
         bool erasesOnPreedit        = false; // erases a selection when a preedit shows, as GTK 4 does, not on the commit

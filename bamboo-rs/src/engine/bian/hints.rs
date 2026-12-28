@@ -4,7 +4,9 @@
 
 //! What someone learning BiAn can type next.
 
-use super::shortcuts::{BianLevel, combined, combined_keys, second_space};
+use super::shortcuts::{
+    BianLevel, PHRASE_KEY, combined, combined_keys, phrases_from, second_space,
+};
 use super::typing::TONE_KEYS;
 use super::{Spelling, shown, with_case_of, word};
 
@@ -24,6 +26,8 @@ pub struct KeyHints {
     pub ends: Vec<EndKey>,
     /// The word two Spaces end it as.
     pub second_space: Option<String>,
+    /// The phrases the keys may still type, most used first.
+    pub phrases: Vec<PhraseHint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,6 +46,14 @@ pub struct EndKey {
     /// Space, a tone key or a key that types the final too.
     pub key: char,
     pub word: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PhraseHint {
+    /// All its keys, `;` included.
+    pub keys: String,
+    pub phrase: String,
 }
 
 fn end_key(keys: &str, key: char, spelling: Spelling) -> Option<String> {
@@ -96,6 +108,13 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
         }
         _ => None,
     };
+    let phrases = phrases_from(keys)
+        .filter(|_| spelling.level >= BianLevel::Phrases)
+        .map(|(code, phrase)| PhraseHint {
+            keys: format!("{code}{PHRASE_KEY}"),
+            phrase: with_case_of(phrase, keys),
+        })
+        .collect();
     let shown = if keys.is_empty() {
         String::new()
     } else {
@@ -106,5 +125,6 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
         next,
         ends,
         second_space,
+        phrases,
     }
 }

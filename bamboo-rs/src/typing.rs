@@ -24,7 +24,7 @@ mod raw_word;
 mod store;
 pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
-pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey};
+pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey, PhraseHint};
 pub use crate::engine::bian::shortcuts::BianLevel;
 pub use crate::engine::bian::typing::ShorterWay;
 pub use bamboo_core::{BracketMode, W2uMode};
@@ -544,6 +544,13 @@ impl Typing {
     /// another method and in a word typed in Telex.
     pub fn key_hints(&self) -> Option<KeyHints> {
         self.engine.bian_hints()
+    }
+
+    /// With [`BIAN`], for Backspace once the Space after a word is gone: the text the word or phrase
+    /// left in the field. If the field ends with it, give it to `reopen_committed`; replace it with
+    /// `preedit`, then type the Backspace.
+    pub fn last_ended(&self) -> Option<String> {
+        self.engine.bian_last_ended()
     }
 
     /// With [`BIAN`], a shorter way the level set has for the word the last key ended, to show the

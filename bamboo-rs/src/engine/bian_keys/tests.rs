@@ -21,7 +21,8 @@ fn typed(engine: &mut BambooEngine, keys: &str) -> String {
             continue;
         }
         if c == '<' && engine.preedit_text.is_empty() {
-            let last = text.rsplit(' ').next().unwrap_or_default().to_owned();
+            let last = engine.bian_last_ended().unwrap_or_default();
+            assert!(text.ends_with(&last), "{text:?} should end with {last:?}");
             engine.reopen_committed(&last);
             if engine.preedit_text == last {
                 text.truncate(text.len() - last.len());
@@ -404,12 +405,13 @@ fn every_line_of_the_tables_types_what_it_says() {
 /// `typed` checks that each change finds its text and that no word is lost.
 #[test]
 fn any_keys_leave_the_field_and_the_engine_in_step() {
-    const KEYS: &[u8] = b"vvtjklgsfrxjaeiounmtdw,. <<5(\nTES";
+    const KEYS: &[u8] = b"vvtjklgsfrxjaeiounmtdw,. ;;<<5(\nTES";
     let mut seed: u32 = 1;
     let levels = [
         BianLevel::Full,
         BianLevel::Shortcuts,
         BianLevel::CombinedKeys,
+        BianLevel::Phrases,
     ];
     for level in levels.into_iter().cycle().take(6000) {
         let keys: String = (0..14)
@@ -431,4 +433,57 @@ fn any_keys_leave_the_field_and_the_engine_in_step() {
             "after {keys:?}"
         );
     }
+}
+
+#[test]
+fn a_phrase_takes_the_place_of_its_words() {
+    check_at(
+        BianLevel::CombinedKeys,
+        &[("dj;", "được;"), ("on;", "thưa;")],
+    );
+    check_at(
+        BianLevel::Phrases,
+        &[
+            ("on;", "thế nào "),
+            ("On;", "Thế nào "),
+            ("on;,", "thế nào,"),
+            ("on; l ", "thế nào lên "),
+            ("dj", "được "),
+            ("dj;", "đơn giản "),
+            ("vvtjdj;", "việt đơn giản "),
+            ("vvtjon;", "việt thế nào "),
+            ("vvtj on;", "việt thế nào "),
+            ("klg;", "không;"),
+            ("vvtj;", "việt;"),
+            ("dj ;", "được ;"),
+            ("; ", "; "),
+            ("dj;;", "đơn giản;"),
+            ("dj;<<", "dj"),
+        ],
+    );
+}
+
+#[test]
+fn a_phrase_swaps_back_to_its_keys() {
+    let mut engine = at(BianLevel::Phrases);
+    typed(&mut engine, "ls;");
+    let words = engine.bian_words().expect("the phrase just typed");
+    assert_eq!(words, ("ls;".to_owned(), "làm sao ".to_owned()));
+}
+
+#[test]
+fn every_phrase_is_typed_and_hinted() {
+    for line in include_str!("../bian/phrases.tsv").lines() {
+        let (code, phrase) = line.split_once('\t').expect("a code and a phrase");
+        let text = typed(&mut at(BianLevel::Phrases), &format!("{code};"));
+        assert_eq!(text, format!("{phrase} "), "{code}");
+    }
+    let mut engine = at(BianLevel::Phrases);
+    typed(&mut engine, "o");
+    let phrases = engine.bian_hints().expect("BiAn has the word").phrases;
+    assert!(
+        phrases
+            .iter()
+            .any(|hint| hint.keys == "on;" && hint.phrase == "thế nào")
+    );
 }

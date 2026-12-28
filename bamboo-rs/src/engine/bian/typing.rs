@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use super::shortcuts::{BianLevel, combined, second_space, shorter};
+use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
 use super::{Spelling, shown, with_case_of, word};
 use crate::engine::{KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 
@@ -190,6 +190,8 @@ impl Typing {
                 self.keys.push(c);
                 Step::commit(String::new())
             }
+            (_, Some(PHRASE_KEY)) => (self.phrase(rules.spelling.level))
+                .unwrap_or_else(|| self.end(Some(PHRASE_KEY), rules)),
             (_, Some(c)) => self.end(Some(c), rules),
             _ => self.leave(),
         }
@@ -236,11 +238,17 @@ impl Typing {
         }
     }
 
+    /// The text `reopen` takes now, a whole phrase where one was typed.
+    pub(crate) fn last_ended(&self) -> Option<&str> {
+        let last = self.ended.last()?;
+        (self.space == Space::None && self.keys.is_empty()).then(|| last.text.trim_start())
+    }
+
     /// Makes the last word ended the open one again, once Backspace took the Space after it.
     pub(crate) fn reopen(&mut self, text: &str) -> bool {
-        let last = self.ended.pop().filter(|last| {
-            self.space == Space::None && self.keys.is_empty() && last.text.trim_start() == text
-        });
+        let last = (self.last_ended() == Some(text))
+            .then(|| self.ended.pop())
+            .flatten();
         self.clear();
         let Some(last) = last else {
             return false;
@@ -423,6 +431,49 @@ impl Typing {
             commit: format!("{lead}{after}"),
             change: None,
         }
+    }
+
+    /// Puts a phrase in place of the words whose keys are its code, the longest one that ends here.
+    fn phrase(&mut self, level: BianLevel) -> Option<Step> {
+        let open = !self.keys.is_empty() || self.space == Space::Shown;
+        if level < BianLevel::Phrases || !open || self.reopened.is_some() {
+            return None;
+        }
+        let run = self.run();
+        let (first, typed, phrase) = (0..=run.len()).find_map(|first| {
+            let words = run[first..].iter().map(|word| word.typed.as_str());
+            let typed: String = words.chain([self.keys.as_str()]).collect();
+            let phrase = phrase(&typed)?;
+            Some((first, typed, phrase))
+        })?;
+        let phrase = with_case_of(phrase, &typed);
+        let shown: String = run[first..].iter().map(|word| word.text.as_str()).collect();
+        let lead = if first < run.len() {
+            if shown.starts_with(' ') { " " } else { "" }
+        } else {
+            self.lead()
+        };
+        let text = format!("{lead}{phrase}");
+        self.ended.truncate(first);
+        // Words already in the field change there, with the Space or keys after them.
+        let step = if shown.is_empty() {
+            Step::commit(text.clone())
+        } else {
+            let rest = self.preedit();
+            Step {
+                used: true,
+                change: Some((shown + &rest, text.clone())),
+                commit: rest,
+            }
+        };
+        self.keep_ended(Ended {
+            typed: format!("{typed}{PHRASE_KEY}"),
+            keys: typed,
+            toned: false,
+            text,
+        });
+        self.space = Space::Shown;
+        Some(step)
     }
 
     /// Changes the word of one key and Space to the one a second Space gives.

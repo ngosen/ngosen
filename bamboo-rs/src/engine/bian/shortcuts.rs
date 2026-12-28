@@ -19,6 +19,31 @@ pub enum BianLevel {
     Shortcuts,
     /// The third key may type the final and the tone at once (`klw` for khống).
     CombinedKeys,
+    /// The onset keys of a fixed phrase and `;` type it (`on;` for thế nào).
+    Phrases,
+}
+
+pub(crate) const PHRASE_KEY: char = ';';
+
+/// Codes and phrases, most used first.
+static PHRASES: LazyLock<Vec<(&str, &str)>> = LazyLock::new(|| {
+    let lines = include_str!("phrases.tsv").lines();
+    lines.filter_map(|line| line.split_once('\t')).collect()
+});
+
+pub(crate) fn phrase(code: &str) -> Option<&'static str> {
+    let code = code.to_lowercase();
+    let found = PHRASES.iter().find(|(keys, _)| *keys == code);
+    found.map(|(_, phrase)| *phrase)
+}
+
+/// The phrases whose code starts with `keys`.
+pub(crate) fn phrases_from(keys: &str) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let keys = keys.to_lowercase();
+    PHRASES
+        .iter()
+        .filter(move |(code, _)| !keys.is_empty() && code.starts_with(&keys))
+        .copied()
 }
 
 /// By the onset key and the key that ends it.

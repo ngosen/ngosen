@@ -87,6 +87,12 @@ impl BambooEngine {
         self.preedit_text.clear();
     }
 
+    /// The word or phrase `reopen_committed` would open now, once Backspace took the Space after it.
+    pub fn bian_last_ended(&self) -> Option<String> {
+        let last = self.bian_open()?.last_ended()?;
+        Some(self.encode_text(last))
+    }
+
     /// Opens the word ended last again. The front end calls this only after Backspace took the
     /// Space after that word, with the field ending in `text`.
     pub(super) fn reopen_bian(&mut self, text: &str) {

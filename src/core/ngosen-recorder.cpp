@@ -5,6 +5,8 @@
  */
 #include "ngosen-recorder.h"
 
+#include "ngosen-key.h"
+
 #include "ngosen-clock.h"
 #include "ngosen-utf8.h"
 
@@ -61,6 +63,13 @@ namespace ngosen {
             void commitText(const std::string& text) override {
                 recorder_.add("commit", quoted(text));
                 host_->commitText(text);
+            }
+            void commitAfterKey(const std::string& text) override {
+                recorder_.add("commit", quoted(text));
+                host_->commitAfterKey(text);
+            }
+            bool commitOnItsWay() const override {
+                return host_->commitOnItsWay();
             }
             void forwardKey(EditKey key, bool release, uint32_t time) override {
                 recorder_.add("forward", std::string(editKeyName(key)) + (release ? " up" : " down"));

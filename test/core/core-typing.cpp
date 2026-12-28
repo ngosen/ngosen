@@ -5550,6 +5550,9 @@ namespace {
         const std::string console = commitsForTiee("kgx", taken);
         check(console == "['<DEL>ê']", "kgx: one commit erases e and types ê", console);
 
+        const std::string ghostty = commitsForTiee("com.mitchellh.ghostty", taken);
+        check(ghostty == "['<DEL>ê']", "ghostty: one commit erases e and types ê", ghostty);
+
         const std::string viaIbus = commitsForTiee("gtk4-im:ptyxis", taken, "ibus");
         check(viaIbus == "['<DEL>ê']", "ibus ptyxis: one commit erases e and types ê", viaIbus);
 

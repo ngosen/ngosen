@@ -57,7 +57,7 @@ find_package(Fcitx5Core ${REQUIRED_FCITX_VERSION} REQUIRED)
 find_package(Fcitx5ModuleDBus)
 if (Fcitx5ModuleDBus_FOUND)
     add_definitions(-DNGOSEN_HAS_DBUS)
-    list(APPEND ngosen_fcitx_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-dbus-object.cpp)
+    list(APPEND ngosen_fcitx_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-dbus-object.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-unnamed-clients.cpp)
     set(NGOSEN_DBUS_MODULE Fcitx5::Module::DBus)
     # fcitx5 on sd-bus hands out sd_bus_message pointers, which tell a message's serial on fcitx5
     # versions that do not.

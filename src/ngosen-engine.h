@@ -18,6 +18,10 @@
 #include "ngosen-config.h"
 #include "ngosen-engine-resources.h"
 #include "ngosen-options.h"
+#include "ngosen-program-name.h"
+#ifdef NGOSEN_HAS_DBUS
+#include "ngosen-unnamed-clients.h"
+#endif
 #include "ngosen-go-object.h"
 #include <atomic>
 #include <cstdint>
@@ -387,6 +391,7 @@ namespace fcitx {
         FCITX_ADDON_DEPENDENCY_LOADER(dbus, instance_->addonManager());
         std::unique_ptr<NgoSenDBusObject>          dbusObject_;
         std::unique_ptr<ngosen::GnomeShellWatcher> gnomeShell_;
+        ngosen::UnnamedClients                     unnamedClients_;
         bool                                       shellTellsClicks_ = false;
 #endif
         bool shellClicksUntold_ = false;
@@ -601,9 +606,12 @@ namespace fcitx {
         const bool* shellDropsKeys() const;
         const bool* shellPressesKeys() const;
         bool        shellPressBackSpace(int count);
-        std::string shellFocusedApp_;
-        uint64_t    focusInUs_      = 0;
-        uint64_t    lastKeyPressUs_ = 0;
+        // Names a field whose client reports no program; runs while fcitx5 handles that client's request.
+        bool                       identifyClient(InputContext* ic);
+        const ngosen::ClientNames& clientNames() const;
+        std::string                shellFocusedApp_;
+        uint64_t                   focusInUs_      = 0;
+        uint64_t                   lastKeyPressUs_ = 0;
         // Set by the X11 click thread.
         std::atomic<uint64_t> lastX11ClickUs_{0};
         // Compared only, never dereferenced: fcitx5 may drop a context without a deactivate.

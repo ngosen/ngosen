@@ -9,6 +9,7 @@
 
 #include <fcitx-config/iniparser.h>
 #include <fcitx-config/rawconfig.h>
+#include <fcitx/inputcontext.h>
 #if NGOSEN_USE_MODERN_FCITX_API
 #include <fcitx-utils/standardpaths.h>
 #else
@@ -46,6 +47,11 @@ namespace ngosen {
             return wmClass ? *wmClass : std::string();
         }
     } // namespace
+
+    const std::string& clientProgram(const fcitx::InputContext* ic, const ClientNames& names) {
+        const auto found = names.find(ic);
+        return ic->program().empty() && found != names.end() ? found->second : ic->program();
+    }
 
     const std::string& normalizeProgramName(const std::string& program) {
         static std::unordered_map<std::string, std::string> cache;

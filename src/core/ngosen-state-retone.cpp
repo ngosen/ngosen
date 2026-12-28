@@ -325,7 +325,8 @@ namespace ngosen {
         size_t               start = text.size();
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
-        if (start > 0 && (isCombining(text[start - 1]) || (text[start - 1] == '/' && engine_->options().rawWordAfterSlash)))
+        // Behind a symbol it may be part of a path or a command, which stays as typed.
+        if (start > 0 && text[start - 1] != ' ')
             return {};
         const std::u32string letters = text.substr(start);
         if (!isRetonable(letters))

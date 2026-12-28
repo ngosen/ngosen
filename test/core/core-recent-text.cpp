@@ -123,9 +123,10 @@ namespace {
                     check(text == want, "silent field (" + field.frontend + "): " + keys + ", a key each " + std::to_string(keyMs) + " ms", text);
                 }
         // Each of these may have moved the cursor or changed the text, so the key is typed as is.
-        const std::vector<std::pair<std::string, std::string>> forgets = {{"xin ban b\x02\b\bf", "xf ban b"}, {"ban b\x03\b\bf", "banf"},     {"ban b\x1b\b\bf", "banf"},
-                                                                          {"ban b\x04\b\bf", "banf"},         {"ban b\b\b\x05s", "banXYZs"},  {"ban. b\b\b\bf", "banf"},
-                                                                          {"xin /ban \bf", "xin /banf"},      {"tan/ban b\b\bf", "tan/banf"}, {"ban b\b\b\x04s", "bans"}};
+        const std::vector<std::pair<std::string, std::string>> forgets = {
+            {"xin ban b\x02\b\bf", "xf ban b"},     {"ban b\x03\b\bf", "banf"}, {"ban b\x1b\b\bf", "banf"},    {"ban b\x04\b\bf", "banf"},
+            {"ban b\b\b\x05s", "banXYZs"},          {"ban. b\b\b\bf", "banf"},  {"xin /ban \bf", "xin /banf"}, {"tan/ban b\b\bf", "tan/banf"},
+            {"/tmp/my-ban b\b\bf", "/tmp/my-banf"}, {"ban b\b\b\x04s", "bans"}};
         for (size_t i = 0; i < forgets.size(); ++i) {
             const std::string text = typeInSilentField(electron, forgets[i].first);
             check(text == forgets[i].second, "silent field, forgotten, case " + std::to_string(i), text);

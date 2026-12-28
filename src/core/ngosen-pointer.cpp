@@ -50,6 +50,7 @@ namespace ngosen {
 
         constexpr uint8_t  GeGeneric        = 35;
         constexpr uint16_t RawButtonPress   = 15;
+        constexpr uint16_t RawTouchBegin    = 22;
         constexpr uint16_t AllMasterDevices = 1;
 
         template <typename T>
@@ -86,10 +87,13 @@ namespace ngosen {
             // xcb_query_extension_reply_t: present at byte 8, major_opcode at byte 9.
             // From 2.1 on, raw events arrive even while another client grabs the pointer, as Chromium does on press.
             uint8_t* version = (ext != nullptr && ext[8] != 0) ? versionReply(conn, queryVersion(conn, 2, 2), nullptr) : nullptr;
-            // xcb_input_xi_query_version_reply_t: major_version at byte 8.
+            // xcb_input_xi_query_version_reply_t: major_version at byte 8, minor_version at byte 10.
             uint16_t major = 0;
-            if (version != nullptr)
+            uint16_t minor = 0;
+            if (version != nullptr) {
                 std::memcpy(&major, version + 8, sizeof(major));
+                std::memcpy(&minor, version + 10, sizeof(minor));
+            }
             std::free(version);
             if (major < 2) {
                 NGOSEN_WARN("XInput2 unavailable: the X server lacks XInput 2");
@@ -99,7 +103,7 @@ namespace ngosen {
 
             root = *roots(getSetup(conn)).data;
             XcbEventMask mask{AllMasterDevices, 1, 0};
-            const auto   bits = rawButtonPressMask();
+            const auto   bits = rawPressMask(major > 2 || minor >= 2);
             std::memcpy(&mask.mask, bits.data(), bits.size());
             void* error = requestCheck(conn, select(conn, root, 1, &mask));
             if (error != nullptr) {
@@ -319,11 +323,19 @@ namespace ngosen {
         return std::exchange(text_, std::nullopt);
     }
 
-    std::array<uint8_t, 4> rawButtonPressMask() {
+    std::array<uint8_t, 4> rawPressMask(bool touches) {
         // Set the bit as XISetMask does: the server reads the mask as bytes and never swaps it.
         std::array<uint8_t, 4> bytes{};
         bytes[RawButtonPress >> 3] |= static_cast<uint8_t>(1U << (RawButtonPress & 7));
+        if (touches)
+            bytes[RawTouchBegin >> 3] |= static_cast<uint8_t>(1U << (RawTouchBegin & 7));
         return bytes;
+    }
+
+    bool isRawTouchEvent(const uint8_t* event, uint8_t xinputOpcode) {
+        uint16_t type = 0;
+        std::memcpy(&type, event + 8, sizeof(type));
+        return (event[0] & 0x7f) == GeGeneric && event[1] == xinputOpcode && type == RawTouchBegin;
     }
 
     bool isRawClickEvent(const uint8_t* event, uint8_t xinputOpcode) {
@@ -369,7 +381,11 @@ namespace ngosen {
             if (poll(&pfd, 1, 250) < 0 && errno != EINTR)
                 break;
             while (uint8_t* event = pollForEvent(conn)) {
-                if (isRawClickEvent(event, opcode)) {
+                // A tap may move the cursor or press a key of an on-screen keyboard, which must not end the word.
+                if (isRawTouchEvent(event, opcode)) {
+                    if (watching != nullptr)
+                        watching->store(false, std::memory_order_release);
+                } else if (isRawClickEvent(event, opcode)) {
                     onClick();
                     if (selection != nullptr)
                         selection->forget();

@@ -62,7 +62,6 @@ agrarian
 agree
 agrees
 ah
-aims
 airbags
 airborne
 aircraft
@@ -201,10 +200,9 @@ austro
 authored
 authorised
 authoritarian
-aux
 auxiliary
+avg
 awful
-aws
 axiom
 axioms
 axios
@@ -212,7 +210,6 @@ azerbaijan
 azerbaijani
 backdrop
 bacteria
-bags
 bahrain
 baja
 ballroom
@@ -339,7 +336,6 @@ bishopric
 bishops
 bison
 bistro
-bits
 bitterness
 bliss
 bookstore
@@ -404,7 +400,6 @@ buffalo
 buffer
 buffet
 bug
-bugs
 bulgaria
 bulgarian
 bullshit
@@ -433,7 +428,6 @@ burst
 bursts
 burton
 bury
-bus
 busch
 buses
 bush
@@ -734,7 +728,6 @@ converge
 converges
 converter
 cop
-cops
 coral
 corals
 cord
@@ -1080,7 +1073,6 @@ division
 divisions
 divorce
 dixon
-dns
 doc
 docs
 documentaries
@@ -1137,7 +1129,7 @@ easiest
 easter
 eastern
 eateries
-eats
+eau
 ecclesiastical
 ecosystems
 ecstasy
@@ -1269,7 +1261,6 @@ fairs
 fairy
 famously
 fantasies
-far
 fare
 fares
 farewell
@@ -1415,7 +1406,6 @@ galaxies
 galleries
 gangster
 gap
-gaps
 garage
 garbage
 garcia
@@ -1443,7 +1433,6 @@ gathering
 gatherings
 gearbox
 geared
-gems
 generous
 geoffrey
 george
@@ -1457,6 +1446,7 @@ gesture
 gestures
 get
 gibson
+gif
 gift
 gifted
 gifts
@@ -1470,6 +1460,7 @@ gourmet
 governor
 governorate
 governors
+gp
 grab
 grabs
 grain
@@ -1500,7 +1491,6 @@ gujarat
 gunfire
 gustav
 gut
-guts
 gymnasium
 habsburg
 hagrid
@@ -1548,7 +1538,6 @@ harvest
 harvested
 harvesting
 harvey
-has
 hash
 haskell
 hassle
@@ -1556,6 +1545,7 @@ hast
 haste
 hastings
 hatred
+hd
 headmaster
 headquartered
 headquarters
@@ -1602,7 +1592,6 @@ hip
 hire
 hired
 hiring
-his
 hispanic
 historia
 historian
@@ -1621,7 +1610,6 @@ honored
 honoring
 honoured
 hop
-hops
 horace
 horizon
 horizontal
@@ -1657,8 +1645,8 @@ hot
 hourly
 housed
 housing
+hp
 hudson
-hugs
 humanitarian
 humorous
 humphrey
@@ -1699,6 +1687,7 @@ indirect
 indonesia
 indonesian
 industries
+inf
 infamous
 infancy
 infant
@@ -1751,7 +1740,6 @@ injuries
 injuring
 injury
 injustice
-inns
 inquiries
 insect
 inspired
@@ -1768,7 +1756,8 @@ invasions
 investor
 investors
 ion
-ions
+ios
+ip
 ipswich
 iran
 iron
@@ -1779,6 +1768,7 @@ itineraries
 itself
 jackson
 jason
+je
 jeffrey
 jeremy
 jerk
@@ -1804,6 +1794,7 @@ joseph
 josh
 joshua
 json
+jun
 justification
 justified
 justify
@@ -1829,6 +1820,7 @@ kissed
 kisses
 kissing
 kit
+km
 korea
 korean
 kosher
@@ -1838,12 +1830,10 @@ kurt
 laboratories
 lac
 lafayette
-lair
 lancashire
 lancaster
 lannister
 lap
-laps
 large
 largely
 larger
@@ -1861,7 +1851,6 @@ laurel
 laurence
 lawsuits
 layered
-lays
 learner
 learners
 leased
@@ -1882,7 +1871,6 @@ lesser
 lesson
 lessons
 lest
-lets
 lexington
 liaison
 liberalism
@@ -1903,7 +1891,6 @@ lifting
 lifts
 lincolnshire
 linearly
-lips
 lisa
 lisbon
 list
@@ -1920,7 +1907,6 @@ lists
 lit
 lobster
 lofty
-logs
 lord
 lords
 lorenzo
@@ -1935,7 +1921,6 @@ losses
 lost
 lowered
 lowering
-luis
 lure
 lush
 lust
@@ -1966,7 +1951,6 @@ manufacturing
 manuscripts
 map
 maps
-mar
 marathon
 marble
 marc
@@ -2226,6 +2210,7 @@ muslim
 muslims
 must
 mustard
+mv
 myself
 mysteries
 mysterious
@@ -2278,7 +2263,6 @@ noise
 noises
 noisy
 nonsense
-nor
 nord
 nordic
 norfolk
@@ -2315,6 +2299,7 @@ numbering
 numerous
 nursery
 nut
+ny
 oasis
 oberon
 object
@@ -2335,6 +2320,7 @@ offscreen
 offshore
 offspring
 oneself
+ons
 onset
 onsite
 ontario
@@ -2357,7 +2343,6 @@ ours
 ourselves
 out
 outbreaks
-outs
 outscored
 outset
 outside
@@ -2492,6 +2477,7 @@ patrol
 patrols
 patron
 patrons
+pd
 pedestrian
 pension
 pensions
@@ -2525,16 +2511,17 @@ pilgrims
 pins
 pioneered
 pioneering
+pis
 piss
 pissed
 pistol
 pistols
 piston
-pits
 pittsburgh
 pixel
 pixels
 pizzeria
+pl
 plaster
 pleased
 pleasing
@@ -2559,6 +2546,7 @@ pouring
 poverty
 powered
 powerless
+pp
 practised
 prairie
 praise
@@ -2648,17 +2636,14 @@ raise
 raised
 raises
 raising
-raj
 raja
 rajasthan
-rams
 randomised
 ransom
 rare
 rarely
 rash
 rat
-rays
 realised
 reason
 reasons
@@ -2673,7 +2658,6 @@ redesign
 redirect
 rediscovered
 redskins
-ref
 refer
 referee
 referees
@@ -2884,6 +2868,7 @@ roaring
 robertson
 robinson
 rochester
+rom
 rosa
 rose
 roses
@@ -3027,9 +3012,9 @@ sinister
 sins
 sip
 sirius
+sis
 sister
 sisters
-sits
 sixteen
 sixteenth
 sixth
@@ -3044,7 +3029,6 @@ softball
 softly
 software
 somerset
-sons
 sore
 sorrow
 sorry
@@ -3217,6 +3201,7 @@ sustainable
 sustained
 sustaining
 swansea
+swf
 symposium
 syracuse
 syria
@@ -3244,7 +3229,6 @@ tasted
 tastes
 tasting
 tasty
-tax
 taxa
 taxation
 taxes
@@ -3317,6 +3301,7 @@ texts
 textual
 texture
 textures
+th
 theorem
 theories
 therapist
@@ -3365,7 +3350,6 @@ tks
 tofu
 tom
 tons
-tops
 torah
 torch
 torment
@@ -3499,6 +3483,7 @@ underway
 underworld
 undisclosed
 unfair
+uni
 unison
 unnecessary
 unopposed
@@ -3509,7 +3494,6 @@ up
 upmarket
 upright
 uprising
-ups
 upscale
 upset
 upside
@@ -3614,7 +3598,6 @@ visually
 visuals
 voivodeship
 volunteered
-vps
 waist
 wandering
 ward
@@ -3712,6 +3695,7 @@ worth
 wrap
 wraps
 wrong
+xm
 yard
 yards
 yarn

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 use super::*;
-use crate::engine::KEY_RETURN;
 use crate::engine::bian::shortcuts::BianLevel;
+use crate::engine::{KEY_RETURN, WordList};
 
 fn engine() -> BambooEngine {
     BambooEngine::new_bian(Arc::default(), Arc::default())
@@ -88,7 +88,8 @@ fn one_key_types_a_common_word() {
             ("j ", "gì "),
             ("k5 ", "k5 "),
             ("as ", "chắc "),
-            ("ask ", "ask "),
+            ("ask ", "chắc không "),
+            ("free ", "free "),
             ("klw ", "klw "),
         ],
     );
@@ -281,6 +282,117 @@ fn puts_back_english() {
         ("vvtjtest ", "việt test "),
         ("vvtjthis.", "việt this."),
     ]);
+}
+
+#[test]
+fn keeps_the_words_of_the_shared_list() {
+    let with_lists = |own: &str| {
+        let list =
+            |words: &str| Arc::new(words.split(' ').map(str::to_owned).collect::<WordList>());
+        let mut engine = engine();
+        engine.english_words = list("dashboard chef toan eats");
+        engine.own_words = if own.is_empty() {
+            Arc::default()
+        } else {
+            list(own)
+        };
+        engine
+    };
+    let cases = [
+        ("dashboard ", "dashboard "),
+        ("Dashboard, ", "Dashboard, "),
+        ("vvtjdashboard ", "việt dashboard "),
+        ("ver ", "vẻ "),
+        // Listed too, but far rarer than the Vietnamese.
+        ("eats ", "ngát "),
+    ];
+    for (keys, want) in cases {
+        assert_eq!(typed(&mut with_lists(""), keys), want, "{keys:?}");
+    }
+    assert_eq!(typed(&mut engine(), "dashboard "), "đá hboard ");
+    assert_eq!(typed(&mut with_lists("ver"), "ver "), "ver ");
+    // Part of a phrase of theirs, not an English word.
+    assert_eq!(typed(&mut with_lists("do đó"), "do "), "đo ");
+    assert_eq!(typed(&mut with_lists("do"), "do "), "đo ");
+}
+
+#[test]
+fn the_more_common_word_wins() {
+    check(&[
+        ("ios ", "ios "),
+        ("iOS ", "iOS "),
+        ("rom ", "rom "),
+        ("sex ", "sẽ "),
+        ("yah ", "anh "),
+        ("aws ", "chứ "),
+        ("dns ", "đứa "),
+    ]);
+    // A full code still types its word where a shortcut is shorter.
+    check_at(
+        BianLevel::Shortcuts,
+        &[
+            ("ts ", "tới "),
+            ("js ", "giá "),
+            ("cry ", "của em "),
+            ("sex ", "sẽ "),
+        ],
+    );
+}
+
+#[test]
+fn a_unit_after_a_number_stays_as_typed() {
+    check_at(
+        BianLevel::Shortcuts,
+        &[
+            ("200k ", "200k "),
+            ("100ml, ", "100ml, "),
+            ("5 k ", "5 không "),
+            ("vvtj5tb ", "việt 5tb "),
+            ("mp3 ", "mp3 "),
+            ("2nd<k ", "2nk "),
+            ("5< k ", " không "),
+        ],
+    );
+}
+
+#[test]
+fn an_english_word_opens_again_as_typed() {
+    let cases = [
+        ("mixed <<r ", "mixer "),
+        ("mixed <<<<<", "m"),
+        ("mixed <<<<<<nam ", "nam "),
+        ("ios <<n ", "ion "),
+        ("ios <s ", "ioss "),
+        ("ios <5 ", "ios5 "),
+        ("virus <<s vvtj", "virus việt "),
+        ("cos virus <<<s ", "có virs "),
+        ("test .", "test ."),
+        ("test ,", "test ,"),
+        ("test  ", "test  "),
+    ];
+    check(&cases);
+    check_at(BianLevel::Phrases, &cases);
+    let mut engine = engine();
+    typed(&mut engine, "ios <<");
+    assert_eq!(engine.bian_hints(), None);
+}
+
+#[test]
+fn tells_the_vietnamese_an_english_word_stands_for() {
+    let kept = |keys: &str| {
+        let mut engine = engine();
+        typed(&mut engine, keys);
+        engine.bian_kept_english()
+    };
+    let pair = |english: &str, vietnamese: &str| Some((english.into(), vietnamese.into()));
+    assert_eq!(kept("ios "), pair("ios ", "nhó "));
+    assert_eq!(kept("Ios,"), pair("Ios,", "Nhó,"));
+    assert_eq!(kept("vvtjtest "), pair("test ", "té t "));
+    assert_eq!(kept("ip "), pair("ip ", "nhơ "));
+    assert_eq!(kept("ios n"), None);
+    assert_eq!(kept("ios <"), None);
+    assert_eq!(kept("github "), None);
+    assert_eq!(kept("vvtj "), None);
 }
 
 #[test]

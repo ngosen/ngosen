@@ -40,6 +40,10 @@ namespace ngosen {
             // The commit and the open Space go with the change, so what the keys give without it is put
             // together here, and the engine forgets the words the field does not show.
             std::string text = commit + shownAfterCommit();
+            // The Space typed is the one the word already shows.
+            const UniqueCPtr<char> english(EnginePullBianKeptEnglish(bambooEngine_.handle()));
+            if (sym == ' ' && commit == " " && english && *english.get() != 0)
+                text = commit;
             if (sym == ';')
                 text = (commit == " " ? "" : commit) + ";";
             ResetEngine(bambooEngine_.handle());

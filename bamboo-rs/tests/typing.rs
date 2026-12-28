@@ -139,9 +139,12 @@ fn bian_leaves_the_space_after_a_tone_open() {
 #[test]
 fn bian_gives_english_back_as_a_change() {
     let mut typing = bian();
-    assert_eq!(type_text(&mut typing, "test "), "té t ");
+    assert_eq!(type_text(&mut typing, "test "), "té t");
     let change = typing.take_change();
-    assert_eq!(change, Some(("té t ".into(), "test ".into())));
+    assert_eq!(change, Some(("té t".into(), "test".into())));
+    assert_eq!(typing.preedit(), " ");
+    let kept = typing.kept_english();
+    assert_eq!(kept, Some(("test ".into(), "té t ".into())));
 }
 
 #[test]

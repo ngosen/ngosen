@@ -821,8 +821,8 @@ namespace fcitx {
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
         const auto      dir = userDataDir();
         std::error_code error;
-        // Đoán dấu is off, but fixing misspellings must leave the words the user added.
-        const bool guardsMyWords = options_.fixMisspellings && std::filesystem::exists(dir / "my-words", error);
+        // With Đoán dấu off, fixing misspellings and BiAn must still leave the words the user added.
+        const bool guardsMyWords = std::filesystem::exists(dir / "my-words", error);
         if (diacritics_ || (!options_.opensDiacritics() && !guardsMyWords && !evenIfOff))
             return;
         std::filesystem::create_directories(dir, error);

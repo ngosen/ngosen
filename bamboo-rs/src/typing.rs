@@ -541,7 +541,7 @@ impl Typing {
     }
 
     /// With [`BIAN`], the keys that can follow, for a box that helps someone learning it; None in
-    /// another method and in a word typed in Telex.
+    /// another method, in a word typed in Telex and in an English word opened again.
     pub fn key_hints(&self) -> Option<KeyHints> {
         self.engine.bian_hints()
     }
@@ -564,6 +564,13 @@ impl Typing {
     /// Call `reset` after doing so. A word opened again counts as typed by its full code.
     pub fn joined_words(&self) -> Option<(String, String)> {
         self.engine.bian_words()
+    }
+
+    /// With [`BIAN`], what the last key kept as English and the Vietnamese its keys type, as
+    /// `(shown, vietnamese)`: if the field ends with the first, a button can put the second there
+    /// instead. Call `reset` after doing so.
+    pub fn kept_english(&self) -> Option<(String, String)> {
+        self.engine.bian_kept_english()
     }
 
     /// With [`BIAN`], types the next word in Telex, for a name or loan BiAn has no keys for. An

@@ -192,6 +192,20 @@ pub extern "C" fn EnginePullBianWords(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// The word the last BiAn key kept as English, a tab, and the Vietnamese its keys type, each with the
+/// Space or mark after it; empty when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianKeptEnglish(engine: usize) -> *mut c_char {
+    let words = |e: &mut BambooEngine| {
+        (e.bian_kept_english()).map(|(english, vietnamese)| format!("{english}\t{vietnamese}"))
+    };
+    c_string(
+        &handles::with_engine(engine, words)
+            .flatten()
+            .unwrap_or_default(),
+    )
+}
+
 /// For Backspace once the Space after a BiAn word is gone: the text that word or phrase left in the
 /// field, for `EngineReopenCommitted`; empty when there is none.
 #[unsafe(no_mangle)]

@@ -9,6 +9,8 @@ use std::sync::Arc;
 use super::bian::Spelling;
 use super::bian::hints::{KeyHints, hints};
 use super::bian::typing::{Rules, ShorterWay, Typing};
+use super::diacritics::Learning;
+use super::offered::is_built_in;
 use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
 use crate::macro_table::MacroTable;
 
@@ -34,7 +36,7 @@ impl BambooEngine {
         self.bian.is_some()
     }
 
-    fn bian_rules(&self) -> Rules {
+    fn bian_rules(&self) -> Rules<'_> {
         Rules {
             spelling: Spelling {
                 tone_style: self.preeditor.config().tone_style(),
@@ -42,12 +44,20 @@ impl BambooEngine {
                 level: self.bian_level,
             },
             adds_missing_tone: self.bian_adds_missing_tone,
+            engine: self,
         }
     }
 
-    /// What to type next; None while Telex has the word.
+    /// Whether the user added `keys`, which then win over the Vietnamese they type. A syllable among
+    /// their words, as in a phrase, is no such word.
+    pub(super) fn bian_keeps_own_word(&self, keys: &str) -> bool {
+        let added = |words: &Arc<Learning>| words.has_own_word(keys);
+        (self.is_own_word(keys) || self.my_words.as_ref().is_some_and(added)) && !is_built_in(keys)
+    }
+
+    /// What to type next; None while Telex has the word, and in an English one opened again.
     pub fn bian_hints(&self) -> Option<KeyHints> {
-        let bian = self.bian_open()?;
+        let bian = self.bian_open().filter(|bian| !bian.in_english())?;
         Some(hints(bian.keys(), self.bian_rules().spelling))
     }
 
@@ -62,15 +72,15 @@ impl BambooEngine {
     }
 
     pub(super) fn bian_key(&mut self, key_val: u32, state: u32) -> bool {
-        let rules = self.bian_rules();
-        let Some(bian) = self.bian.as_mut() else {
+        let Some(mut bian) = self.bian.take() else {
             return false;
         };
         let c = match key_val {
             SPACE => Some(' '),
             _ => typed_char(key_val),
         };
-        let step = bian.key(key_val, c, !Self::is_valid_state(state), rules);
+        let step = bian.key(key_val, c, !Self::is_valid_state(state), self.bian_rules());
+        self.bian = Some(bian);
         if key_val != KEY_BACKSPACE {
             self.commit_text = step.commit;
         }
@@ -124,6 +134,13 @@ impl BambooEngine {
     pub fn bian_words(&self) -> Option<(String, String)> {
         let (keys, text) = self.bian_open()?.joined()?;
         Some((keys, self.encode_text(&text)))
+    }
+
+    /// The word the last key kept as English and the Vietnamese word or words its keys type, each
+    /// with the Space or mark after it; None when there is none.
+    pub fn bian_kept_english(&self) -> Option<(String, String)> {
+        let (english, vietnamese) = self.bian_open()?.kept_english()?;
+        Some((self.encode_text(english), self.encode_text(vietnamese)))
     }
 
     /// Types the next word in Telex, for names and loans BiAn has no code for. An open word or Space

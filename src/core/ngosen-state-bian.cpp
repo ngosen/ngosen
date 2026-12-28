@@ -132,18 +132,33 @@ namespace ngosen {
         });
     }
 
-    // The words since the last Space change to the keys typed, or the next one is typed in Telex.
+    // The word just kept as English and the Vietnamese its keys type. Only an app that deletes can swap them.
+    std::optional<TypingState::LockedWord> TypingState::keptEnglish() const {
+        const UniqueCPtr<char> pulled(EnginePullBianKeptEnglish(bambooEngine_.handle()));
+        const std::string      words = pulled ? pulled.get() : "";
+        const size_t           tab   = words.find('\t');
+        if (tab == std::string::npos || mode() != Mode::Sen || !canSendBackspaces())
+            return std::nullopt;
+        return LockedWord{.keys = spelledAtWordEnd(words.substr(0, tab)), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = false};
+    }
+
+    // The words since the last Space change to the keys typed, and an English word back to Vietnamese;
+    // with neither, the next word is typed in Telex.
     void TypingState::swapBianWords() {
         const uintptr_t        engine = bambooEngine_.handle();
         const UniqueCPtr<char> pulled(EnginePullBianWords(engine));
         const std::string      words = pulled ? pulled.get() : "";
         const size_t           tab   = words.find('\t');
-        if (tab == std::string::npos) {
+        LockedWord             word;
+        if (tab != std::string::npos)
+            word = {.keys = words.substr(0, tab), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = true};
+        else if (const auto english = keptEnglish(); english && tapWasQuick_)
+            word = *english;
+        else {
             if (tapWasQuick_)
                 typeTelexWord();
             return;
         }
-        LockedWord word{.keys = words.substr(0, tab), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = true};
         if (mode() == Mode::Preedit) {
             // Words a tone key ended are in the field already, so only an open one alone can change here.
             const UniqueCPtr<char> open(EnginePullPreedit(engine));

@@ -173,9 +173,11 @@ namespace {
         std::ifstream                                    file(NGOSEN_TEST_BIAN_WORDS);
         std::vector<std::pair<std::string, std::string>> words;
         std::set<std::string>                            english;
-        std::ifstream                                    englishFile(NGOSEN_TEST_BIAN_ENGLISH);
-        for (std::string line; std::getline(englishFile, line);)
-            english.insert(line);
+        for (const char* path : {NGOSEN_TEST_BIAN_ENGLISH, NGOSEN_TEST_ENGLISH_WORDS, NGOSEN_TEST_KEEP_WORDS}) {
+            std::ifstream englishFile(path);
+            for (std::string line; std::getline(englishFile, line);)
+                english.insert(line);
+        }
         for (std::string line; std::getline(file, line);) {
             const size_t      tab  = line.find('\t');
             const std::string code = line.substr(0, tab);
@@ -241,6 +243,36 @@ namespace {
                 for (const int gap : {15, 100, 400})
                     check(typed(kind, std::string(word) + " ", gap), std::string(word) + " ", kind.name + ", " + std::to_string(gap) + " ms: " + word);
         }
+    }
+
+    // The Space after an English word is still open, and a tap of Ctrl gives the Vietnamese its keys type.
+    void testKeptEnglish() {
+        const Case cases[] = {{"ios ", "ios "},
+                              {"dashboard nam ", "dashboard nam "},
+                              {"ios ^", "nhó "},
+                              {"ios ^^", "ios "},
+                              {"ios,^", "nhó,"},
+                              {"ip ^", "nhơ "},
+                              {"vvtj ios ^nam ", "việt nhó nam "},
+                              {"mixed <<r ", "mixer "},
+                              {"ios <<<", "i"},
+                              {"ios <s nam ", "ioss nam "},
+                              {"vvtjios <<n ", "việt ion "},
+                              {"200k ", "200k "},
+                              {"test ./usr ", "test ./usr "},
+                              {"ios  ", "ios  "},
+                              {"ios ^,", "nhó ,"}};
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            for (const auto& c : cases)
+                for (const int gap : {std::string_view(c.keys).find('<') == std::string_view::npos ? 15 : 80, 60, 400})
+                    check(typed(kind, c.keys, gap), c.want, kind.name + ", " + std::to_string(gap) + " ms: " + c.keys);
+        }
+        // A word already in the field stays there, with one Space after it.
+        const App fixed = apps()[4];
+        check(typed(fixed, "ios nam ", 60), "nhó nam ", "nothing deletes: ios");
+        check(typed(fixed, "ip nam ", 60), "ip nam ", "nothing deletes: ip");
     }
 
     void testEnter() {
@@ -358,6 +390,8 @@ namespace {
         // Words already in the field stay there, and no key is lost.
         check(typedAt(4, apps()[0], "nam dj;", 60), "nam được;", "preedit, a phrase that would change the word before");
         check(typedAt(2, apps()[0], "y  nam ", 60), "em  nam ", "preedit, a second Space");
+        check(typed(apps()[0], "ios nam ", 60), "nhó nam ", "preedit, an English word");
+        check(typed(apps()[0], "ip nam ", 60), "ip nam ", "preedit, an English word still open");
         check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
         realMode = ngosen::Mode::Sen;
     }
@@ -371,6 +405,7 @@ int main() {
     testRandomKeys();
     testHeldBackspace();
     testEnglish();
+    testKeptEnglish();
     testEnter();
     testHiddenInput();
     testPreedit();

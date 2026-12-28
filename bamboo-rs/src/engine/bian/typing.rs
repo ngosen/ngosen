@@ -505,7 +505,11 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
-        self.key_after(key_val, c, shortcut, rules)
+        let step = self.key_after(key_val, c, shortcut, rules);
+        // Only here, as `Early` counts words from the start.
+        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
+        self.ended.drain(..old);
+        step
     }
 
     fn key_after(&mut self, key_val: u32, c: Option<char>, shortcut: bool, rules: Rules) -> Step {
@@ -727,8 +731,6 @@ impl Typing {
 
     fn keep_ended(&mut self, word: Ended) {
         self.ended.push(word);
-        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
-        self.ended.drain(..old);
         self.keys.clear();
         self.reopened = None;
         self.english = false;

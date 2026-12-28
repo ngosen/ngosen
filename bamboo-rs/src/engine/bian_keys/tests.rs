@@ -419,6 +419,21 @@ fn erasing_back_finds_the_words_before() {
 }
 
 #[test]
+fn a_word_shown_early_goes_on_after_a_long_run() {
+    for words in 28..36 {
+        let mut engine = engine();
+        engine.bian_level = BianLevel::CombinedKeys;
+        engine.english_words =
+            Arc::new(["aisle", "aisles"].map(str::to_owned).into_iter().collect());
+        let want = "việt ".repeat(words) + "aisles ";
+        assert_eq!(
+            typed(&mut engine, &("vvtj".repeat(words) + "aisles ")),
+            want
+        );
+    }
+}
+
+#[test]
 fn an_english_word_shows_before_the_key_that_ends_it() {
     let cases = [
         ("mixed", "mixed"),

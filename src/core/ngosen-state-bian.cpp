@@ -234,7 +234,7 @@ namespace ngosen {
     void TypingState::beforeBianKey(const KeyPress& keyEvent) {
         if (bian()) {
             forgetBianWordsOfOtherField();
-            EngineSetBianShowsEarly(bambooEngine_.handle(), canReplaceInApp() ? 1 : 0);
+            EngineSetBianShowsEarly(bambooEngine_.handle(), canReplaceInApp() && !opensInPreedit() ? 1 : 0);
         }
         if (key::isBackspace(keyEvent.sym())) {
             // A held Backspace takes the text away a character at a time, in step with what the app shows.

@@ -11,6 +11,7 @@ use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use crate::text::with_tone;
 use shortcuts::{BianLevel, shortcut};
+use typing::TONE_KEYS;
 
 pub(crate) mod hints;
 pub(crate) mod shortcuts;
@@ -283,8 +284,17 @@ fn with_i(word: &str) -> String {
     word.chars().map(i).collect()
 }
 
+fn is_word_in_some_tone(syllable: &str) -> bool {
+    let toned =
+        (TONE_KEYS.chars()).filter_map(|key| with_tone_key(syllable, key, ToneStyle::Modern));
+    syllable == UNLISTED
+        || is_built_in(syllable)
+        || toned.into_iter().any(|word| is_built_in(&word))
+}
+
 /// What the field shows while `keys`, all lowercase, are typed. Never empty for typed keys, as an
-/// empty text means no word is open: an onset that is silent shows its key.
+/// empty text means no word is open: an onset that is silent shows its key. Three keys no tone makes
+/// a word of, as `kkk`, show as they are.
 pub(crate) fn shown(keys: &str) -> String {
     let typed: Vec<char> = keys.chars().collect();
     let parts = match *typed.as_slice() {
@@ -292,7 +302,7 @@ pub(crate) fn shown(keys: &str) -> String {
         [first, second] => {
             syllable(&typed).or_else(|| Some(format!("{}{}", onset(first)?, vowels(second)?)))
         }
-        _ => syllable(&typed),
+        _ => syllable(&typed).filter(|syllable| is_word_in_some_tone(syllable)),
     };
     parts.unwrap_or_else(|| keys.to_owned())
 }

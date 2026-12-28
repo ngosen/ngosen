@@ -104,6 +104,11 @@ fn shows_a_word_from_its_first_key() {
     assert_eq!(steps("kc"), ["kh", "khuya"]);
     // Keys that spell nothing show as typed.
     assert_eq!(steps("thx"), ["t", "toa", "thx"]);
+    // So does a syllable no word has.
+    assert_eq!(steps("kkkk"), ["kh", "khoe", "kkk", "kkkk"]);
+    // One some tone makes a word of shows without it.
+    assert_eq!(steps("vvn"), ["v", "via", "viên"]);
+    assert_eq!(steps("hhh"), ["h", "hoa", "hoanh"]);
     assert!(every_code().all(|keys| !shown(keys.trim_end_matches('_')).is_empty()));
 }
 

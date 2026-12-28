@@ -82,10 +82,16 @@ namespace ngosen {
         EngineSetChangesNothing(bambooEngine_.handle(), engine_->options().usesDiacritics() ? 0 : 1);
     }
 
+    // A terminal never shows its text, yet words are fixed there too, so the last commit is trusted as when a word reopens.
+    bool TypingState::terminalHoldsLastWord() const {
+        return mode() == Mode::Sen && ngosen::showsNoTypedText(host_->field()) && typedBeforeCursor(lastWord_);
+    }
+
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.
     std::optional<std::string> TypingState::takeBackFix() {
-        const Surrounding s = host_->surrounding();
-        if (diacritics_ == 0 || lastWord_.empty() || !reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, lastWord_, false))
+        const Surrounding s          = host_->surrounding();
+        const bool        fieldShows = reportsTextInTime() && s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, lastWord_, false);
+        if (diacritics_ == 0 || lastWord_.empty() || (!fieldShows && !terminalHoldsLastWord()))
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineUndoFix(bambooEngine_.handle()));
         if (!shown)

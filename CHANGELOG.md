@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- **Sửa chữ gõ sai** trong terminal như kitty, Konsole: bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ, như trong trình duyệt. Gõ `odc` ra `doc`, Backspace ra lại `odc`. (#PRNUM)
+
 ## [1.23.1-1] — 28/12/2026
 Sửa lỗi gõ tắt trên trang web, nhất là mẫu nhiều dòng và từ gõ tắt bắt đầu bằng `#`.
 Tải ở [ngosen-1.23.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.1-1).

@@ -264,6 +264,8 @@ namespace {
                               {"docs-ios ", "docs-ios "},
                               {"TV nam ", "TV nam "},
                               {"XP ^", "XƠ "},
+                              {"new ver ", "new ver "},
+                              {"co ver ", "co vẻ "},
                               {"ios ^,", "nhó ,"}};
         for (const auto& kind : apps()) {
             if (kind.name == "nothing deletes")

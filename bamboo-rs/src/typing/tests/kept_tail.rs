@@ -201,6 +201,35 @@ fn a_macro_of_several_words_still_gets_marks() {
 }
 
 #[test]
+fn a_word_of_a_macro_that_nothing_knows_stays_as_written() {
+    let dir = TempDir::new("kept-tail-macro-word");
+    let store = open(&dir.learned());
+    for adds_marks in [false, true] {
+        let mut t = fixing_with_shipped_words(&store);
+        t.set_guessing(Guessing {
+            adds_marks,
+            fixing: Fixing::Strong,
+            ..Guessing::default()
+        });
+        t.set_macros(Some(&Macros::new(
+            [("qqq", "tbong"), ("qqw", "Wrong"), ("qqx", "đi tbong")],
+            false,
+        )));
+        assert_eq!(spaced(&mut t, "qqq "), "tbong ");
+        assert_eq!(spaced(&mut t, "qqw "), "Wrong ");
+        assert_eq!(spaced(&mut t, "qqx "), "đi tbong ");
+        // Typed, it is a slip.
+        let mut t = fixing_with_shipped_words(&store);
+        t.set_guessing(Guessing {
+            adds_marks,
+            fixing: Fixing::Strong,
+            ..Guessing::default()
+        });
+        assert_ne!(spaced(&mut t, "tbong "), "tbong ");
+    }
+}
+
+#[test]
 fn the_search_for_a_split_is_not_made_again_by_the_commit() {
     use crate::engine::WORDS_NEAR_RUNS;
     let dir = TempDir::new("kept-tail-once");

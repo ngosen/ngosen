@@ -68,7 +68,7 @@ namespace ngosen {
         if (!pulled || *pulled.get() == 0)
             return false;
         // The Enter waits for the replacement, so the guess may still change earlier words.
-        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_);
+        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_, key::Return);
         const std::string expansion = spelledAtWordEnd(guess ? guess->text : pulled.get());
         const std::string inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
         if (inField == expansion)
@@ -123,6 +123,10 @@ namespace ngosen {
     }
 
     void TypingState::handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        if (bian()) {
+            keyEvent.passToApp();
+            return;
+        }
         const std::string endedWord = std::exchange(offWordKeys_, {});
         reopenWordAfterReset();
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
@@ -346,8 +350,11 @@ namespace ngosen {
         else if (lockedWord_)
             // Swapping again only once the app shows this swap keeps the deletion off text not there yet.
             NGOSEN_INFO("Tap during a swap dropped");
-        else
+        else {
             lock_word_pending_ = true;
+            if (bian())
+                swapBianWordsOnceTyped();
+        }
     }
 
     void TypingState::cancelModifierTap() {
@@ -360,6 +367,10 @@ namespace ngosen {
             swapLockedWordSoon();
         if (lockedWord_)
             return;
+        if (bian()) {
+            swapBianWords();
+            return;
+        }
         // A tap between words leaves the last word open to Backspace.
         const uintptr_t          engine = bambooEngine_.handle();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
@@ -404,6 +415,16 @@ namespace ngosen {
     void TypingState::runDueLockSwap() {
         if (!std::exchange(lockSwapDue_, false))
             return;
+        // A tap right after the last key comes before the app reports the word.
+        constexpr uint64_t WordShownUs = 300000;
+        if (bian() && lockedWord_ && ngosen::monotonicUs() - lockedWord_->editedAtUs < WordShownUs && !g_mouse_clicked.load(std::memory_order_acquire)) {
+            const LockedWord word = *lockedWord_;
+            if (is_deleting_.load(std::memory_order_acquire) || !lockedWordStillThere()) {
+                lockedWord_ = word;
+                swapLockedWordSoon();
+                return;
+            }
+        }
         if (lockedWord_ && !is_deleting_.load(std::memory_order_acquire) && lockedWordStillThere())
             swapLockedWord();
     }
@@ -467,8 +488,7 @@ namespace ngosen {
         if (!host_->field().surroundingText || !s.isValid() || s.text().empty())
             return true;
         // A late report may still show the form before the last swap.
-        const std::string before = textBeforeCursor(s);
-        if (isEndsWith(before, lockedWord_->keys) || isEndsWith(before, lockedWord_->composed))
+        if (endsBeforeCursor(s, lockedWord_->keys, false) || endsBeforeCursor(s, lockedWord_->composed, false))
             return true;
         lockedWord_.reset();
         return false;

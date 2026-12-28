@@ -116,6 +116,19 @@ namespace ngosen {
             std::unique_ptr<fcitx::EventSourceTime> source_;
         };
 
+        // STX and ETX mark what is bold.
+        fcitx::Text withBoldKeys(const std::string& text) {
+            fcitx::Text marked;
+            for (size_t at = 0; at < text.size();) {
+                const bool   bold = text[at] == '\x02';
+                const size_t from = at + (bold ? 1 : 0);
+                const size_t end  = std::min(text.find(bold ? '\x03' : '\x02', from), text.size());
+                marked.append(text.substr(from, end - from), bold ? fcitx::TextFormatFlag::Bold : fcitx::TextFormatFlag::NoFlag);
+                at = bold ? end + 1 : end;
+            }
+            return marked;
+        }
+
         class PickableCandidate : public fcitx::CandidateWord {
           public:
             PickableCandidate(fcitx::Text text, std::function<void(size_t)> onPick, size_t index) :
@@ -271,7 +284,21 @@ namespace ngosen {
     }
 
     void FcitxHost::setStatus(const std::string& text) {
-        ic_->inputPanel().setAuxDown(fcitx::Text(text));
+        // The window gives the status one line only, so the lines after it are rows of a list.
+        const size_t             lineEnd = std::min(text.find('\n'), text.size());
+        std::vector<fcitx::Text> rows;
+        for (size_t at = lineEnd; at < text.size();) {
+            const size_t end = std::min(text.find('\n', at + 1), text.size());
+            rows.push_back(withBoldKeys(text.substr(at + 1, end - at - 1)));
+            at = end;
+        }
+        ic_->inputPanel().setAuxDown(withBoldKeys(text.substr(0, lineEnd)));
+        if (rows.empty())
+            return;
+        auto list = std::make_unique<fcitx::DisplayOnlyCandidateList>();
+        list->setLayoutHint(fcitx::CandidateLayoutHint::Vertical);
+        list->setContent(std::move(rows));
+        ic_->inputPanel().setCandidateList(std::move(list));
     }
 
     // Hints follow Ngó Sen's interface language, like the tray menu, not the desktop's.

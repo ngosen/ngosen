@@ -26,6 +26,16 @@ target_link_libraries(core_long_commit PRIVATE ngosen_core)
 add_test(NAME core_long_commit COMMAND core_long_commit)
 set_tests_properties(core_long_commit PROPERTIES LABELS "unit;core" TIMEOUT 60 ENVIRONMENT "DISPLAY=")
 
+add_executable(core_bian core-bian.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
+target_compile_definitions(core_bian PRIVATE NGOSEN_TEST_BIAN_WORDS="${PROJECT_SOURCE_DIR}/bamboo-rs/tests/corpus/bian-words.tsv"
+    NGOSEN_TEST_BIAN_ENGLISH="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/bian/english.txt"
+    NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
+    NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"
+    NGOSEN_TEST_KEEP_WORDS="${PROJECT_SOURCE_DIR}/data/keep-words.txt")
+target_link_libraries(core_bian PRIVATE ngosen_core)
+add_test(NAME core_bian COMMAND core_bian)
+set_tests_properties(core_bian PROPERTIES LABELS "unit;core" TIMEOUT 60 ENVIRONMENT "DISPLAY=")
+
 add_executable(core_replay_fold core-replay-fold.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
 target_compile_definitions(core_replay_fold PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
     NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"

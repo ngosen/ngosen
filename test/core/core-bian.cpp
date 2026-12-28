@@ -1,0 +1,369 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// BiAn typed into fake app fields.
+#include "fake-app.h"
+#include "fake-engine.h"
+#include "fake-host.h"
+
+#include "ngosen-globals.h"
+#include "ngosen-keysym.h"
+#include "ngosen-state.h"
+
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <random>
+#include <set>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+using ngosen::Field;
+using ngosen::test::AppQuirks;
+using ngosen::test::FakeApp;
+using ngosen::test::FakeKey;
+using ngosen::test::FakeLoop;
+using ngosen::test::FakeResources;
+
+namespace {
+    int  failures = 0;
+
+    void check(const std::string& got, const std::string& want, const std::string& what) {
+        if (got == want)
+            return;
+        std::cerr << "FAIL: " << what << "\n  got:  [" << got << "]\n  want: [" << want << "]\n";
+        ++failures;
+    }
+
+    struct App {
+        std::string name;
+        Field       field;
+        AppQuirks   quirks;
+    };
+
+    Field makeField(const std::string& frontend, bool surroundingText, const std::string& program = {}) {
+        Field field;
+        field.frontend        = frontend;
+        field.program         = program;
+        field.surroundingText = surroundingText;
+        field.preedit         = true;
+        return field;
+    }
+
+    std::vector<App> apps() {
+        Field noText            = makeField("dbus", false, "gnome-terminal-server");
+        noText.keyEventOrderFix = true;
+        return {{"reporting", makeField("wayland", true), {}},     {"late reports", makeField("wayland", true), {.reportDelayMs = 60}},
+                {"slow", makeField("dbus", true), {.lagMs = 40}},  {"no text reported", noText, {}},
+                {"nothing deletes", makeField("dbus", false), {}}, {"resets after commits", makeField("dbus", true), {.resetsAfterCommit = true}}};
+    }
+
+    // `<` is Backspace, `^` a tap of Ctrl and `\n` Enter.
+    std::string typed(const App& kind, const std::string& keys, int gapMs, FakeResources& resources) {
+        FakeLoop            loop;
+        auto                owned = std::make_unique<FakeApp>(loop, kind.field, kind.quirks);
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char c : keys) {
+            if (c == '^') {
+                FakeKey down(ngosen::key::Control_L);
+                state.keyEvent(down);
+                FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                state.keyEvent(up);
+                loop.pump(400);
+                continue;
+            }
+            app->type(c == '<' ? ngosen::key::BackSpace : c == '\n' ? ngosen::key::Return : static_cast<uint32_t>(c));
+            loop.pump(gapMs);
+        }
+        loop.pump(600);
+        // The Space still open is underlined where nothing deletes.
+        return app->text() + (app->underlined() == " " ? " " : "");
+    }
+
+    std::string typed(const App& kind, const std::string& keys, int gapMs) {
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        return typed(kind, keys, gapMs, resources);
+    }
+
+    std::string typedAt(int level, const App& kind, const std::string& keys, int gapMs) {
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        resources.mutableOptions().bianLevel   = level;
+        return typed(kind, keys, gapMs, resources);
+    }
+
+    struct Case {
+        const char* keys;
+        const char* want;
+    };
+
+    void testWords() {
+        const Case cases[] = {{"vvtj nam ", "việt nam "},
+                              {"vvtjnam ", "việt nam "},
+                              {"klg<<lg ", "không "},
+                              {"vvtj, klg. ", "việt, không. "},
+                              {"vvtj^", "vvtj"},
+                              {"vvtj^^", "việt "},
+                              {"vvtj", "việt "},
+                              {"vvtj<,", "việt,"},
+                              {"vvtj (klg)", "việt (không)"},
+                              {"vvtj!vvtj?", "việt!việt?"},
+                              {"vvtj ,", "việt,"},
+                              {"vvtj  ", "việt  "},
+                              {"klg , nam . ", "không, nam. "},
+                              {"klg /usr ", "không /usr "},
+                              {"git add .", "git add ."},
+                              {"cd^ ..", "cd .."},
+                              {"vvtj ^Kroong, ", "việt Krông, "},
+                              {"vvt^", "vvt"},
+                              {"test^ ", "test "},
+                              {"github ", "github "},
+                              {"vvtj ^Kroong klg ", "việt Krông không "}};
+        for (const auto& kind : apps()) {
+            for (const auto& c : cases) {
+                // The words are in the field already, and nothing there can take them back.
+                const std::string keys = c.keys;
+                if (kind.name == "nothing deletes" && (keys == "vvtj^" || keys == "test^ "))
+                    continue;
+                for (const int gap : {15, 60, 200})
+                    check(typed(kind, c.keys, gap), c.want, kind.name + ", " + std::to_string(gap) + " ms: " + c.keys);
+            }
+        }
+    }
+
+    // The word before changes in the field, so these say what a field that deletes shows.
+    void testLevels() {
+        const std::pair<int, Case> cases[] = {{1, {"k ", "k "}},
+                                              {2, {"k nam ", "không nam "}},
+                                              {2, {"k,", "không,"}},
+                                              {2, {"y  ", "anh "}},
+                                              {2, {"nam y  l ", "nam anh lên "}},
+                                              {2, {"y  ,", "anh,"}},
+                                              {2, {"y   ", "anh  "}},
+                                              {2, {"k <<lg ", "không "}},
+                                              {3, {"klw", "khống "}},
+                                              {3, {"kld<<g ", "không "}},
+                                              {4, {"on;", "thế nào "}},
+                                              {4, {"dj;", "đơn giản "}},
+                                              {4, {"nam dj;,", "nam đơn giản,"}},
+                                              {4, {"klg;", "không;"}},
+                                              {4, {"dj;^", "dj;"}},
+                                              {4, {"dj;<<", "dj"}}};
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            for (const auto& [level, c] : cases)
+                for (const int gap : {std::string_view(c.keys).find('<') == std::string_view::npos ? 15 : 80, 60, 200, 400})
+                    check(typedAt(level, kind, c.keys, gap), c.want, kind.name + ", level " + std::to_string(level) + ", " + std::to_string(gap) + " ms: " + c.keys);
+        }
+        const App fixed{"nothing deletes", makeField("dbus", false), {}};
+        check(typedAt(2, fixed, "k ,nam ", 60), "không,nam ", "nothing deletes: a word of one key");
+        check(typedAt(4, fixed, "on;,", 60), "thế nào,", "nothing deletes: a phrase still open");
+    }
+
+    // Words picked from every code there is, a tone key running into the next word, at uneven speed.
+    void testLongText() {
+        std::ifstream                                    file(NGOSEN_TEST_BIAN_WORDS);
+        std::vector<std::pair<std::string, std::string>> words;
+        std::set<std::string>                            english;
+        std::ifstream                                    englishFile(NGOSEN_TEST_BIAN_ENGLISH);
+        for (std::string line; std::getline(englishFile, line);)
+            english.insert(line);
+        for (std::string line; std::getline(file, line);) {
+            const size_t      tab  = line.find('\t');
+            const std::string code = line.substr(0, tab);
+            if (english.count(code.back() == '_' ? code.substr(0, code.size() - 1) : code) == 0)
+                words.emplace_back(code, line.substr(line.rfind('\t') + 1));
+        }
+        check(words.size() > 7000 ? "read" : "missing", "read", "the list of codes");
+        std::mt19937 random(7);
+        for (const auto& kind : apps()) {
+            for (int round = 0; round < 25; ++round) {
+                std::string keys;
+                std::string want;
+                for (int i = 0; i < 12; ++i) {
+                    const auto& [code, word] = words[random() % words.size()];
+                    keys += code.back() == '_' ? code.substr(0, code.size() - 1) + " " : code;
+                    want += word + " ";
+                }
+                keys += ' ';
+                if (keys[keys.size() - 2] == ' ')
+                    want += ' ';
+                check(typed(kind, keys, 15 + static_cast<int>(random() % 100)), want, kind.name + ", long: " + keys);
+            }
+        }
+    }
+
+    // Any keys leave the same text in every field that deletes, however fast they come.
+    void testRandomKeys() {
+        const std::string letters = "vtjklgsfrxjaeiounmtdwyh,. ;;";
+        std::mt19937      random(11);
+        const auto        kinds = apps();
+        for (int round = 0; round < 120; ++round) {
+            std::string line;
+            for (int i = 0; i < 14; ++i)
+                line += round % 2 == 0 && random() % 6 == 0 ? '<' : letters[random() % letters.size()];
+            const int         level = 1 + round % 4;
+            const std::string want  = typedAt(level, kinds[0], line, 400);
+            for (const auto& kind : kinds)
+                if (kind.name != "nothing deletes")
+                    for (const int gap : {line.find('<') == std::string::npos ? 15 : 80, 60, 400})
+                        check(typedAt(level, kind, line, gap), want, kind.name + ", level " + std::to_string(level) + ", " + std::to_string(gap) + " ms, random: " + line);
+        }
+    }
+
+    void testHeldBackspace() {
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            for (const int gap : {25, 33, 40}) {
+                const std::string what = kind.name + ", held Backspace, " + std::to_string(gap) + " ms";
+                check(typedAt(2, kind, "klg nam <<<", gap), "không n", what);
+                check(typedAt(2, kind, "k <<lg ", gap), "khônlg ", what);
+                check(typedAt(2, kind, "klg nam <<<<<<<<<<", gap), "", what);
+            }
+        }
+    }
+
+    // English split by its tone keys comes back wherever its first part can be deleted.
+    void testEnglish() {
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            for (const char* word : {"test", "docs", "abstract"})
+                for (const int gap : {15, 100, 400})
+                    check(typed(kind, std::string(word) + " ", gap), std::string(word) + " ", kind.name + ", " + std::to_string(gap) + " ms: " + word);
+        }
+    }
+
+    void testEnter() {
+        for (const auto& kind : apps()) {
+            App shows               = kind;
+            shows.quirks.showsEnter = true;
+            check(typed(shows, "j\nklg\n", 60), "gì\nkhông\n", kind.name + ": Enter ends the word first");
+            check(typed(shows, "vvtj\nnam\n", 60), "việt \nnam\n", kind.name + ": Enter after a tone key");
+        }
+    }
+
+    void testHiddenInput() {
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        resources.terminalHidesInput           = true;
+        check(typed({"terminal", makeField("dbus", false, "konsole"), {}}, "klgvvtj", 60, resources), "klgvvtj", "a hidden prompt gets the keys");
+    }
+
+    // The box shows once typing pauses, leaves with the next key and never shows at a hidden prompt.
+    void testHint() {
+        const auto status = [](const std::string& keys, int waitMs, bool hidden, int level = 1, ngosen::BianHints when = ngosen::BianHints::Pause, bool shorter = true) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod     = "BiAn";
+            resources.mutableOptions().bianLevel       = level;
+            resources.mutableOptions().bianHints       = when;
+            resources.mutableOptions().bianHintShorter = shorter;
+            resources.terminalHidesInput               = hidden;
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, makeField("dbus", false, "konsole"), AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            loop.pump(waitMs);
+            return app->status().substr(0, app->status().find('\n'));
+        };
+        check(status("v", 700, false), "After v, vowels", "hint after the onset");
+        check(status("vvt", 700, false), "End the word", "hint after the final");
+        check(status("vvtj", 700, false), "First consonants on other keys (the rest keep their letter)", "hint after a word");
+        check(status("v", 300, false), "", "no hint while typing goes on");
+        check(status("vvtj,", 700, false), "", "no hint after a comma");
+        check(status("v", 700, true), "", "no hint at a hidden prompt");
+        using ngosen::BianHints;
+        const std::string way = "không: \x02k Space\x03";
+        check(status("v", 60, false, 1, BianHints::Always), "After v, vowels", "hints at once");
+        check(status("v", 700, false, 1, BianHints::Off), "", "no box when off");
+        check(status("klg ", 60, false, 2), way, "the shorter way right after the word");
+        check(status("klg na", 60, false, 2), way, "the shorter way stays while the next word is typed");
+        check(status("klg nam ", 60, false, 2), "", "the shorter way leaves once the next word ends");
+        check(status("klg ", 60, false, 1), "", "no shorter way at level 1");
+        check(status("klg ", 60, false, 2, BianHints::Pause, false), "", "no shorter way when turned off");
+        check(status("klg klg klg klg ", 60, false, 2), "", "a word is reminded of three times");
+    }
+
+    // The box belongs to BiAn: it leaves with the input method, English mode and the mode menu, and never
+    // tells what a private field holds.
+    void testBoxLeaves() {
+        const auto status = [](const std::string& keys, bool sensitive, const auto& then) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.mutableOptions().bianLevel   = 2;
+            FakeLoop loop;
+            Field    field            = makeField("dbus", true);
+            field.sensitive           = sensitive;
+            auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            then(resources, state, *app);
+            loop.pump(700);
+            return app->status();
+        };
+        check(status("klg ", false,
+                     [](FakeResources& resources, ngosen::TypingState& state, FakeApp& app) {
+                         resources.mutableOptions().inputMethod = "Telex";
+                         state.setEngine();
+                         app.type('a');
+                     }),
+              "", "the box leaves with BiAn");
+        check(status("klg ", false,
+                     [](FakeResources&, ngosen::TypingState&, FakeApp& app) {
+                         realMode = ngosen::Mode::Off;
+                         app.type('a');
+                     }),
+              "", "the box leaves with Vietnamese");
+        realMode = ngosen::Mode::Sen;
+        check(status("v", false, [](FakeResources&, ngosen::TypingState& state, FakeApp&) { state.hideBianBox(); }), "", "no box over the mode menu");
+        check(status("klg v", true, [](FakeResources&, ngosen::TypingState&, FakeApp&) {}), "", "no box in a private field");
+    }
+
+    void testPreedit() {
+        realMode = ngosen::Mode::Preedit;
+        check(typed(apps()[0], "vvtjnam klg ", 60), "việt nam không ", "preedit");
+        check(typed(apps()[0], "vvtjn<<nam ", 60), "việtnam ", "preedit Backspace");
+        // Words already in the field stay there, and no key is lost.
+        check(typedAt(4, apps()[0], "nam dj;", 60), "nam được;", "preedit, a phrase that would change the word before");
+        check(typedAt(2, apps()[0], "y  nam ", 60), "em  nam ", "preedit, a second Space");
+        check(typedAt(4, apps()[0], "on;", 60), "thế nào ", "preedit, a phrase still open");
+        realMode = ngosen::Mode::Sen;
+    }
+} // namespace
+
+int main() {
+    realMode = ngosen::Mode::Sen;
+    testWords();
+    testLevels();
+    testLongText();
+    testRandomKeys();
+    testHeldBackspace();
+    testEnglish();
+    testEnter();
+    testHiddenInput();
+    testPreedit();
+    testHint();
+    testBoxLeaves();
+    if (failures == 0)
+        std::cout << "All BiAn tests passed\n";
+    return failures == 0 ? 0 : 1;
+}

@@ -111,6 +111,8 @@ namespace ngosen {
     } // namespace
 
     void TypingState::noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore) {
+        if (bian())
+            return;
         // A lagging report is fine here: only the text is compared, and the wait allows for it.
         const Field field = host_->field();
         if (!engine_->options().retoneSelection || outputCharset() != "Unicode" || field.password || ngosen::isGnomeSearch(field))
@@ -159,6 +161,8 @@ namespace ngosen {
     }
 
     void TypingState::retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8) {
+        if (bian())
+            return;
         // The field cannot show which word the key replaced; the X server says what was selected.
         std::optional<std::string> word = std::exchange(selectedBeforeKey_, std::nullopt);
         if (!word)
@@ -184,6 +188,8 @@ namespace ngosen {
     }
 
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
+        if (bian())
+            return {};
         if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) ||
             outputCharset() != "Unicode")
             return {};

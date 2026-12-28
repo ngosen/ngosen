@@ -110,6 +110,12 @@ impl BambooEngine {
         Some(self.encode_text(word))
     }
 
+    /// The end of the text the field got before the open word, empty when none is known.
+    pub fn bian_tail(&self) -> String {
+        let tail = self.bian_open().map(Typing::tail);
+        self.encode_text(&tail.unwrap_or_default())
+    }
+
     /// The end of the text before the cursor, for a word typed where BiAn typed none before it.
     pub(super) fn note_text_before_bian(&mut self, text: &str) {
         if let Some(mut bian) = self.bian.take() {
@@ -125,8 +131,11 @@ impl BambooEngine {
     pub(super) fn reopen_bian(&mut self, text: &str) {
         self.commit_text.clear();
         self.bian_change = None;
+        let last = self.bian_open().and_then(Typing::last_ended);
+        let last = last.filter(|last| self.encode_text(last) == text);
+        let last = last.map_or_else(|| text.to_owned(), str::to_owned);
         if let Some(bian) = self.bian.as_mut() {
-            bian.reopen(text);
+            bian.reopen(&last);
         }
         self.show_bian();
     }

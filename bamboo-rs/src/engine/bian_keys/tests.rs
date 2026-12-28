@@ -444,6 +444,21 @@ fn letters_go_on_with_a_word_cut_short() {
 }
 
 #[test]
+fn a_cut_word_opens_in_any_charset_or_not_at_all() {
+    for (charset, want) in [("Unicode", Some("việ")), ("VNI Windows", None)] {
+        let mut engine = engine();
+        engine.output_charset = charset.into();
+        for c in "vvtj n".chars() {
+            engine.process_key_event(c as u32, 0);
+        }
+        for _ in 0..3 {
+            engine.process_key_event(KEY_BACKSPACE, 0);
+        }
+        assert_eq!(engine.bian_cut_word().as_deref(), want, "{charset}");
+    }
+}
+
+#[test]
 fn the_text_before_the_cursor_counts() {
     let after = |text: &str, keys: &str| {
         let mut engine = engine();
@@ -456,6 +471,11 @@ fn the_text_before_the_cursor_counts() {
     assert_eq!(after("một ", "ver "), "vẻ ");
     assert_eq!(after("cái dashb", "vvtj "), "việt ");
     assert_eq!(after("cái dash", "board "), "board ");
+    assert_eq!(after("cái dashbo", "ard "), "ard ");
+    // A late report may tell of another place, so its text never goes into a change.
+    let mut engine = at(BianLevel::Phrases);
+    engine.note_text_before("io");
+    assert_eq!(typed(&mut engine, "n;"), "n;");
 }
 
 #[test]
@@ -475,6 +495,7 @@ fn a_unit_after_a_number_stays_as_typed() {
         &[
             ("200k ", "200k "),
             ("100ml, ", "100ml, "),
+            ("100ml ver ", "100ml vẻ "),
             ("5 k ", "5 không "),
             ("vvtj5tb ", "việt 5tb "),
             ("mp3 ", "mp3 "),

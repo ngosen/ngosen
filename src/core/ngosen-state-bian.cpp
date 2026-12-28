@@ -111,7 +111,26 @@ namespace ngosen {
         if (word.empty() || !bianWordsInField(word))
             return;
         EngineReopenCommitted(engine, word.c_str());
-        oldPreBuffer_ = word;
+        const UniqueCPtr<char> open(EnginePullPreedit(engine));
+        if (open && *open.get() != 0)
+            oldPreBuffer_ = word;
+    }
+
+    // A quick switch to another field looks like a bounce, but the words before are not in that one.
+    void TypingState::forgetBianWordsOfOtherField() {
+        if (!std::exchange(bianFieldUnsure_, false) || !oldPreBuffer_.empty() || is_deleting_.load(std::memory_order_acquire))
+            return;
+        const Surrounding s = host_->surrounding();
+        if (!reportsTextInTime() || !s.isValid())
+            return;
+        const UniqueCPtr<char> pulled(EnginePullBianTail(bambooEngine_.handle()));
+        std::string            tail = pulled ? pulled.get() : "";
+        if (endsBeforeCursor(s, tail, false))
+            return;
+        // Some fields do not tell of a Space at the end.
+        tail.erase(tail.find_last_not_of(' ') + 1);
+        if (!endsBeforeCursor(s, tail, false))
+            ResetEngine(bambooEngine_.handle());
     }
 
     bool TypingState::reopenBianWord(KeyPress& keyEvent) {
@@ -213,6 +232,8 @@ namespace ngosen {
     }
 
     void TypingState::beforeBianKey(const KeyPress& keyEvent) {
+        if (bian())
+            forgetBianWordsOfOtherField();
         if (key::isBackspace(keyEvent.sym())) {
             // A held Backspace takes the text away a character at a time, in step with what the app shows.
             constexpr uint64_t RepeatUs = 50000;

@@ -55,6 +55,8 @@ extern char*     EnginePullBianKeptEnglish(uintptr_t engine);
 extern char*     EnginePullBianLastEnded(uintptr_t engine);
 // The same where Backspace took letters off that word: open it before the next letter.
 extern char*     EnginePullBianCutWord(uintptr_t engine);
+// The end of the text a field got from BiAn before the open word.
+extern char*     EnginePullBianTail(uintptr_t engine);
 extern char*     EnginePullBianShorterWay(uintptr_t engine);
 extern char*     EnginePullBianHints(uintptr_t engine);
 extern void      EngineBianTelexWord(uintptr_t engine);

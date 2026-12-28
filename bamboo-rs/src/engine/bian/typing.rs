@@ -136,6 +136,8 @@ struct Ended {
     joined: bool,
     /// Backspace took letters off its end.
     cut: bool,
+    /// Read from the field, which may be late to tell of a new place: no change may take it out.
+    given: bool,
 }
 
 impl Ended {
@@ -150,6 +152,7 @@ impl Ended {
             after: String::new(),
             joined: true,
             cut: false,
+            given: false,
         }
     }
 
@@ -193,10 +196,11 @@ impl Ended {
     }
 }
 
-/// The words as the field shows them.
+/// The words typed, as the field shows them.
 fn text_of(words: &[Ended]) -> String {
     words
         .iter()
+        .filter(|word| !word.given)
         .flat_map(|word| [word.text.as_str(), word.after.as_str()])
         .collect()
 }
@@ -349,7 +353,9 @@ impl Typing {
         if self.space == Space::Typed {
             return &[];
         }
-        let runs_on = |word: &&Ended| word.joined && (!word.cut || word.english || word.foreign);
+        let runs_on = |word: &&Ended| {
+            word.joined && (!word.cut || word.english || word.foreign || word.given)
+        };
         let run = self.ended.iter().rev().take_while(runs_on).count();
         &self.ended[self.ended.len() - run..]
     }
@@ -371,7 +377,7 @@ impl Typing {
         }
         Before {
             capitals: in_capitals(&last.typed),
-            english: last.english || last.foreign,
+            english: (last.english || last.foreign) && !self.is_unit(self.before_run() - 1),
         }
     }
 
@@ -379,6 +385,12 @@ impl Typing {
     fn english_goes_on(&self) -> bool {
         let last = self.run().last();
         self.space == Space::None && last.is_some_and(|word| word.english && word.after.is_empty())
+    }
+
+    /// Whether the word at `index` comes right after a number, as `ml` in `100ml`.
+    fn is_unit(&self, index: usize) -> bool {
+        let before = index.checked_sub(1).map(|at| &self.ended[at]);
+        before.is_some_and(|word| word.after.ends_with(|c: char| c.is_ascii_digit()))
     }
 
     /// `100ml` and `200k` are no Vietnamese words.
@@ -402,8 +414,11 @@ impl Typing {
             None if !after.is_empty() => self.ended.push(Ended::mark(after.to_owned())),
             None => {}
         }
-        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
-        self.ended.drain(..old);
+    }
+
+    /// The end of what the keys left in the field, less the open word; empty when none is known.
+    pub(crate) fn tail(&self) -> String {
+        (self.ended.last()).map_or_else(String::new, |word| format!("{}{}", word.text, word.after))
     }
 
     /// Takes the field's word for what stands before the cursor, where no key told.
@@ -428,6 +443,7 @@ impl Typing {
                 || rules.is_english(word, Before::default()),
             after: after.to_owned(),
             joined: after.is_empty(),
+            given: true,
             // The keys that typed it are unknown.
             ..Ended::new(word.to_owned(), String::new(), false, word.to_owned())
         });
@@ -435,7 +451,8 @@ impl Typing {
 
     /// The keys and the text of the words joined by tone keys, the open one included.
     pub(crate) fn joined(&self) -> Option<(String, String)> {
-        let mut keys: String = self.run().iter().map(|word| word.typed.as_str()).collect();
+        let typed = self.run().iter().filter(|word| !word.given);
+        let mut keys: String = typed.map(|word| word.typed.as_str()).collect();
         let mut text = text_of(self.run());
         keys.push_str(&self.keys);
         text.push_str(&self.preedit());
@@ -459,7 +476,15 @@ impl Typing {
     fn key_after(&mut self, key_val: u32, c: Option<char>, shortcut: bool, rules: Rules) -> Step {
         match (key_val, c) {
             _ if shortcut => self.leave(),
-            (KEY_BACKSPACE, _) => self.backspace(),
+            (KEY_BACKSPACE, _) => {
+                // A letter is several characters in other charsets, so what is left is unknown.
+                if rules.engine.output_charset != "Unicode"
+                    && self.last_ended().is_some_and(|text| !text.is_ascii())
+                {
+                    self.ended.clear();
+                }
+                self.backspace()
+            }
             (KEY_RETURN | KEY_KP_ENTER | KEY_TAB, _) => self.end(None, rules),
             (_, Some(c)) if c.is_ascii_alphabetic() => self.letter(c, rules.spelling),
             (_, Some(c)) if c.is_ascii_digit() && self.takes_digit() => {
@@ -528,7 +553,7 @@ impl Typing {
         } else {
             last.text.pop();
             last.cut = true;
-            if last.english || last.foreign {
+            if last.english || last.foreign || last.given {
                 last.typed.pop();
                 last.keys.pop();
             }
@@ -658,6 +683,8 @@ impl Typing {
 
     fn keep_ended(&mut self, word: Ended) {
         self.ended.push(word);
+        let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
+        self.ended.drain(..old);
         self.keys.clear();
         self.reopened = None;
         self.english = false;
@@ -792,6 +819,10 @@ impl Typing {
         keys: &str,
         ending: Option<Ending>,
     ) -> Step {
+        // The start read from the field stays as it is.
+        let given = self.run().get(first).filter(|word| word.given);
+        let (first, keys) =
+            given.map_or((first, keys), |word| (first + 1, &keys[word.typed.len()..]));
         let run = text_of(&self.run()[first..]);
         let (mut open, mut vietnamese) = (String::new(), String::new());
         let mut after: String = c.into_iter().collect();
@@ -904,7 +935,11 @@ impl Typing {
         if level < BianLevel::Phrases || !open || self.reopened.is_some() || self.english {
             return None;
         }
-        let run = self.run();
+        let mut run = self.run();
+        while let [Ended { given: true, .. }, rest @ ..] = run {
+            run = rest;
+        }
+        let start = self.ended.len() - run.len();
         let (first, typed, phrase) = (0..=run.len()).find_map(|first| {
             let words = run[first..].iter().map(|word| word.typed.as_str());
             let typed: String = words.chain([self.keys.as_str()]).collect();
@@ -919,7 +954,7 @@ impl Typing {
             self.lead()
         };
         let text = format!("{lead}{phrase}");
-        self.ended.truncate(self.before_run() + first);
+        self.ended.truncate(start + first);
         // Words already in the field change there, with the Space or keys after them.
         let step = if shown.is_empty() {
             Step::commit(text.clone())

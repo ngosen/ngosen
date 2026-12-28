@@ -247,6 +247,33 @@ namespace {
         }
     }
 
+    // A quick switch looks like the same field taking focus back, but the words before stay behind.
+    void testAnotherField() {
+        const std::pair<const char*, const char*> cases[] = {{"vvtj nam <<<<<<", "tj "}, {"das", "hboard "}, {"new ", "nam "}};
+        const char*                               wants[] = {"ABCtj ", "ABChboard ", "ABCnam "};
+        for (size_t i = 0; i < std::size(cases); ++i) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, makeField("wayland", true), AppQuirks{});
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const auto type = [&](const std::string& keys) {
+                for (const char c : keys) {
+                    app->type(c == '<' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                    loop.pump(c == '<' ? 33 : 60);
+                }
+            };
+            type(cases[i].first);
+            app->focusNewFieldWith("ABC", 40);
+            loop.pump(60);
+            type(cases[i].second);
+            loop.pump(600);
+            check(app->text(), wants[i], std::string("another field after ") + cases[i].first);
+        }
+    }
+
     // The Space after an English word is still open, and a tap of Ctrl gives the Vietnamese its keys type.
     void testKeptEnglish() {
         const Case cases[] = {{"ios ", "ios "},
@@ -423,6 +450,7 @@ int main() {
     testHeldBackspace();
     testEnglish();
     testKeptEnglish();
+    testAnotherField();
     testEnter();
     testHiddenInput();
     testPreedit();

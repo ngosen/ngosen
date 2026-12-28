@@ -53,6 +53,8 @@ extern void      EngineSetBian(uintptr_t engine, uint8_t level, uint8_t addsMiss
 extern char*     EnginePullBianWords(uintptr_t engine);
 extern char*     EnginePullBianKeptEnglish(uintptr_t engine);
 extern char*     EnginePullBianLastEnded(uintptr_t engine);
+extern char*     EnginePullBianCutWord(uintptr_t engine);
+extern char*     EnginePullBianTail(uintptr_t engine);
 extern char*     EnginePullBianShorterWay(uintptr_t engine);
 extern char*     EnginePullBianHints(uintptr_t engine);
 extern void      EngineBianTelexWord(uintptr_t engine);

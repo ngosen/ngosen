@@ -1532,6 +1532,8 @@ namespace ngosen {
         bool                           bianWordsInField(const std::string& words) const;
         std::string                    openBianWordAgain(std::string& deletedPart, std::string& addedPart);
         bool                           reopenBianWord(ngosen::KeyPress& keyEvent);
+        void                           openCutBianWord(uint32_t sym);
+        void                           forgetBianWordsOfOtherField();
         std::optional<LockedWord>      keptEnglish() const;
         void                           swapBianWords();
         void                           swapBianWordsOnceTyped();
@@ -1552,7 +1554,8 @@ namespace ngosen {
         bool                           bianBackspaceHeld_ = false;
         uint64_t                       bianBackspaceAtUs_ = 0;
         uint64_t                       bianKeyAtUs_       = 0;
-        uint64_t                       bianCommitAtUs_    = 0; ///< When text was last committed
+        bool                           bianFieldUnsure_   = false; // focus came back, maybe to another field
+        uint64_t                       bianCommitAtUs_    = 0;     ///< When text was last committed
         void                           runDueLockSwap();
         // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.
         void revertChangedWordsSoon();

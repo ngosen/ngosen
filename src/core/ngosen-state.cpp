@@ -613,6 +613,7 @@ namespace ngosen {
             takeLetterTypedWhileAway();
         if (oldPreBuffer_.empty() && canSendBackspaces())
             reopenWordErasedBackTo(currentSym, keyEvent.states());
+        openCutBianWord(currentSym);
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);

@@ -66,6 +66,7 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
+            bianFieldUnsure_      = isFocusIn;
             checkWordAfterBounce_ = !oldPreBuffer_.empty();
             wordAtBounce_         = oldPreBuffer_;
             // Tab can move to a field that never redraws after deletion.

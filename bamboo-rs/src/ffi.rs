@@ -216,6 +216,19 @@ pub extern "C" fn EnginePullBianLastEnded(engine: usize) -> *mut c_char {
     .unwrap_or(std::ptr::null_mut())
 }
 
+/// The same where Backspace took letters off that word: the front end opens it before the next letter.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianCutWord(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| c_string(&e.bian_cut_word().unwrap_or_default()))
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// The end of the text a field got from BiAn before the open word; empty when none is known.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianTail(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| c_string(&e.bian_tail())).unwrap_or(std::ptr::null_mut())
+}
+
 /// A shorter way to type the BiAn word just ended: the word, a tab and the keys, or empty.
 #[unsafe(no_mangle)]
 pub extern "C" fn EnginePullBianShorterWay(engine: usize) -> *mut c_char {

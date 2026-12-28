@@ -2186,6 +2186,7 @@ namespace ngosen {
         }
 
         lastWord_.clear();
+        openCutBianWord(sym);
         if (ngosen::key::endsWord(sym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
         else if (sent == ngosen::EditKey::Return)

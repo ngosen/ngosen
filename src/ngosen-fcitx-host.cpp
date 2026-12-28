@@ -90,11 +90,13 @@ namespace ngosen {
         constexpr int ReturnKeycode = 36;
         // XKB keycode of Tab: evdev KEY_TAB (15) + 8.
         constexpr int TabKeycode = 23;
+        // XKB keycode of Right: evdev KEY_RIGHT (106) + 8. GNOME Shell ignores a forwarded key without one.
+        constexpr int RightKeycode = 114;
 
         fcitx::Key    toFcitxKey(EditKey key) {
             switch (key) {
                 case EditKey::BackSpace: return fcitx::Key(FcitxKey_BackSpace, fcitx::KeyStates(), BackSpaceKeycode);
-                case EditKey::Right: return fcitx::Key(FcitxKey_Right);
+                case EditKey::Right: return fcitx::Key(FcitxKey_Right, fcitx::KeyStates(), RightKeycode);
                 case EditKey::Shift: return fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates(), ShiftKeycode);
                 case EditKey::Return: return fcitx::Key(FcitxKey_Return, fcitx::KeyStates(), ReturnKeycode);
                 case EditKey::ShiftReturn: return fcitx::Key(FcitxKey_Return, fcitx::KeyState::Shift, ReturnKeycode);

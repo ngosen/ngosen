@@ -236,6 +236,18 @@ namespace ngosen::test {
             changed();
     }
 
+    void FakeApp::reportCursorOnItsWay(size_t at) {
+        reportedText_   = text_;
+        reportedCursor_ = reportedAnchor_ = at;
+        holdsUnreported_                  = true;
+        later(0, [this] { state_->surroundingUpdated(); });
+    }
+
+    void FakeApp::withdrawText() {
+        surroundingDropped_ = true;
+        changed();
+    }
+
     void FakeApp::copyTextAfterStartCursor() {
         previousText_   = text_;
         previousCursor_ = cursor_;
@@ -347,6 +359,13 @@ namespace ngosen::test {
     }
 
     void FakeApp::commitText(const std::string& text) {
+        if (quirks_.joinsLinesOfPreedit && !shownPreedit_.empty() && text.find('\n') != std::string::npos) {
+            std::string joined = text;
+            std::replace(joined.begin(), joined.end(), '\n', ' ');
+            shownPreedit_.clear();
+            commitText(joined);
+            return;
+        }
         if (quirks_.longestCommit > 0 && text.size() > quirks_.longestCommit)
             closed_ = true;
         if (closed_)
@@ -398,6 +417,29 @@ namespace ngosen::test {
                 if (state_ && state_->isEmptyHistory())
                     state_->appReset();
             });
+        const size_t lineEnd    = text.find('\n');
+        const bool   behindText = cursor_ > 0 && text_[cursor_ - 1] != U'\n' && text.find_first_not_of('\n') != std::string::npos;
+        if (quirks_.keepsFirstLineOnly && lineEnd != std::string::npos && behindText) {
+            later(quirks_.lagMs, [this, line = utf8::decode(text.substr(0, lineEnd))] {
+                // Firefox keeps a U+200B at the cursor until the commit.
+                if (cursor_ < text_.size() && text_[cursor_] == U'\u200b')
+                    text_.erase(cursor_, 1);
+                text_.insert(cursor_, line);
+                changed();
+            });
+            return;
+        }
+        if (quirks_.makesParagraphsOfLines && lineEnd != std::string::npos) {
+            later(quirks_.lagMs, [this, lines = utf8::decode(text)] {
+                std::u32string shown;
+                for (const char32_t c : lines)
+                    shown.append(c == U'\n' ? 2 : 1, c);
+                text_.insert(cursor_, shown);
+                cursor_ = anchor_ = cursor_ + lines.size();
+                changed();
+            });
+            return;
+        }
         const uint64_t nowUs = monotonicUs();
         if (updateDueAt_ > nowUs && updateDueAt_ - nowUs <= CrossingUs)
             return;
@@ -492,7 +534,14 @@ namespace ngosen::test {
             return;
         }
         if (key == EditKey::Right && !release && !quirks_.dropsForwardedKeys) {
-            later(quirks_.lagMs, [this] { moveCursor(cursor_ + 1); });
+            later(quirks_.lagMs, [this] {
+                if (quirks_.silentCursorMoves)
+                    cursor_ = anchor_ = std::min(cursor_ + 1, text_.size());
+                else if (quirks_.makesParagraphsOfLines && text_.compare(cursor_, 2, U"\n\n") == 0)
+                    moveCursor(cursor_ + 2);
+                else
+                    moveCursor(cursor_ + 1);
+            });
             return;
         }
         if (key == EditKey::BackSpace && backspaceLeftDown_) {

@@ -10,6 +10,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.1-1] — 28/12/2026
+Sửa lỗi gõ tắt trên trang web, nhất là mẫu nhiều dòng và từ gõ tắt bắt đầu bằng `#`.
+Tải ở [ngosen-1.23.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.1-1).
+
+### Sửa
+
+- Từ gõ tắt có ký hiệu như `#dc` nay bung được khi gõ ngay đầu một ô vừa bấm vào, và ở đầu dòng trong khung soạn của vài trang web; trước đây có lúc phải bấm Enter hoặc phím cách trước. (#1705)
+- Chạy lệnh cài hoặc gỡ trên NixOS, lệnh nay chỉ tới mục NixOS trong README, nơi có cách tải bản build sẵn. Trước đây lệnh cài báo chưa có gói và chỉ sang cách tự build. (#1704)
+- Gõ tắt nhiều dòng trong ô chat Messenger và các trang dùng cùng khung soạn (Lexical) nay ra đủ các dòng khi phía trước đã có chữ; trước đây chỉ còn dòng đầu. Chrome trên X11 chưa sửa được vì không cho bộ gõ biết chữ trong ô. (#1706, #1711, #1712)
+- Gõ tiếp ngay sau một mẫu gõ tắt nhiều dòng trong Tiptap và Quill trên Chrome nay ra đúng chỗ; trước đây chữ gõ tiếp chèn vào giữa mẫu. Chrome trên X11 vẫn còn lỗi này. (#1706)
+- Gõ tắt nhiều dòng trong ô soạn thảo của trang web trên Firefox nay xuống dòng đúng; trước đây các dòng có thể dính thành một. (#1706)
+- Từ gõ tắt bắt đầu bằng ký hiệu như `#dc` nay bung được trong Google Docs trên Chrome chạy Wayland; trước đây chỉ bung được trên X11. (#1708)
+- Telex: gõ thêm một `e` để bỏ dấu mũ trong từ tiếng Anh nay ra đúng từ: `keeep` ra `keep`, trước đây ra `kêep`. (#1709)
+
 ## [1.23.0-1] — 27/12/2026
 Lưu được mẫu tin nhắn nhiều dòng trong gõ tắt, và từ gõ tắt bắt đầu được bằng `#` hoặc `;`. Gõ riêng `is`, `if` (Telex) nay ra `í`, `ì`, kể cả khi cập nhật từ bản trước.
 Tải ở [ngosen-1.23.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.0-1).

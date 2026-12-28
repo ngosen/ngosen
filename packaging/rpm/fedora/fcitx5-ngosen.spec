@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.0
+Version:        1.23.1
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -111,6 +111,12 @@ else
 fi
 
 %changelog
+* Sun Dec 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.1-1
+- Macros of several lines keep every line in Lexical, the editor of Messenger, and in Firefox's plain editable boxes, and the text typed next goes behind them in Tiptap and Quill (#1706)
+- A macro key such as #dc expands first in a field and after a word is erased (#1705), and in Google Docs in Chrome on Wayland (#1708)
+- Telex: a third e takes the hat off again in an English word, so keeep gives keep (#1709)
+- On NixOS the install script points to the NixOS section of the README (#1704)
+
 * Sun Dec 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.0-1
 - Macros of several lines can be written on the Quick typing page (#1675, #1677), keep their line breaks in files (#1673, #1681) and stay out of terminals (#1673); a macro key can begin with # or ; (#1698)
 - The syllable comes before the English word with the same keys, such as í for is, except after English words and names, with a setting for the old order (#1686, #1689, #1694, #1695, #1696); the English word list is Ngó Sen's own (#1668)

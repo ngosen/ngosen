@@ -113,6 +113,9 @@ namespace ngosen {
                 typedSinceFocus_ = false;
                 latexRun_.clear();
                 latexAfterBreak_ = true;
+                symbolRun_.clear();
+                symbolRunMayStart_ = true;
+                caretPlaced_       = true;
             }
         }
 
@@ -166,7 +169,10 @@ namespace ngosen {
         } else {
             finishEnterShownWait();
         }
-        if (composedWait_) {
+        replayOpensPreedit_ = false;
+        if (lineRepair_) {
+            leaveLineRepair(isFocusOut);
+        } else if (composedWait_) {
             // Its keys stay held, as a replacement's do.
             flushComposedCommit();
             composedWait_ = false;

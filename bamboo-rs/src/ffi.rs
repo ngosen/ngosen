@@ -190,13 +190,27 @@ pub extern "C" fn EngineSetBianShowsEarly(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.bian_shows_early = on != 0);
 }
 
-/// The keys of the BiAn words joined by tone keys, a tab, and the text the field shows for them;
-/// empty with none.
+/// The keys of the last BiAn words a tap may give back, a tab, and the text the field shows for
+/// them; a line for each choice, the likeliest first, and empty with none.
 #[unsafe(no_mangle)]
 pub extern "C" fn EnginePullBianWords(engine: usize) -> *mut c_char {
-    let words = |e: &mut BambooEngine| e.bian_words().map(|(keys, text)| format!("{keys}\t{text}"));
-    handles::with_engine(engine, |e| c_string(&words(e).unwrap_or_default()))
-        .unwrap_or(std::ptr::null_mut())
+    let line = |(keys, text): &(String, String)| format!("{keys}\t{text}");
+    let words = |e: &mut BambooEngine| {
+        let lines: Vec<String> = e.bian_words().iter().map(line).collect();
+        lines.join("\n")
+    };
+    handles::with_engine(engine, |e| c_string(&words(e))).unwrap_or(std::ptr::null_mut())
+}
+
+/// Letters typed next go on with `keys`, which the front end put in the field as typed.
+///
+/// # Safety
+/// `keys` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineBianGoOnAsTyped(engine: usize, keys: *const c_char) {
+    // SAFETY: the caller passes a valid C string or null.
+    let keys = unsafe { string_from_c(keys) };
+    handles::with_engine(engine, |e| e.go_on_as_typed(&keys));
 }
 
 /// The word the last BiAn key kept as English, a tab, and the Vietnamese its keys type, each with the

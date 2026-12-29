@@ -328,7 +328,21 @@ namespace {
                               {"OK ^", "THÔ "},
                               {"new ver ", "new ver "},
                               {"co ver ", "co vẻ "},
-                              {"ios ^,", "nhó ,"}};
+                              {"ios ^,", "nhó ,"},
+                              {"kkg uesugi^ ", "không uesugi "},
+                              {"cosmiftest^ nam ", "có mì test nam "},
+                              {"cosmifUesugi^ nam ", "có mì Uesugi nam "},
+                              {"kkg cosvvtj^", "không có vvtj"},
+                              {"cosvvtj^^", "có việt "},
+                              {"cosmifuesugi^", "có mifuesugi"},
+                              {"cosmifuesugi^^", "có mì tré trơi"},
+                              {"cosmifuesugi^^^ nam ", "có mì tré ugi nam "},
+                              {"cosmifuesugi^^^^^ nam ", "có mì uesugi nam "},
+                              {"ues^ugi nam ", "uesugi nam "},
+                              {"ues^ugi, nam ", "uesugi, nam "},
+                              {"ues^ugi <<k ", "uesugk "},
+                              {"ues^^ugi ", "tré trơi "},
+                              {"kkg ues^<s nam ", "không ues nam "}};
         for (const auto& kind : apps()) {
             if (kind.name == "nothing deletes")
                 continue;

@@ -440,11 +440,23 @@ impl BambooEngine {
         !telex
     }
 
-    /// The keys of the words tone keys joined, the open one included, and the text the field shows
-    /// for them; None when there are none.
-    pub fn bian_words(&self) -> Option<(String, String)> {
-        let (keys, text) = self.bian_open()?.joined()?;
-        Some((keys, self.encode_text(&text)))
+    /// The keys of the last words a tap may give back, and the text the field shows for them, the
+    /// likeliest first.
+    pub fn bian_words(&self) -> Vec<(String, String)> {
+        let Some(bian) = self.bian_open() else {
+            return Vec::new();
+        };
+        let words = bian.last_words(self.bian_rules()).into_iter();
+        words
+            .map(|(keys, text)| (keys, self.encode_text(&text)))
+            .collect()
+    }
+
+    /// Letters typed next go on with `keys`, which the front end put in the field as typed.
+    pub fn go_on_as_typed(&mut self, keys: &str) {
+        if let Some(bian) = self.bian.as_mut().filter(|bian| !bian.telex) {
+            bian.go_on_as_typed(keys);
+        }
     }
 
     /// The word the last key kept as English and the Vietnamese word or words its keys type, each

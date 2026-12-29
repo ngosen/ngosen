@@ -726,7 +726,7 @@ fn tells_the_keys_of_words_run_together() {
     let words = |keys: &str| {
         let mut engine = engine();
         typed(&mut engine, keys);
-        engine.bian_words()
+        engine.bian_words().into_iter().next()
     };
     let pair = |keys: &str, text: &str| Some((keys.to_owned(), text.to_owned()));
     assert_eq!(words("tes"), pair("tes", "té "));
@@ -734,6 +734,32 @@ fn tells_the_keys_of_words_run_together() {
     assert_eq!(words("tes "), None);
     assert_eq!(words("tes<"), None);
     assert_eq!(words(""), None);
+}
+
+#[test]
+fn gives_back_only_the_last_word() {
+    let words = |keys: &str| {
+        let mut engine = engine();
+        typed(&mut engine, keys);
+        let words = engine.bian_words().into_iter();
+        words
+            .map(|(keys, _)| keys.trim_start().to_owned())
+            .collect::<Vec<_>>()
+    };
+    // Listed, a name, in no list, alone, and Vietnamese after all.
+    for (keys, first) in [
+        ("cosmiftest", "test"),
+        ("cosmifUesugi", "Uesugi"),
+        ("cosmiftokugawa", "tokugawa"),
+        ("uesugi", "uesugi"),
+        ("cosvvtj", "vvtj"),
+    ] {
+        assert_eq!(words(keys)[0], first, "{keys}");
+    }
+    // Any other start is there for the next tap.
+    let mut starts = words("cosmifuesugi");
+    starts.sort_by_key(String::len);
+    assert_eq!(starts, ["ugi", "uesugi", "mifuesugi", "cosmifuesugi"]);
 }
 
 #[test]
@@ -923,8 +949,9 @@ fn a_phrase_takes_the_place_of_its_words() {
 fn a_phrase_swaps_back_to_its_keys() {
     let mut engine = at(BianLevel::Phrases);
     typed(&mut engine, "ls;");
-    let words = engine.bian_words().expect("the phrase just typed");
-    assert_eq!(words, ("ls;".to_owned(), "làm sao ".to_owned()));
+    let words = engine.bian_words();
+    let words = words.first().expect("the phrase just typed");
+    assert_eq!(words, &("ls;".to_owned(), "làm sao ".to_owned()));
 }
 
 #[test]

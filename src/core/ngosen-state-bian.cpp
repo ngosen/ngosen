@@ -14,8 +14,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -174,17 +176,41 @@ namespace ngosen {
         return LockedWord{.keys = spelledAtWordEnd(words.substr(0, tab)), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = false};
     }
 
-    // The words since the last Space change to the keys typed, and an English word back to Vietnamese;
-    // with neither, the next word is typed in Telex.
+    // Letters right after a word given back belong to it.
+    void TypingState::goOnAsTyped(const std::string& keys) {
+        const size_t start = keys.find_first_not_of(' ');
+        if (start != std::string::npos && keys.back() != ' ')
+            EngineBianGoOnAsTyped(bambooEngine_.handle(), keys.c_str() + start);
+    }
+
+    void TypingState::noteBianSwap(LockedWord& word) {
+        if (!word.showsComposed) {
+            goOnAsTyped(word.keys);
+            return;
+        }
+        ResetEngine(bambooEngine_.handle());
+        if (word.others.empty())
+            return;
+        word.others.emplace_back(std::move(word.keys), std::move(word.composed));
+        std::tie(word.keys, word.composed) = word.others.front();
+        word.others.erase(word.others.begin());
+    }
+
+    // The last word changes to the keys typed, and an English word back to Vietnamese; with neither, the
+    // next word is typed in Telex.
     void TypingState::swapBianWords() {
         const uintptr_t        engine = bambooEngine_.handle();
         const UniqueCPtr<char> pulled(EnginePullBianWords(engine));
-        const std::string      words = pulled ? pulled.get() : "";
-        const size_t           tab   = words.find('\t');
+        std::istringstream     lines(pulled ? pulled.get() : "");
         LockedWord             word;
-        if (tab != std::string::npos)
-            word = {.keys = words.substr(0, tab), .composed = spelledAtWordEnd(words.substr(tab + 1)), .showsComposed = true};
-        else if (const auto english = keptEnglish(); english && tapWasQuick_)
+        for (std::string line; std::getline(lines, line);)
+            if (const size_t tab = line.find('\t'); tab != std::string::npos)
+                word.others.emplace_back(line.substr(0, tab), spelledAtWordEnd(line.substr(tab + 1)));
+        if (!word.others.empty()) {
+            std::tie(word.keys, word.composed) = word.others.front();
+            word.others.erase(word.others.begin());
+            word.showsComposed = true;
+        } else if (const auto english = keptEnglish(); english && tapWasQuick_)
             word = *english;
         else {
             if (tapWasQuick_)
@@ -194,8 +220,12 @@ namespace ngosen {
         if (mode() == Mode::Preedit) {
             // Words a tone key ended are in the field already, so only an open one alone can change here.
             const UniqueCPtr<char> open(EnginePullPreedit(engine));
-            if (open && word.composed == open.get())
-                commitComposedPreedit(word.keys);
+            word.others.emplace_back(word.keys, word.composed);
+            const auto alone = std::find_if(word.others.begin(), word.others.end(), [&](const auto& other) { return open && other.second == open.get(); });
+            if (alone != word.others.end()) {
+                commitComposedPreedit(alone->first);
+                goOnAsTyped(alone->first);
+            }
             return;
         }
         if (!canSendBackspaces())

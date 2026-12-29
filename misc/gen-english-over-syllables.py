@@ -27,6 +27,10 @@ english-words-doubled.txt: words with a doubled letter that Telex shows as a sho
 (`russia` as rusia), used at least MIN_DOUBLED times per million and DOUBLED_RATIO times as often as the
 shorter word, so nobody doubles the key to get that one.
 
+kept-words-undoubled.txt: words of data/keep-words.txt with a doubled letter that Telex shows as a
+word of data/english-common.txt used at least MIN_UNDOUBLED times per million (`casse` as case), so
+the key was doubled to get that one.
+
 teencode-also-english.txt: words data/english-common.txt lacks (`wifi`, `nasa`) that teencode mode
 would change, used at least MIN_TEENCODE times per million. English wins where teencode writes a
 word with the same keys (`kos` for kó): tapping the key that keeps a word as shown gets that one.
@@ -63,6 +67,7 @@ MIN_NAME = 0.5
 NAME_RATIO = 3
 MIN_DOUBLED = 1
 DOUBLED_RATIO = 10
+MIN_UNDOUBLED = 2
 MIN_TEENCODE = 0.1
 # The table's counts of every syllable on the spelling list, added up.
 VIETNAMESE_WORDS = 470_051_253
@@ -192,6 +197,21 @@ def shortened(word, shown):
     return shown.isascii() and len(shown) < len(word) and re.search(r"(.)\1", word) is not None
 
 
+def undoubled(total, counts, common):
+    """The kept words nobody means when a doubled key shows a common word instead."""
+    kept = [w for w in (ROOT / "data/keep-words.txt").read_text().split() if re.search(r"(.)\1", w)]
+    return sorted(
+        word
+        for word, plain in printed("print_shortened_kept_words", "SHORTENED", kept)
+        # `aaa` is typed for itself.
+        if shortened(word, plain)
+        and len(plain) > 2
+        and word.isascii()
+        and plain in common
+        and counts.get(plain, 0) / total * 1e6 >= MIN_UNDOUBLED
+    )
+
+
 def main():
     words = (ROOT / "data/english-common.txt").read_text().split()
     engine = ROOT / "bamboo-rs/src/engine"
@@ -251,6 +271,8 @@ def main():
     names = sorted(set(names_over_syllables()) - set(over))
     doubled = sorted(OLDER_LISTS_DOUBLED.union(doubled))
     also = also_english(total, counts, set(words))
+    rare = undoubled(total, counts, set(words))
+    (engine / "kept-words-undoubled.txt").write_text("\n".join(rare) + "\n")
     (engine / "teencode-also-english.txt").write_text("\n".join(also) + "\n")
     (engine / "english-over-syllables.txt").write_text("\n".join(over) + "\n")
     (engine / "names-over-syllables.txt").write_text("\n".join(names) + "\n")
@@ -259,7 +281,8 @@ def main():
     (engine / "english-words-doubled.txt").write_text("\n".join(doubled) + "\n")
     print(
         f"{len(over)} over syllables, {len(names)} names, {len(after)} after English, {len(sure)} sure, "
-        f"{len(doubled)} doubled, {len(also)} also English"
+        f"{len(doubled)} doubled, {len(also)} also English, "
+        f"{len(rare)} undoubled"
     )
 
 

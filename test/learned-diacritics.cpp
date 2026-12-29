@@ -305,6 +305,26 @@ namespace {
         check(engine.forgetLearned().first, "forgetting after Enter works");
     }
 
+    void keepsAddedWordsWithTheTableUnused(const std::filesystem::path& mine) {
+        fcitx::RawConfig off = config(false, false);
+        off.setValueByPath("FixMisspellings", "False");
+        const auto typed = [&off](const std::string& keys) {
+            TestInstance        testInstance;
+            fcitx::NgoSenEngine engine(&testInstance.instance);
+            engine.setConfig(off);
+            TestInputContext context(&testInstance.instance, "kate");
+            context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
+            context.focusIn();
+            fcitx::InputContextEvent focus(&context, fcitx::EventType::InputContextFocusIn);
+            engine.activate(fcitx::InputMethodEntry("ngosen", "Ngó Sen", "vi", "ngosen"), focus);
+            type(engine, context, keys);
+            return context.commits().back();
+        };
+        check(typed("barre ") == "bare ", "a doubled tone key gives the common word");
+        std::ofstream(mine) << "ngosen-my-words 1\nbarre\n";
+        check(typed("barre ") == "barre ", "a word the user added keeps both keys");
+    }
+
 } // namespace
 
 int main() {
@@ -332,5 +352,14 @@ int main() {
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);
     keepsChatShorthandAsPicked(dir / "kept-chat-shorthand");
+
+    configureTestPaths(testName);
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(NGOSEN_TEST_DIACRITICS, dir / "diacritics.timsen");
+    {
+        std::ofstream conf(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf");
+        conf << "GuessDiacritics=False\nFixTypos=False\nLearnDiacritics=False\nFixMisspellings=False\n";
+    }
+    keepsAddedWordsWithTheTableUnused(dir / "my-words");
     return failures == 0 ? 0 : 1;
 }

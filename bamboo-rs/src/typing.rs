@@ -578,11 +578,11 @@ impl Typing {
         self.engine.bian_shorter_way()
     }
 
-    /// With [`BIAN`], the keys of the words tone keys ran together, the open one included, and what
-    /// the field shows for them: replace the text with the keys to give back an English word.
+    /// With [`BIAN`], the keys of the last words that are most likely one word of another language,
+    /// and what the field shows for them: replace the text with the keys to give that word back.
     /// Call `reset` after doing so. A word opened again counts as typed by its full code.
     pub fn joined_words(&self) -> Option<(String, String)> {
-        self.engine.bian_words()
+        self.engine.bian_words().into_iter().next()
     }
 
     /// With [`BIAN`], what the last key kept as English and the Vietnamese its keys type, as

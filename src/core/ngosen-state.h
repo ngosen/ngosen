@@ -327,8 +327,10 @@ namespace ngosen {
         struct LockedWord {
             std::string keys;
             std::string composed;
-            bool        showsComposed;
-            uint64_t    editedAtUs = 0; ///< when the lock or the last swap went to the app
+            bool        showsComposed = false;
+            uint64_t    editedAtUs    = 0; ///< when the lock or the last swap went to the app
+            /// Keys and text of the other words BiAn may give back, each tried once the last is taken back.
+            std::vector<std::pair<std::string, std::string>> others;
         };
         std::optional<LockedWord>      lockedWord_; ///< the word just locked, which another tap swaps between its two forms
         std::unique_ptr<ngosen::Timer> lock_swap_timer_;
@@ -1561,6 +1563,8 @@ namespace ngosen {
         void                           forgetBianWordsOfOtherField();
         std::optional<LockedWord>      keptEnglish() const;
         void                           swapBianWords();
+        void                           goOnAsTyped(const std::string& keys);
+        void                           noteBianSwap(LockedWord& word);
         void                           swapBianWordsOnceTyped();
         void                           typeTelexWord();
         bool                           secondSpaceTypesWord() const;

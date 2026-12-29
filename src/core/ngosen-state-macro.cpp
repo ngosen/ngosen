@@ -505,6 +505,8 @@ namespace ngosen {
         word.showsComposed = !word.showsComposed;
         word.editedAtUs    = ngosen::monotonicUs();
         NGOSEN_INFO(std::string("Locked word swapped to its ") + (word.showsComposed ? "marks" : "keys"));
+        if (bian())
+            noteBianSwap(word);
         performReplacement(oldPreBuffer_, deletedPart, addedPart);
     }
 

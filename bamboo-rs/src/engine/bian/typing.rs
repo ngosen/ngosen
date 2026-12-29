@@ -483,15 +483,54 @@ impl Typing {
         });
     }
 
-    /// The keys and the text of the words joined by tone keys, the open one included.
-    pub(crate) fn joined(&self) -> Option<(String, String)> {
-        let typed = self.run().iter().filter(|word| !word.given);
-        let mut keys: String = typed.map(|word| word.typed.as_str()).collect();
-        let mut text = text_of(self.run());
-        keys.push_str(&self.keys);
-        text.push_str(&self.preedit());
-        let open = !self.keys.is_empty() || self.space == Space::Shown;
-        (open && !keys.is_empty()).then_some((keys, text))
+    /// The keys and the text of the words at the end of the run that may be one word kept as typed,
+    /// the open one included; the likeliest first.
+    pub(crate) fn last_words(&self, rules: Rules) -> Vec<(String, String)> {
+        let run = self.run();
+        let run = &run[run.iter().filter(|word| word.given).count()..];
+        if self.keys.is_empty() && self.space != Space::Shown {
+            return Vec::new();
+        }
+        let mut codes: Vec<&str> = run.iter().map(|word| word.typed.as_str()).collect();
+        if !self.keys.is_empty() {
+            codes.push(&self.keys);
+        }
+        let from = |first: usize| codes[first..].concat();
+        // A capital after small letters starts a name.
+        let name = (1..codes.len()).find(|&first| {
+            let small = |keys: &str| !keys.chars().skip(1).any(|c| c.is_ascii_uppercase());
+            small(codes[first - 1])
+                && codes[first].starts_with(|c: char| c.is_ascii_uppercase())
+                && small(&from(first))
+        });
+        let listed = (0..codes.len()).find(|&first| {
+            let keys = from(first);
+            keys.len() >= SHARED_WORD_LETTERS && rules.may_be_english(&keys)
+        });
+        let likely = unlisted::likely_starts(&codes, self.layout);
+        let mut starts: Vec<usize> = Vec::new();
+        for first in name.into_iter().chain(listed).chain(likely) {
+            if !starts.contains(&first) {
+                starts.push(first);
+            }
+        }
+        let words = starts.into_iter().map(|first| {
+            let text = text_of(&run[first.min(run.len())..]) + &self.preedit();
+            let lead = if text.starts_with(' ') { " " } else { "" };
+            (format!("{lead}{}", from(first)), text)
+        });
+        words.collect()
+    }
+
+    /// Letters typed next go on with `keys`, a word the field now shows as typed.
+    pub(crate) fn go_on_as_typed(&mut self, keys: &str) {
+        self.clear();
+        self.ended.push(Ended {
+            english: true,
+            given: true,
+            learned: true,
+            ..Ended::new(keys.to_owned(), String::new(), false, keys.to_owned())
+        });
     }
 
     /// `c` is the character `key_val` types, if any.

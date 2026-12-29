@@ -195,6 +195,10 @@ namespace ngosen {
     } // namespace
 
     void TypingState::noteRepeatedText(const Surrounding& now) {
+        if (host_->field().hidesText()) {
+            lastPlainReport_.reset();
+            return;
+        }
         // The repeats stay after a selection or a change of focus, so the text on both sides of those is compared.
         if (!now.isValid() || now.cursor() != now.anchor())
             return;
@@ -225,7 +229,7 @@ namespace ngosen {
                 return;
             }
         }
-        if (text == before && cursor == at + repeated) {
+        if (text == before && cursor == at + repeated && !keySinceReport_) {
             // Letters added behind the cursor as it goes back over the same ones and on again are no edit a person can make.
             noteEnd(repeated);
             return;

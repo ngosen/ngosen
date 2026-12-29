@@ -38,6 +38,9 @@ namespace ngosen::test {
     // Reaches the mark directly: an unanswered mark followed by a check that sees a dropped deletion is
     // too rare an order to type into a fake app.
     struct StateProbe {
+        static bool keepsReport(const TypingState& state) {
+            return state.lastPlainReport_.has_value();
+        }
         static void mark(TypingState& state, const std::string& why, bool dropped, bool unanswered) {
             state.markSurroundingUntrusted(why, dropped, unanswered);
         }
@@ -714,10 +717,29 @@ namespace {
     }
 
     // VS Code on GNOME Wayland reports typed letters again after the cursor, where the line holds none.
+    void testNoTextKeptFromPassword() {
+        realMode = ngosen::Mode::Sen;
+        for (const bool password : {false, true}) {
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field       = makeField("wayland", true);
+            field.password            = password;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("abc")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(20);
+            }
+            check(ngosen::test::StateProbe::keepsReport(state) != password, password ? "a password's text is not kept" : "the text of another field is", "");
+        }
+    }
+
     void testWordErasedBackToBesideRepeatedLetters() {
         bool repeats    = true;
         bool skipsSteps = false;
-        // \a selects everything, \v is Left, \f End, at \t the editor adds an n after the cursor and at \r
+        // \a selects everything, \v is Left, \f End, \n Right, at \t the editor adds an n after the cursor and at \r
         // Undo puts one back before the last letter.
         const auto type = [&repeats, &skipsSteps](const std::string& before, const std::string& after, const std::string& keys, int keyMs, const std::string& typedFirst = "",
                                                   size_t clickAt = 0) {
@@ -748,6 +770,8 @@ namespace {
                     app->moveCursor(app->surrounding().cursor() - 1);
                 else if (c == '\r')
                     app->pageInserts("", "n", 1);
+                else if (c == '\n')
+                    app->type(ngosen::key::Right);
                 else if (c == '\t')
                     app->pageInserts("", "n");
                 else if (c == '\f')
@@ -800,6 +824,9 @@ namespace {
         check(text == "banfn", "a letter an editor added after the cursor by itself", text);
         text = type("", "", "bann\r b\b\bf", 60);
         check(text == "banfnn", "a letter Undo put back after the cursor", text);
+        // Delete, Right, Undo and Right again, as if the cursor came back by itself.
+        text = type("ban ", "n", "\n\r\n\b\bf", 60);
+        check(text == "banfn", "a letter Undo put back before the cursor went right", text);
     }
 
     // Backspaces after initial, then what happens in between, then keys.
@@ -11795,6 +11822,7 @@ int main() {
     testHornTakenBackIsNotFixed();
     testWordErasedBackToGoesOn();
     testOnlyTheWordErasedBackToGoesOn();
+    testNoTextKeptFromPassword();
     testWordErasedBackToBesideRepeatedLetters();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();

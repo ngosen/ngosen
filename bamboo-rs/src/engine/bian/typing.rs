@@ -724,12 +724,18 @@ impl Typing {
     /// Where the box can offer words: the last words before, as shown, and the keys of the open one;
     /// None where a word from a list has no place.
     pub(crate) fn place(&self) -> Option<(Vec<&str>, &str)> {
+        self.open_word()
+            .filter(|(_, keys)| keys.len() <= KEYS_WORTH_A_TAP)
+    }
+
+    /// The last words before and the open keys, while those keys can only be Vietnamese.
+    pub(crate) fn open_word(&self) -> Option<(Vec<&str>, &str)> {
         let typed = self.keys.bytes().all(|b| b.is_ascii_alphabetic());
         let own = self.telex || self.early.is_some() || self.reopened.is_some() || self.english;
         // Letters right after a word belong to it.
         let inside = self.space == Space::None
             && (self.ended.last()).is_some_and(|word| word.after.is_empty() || self.after_digit());
-        if own || inside || !typed || self.keys.len() > KEYS_WORTH_A_TAP {
+        if own || inside || !typed {
             return None;
         }
         let goes_on = |word: &&Ended| word.after.chars().all(|c| c == ' ') && !word.text.is_empty();

@@ -446,20 +446,28 @@ impl Typing {
         }
     }
 
-    /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
-    /// the words that grow from the word it would make, after the words before; Space by the word
-    /// it ends, as the field would get it. Only the scores of one call compare. Another key that
-    /// ends the word, or that the engine leaves to the field, scores 0. With `learned` false, as in
-    /// a field that asks for no personalized learning, and always in a private field, only the
-    /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
-    /// abbreviation in place of the word: no key is likelier then.
     /// Whether `key` would go to the app as typed, inside a word that starts with `/`.
     fn leaves_to_app(&self, key: Key) -> bool {
         self.raw_word
             .is_some_and(|mut raw| !matches!(raw.step(key), Step::Type))
     }
 
+    /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
+    /// the words that grow from the word it would make, after the words before; Space by the word
+    /// it ends, as the field would get it. Only the scores of one call compare. Another key that
+    /// ends the word, or that the engine leaves to the field, scores 0. With `learned` false, as in
+    /// a field that asks for no personalized learning, and always in a private field, only the
+    /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
+    /// abbreviation in place of the word: no key is likelier then. In BiAn also all 0 before a
+    /// word's first key.
     pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
+        let chars = keys.iter().map(|key| match key {
+            Key::Char(c) => *c,
+            _ => '\0',
+        });
+        if let Some(weights) = (self.engine).rank_bian_keys(&chars.collect::<Vec<_>>(), learned) {
+            return weights;
+        }
         let Some(d) = &self.engine.diacritics else {
             return vec![0.0; keys.len()];
         };

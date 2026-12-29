@@ -2566,6 +2566,7 @@ impl BambooEngine {
         if let Some(word) = word_put_back {
             self.reopen_again(word);
         }
+        self.end_key_of_late_tone();
         self.note_tap();
         // A key between words separates them; the space that ended the word is not one.
         if between_words

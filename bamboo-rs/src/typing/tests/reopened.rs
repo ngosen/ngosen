@@ -563,6 +563,22 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
 }
 
 #[test]
+fn digits_after_a_reopened_word_stay_when_it_is_committed_without_a_key() {
+    for (more, text) in [("⌫", "Việt2"), ("5", "Việt205")] {
+        let mut t = typing(Settings {
+            input_method: "VNI".to_string(),
+            restore_non_vietnamese: false,
+            ..Settings::default()
+        });
+        assert_eq!(reopening(&mut t, "Viet65␣20"), "Việt20");
+        t.commit_word();
+        assert_eq!(t.take_commit(), "Việt20");
+        t.reopen_committed("Việt20");
+        assert_eq!(reopening(&mut t, more), text, "{more}");
+    }
+}
+
+#[test]
 fn backspace_after_a_macro_gives_no_reopened_word_back() {
     let mut t = telex();
     t.set_macros(Some(&Macros::new([("hocf", "example")], true)));

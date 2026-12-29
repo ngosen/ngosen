@@ -40,7 +40,7 @@ pub(crate) struct LateTone {
     committed: Option<String>,
     /// One of those keys is a digit or punctuation, which may be text of its own.
     literal: bool,
-    /// Nothing else followed when the last key came, which may end the word.
+    /// Nothing else followed when the key being handled came, which may end the word.
     whole: bool,
     /// The word was reopened again with that key, and no key has come since.
     reopened: bool,
@@ -62,8 +62,9 @@ impl BambooEngine {
             return;
         }
         let late = self.late_tone.take();
+        let shown = self.get_preedit_string();
         self.last_late_tone = late
-            .filter(|late| late.whole && as_keys && !self.private_field)
+            .filter(|late| (late.whole || late.shows(&shown)) && as_keys && !self.private_field)
             .map(|mut late| {
                 late.committed = Some(text.trim_end().to_string());
                 late
@@ -156,7 +157,7 @@ impl BambooEngine {
                         shown: vec![shown],
                         committed: None,
                         literal: !key.is_alphabetic(),
-                        whole: true,
+                        whole: false,
                         reopened: false,
                         word,
                     });
@@ -262,6 +263,13 @@ impl BambooEngine {
             self.late_tone = Some(late);
         }
         None
+    }
+
+    /// The word may next be committed without a key, so it is compared again then.
+    pub(super) fn end_key_of_late_tone(&mut self) {
+        if let Some(late) = self.late_tone.as_mut() {
+            late.whole = false;
+        }
     }
 
     /// Goes on with the late tone of the word reopened as `text`.

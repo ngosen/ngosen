@@ -18,6 +18,7 @@ use crate::syllable::is_syllable;
 use crate::text::without_tones;
 
 mod other_reading;
+mod to_learn;
 
 pub(super) const TONE_KEYS: &str = "sfrxj";
 
@@ -95,6 +96,8 @@ struct Ended {
     cut: bool,
     /// Read from the field, which may be late to tell of a new place: no change may take it out.
     given: bool,
+    /// Handed over to be learned, or not to be.
+    learned: bool,
 }
 
 impl Ended {
@@ -110,6 +113,7 @@ impl Ended {
             joined: true,
             cut: false,
             given: false,
+            learned: false,
         }
     }
 
@@ -294,6 +298,8 @@ pub(crate) struct Typing {
     early: Option<Box<Early>>,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
+    /// The words last forgotten, until they are learned, and whether nothing can change them.
+    parted: Option<(Vec<Ended>, bool)>,
     pub(crate) layout: BianLayout,
 }
 
@@ -325,7 +331,11 @@ impl Typing {
     }
 
     pub(crate) fn clear(&mut self) {
+        if !self.ended.is_empty() {
+            self.part_with_words(false);
+        }
         *self = Self {
+            parted: self.parted.take(),
             layout: self.layout,
             ..Self::default()
         };
@@ -1005,6 +1015,7 @@ impl Typing {
             self.settle(&after);
         }
         if c.is_none() {
+            self.part_with_words(true);
             self.clear();
         }
         Step {
@@ -1083,7 +1094,7 @@ impl Typing {
             open + &after
         };
         if c.is_none() {
-            self.ended.clear();
+            self.part_with_words(true);
         }
         let old = run.clone() + &commit;
         Step {
@@ -1121,6 +1132,7 @@ impl Typing {
         if self.space != Space::Typed {
             self.settle(&after);
             if c.is_none() {
+                self.part_with_words(true);
                 self.clear();
             }
             return Step::default();
@@ -1135,6 +1147,7 @@ impl Typing {
         let commit = format!("{lead}{after}");
         self.settle(&commit);
         if c.is_none() {
+            self.part_with_words(true);
             self.clear();
         }
         Step {

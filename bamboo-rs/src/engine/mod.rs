@@ -664,6 +664,8 @@ pub struct BambooEngine {
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
     bian_suggested_for: bian_keys::SuggestedFor,
+    /// Learning as it was when the words BiAn has not learned yet were typed.
+    bian_epoch: u64,
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<PickedFrom>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
@@ -852,6 +854,7 @@ impl BambooEngine {
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
             bian_suggested_for: bian_keys::SuggestedFor::default(),
+            bian_epoch: 0,
             picked_from: None,
             pick_replaced: None,
             choice_counted: None,
@@ -3352,6 +3355,9 @@ impl BambooEngine {
             if let Some(d) = self.diacritics_mut() {
                 d.drop_run();
             }
+            if let Some(bian) = &mut self.bian {
+                bian.drop_to_learn();
+            }
             self.private_field = true;
         }
     }
@@ -3475,6 +3481,7 @@ impl BambooEngine {
     /// as a word typed on is.
     pub fn message_sent(&mut self) {
         if self.bian_open().is_some() {
+            self.bian_sent();
             return self.reset();
         }
         self.commit_preedit_and_reset(String::new());

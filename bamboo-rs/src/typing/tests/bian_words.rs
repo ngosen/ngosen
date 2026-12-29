@@ -21,7 +21,7 @@ fn typing(store: &Store, change: impl Fn(&mut Settings)) -> Typing {
 }
 
 /// Picks `word`, which the box must offer.
-fn pick(t: &mut Typing, text: &mut String, word: &str) {
+pub(super) fn pick(t: &mut Typing, text: &mut String, word: &str) {
     let offered = t.suggestions();
     let at = offered.iter().position(|w| w == word);
     let at = at.unwrap_or_else(|| panic!("no {word} in {offered:?} after {text:?}"));

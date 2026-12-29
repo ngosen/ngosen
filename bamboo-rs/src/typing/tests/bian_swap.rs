@@ -16,7 +16,7 @@ fn typing(level: BianLevel) -> Typing {
     Typing::new(&settings, &Lists::new("test", ""))
 }
 
-fn swap(t: &mut Typing, text: &mut String) -> bool {
+pub(super) fn swap(t: &mut Typing, text: &mut String) -> bool {
     if !t.swap_reading() {
         return false;
     }

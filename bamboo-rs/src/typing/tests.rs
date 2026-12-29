@@ -1051,6 +1051,7 @@ mod peek {
     }
 }
 
+mod bian_learns;
 mod bian_swap;
 mod bian_words;
 mod chat_slip;

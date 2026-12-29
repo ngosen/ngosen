@@ -247,6 +247,43 @@ impl BambooEngine {
         true
     }
 
+    /// Learns the words left alone, for every method that shares the store.
+    fn learn_bian(&mut self) {
+        let Some(bian) = self.bian.as_mut() else {
+            return;
+        };
+        let runs = bian.take_to_learn();
+        let Some(words) = &self.bian_words else {
+            return;
+        };
+        let learning = &words.learning;
+        // Learning was off or forgot since these words, or their field is private.
+        if self.private_field || !learning.allows(self.bian_epoch) {
+            bian.drop_to_learn();
+            self.bian_epoch = learning.epoch();
+            return;
+        }
+        if runs.is_empty() || self.output_charset != "Unicode" {
+            return;
+        }
+        let mut dictionary = words.dictionary.lock().unwrap_or_else(|e| e.into_inner());
+        // Checked again under the lock a forget takes.
+        if learning.allows(self.bian_epoch) {
+            for run in &runs {
+                let run: Vec<Option<&str>> = run.iter().map(Option::as_deref).collect();
+                learning.teach(&mut dictionary, &run);
+            }
+        }
+    }
+
+    /// The field sent its text: its last word was left alone too.
+    pub(super) fn bian_sent(&mut self) {
+        if let Some(bian) = self.bian.as_mut() {
+            bian.sent();
+        }
+        self.learn_bian();
+    }
+
     fn show_bian(&mut self) {
         let shown = self.bian.as_ref().map(Typing::preedit);
         self.preedit_text = self.encode_text(&shown.unwrap_or_default());
@@ -267,6 +304,7 @@ impl BambooEngine {
             self.commit_text = step.commit;
         }
         self.bian_change = step.change;
+        self.learn_bian();
         self.show_bian();
         step.used
     }
@@ -274,6 +312,7 @@ impl BambooEngine {
     pub(super) fn finish_bian(&mut self) {
         if let Some(bian) = self.bian.as_mut() {
             self.commit_text = bian.preedit();
+            // Learned with the next key or reset, or before that if the text is sent.
             bian.clear();
         }
         self.preedit_text.clear();
@@ -333,6 +372,7 @@ impl BambooEngine {
         };
         let telex = bian.telex;
         bian.clear();
+        self.learn_bian();
         if !telex {
             self.preedit_text.clear();
             self.commit_text.clear();

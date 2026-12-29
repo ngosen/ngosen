@@ -721,11 +721,11 @@ impl Learning {
         self.on.load(Ordering::SeqCst) || self.frozen.load(Ordering::SeqCst)
     }
 
-    fn epoch(&self) -> u64 {
+    pub(super) fn epoch(&self) -> u64 {
         self.epoch.load(Ordering::SeqCst)
     }
 
-    fn allows(&self, epoch: u64) -> bool {
+    pub(super) fn allows(&self, epoch: u64) -> bool {
         self.on.load(Ordering::SeqCst) && self.epoch() == epoch
     }
 }

@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! The words typed and left alone, handed over once to be learned.
+
+use super::{Ended, Typing, WORDS_REMEMBERED};
+
+/// Words in a row, None for one not known to be right.
+pub(crate) type Run = Vec<Option<String>>;
+
+impl Ended {
+    fn ends_sentence(&self) -> bool {
+        self.after.chars().any(|c| c != ' ')
+    }
+
+    /// The words it shows that were not handed over yet.
+    fn hand_over(&mut self) -> Run {
+        let known =
+            !(self.english || self.foreign || self.given || self.cut || self.text.is_empty());
+        let right = !std::mem::replace(&mut self.learned, true) && known;
+        if !right {
+            return vec![None];
+        }
+        (self.text.split_whitespace())
+            .map(|word| Some(word.to_owned()))
+            .collect()
+    }
+}
+
+/// The runs of `words`, less those with nothing to learn. The last word is left out unless `sure`:
+/// Backspace may still change it.
+fn runs(words: &mut [Ended], sure: bool) -> Vec<Run> {
+    let last = words.len().saturating_sub(1);
+    let mut runs = vec![Run::new()];
+    for (at, word) in words.iter_mut().enumerate() {
+        let run = if at == last && !sure {
+            vec![None]
+        } else {
+            word.hand_over()
+        };
+        if let Some(open) = runs.last_mut() {
+            open.extend(run);
+        }
+        if word.ends_sentence() {
+            runs.push(Run::new());
+        }
+    }
+    runs.retain(|run| run.iter().any(Option::is_some));
+    runs
+}
+
+impl Typing {
+    /// Forgets the words before, which the field may still hold; `sure` when they are done with.
+    pub(super) fn part_with_words(&mut self, sure: bool) {
+        // Sent, or typed on, right after the front end ended the last word.
+        if self.ended.is_empty()
+            && let Some((_, parted_sure)) = &mut self.parted
+        {
+            *parted_sure |= sure;
+            return;
+        }
+        self.parted = Some((std::mem::take(&mut self.ended), sure));
+    }
+
+    /// The words to learn now: those of sentences before the open one, so there is time to put a
+    /// word right, and those the run just parted with.
+    pub(crate) fn take_to_learn(&mut self) -> Vec<Run> {
+        let mut found = (self.parted.take())
+            .map(|(mut words, sure)| runs(&mut words, sure))
+            .unwrap_or_default();
+        // The words of an early one are still counted from the start of the run.
+        if self.early.is_some() {
+            return found;
+        }
+        // A long sentence goes in parts, before its first words are forgotten.
+        let long = self.ended.len() >= WORDS_REMEMBERED && !self.ended[0].learned;
+        let open = self.ended.iter().rposition(Ended::ends_sentence);
+        let open = open.filter(|at| at + 1 < self.ended.len());
+        let until = if long {
+            self.ended.len()
+        } else {
+            open.map_or(0, |at| at + 1)
+        };
+        if self.ended[..until].iter().all(|word| word.learned) {
+            return found;
+        }
+        found.extend(runs(&mut self.ended[..until], !long));
+        // The other reading has the same words before the last.
+        let mut learned = self.ended.iter().map(|word| word.learned);
+        if let Some(other) = &mut self.other {
+            for word in &mut other.typing.ended {
+                word.learned |= learned.next().unwrap_or_default();
+            }
+        }
+        found
+    }
+
+    /// Nothing can change the words any more.
+    pub(crate) fn sent(&mut self) {
+        self.part_with_words(true);
+    }
+
+    /// Never learns the words typed so far.
+    pub(crate) fn drop_to_learn(&mut self) {
+        self.parted = None;
+        for word in &mut self.ended {
+            word.learned = true;
+        }
+        if let Some(other) = &mut self.other {
+            other.typing.drop_to_learn();
+        }
+        if let Some(early) = &mut self.early {
+            early.vietnamese.drop_to_learn();
+        }
+    }
+}

@@ -44,6 +44,9 @@ const WORDS_REMEMBERED: usize = 32;
 /// How many words tell the next one.
 const CONTEXT_WORDS: usize = 2;
 
+/// With more keys, one more ends the word.
+const KEYS_WORTH_A_TAP: usize = 2;
+
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
 const SHARED_WORD_LETTERS: usize = 4;
 
@@ -687,11 +690,15 @@ impl Typing {
         Step::commit(text)
     }
 
-    /// The words before the one to come, last ones only and lowercase or not as shown; None where
-    /// no word was just ended with a Space.
-    pub(crate) fn words_before_next(&self) -> Option<Vec<&str>> {
-        let open = !self.keys.is_empty() || self.space == Space::None;
-        if open || self.telex || self.early.is_some() {
+    /// Where the box can offer words: the last words before, as shown, and the keys of the open one;
+    /// None where a word from a list has no place.
+    pub(crate) fn place(&self) -> Option<(Vec<&str>, &str)> {
+        let typed = self.keys.bytes().all(|b| b.is_ascii_alphabetic());
+        let own = self.telex || self.early.is_some() || self.reopened.is_some() || self.english;
+        // Letters right after a word belong to it.
+        let inside = self.space == Space::None
+            && (self.ended.last()).is_some_and(|word| word.after.is_empty() || self.after_digit());
+        if own || inside || !typed || self.keys.len() > KEYS_WORTH_A_TAP {
             return None;
         }
         let goes_on = |word: &&Ended| word.after.chars().all(|c| c == ' ') && !word.text.is_empty();
@@ -701,16 +708,19 @@ impl Typing {
             .take(CONTEXT_WORDS)
             .collect();
         words.reverse();
-        (!words.is_empty()).then_some(words)
+        let next = self.space != Space::None && !words.is_empty();
+        (next || !self.keys.is_empty()).then_some((words, &self.keys))
     }
 
-    /// Puts `word`, picked from a list, after the Space, and shows the Space after it.
+    /// Puts `word`, picked from a list, in place of the open keys and shows the Space after it.
     pub(crate) fn pick(&mut self, word: &str, spelling: Spelling) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
         let lower = word.to_lowercase();
         let (mut keys, toned) = code_of(&lower, spelling).unwrap_or_default();
-        if word.starts_with(char::is_uppercase) {
+        if word.chars().count() > 1 && word.to_uppercase() == word {
+            keys = keys.to_uppercase();
+        } else if word.starts_with(char::is_uppercase) {
             keys = capitalize_first(&keys);
         }
         let text = format!("{}{word}", self.lead());

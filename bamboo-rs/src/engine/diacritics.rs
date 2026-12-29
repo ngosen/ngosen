@@ -953,17 +953,66 @@ pub(super) fn next_words_after(
         let dictionary = lock(dictionary);
         (dictionary.snapshot(), Arc::clone(dictionary.table()))
     };
-    let words = completer.next_words(&learned, context, n, style);
-    let sure = words.first().is_some_and(|w| w.1 >= least);
+    let mut words = completer.next_words(&learned, context, n, style);
+    if words.first().is_none_or(|w| w.1 < least) {
+        words.clear();
+    }
+    with_name_capitals(&table, context, words)
+}
+
+/// Up to `n` words `fits` takes, best first after `context`: those seen there, and `common` ones,
+/// the most used first, which take the places left.
+pub(super) fn fitting_words_after<'a>(
+    dictionary: &Mutex<Dictionary>,
+    completer: &Completer,
+    context: &[&str],
+    n: usize,
+    style: ToneStyle,
+    fits: impl Fn(&str) -> bool,
+    common: impl Iterator<Item = &'a str>,
+) -> Vec<String> {
+    let (learned, table) = {
+        let dictionary = lock(dictionary);
+        (dictionary.snapshot(), Arc::clone(dictionary.table()))
+    };
+    let mut words = completer.next_words(&learned, context, usize::MAX, style);
+    words.retain(|(word, _)| fits(word));
+    words.truncate(n);
+    let seen = words.len();
+    for word in common.filter(|word| fits(word)) {
+        if words.len() == seen + n {
+            break;
+        }
+        if words
+            .iter()
+            .any(|(w, _)| w == word || offered::are_twins(w, word))
+        {
+            continue;
+        }
+        let weight = completer.exact_word_weight(&table, Some(&learned), context, word);
+        if weight > 0.0 {
+            words.push((word.to_owned(), weight));
+        }
+    }
+    words.sort_by(|a, b| b.1.total_cmp(&a.1));
+    words.truncate(n);
+    with_name_capitals(&table, context, words)
+}
+
+/// The words without their scores, with a capital where they make a name.
+fn with_name_capitals(
+    table: &timsen::Table,
+    context: &[&str],
+    words: Vec<(String, f64)>,
+) -> Vec<String> {
     // After a word written with a capital, a word that makes a listed name with it gets one too.
     // A word in capitals is a heading's, whose words keep the case the user gives them.
     let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
     let last =
         (context.last()).filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
     (words.into_iter())
-        .filter(|_| sure)
         .map(|(word, _)| match last {
-            Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
+            Some(last) if makes_name(table, last, &word) => super::capitalize_first(&word),
             _ => word,
         })
         .collect()

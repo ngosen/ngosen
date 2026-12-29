@@ -4,14 +4,16 @@
 
 //! BiAn inside the engine: its keys skip everything that reads Telex keys.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use timsen::{Completer, ToneStyle};
 
 use super::bian::Spelling;
 use super::bian::hints::{KeyHints, hints};
 use super::bian::typing::{Rules, ShorterWay, Typing};
-use super::diacritics::{Learning, next_words_after, shared_completer};
+use super::bian::word_keys::WordKeys;
+use super::diacritics::{Learning, fitting_words_after, next_words_after, shared_completer};
+use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use super::suggest::SUGGESTIONS;
 use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
@@ -50,19 +52,105 @@ impl BianWords {
         });
     }
 
-    fn after(&self, context: &[&str], style: ToneStyle) -> Vec<String> {
+    fn after(
+        &self,
+        context: &[&str],
+        keys: &str,
+        style: ToneStyle,
+        spelling: Spelling,
+    ) -> Vec<String> {
         let Some(completer) = &self.completer else {
             return Vec::new();
         };
-        next_words_after(
+        let lower = keys.to_lowercase();
+        let Some(onset) = lower.chars().next() else {
+            return next_words_after(
+                &self.dictionary,
+                completer,
+                context,
+                SUGGESTIONS,
+                style,
+                0.0,
+            );
+        };
+        let onset_words = self.onset_words(completer, onset, spelling);
+        let words = fitting_words_after(
             &self.dictionary,
             completer,
             context,
             SUGGESTIONS,
             style,
-            0.0,
-        )
+            |word| onset_words.keys.saves(&lower, word),
+            onset_words.by_use.iter().map(String::as_str),
+        );
+        let capital = keys.starts_with(char::is_uppercase);
+        (words.into_iter())
+            .map(|word| {
+                if capital {
+                    capitalize_first(&word)
+                } else {
+                    word
+                }
+            })
+            .collect()
     }
+
+    /// Made when its key is first typed and shared by all fields: listing its codes takes a while.
+    fn onset_words(
+        &self,
+        completer: &Completer,
+        onset: char,
+        spelling: Spelling,
+    ) -> Arc<OnsetWords> {
+        static SHARED: Mutex<Vec<Arc<OnsetWords>>> = Mutex::new(Vec::new());
+        let table = {
+            let dictionary = self.dictionary.lock().unwrap_or_else(|e| e.into_inner());
+            Arc::clone(dictionary.table())
+        };
+        let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+        let of_table = |words: &OnsetWords| Weak::as_ptr(&words.table) == Arc::as_ptr(&table);
+        let found = (shared.iter())
+            .find(|words| words.onset == onset && words.spelling == spelling && of_table(words));
+        if let Some(found) = found {
+            return Arc::clone(found);
+        }
+        // Those of a closed store or of the settings before are of no more use.
+        shared.retain(|words| {
+            words.table.strong_count() > 0 && (!of_table(words) || words.spelling == spelling)
+        });
+        let keys = WordKeys::of(onset, spelling);
+        let mut by_use: Vec<(f64, &String)> = (keys.words())
+            .map(|word| (completer.exact_word_weight(&table, None, &[], word), word))
+            .filter(|(weight, _)| *weight > 0.0)
+            .collect();
+        by_use.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1)));
+        let made = Arc::new(OnsetWords {
+            table: Arc::downgrade(&table),
+            spelling,
+            onset,
+            by_use: by_use.into_iter().map(|(_, word)| word.clone()).collect(),
+            keys,
+        });
+        shared.push(Arc::clone(&made));
+        made
+    }
+}
+
+/// What BiAn offered its last words for.
+#[derive(Clone, Default)]
+pub(super) struct SuggestedFor {
+    before: Vec<String>,
+    keys: String,
+    forgets: u64,
+}
+
+struct OnsetWords {
+    table: Weak<timsen::Table>,
+    spelling: Spelling,
+    onset: char,
+    keys: WordKeys,
+    /// The most used first.
+    by_use: Vec<String>,
 }
 
 impl BambooEngine {
@@ -116,30 +204,34 @@ impl BambooEngine {
         self.bian_open()?.shorter_way(self.bian_level)
     }
 
-    /// The words likely to follow the one just ended, best first.
+    /// The words the open keys may go on to, or with none the words likely to come next, best first.
     pub(super) fn bian_suggestions(&mut self) -> Vec<String> {
         let reads_field = !self.private_field && self.output_charset == "Unicode";
         if !reads_field {
             return Vec::new();
         }
         let style = self.guess_style();
-        let before = self.bian_open().and_then(Typing::words_before_next);
-        let (Some(before), Some(words)) = (before, &self.bian_words) else {
+        let place = self.bian_open().and_then(Typing::place);
+        let (Some((before, keys)), Some(words)) = (place, &self.bian_words) else {
             return Vec::new();
         };
-        let offered = words.after(&before, style);
-        let before = before.into_iter().map(str::to_owned).collect();
-        self.bian_suggested_for = (before, words.learning.forgets());
+        let offered = words.after(&before, keys, style, self.bian_rules().spelling);
+        self.bian_suggested_for = SuggestedFor {
+            before: before.into_iter().map(str::to_owned).collect(),
+            keys: keys.to_owned(),
+            forgets: words.learning.forgets(),
+        };
         offered
     }
 
     /// Commits `word` of the last list; false where the list was for other words, or older than a
     /// forget.
     pub(super) fn pick_bian(&mut self, word: &str) -> bool {
-        let (before, forgets) = std::mem::take(&mut self.bian_suggested_for);
-        let same = (self.bian_open().and_then(Typing::words_before_next))
-            .is_some_and(|now| now.iter().eq(&before));
-        let learned = (self.bian_words.as_ref()).is_some_and(|w| w.learning.forgets() == forgets);
+        let list = std::mem::take(&mut self.bian_suggested_for);
+        let same = (self.bian_open().and_then(Typing::place))
+            .is_some_and(|(before, keys)| keys == list.keys && before.iter().eq(&list.before));
+        let learned =
+            (self.bian_words.as_ref()).is_some_and(|w| w.learning.forgets() == list.forgets);
         if self.private_field || !same || !learned {
             return false;
         }

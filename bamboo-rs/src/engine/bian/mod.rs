@@ -22,6 +22,7 @@ pub(crate) mod shortcuts;
 mod tests;
 pub(crate) mod typing;
 mod unlisted;
+pub(crate) mod word_keys;
 
 /// Place names use it, and the spelling list lacks it.
 const UNLISTED: &str = "kon";
@@ -34,7 +35,7 @@ const WRITTEN_WITH_Y: [&str; 14] = [
     "hy", "ký", "kỳ", "kỷ", "kỹ", "kỵ", "ly", "lý", "lỹ", "lỵ", "mỹ", "ty", "tỳ", "tỷ",
 ];
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Spelling {
     pub(crate) tone_style: ToneStyle,
     /// The keys of `lí` type `lý`, and those of `lý` type `lí`.

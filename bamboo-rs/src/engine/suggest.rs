@@ -224,6 +224,16 @@ impl BambooEngine {
         self.expands_macros() && self.macro_table.get(&self.macro_word()).is_some()
     }
 
+    /// `pick` with the word written as `text`, which may differ from it only in case. BiAn only.
+    pub fn pick_as(&mut self, i: usize, text: &str) -> bool {
+        let same = (self.suggested.get(i)).is_some_and(|w| w.to_lowercase() == text.to_lowercase());
+        if !same || self.bian_open().is_none() {
+            return false;
+        }
+        self.suggested.clear();
+        self.pick_bian(text)
+    }
+
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
     /// never guessed, and learned with its run as a word typed with marks is. The front end pulls
     /// the commit as after a key. False when there is no such word.

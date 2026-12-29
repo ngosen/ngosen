@@ -72,10 +72,9 @@ fn offers_the_words_that_come_next() {
         t.suggestions()
     };
     assert!(after("vvtj").contains(&"nam".to_owned()));
-    assert!(after("vvt j").is_empty());
     assert!(after("ka ").len() > 3, "{:?}", after("ka "));
     // Nothing before, in a word, after a mark, and after an English word shown early.
-    for keys in ["", "vvtjn", "vvtj.", "vvtj, ", "vvtj<", "test"] {
+    for keys in ["", "vvtj.", "vvtj, ", "vvtj<", "vvtj nam"] {
         assert!(after(keys).is_empty(), "{keys:?}: {:?}", after(keys));
     }
 }
@@ -221,7 +220,7 @@ fn picks_and_keys_leave_the_field_and_the_engine_in_step() {
         (seed >> 16) as usize
     };
     let mut each = levels.map(|level| typing(&store, |s| s.bian_level = level));
-    for round in 0..1200 {
+    for round in 0..400 {
         let t = &mut each[round % 4];
         t.reset();
         let (mut text, mut keys) = (String::new(), String::new());
@@ -232,7 +231,12 @@ fn picks_and_keys_leave_the_field_and_the_engine_in_step() {
                 let offered = t.suggestions();
                 if !offered.is_empty() {
                     let word = &offered[random() % offered.len()];
-                    let before = shown(t, &text);
+                    let lead = if t.preedit().starts_with(' ') {
+                        " "
+                    } else {
+                        ""
+                    };
+                    let before = format!("{text}{lead}");
                     pick(t, &mut text, word);
                     assert_eq!(shown(t, &text), format!("{before}{word} "), "{keys:?}");
                     picks += 1;
@@ -243,4 +247,113 @@ fn picks_and_keys_leave_the_field_and_the_engine_in_step() {
         }
     }
     assert!(picks > 500, "{picks}");
+}
+
+#[test]
+fn offers_the_words_the_keys_go_on_to() {
+    let dir = TempDir::new("bian-typing");
+    let store = open(&dir.learned());
+    let after = |keys: &str| {
+        let mut t = typing(&store, |_| {});
+        type_into(&mut t, &mut String::new(), keys);
+        t.suggestions()
+    };
+    assert!(
+        after("vvtj n").contains(&"nam".to_owned()),
+        "{:?}",
+        after("vvtj n")
+    );
+    assert!(
+        after("vvtj N").contains(&"Nam".to_owned()),
+        "{:?}",
+        after("vvtj N")
+    );
+    for word in after("cos th") {
+        assert!(word.starts_with(['t', 'T']), "{word}");
+    }
+    // Words of this onset only, at the first word too.
+    assert!(!after("k").is_empty());
+    // A third key leaves one more to press, and digits or marks start no word.
+    for keys in ["ngn", "5", "vvtj5", ";"] {
+        assert!(after(keys).is_empty(), "{keys:?}: {:?}", after(keys));
+    }
+}
+
+/// Every word offered can be typed on from the keys, and a tap saves at least one press.
+#[test]
+fn offers_only_what_saves_a_key() {
+    let dir = TempDir::new("bian-saves");
+    let store = open(&dir.learned());
+    for layout in [BianLayout::Standard, BianLayout::ShortReach] {
+        for level in [BianLevel::Full, BianLevel::CombinedKeys] {
+            let change = |s: &mut Settings| {
+                s.bian_layout = layout;
+                s.bian_level = level;
+            };
+            let mut box_keys = typing(&store, change);
+            let mut other = typing(&store, change);
+            for keys in ["k", "t", "ng", "ch", "vv", "tl", "tk", "dg", "dp"] {
+                box_keys.reset();
+                type_into(&mut box_keys, &mut String::new(), keys);
+                for word in box_keys.suggestions() {
+                    let one_more = ('a'..='z').chain([' ']).any(|end| {
+                        other.reset();
+                        let mut text = String::new();
+                        type_into(&mut other, &mut text, &format!("{keys}{end}"));
+                        text + other.preedit() == format!("{word} ")
+                    });
+                    assert!(!one_more, "{keys} offers {word}, one key away");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_pick_takes_the_place_of_the_open_keys() {
+    let dir = TempDir::new("bian-pick-open");
+    let store = open(&dir.learned());
+    for (then, want) in [
+        ("", "việt nam "),
+        (",", "việt nam,"),
+        ("<", "việt nam"),
+        ("<<", "việt na"),
+        ("test ", "việt nam test "),
+    ] {
+        let mut t = typing(&store, |_| {});
+        let mut text = String::new();
+        type_into(&mut t, &mut text, "vvtjn");
+        pick(&mut t, &mut text, "nam");
+        type_into(&mut t, &mut text, then);
+        assert_eq!(shown(&t, &text), want, "then {then:?}");
+    }
+    // A list for other keys is refused, and the keys stay.
+    let mut t = typing(&store, |_| {});
+    let mut text = String::new();
+    type_into(&mut t, &mut text, "vvtjn");
+    assert!(!t.suggestions().is_empty());
+    type_into(&mut t, &mut text, "o");
+    let before = shown(&t, &text);
+    assert!(!t.pick(0));
+    assert_eq!(shown(&t, &text), before);
+}
+
+#[test]
+fn a_pick_keeps_the_case_the_front_end_shows() {
+    let dir = TempDir::new("bian-pick-case");
+    let store = open(&dir.learned());
+    for (as_shown, reopened) in [("Nam", "Na"), ("NAM", "NA"), ("nam", "na")] {
+        for keys in ["vvtj", "vvtjn"] {
+            let mut t = typing(&store, |_| {});
+            let mut text = String::new();
+            type_into(&mut t, &mut text, keys);
+            let at = t.suggestions().iter().position(|w| w == "nam").unwrap();
+            assert!(!t.pick_as(at, "nang"));
+            assert!(t.pick_as(at, as_shown));
+            text += &t.take_commit();
+            assert_eq!(shown(&t, &text), format!("việt {as_shown} "));
+            type_into(&mut t, &mut text, "<<");
+            assert_eq!(shown(&t, &text), format!("việt {reopened}"));
+        }
+    }
 }

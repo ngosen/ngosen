@@ -188,7 +188,8 @@ pub struct Settings {
     pub bian_level: BianLevel,
     /// With [`BIAN`], which keys type the vowels.
     pub bian_layout: BianLayout,
-    /// With [`BIAN`], offers the words likely to come next while `set_suggesting` is on. Backspace
+    /// With [`BIAN`], offers words while `set_suggesting` is on: those likely to come next, and
+    /// after one or two keys those they may go on to, less the ones a single key ends. Backspace
     /// after a pick is then as after a typed word: `reopen_committed` opens the picked one.
     pub bian_offers_words: bool,
 }
@@ -674,6 +675,17 @@ impl Typing {
         if picked {
             self.dropped = None;
             // The Space the pick added starts a word.
+            self.set_at_word_start(true);
+        }
+        picked
+    }
+
+    /// With [`BIAN`], `pick` with the word in the case the front end shows it, as with Shift on, so
+    /// that Backspace opens what the field has. False when `text` differs in more than case.
+    pub fn pick_as(&mut self, i: usize, text: &str) -> bool {
+        let picked = self.engine.pick_as(i, text);
+        if picked {
+            self.dropped = None;
             self.set_at_word_start(true);
         }
         picked

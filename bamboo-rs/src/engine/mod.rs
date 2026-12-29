@@ -457,7 +457,7 @@ pub struct BambooEngine {
     pub bian_writes_y: bool,
     pub bian_level: bian::shortcuts::BianLevel,
     pub bian_layout: bian::layout::BianLayout,
-    /// Offers the words likely to come next in BiAn, while the box is on.
+    /// Offers words in BiAn while the box is on: those to come next, and those the keys may go on to.
     pub(crate) bian_offers_words: bool,
     /// Where BiAn reads which words follow which.
     bian_words: Option<bian_keys::BianWords>,
@@ -663,8 +663,7 @@ pub struct BambooEngine {
     suggested: Vec<String>,
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
-    /// The words before those BiAn offered, and the count of forgets then.
-    bian_suggested_for: (Vec<String>, u64),
+    bian_suggested_for: bian_keys::SuggestedFor,
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<PickedFrom>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
@@ -852,7 +851,7 @@ impl BambooEngine {
             offers_marks: false,
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
-            bian_suggested_for: (Vec::new(), 0),
+            bian_suggested_for: bian_keys::SuggestedFor::default(),
             picked_from: None,
             pick_replaced: None,
             choice_counted: None,

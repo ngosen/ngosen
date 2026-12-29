@@ -544,6 +544,7 @@ namespace ngosen {
             engine_->recorder().addSurrounding(report);
         if (host_->hasFocus()) {
             checkFieldAfterKeptReset();
+            noteRepeatedText(host_->surrounding());
             checkCursorJump();
             checkRetoneReport();
         }

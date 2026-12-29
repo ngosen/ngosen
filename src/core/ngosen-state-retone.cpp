@@ -194,6 +194,45 @@ namespace ngosen {
         }
     } // namespace
 
+    void TypingState::noteRepeatedText(const Surrounding& now) {
+        if (host_->field().hidesText()) {
+            lastPlainReport_.reset();
+            return;
+        }
+        // The repeats stay after a selection or a change of focus, so the text on both sides of those is compared.
+        if (!now.isValid() || now.cursor() != now.anchor())
+            return;
+        const std::u32string text   = utf8::decode(now.text());
+        const size_t         cursor = std::min<size_t>(now.cursor(), text.size());
+        if (lastPlainReport_ && lastPlainReport_->text == text && lastPlainReport_->cursor == cursor)
+            return;
+        const size_t repeated = std::exchange(repeatedLetters_, 0);
+        const auto   last     = std::exchange(lastPlainReport_, PlainReport{text, cursor});
+        if (!last)
+            return;
+        const auto& [before, at] = *last;
+        const size_t added       = text.size() > before.size() ? text.size() - before.size() : 0;
+        if (added > 0 && added <= at && text == before.substr(0, at) + before.substr(at - added)) {
+            if (cursor + added == at) {
+                repeatedLetters_ = added;
+                return;
+            }
+            // The cursor going back is not always reported.
+            if (cursor == at && onlyRepeatsAfter_)
+                return;
+        }
+        if (text == before && cursor == at + repeated && !keySinceReport_ && !g_mouse_clicked.load(std::memory_order_acquire)) {
+            // Letters added behind the cursor as it goes back over the same ones and on again are no edit a person can make.
+            // Inside a line they go to its end, which looks the same when only the letter typed follows.
+            if (text.compare(cursor + repeated, repeated, text, cursor, repeated) != 0)
+                onlyRepeatsAfter_ = true;
+            return;
+        }
+        // Typing and erasing leave what follows the cursor; anything else but our own edit may have moved it.
+        if (text.substr(cursor) != before.substr(at) && unreportedCommitLength_ == 0)
+            onlyRepeatsAfter_ = false;
+    }
+
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
         if ((states & (modifier::Ctrl | modifier::Alt | modifier::Super)) != 0U || !backspaceBeforeKey_ || !backspaceRun_ || g_mouse_clicked.load(std::memory_order_acquire) ||
             outputCharset() != "Unicode")
@@ -210,7 +249,7 @@ namespace ngosen {
             return {};
         // A late report, another field or text the app added differs from the letters erased.
         const std::u32string text = utf8::decode(s.text());
-        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
+        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (!onlyRepeatsAfter_ && s.cursor() < text.size() && isWordChar(text[s.cursor()])))
             return {};
         if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isErasedAlone))
             return {};
@@ -356,9 +395,10 @@ namespace ngosen {
         const std::string word       = fromMemory ? recentWordErasedBackTo(sym, states) : wordErasedBackTo(sym, states);
         if (word.empty())
             return;
-        // A new tone alone is offered as a retone, which Tab or Esc takes back.
+        // A new tone alone is offered as a retone, which Tab or Esc takes back. That deletes right after the key
+        // shows, which VS Code drops while it still reports the letter.
         const std::string toned = retoned(word, sym, states);
-        if (!fromMemory && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+        if (!fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
             return;
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));

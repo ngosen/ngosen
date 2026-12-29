@@ -124,6 +124,8 @@ namespace {
                               {"vvtj ^Kroong, ", "việt Krông, "},
                               {"vvt^", "vvt"},
                               {"test^ ", "test "},
+                              {"nam ddk, ", "nam đk, "},
+                              {"ddk <<t ", "đt "},
                               {"github ", "github "},
                               {"vvtj ^Kroong kkg ", "việt Krông không "}};
         for (const auto& kind : apps()) {

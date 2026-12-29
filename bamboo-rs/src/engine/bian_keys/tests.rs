@@ -558,6 +558,8 @@ fn letters_go_on_with_a_word_cut_short() {
     assert_eq!(erased("vvtj nam ", 6, "tj "), "việt ");
     assert_eq!(erased("vvtj nam ", 8, "vtj "), "việt ");
     assert_eq!(erased("vvtj dashboard nam ", 9, "oard "), "việt dashboard ");
+    assert_eq!(erased("nam ddk ", 2, "t "), "nam đt ");
+    assert_eq!(erased("nam sddt ", 2, "k "), "nam sđk ");
     assert_eq!(erased("vvtj dashboard ", 9, "gif "), "việt đời ");
 }
 
@@ -679,6 +681,23 @@ fn adds_the_tone_a_code_lacks() {
     let mut engine = engine();
     engine.bian_adds_missing_tone = false;
     assert_eq!(typed(&mut engine, "mkt "), "mkt ");
+}
+
+#[test]
+fn a_doubled_d_starts_an_abbreviation() {
+    let cases = [
+        ("ddk ", "đk "),
+        ("vvtj ddk, ddt.", "việt đk, đt."),
+        ("Ddk DDK ", "Đk ĐK "),
+        ("sddt ddky ddc ", "sđt đky đc "),
+        ("ddk <<t ", "đt "),
+        ("ddk<", "đê"),
+        // Words of BiAn, and keys that may be English or a command.
+        ("ddm dds", "đêm đế "),
+        ("hdd add ddos daddy ", "hdd add ddos daddy "),
+    ];
+    check(&cases);
+    check_at(BianLevel::CombinedKeys, &cases);
 }
 
 #[test]

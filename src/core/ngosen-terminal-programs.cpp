@@ -188,9 +188,11 @@ namespace ngosen {
         return programs;
     }
 
-    bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now) {
+    bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now, bool firstKey) {
+        const auto isRecent  = [&](const TerminalRead& terminal) { return now - terminal.readAt < RecentReadSeconds; };
+        const bool lookAtAll = firstKey || std::none_of(terminals.begin(), terminals.end(), isRecent);
         return std::any_of(terminals.begin(), terminals.end(), [&](const TerminalRead& terminal) {
-            if (now - terminal.readAt >= RecentReadSeconds)
+            if (!lookAtAll && !isRecent(terminal))
                 return false;
             const auto mode = terminalMode(terminal.path);
             return mode && readsKeysUnedited(*mode);

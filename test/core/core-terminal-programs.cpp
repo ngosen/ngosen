@@ -182,11 +182,19 @@ namespace {
 
     void testKeysReadUnedited() {
         const Terminal terminal({{"bash"}});
+        const Terminal other({{"bash"}});
+        other.setMode(0, 0);
+        const auto unedited = [&](std::time_t readAt, std::time_t otherReadAt, bool firstKey) {
+            return ngosen::anyReadsKeysUnedited({terminal.readAt(readAt), other.readAt(otherReadAt)}, Now, firstKey);
+        };
+        const auto idle = Now - 60;
         terminal.setMode(0, ICRNL);
-        check(ngosen::anyReadsKeysUnedited({terminal.readAt(Now)}, Now), "a silent read of single keys");
-        check(!ngosen::anyReadsKeysUnedited({terminal.readAt(Now - 60)}, Now), "one left alone");
+        check(unedited(Now, idle, false), "a silent read of single keys");
+        check(!unedited(idle, Now, false), "a pager left alone while typing elsewhere");
+        check(unedited(idle, idle, false), "a silent read that waited long for its key");
+        check(unedited(idle, Now, true), "a silent read just switched to");
         terminal.setMode(0, 0);
-        check(!ngosen::anyReadsKeysUnedited({terminal.readAt(Now)}, Now), "a prompt");
+        check(!unedited(Now, idle, true), "a prompt");
     }
 
     void testListsOwnTerminals() {

@@ -312,9 +312,13 @@ namespace ngosen {
             escapedInLine_ = true;
         else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
             escapedInLine_ = false;
-        if (mode() != Mode::Sen || !engine_->seesClicksIn(host_->field()))
+        if (mode() != Mode::Sen)
             return;
-        keysUnedited_ = engine_->terminalReadsKeysUnedited();
+        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_);
+        // The prompt shown next has none of these letters.
+        if (keysUnedited_)
+            recentWordUnsure_ = true;
+        // Even when clicks are not seen yet: GNOME's extension only starts telling them at this key.
         if (!terminalsBeforeKeys_)
             terminalsBeforeKeys_ = engine_->terminalReads();
     }

@@ -87,7 +87,7 @@ namespace ngosen::test {
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
-        bool terminalReadsKeysUnedited() const override {
+        bool terminalReadsKeysUnedited(bool /*firstKey*/) const override {
             return terminalKeysUnedited;
         }
         // The n-th look at the terminals finds one read at n.

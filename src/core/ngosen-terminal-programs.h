@@ -28,8 +28,9 @@ namespace ngosen {
     // every key press.
     std::map<std::string, std::vector<std::string>> foregroundPrograms(const std::vector<TerminalRead>& terminals);
 
-    // Whether a terminal read recently takes single keys without a line editor. Cheap enough for every key press.
-    bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now);
+    // Whether the terminal being typed in may take single keys without a line editor: one read recently, or any at the
+    // field's first key or after a pause, when its read time does not show yet. Cheap enough for every key press.
+    bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now, bool firstKey);
 
     // Whether typed keys can only be reaching a shell prompt or the chat box of an AI agent, where letters are text and
     // Backspace erases one of them. No terminal tells which window it belongs to, so every one read recently has to

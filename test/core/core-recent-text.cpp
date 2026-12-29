@@ -294,6 +294,37 @@ namespace {
         for (const uint32_t key : {ngosen::key::BackSpace, ngosen::key::BackSpace, static_cast<uint32_t>('f')})
             app->type(key);
         check(resources.lineEditorQuestions == 0, "a word typed in a pager is not corrected at the prompt", app->text());
+
+        // The app is still composing the letter a prompt for one key took.
+        app->type(ngosen::key::Return);
+        resources.terminalKeysUnedited = true;
+        app->type('a');
+        resources.terminalKeysUnedited = false;
+        for (const char key : std::string("n b\b\bf"))
+            app->type(key == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(key));
+        check(resources.lineEditorQuestions == 0, "a letter read silently does not start a word to correct", app->text());
+        loop.pump(300);
+    }
+
+    // GNOME's extension answers after the first key, by which time the terminal has been read.
+    void testTerminalsAreLookedAtBeforeClicksAreSeen() {
+        realMode                  = ngosen::Mode::Sen;
+        Field terminal            = makeField("dbus", false, "ptyxis");
+        terminal.keyEventOrderFix = true;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.lineEditorTakesKeys = true;
+        auto                owned     = std::make_unique<FakeApp>(loop, terminal, AppQuirks{});
+        FakeApp*            app       = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("ban b\b\bs")) {
+            ++resources.keysTyped;
+            app->type(key == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(key));
+            resources.seesClicks = true;
+        }
+        check(resources.keysAtLook == 1, "terminals are looked at before the first key", std::to_string(resources.keysAtLook));
+        check(resources.lineEditorQuestions == 1, "the first word can be corrected", app->text());
     }
 
     void testPasswordIsNotKept() {
@@ -372,6 +403,7 @@ int main() {
     testTerminal();
     testHiddenInputIsNotKept();
     testUneditedKeysAreNotKept();
+    testTerminalsAreLookedAtBeforeClicksAreSeen();
     testPasswordIsNotKept();
     testRecentTextIsWhatTheFieldShows();
     if (failures == 0)

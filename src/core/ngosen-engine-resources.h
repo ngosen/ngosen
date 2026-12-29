@@ -92,8 +92,8 @@ namespace ngosen {
         virtual std::vector<TerminalRead> terminalReads() const {
             return userTerminals();
         }
-        virtual bool terminalReadsKeysUnedited() const {
-            return anyReadsKeysUnedited(terminalReads(), std::time(nullptr));
+        virtual bool terminalReadsKeysUnedited(bool firstKey) const {
+            return anyReadsKeysUnedited(terminalReads(), std::time(nullptr), firstKey);
         }
         // Whether keys typed in a terminal can only be text, going by when each one was read before the field's first key.
         virtual bool keysReachLineEditor(const std::vector<TerminalRead>& before) const {

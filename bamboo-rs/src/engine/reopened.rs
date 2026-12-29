@@ -30,8 +30,6 @@ pub(crate) struct TypedWord {
 #[derive(Clone)]
 pub(crate) struct ReplacedTone {
     word: TypedWord,
-    /// The keys that gave the word its old tone.
-    keys: String,
     /// The keys since then, up to the one that took the tone off.
     typed: String,
 }
@@ -129,7 +127,6 @@ impl BambooEngine {
                 {
                     self.type_from_start(&word, &rest);
                     self.replaced_tone = Some(ReplacedTone {
-                        keys: keys.to_string(),
                         typed: rest + key.encode_utf8(&mut [0; 4]),
                         word,
                     });
@@ -149,25 +146,27 @@ impl BambooEngine {
         }
     }
 
-    /// The tone to give back once `key_val` is handled: Backspace erases the key that took it off.
-    pub(super) fn tone_put_back_by(&mut self, key_val: u32) -> Option<ReplacedTone> {
+    /// Whether Backspace would erase the key that took the old tone off the reopened word.
+    pub(crate) fn tone_comes_back(&self) -> bool {
+        (self.replaced_tone.as_ref()).is_some_and(|old| old.typed == self.raw_text())
+    }
+
+    /// The word to give back once `key_val` is handled.
+    pub(super) fn word_put_back_by(&mut self, key_val: u32) -> Option<TypedWord> {
         self.replaced_tone.as_ref()?;
         if self.get_preedit_string().is_empty() {
             self.replaced_tone = None;
         }
-        if key_val != KEY_BACKSPACE {
+        if key_val != KEY_BACKSPACE || !self.tone_comes_back() {
             return None;
         }
-        let typed = self.raw_text();
-        self.replaced_tone.take_if(|old| old.typed == typed)
+        self.replaced_tone.take().map(|old| old.word)
     }
 
-    pub(super) fn put_tone_back(&mut self, old: &ReplacedTone) {
-        let (diacritics, next_tap) = (self.diacritics.clone(), self.next_tap.clone());
-        let _dry = Dry::enter();
-        self.type_from_start(&old.word, &old.keys);
-        self.diacritics = diacritics;
-        self.next_tap = next_tap;
+    /// Shows the word as when it was reopened, so the next key goes on with it the same way.
+    pub(super) fn reopen_again(&mut self, word: TypedWord) {
+        self.rebuild_from_text(&word.shown);
+        self.type_again = Some(word);
     }
 
     /// The tone the key gives, 0 when it takes one off.

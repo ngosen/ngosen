@@ -474,6 +474,10 @@ fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
         ("dduowcj␣fx⌫⌫ ", "được "),
         ("nguowif␣s⌫ ", "người "),
         ("vieecj␣f⌫ ", "việc "),
+        // The next key finds the word as it was before the wrong one.
+        ("mootj␣j ", "một "),
+        ("mootj␣f⌫j ", "một "),
+        ("dduowcj␣f⌫f⌫ ", "được "),
         ("Nguowif␣s⌫ ", "Người "),
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");

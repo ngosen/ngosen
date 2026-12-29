@@ -1589,12 +1589,14 @@ namespace ngosen {
         void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
         bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
         void                           showBianBox(const std::string& hints);
+        void                           keepBianBox(bool isFocusOut);
         void                           noteBianKey(const ngosen::KeyPress& keyEvent);
         void                           remindShorterWay();
         std::string                    bianKeysToPress(const std::string& keys) const;
         std::string                    bianHintText() const;
         std::unique_ptr<ngosen::Timer> bianHintTimer_;
         bool                           bianBoxShown_ = false;
+        std::string                    bianBoxText_;
         std::string                    bianReminder_;              ///< The shorter way of the last word, until the next one ends
         std::map<std::string, int>     bianReminded_;              ///< How often each shorter way was shown
         bool                           bianKeysOpen_      = false; ///< A word was open after the last key

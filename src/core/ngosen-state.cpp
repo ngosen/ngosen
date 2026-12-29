@@ -374,6 +374,7 @@ namespace ngosen {
             }
         }
         host_->resetPanel();
+        keepBianBox(false);
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
             std::string_view view = preedit.get();
@@ -2456,6 +2457,7 @@ namespace ngosen {
             }
             case ngosen::Mode::Sen: {
                 host_->resetPanel();
+                keepBianBox(isFocusOut);
                 host_->refreshPanel();
                 break;
             }

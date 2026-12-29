@@ -370,6 +370,7 @@ namespace ngosen::test {
         void dropPreedit();
         // fcitx5 drops the candidate list along with the rest of the panel.
         void resetPanel() override {
+            status_.clear();
             hideCandidates();
             underlined_.clear();
         }

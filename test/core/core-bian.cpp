@@ -417,6 +417,27 @@ namespace {
         check(status("kkg kkg kkg kkg ", 60, false, 2), "", "a word is reminded of three times");
     }
 
+    void testHintStaysAfterAppReset() {
+        const auto status = [](bool isFocusOut) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.mutableOptions().bianHints   = ngosen::BianHints::Always;
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, makeField("dbus", true, "firefox"), AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("vvtj")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            state.reset(isFocusOut);
+            return app->status().substr(0, app->status().find('\n'));
+        };
+        check(status(false), "First consonants on other keys (the rest keep their letter)", "the box outlives a reset by the app");
+        check(status(true), "", "the box leaves with focus");
+    }
+
     void testDoubleSpacePeriod() {
         const auto type = [](int level, const std::string& keys) {
             FakeResources resources;
@@ -539,6 +560,7 @@ int main() {
     testHiddenInput();
     testPreedit();
     testHint();
+    testHintStaysAfterAppReset();
     testBoxLeaves();
     testDoubleSpacePeriod();
     testRecentTextStaysOut();

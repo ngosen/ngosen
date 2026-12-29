@@ -515,11 +515,6 @@ fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
     }
-    let vni = Settings {
-        input_method: "VNI".to_string(),
-        ..Settings::default()
-    };
-    assert_eq!(reopening(&mut typing(vni), "d9uoc75␣2␣5 "), "được ");
 }
 
 #[test]
@@ -545,7 +540,8 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
     for (method, keys, text) in [
         ("VNI", "Viet65␣2026 ", "Việt2026 "),
         ("VNI", "Viet65␣2225 ", "Việt2225 "),
-        ("VNI", "d9uoc75␣2␣5 ", "được "),
+        ("VNI", "Viet65␣2␣5 ", "Việt25 "),
+        ("VNI", "Viet65␣20⌫␣5 ", "Việt25 "),
         ("VIQR", "ho.c␣? ", "học? "),
         ("VIQR", "ca'c␣? ", "các? "),
         ("VIQR", "ho.c␣?... ", "học?... "),
@@ -563,17 +559,28 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
 }
 
 #[test]
-fn digits_after_a_reopened_word_stay_when_it_is_committed_without_a_key() {
-    for (more, text) in [("⌫", "Việt2"), ("5", "Việt205")] {
+fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
+    let mut t = telex();
+    assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "việc ");
+    t.reopen_committed("việc");
+    t.key(key_of('⌫'));
+    assert_eq!(t.preedit(), "việ");
+}
+
+#[test]
+fn a_digit_after_a_late_tone_goes_alone_when_committed_without_a_key() {
+    for (more, text) in [("⌫", "Việtf"), ("j", "Việtf2j")] {
         let mut t = typing(Settings {
-            input_method: "VNI".to_string(),
             restore_non_vietnamese: false,
             ..Settings::default()
         });
-        assert_eq!(reopening(&mut t, "Viet65␣20"), "Việt20");
+        assert_eq!(reopening(&mut t, "Vieetj␣f2"), "Việtf2");
         t.commit_word();
-        assert_eq!(t.take_commit(), "Việt20");
-        t.reopen_committed("Việt20");
+        assert_eq!(t.take_commit(), "Việtf2");
+        t.reopen_committed("Việtf2");
         assert_eq!(reopening(&mut t, more), text, "{more}");
     }
 }

@@ -26,8 +26,9 @@ pub(crate) struct TypedWord {
     syllable_meant: bool,
 }
 
-/// A reopened word followed by a tone key it did not take, as f after `được` or the ? of `học?` in
-/// VIQR. It shows as typed, and the next key tells whether it was a wrong tone.
+/// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
+/// the next key tells whether it was a wrong tone. Only a letter counts: a digit or punctuation is
+/// often text of its own, as in `Việt25`.
 #[derive(Clone)]
 pub(crate) struct LateTone {
     word: TypedWord,
@@ -35,15 +36,10 @@ pub(crate) struct LateTone {
     keys: String,
     /// What the field shows after that key and each tone key since that the word did not take.
     shown: Vec<String>,
-    /// The text committed, which may lack the last key: Space drops the f of `việcf`, and Backspace
-    /// may reopen either.
+    /// The text committed, unless Space dropped the last key from it, as the f of `việcf`.
     committed: Option<String>,
-    /// One of those keys is a digit or punctuation, which may be text of its own.
-    literal: bool,
     /// Nothing else followed when the key being handled came, which may end the word.
     whole: bool,
-    /// The word was reopened again with that key, and no key has come since.
-    reopened: bool,
 }
 
 impl LateTone {
@@ -66,7 +62,9 @@ impl BambooEngine {
         self.last_late_tone = late
             .filter(|late| (late.whole || late.shows(&shown)) && as_keys && !self.private_field)
             .map(|mut late| {
-                late.committed = Some(text.trim_end().to_string());
+                let text = text.trim_end();
+                let typed = late.shown.last().map_or(0, |shown| shown.chars().count());
+                late.committed = (text.chars().count() >= typed).then(|| text.to_string());
                 late
             });
         let guessed = std::mem::take(&mut self.keys_guessed);
@@ -156,9 +154,7 @@ impl BambooEngine {
                         keys,
                         shown: vec![shown],
                         committed: None,
-                        literal: !key.is_alphabetic(),
                         whole: false,
-                        reopened: false,
                         word,
                     });
                 }
@@ -195,9 +191,14 @@ impl BambooEngine {
             .map(|rule| rule.effect)
     }
 
+    /// The tone a letter key gives.
+    fn letter_tone(&self, key: char) -> Option<u8> {
+        (self.tone_of_key(key)).filter(|&tone| tone != 0 && key.is_alphabetic())
+    }
+
     /// The keys without the one that gave the word its tone, when `key` gives another.
     fn keys_for_another_tone(&self, word: &TypedWord, keys: &str, key: char) -> Option<String> {
-        let tone = self.tone_of_key(key).filter(|&tone| tone != 0)?;
+        let tone = self.letter_tone(key)?;
         let (toneless, _) = without_tones(&word.shown);
         keys.char_indices().rev().find_map(|(at, old)| {
             if self.tone_of_key(old).is_none_or(|old| old == tone) {
@@ -228,9 +229,7 @@ impl BambooEngine {
         if let Some(late) = self.late_tone.as_mut() {
             late.whole = late.shows(&shown);
         }
-        let reopened =
-            (self.late_tone.as_mut()).is_some_and(|late| std::mem::take(&mut late.reopened));
-        let gives_tone = (self.tone_of_key(key_char(key_val))).is_some_and(|tone| tone != 0);
+        let gives_tone = self.letter_tone(key_char(key_val)).is_some();
         if !Self::is_valid_state(state) || !(gives_tone || key_val == KEY_BACKSPACE) {
             return None;
         }
@@ -248,18 +247,10 @@ impl BambooEngine {
         tried.type_from_start(&late.word, &late.keys);
         tried.diacritics.clone_from(&self.diacritics);
         tried.next_tap.clone_from(&self.next_tap);
-        // Digits and punctuation in a row are meant as typed, as in `Việt2025` or `học?...`.
-        let letter = key_char(key_val).is_alphabetic();
-        let another_try = if reopened {
-            !late.literal || late.shown.len() == 1
-        } else {
-            !late.literal && letter
-        };
-        if another_try && same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
+        if same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
             *self = tried;
         } else {
             late.shown.push(self.shown_after(key_val, state));
-            late.literal |= !letter;
             self.late_tone = Some(late);
         }
         None
@@ -281,7 +272,6 @@ impl BambooEngine {
         if let Some(late) = self.late_tone.as_mut() {
             late.shown.pop();
             late.shown.push(shown);
-            late.reopened = true;
         }
     }
 

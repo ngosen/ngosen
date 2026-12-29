@@ -4,6 +4,7 @@
 
 //! What someone learning BiAn can type next.
 
+use super::layout::BianLayout;
 use super::shortcuts::{
     BianLevel, PHRASE_KEY, combined, combined_keys, phrases_from, second_space,
 };
@@ -72,10 +73,16 @@ fn combined_ends(keys: &str, spelling: Spelling) -> impl Iterator<Item = EndKey>
 
 pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
     let lower = keys.to_lowercase();
+    let standard = spelling.layout.standard(&lower);
+    // The codes of the list are those of the standard layout.
+    let listed = Spelling {
+        layout: BianLayout::Standard,
+        ..spelling
+    };
     let next = NEXT_KEYS
         .lines()
         .filter_map(|line| line.split_once('\t'))
-        .find(|(prefix, _)| *prefix == lower)
+        .find(|(prefix, _)| *prefix == standard)
         .into_iter()
         .flat_map(|(_, items)| items.split(' '))
         .filter_map(|item| {
@@ -85,7 +92,12 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
             let code = parts.next()?;
             let (code, end) = code.split_at(code.len() - 1);
             let end = end.chars().next().filter(|end| *end != '_');
-            let example = word(code, end, spelling)?;
+            let example = word(code, end, listed)?;
+            let key = if lower.len() == 1 {
+                spelling.layout.vowel_key(key)
+            } else {
+                key
+            };
             Some(NextKey {
                 key,
                 sound,
@@ -118,7 +130,7 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
     let shown = if keys.is_empty() {
         String::new()
     } else {
-        with_case_of(&shown(&lower), keys)
+        with_case_of(&shown(&lower, spelling.layout), keys)
     };
     KeyHints {
         shown,

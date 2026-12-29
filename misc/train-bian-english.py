@@ -5,12 +5,13 @@
 """Learns bamboo-rs/src/engine/bian/unlisted-english.weights, which tells an English word in no list
 from Vietnamese typed with BiAn, from real text. Needs numpy, scipy and scikit-learn.
 
-    misc/train-bian-english.py CODES TEXT
+    misc/train-bian-english.py CODES TEXT [LAYOUT]
 
 CODES: a directory with cap1.tsv, cap2.tsv and cap3.tsv, one per level, with a row for each code: its
 word, its keys, and 1 where only a Space ends it or 0 where its last key does. The code people use
 for a word comes first.
 TEXT: Vietnamese text of FineWeb-2.
+LAYOUT: the directory of a layout other than the standard one, such as short-reach.
 
 Each run of words the scheme types without a Space counts as Vietnamese, and so do some with a slip
 of the finger in the last word. A word without marks in no list, and each listed one, counts as
@@ -30,7 +31,7 @@ from scipy.sparse import csr_matrix
 from sklearn.linear_model import LogisticRegression
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "bamboo-rs/src/engine/bian/unlisted-english.weights"
+BIAN = ROOT / "bamboo-rs/src/engine/bian"
 LEVELS = "123"
 AZ = "abcdefghijklmnopqrstuvwxyz"
 # These three as in unlisted.rs.
@@ -158,9 +159,9 @@ def examples(job: tuple[Path, Path, str]) -> tuple[list[int], list[float], list[
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
-    codes, text = map(Path, sys.argv[1:])
+    codes, text = map(Path, sys.argv[1:3])
     with get_context("fork").Pool(len(LEVELS)) as pool:
         parts = pool.map(examples, [(codes, text, level) for level in LEVELS])
     labels, weights, rows = (sum((part[i] for part in parts), []) for i in range(3))
@@ -170,7 +171,8 @@ def main() -> None:
     matrix = csr_matrix((np.ones(len(columns)), columns, starts), shape=(len(rows), size))
     model = LogisticRegression(C=0.3, max_iter=150).fit(matrix, labels, sample_weight=weights)
     points = np.round(np.append(model.coef_[0], model.intercept_) * SCALE)
-    OUT.write_bytes(np.clip(points, -MOST, MOST).astype(np.int8).tobytes())
+    out = BIAN.joinpath(*sys.argv[3:], "unlisted-english.weights")
+    out.write_bytes(np.clip(points, -MOST, MOST).astype(np.int8).tobytes())
     print(f"{int((points != 0).sum())} weights of {size + 1} count, from {len(rows)} examples")
 
 

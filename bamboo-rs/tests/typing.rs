@@ -4,7 +4,9 @@
 
 //! The typing API as a touch keyboard uses it, from outside the crate.
 
-use ngosen_bamboo::typing::{BIAN, Guessing, INPUT_METHODS, Key, Lists, Settings, Store, Typing};
+use ngosen_bamboo::typing::{
+    BIAN, BianLayout, Guessing, INPUT_METHODS, Key, Lists, Settings, Store, Typing,
+};
 
 fn type_text(typing: &mut Typing, text: &str) -> String {
     let mut committed = String::new();
@@ -173,6 +175,26 @@ fn bian_settings_and_hints() {
     assert!(hints.next.iter().any(|next| next.key == 't'));
     let telex = Typing::new(&Settings::default(), &Lists::new("", ""));
     assert_eq!(telex.key_hints(), None);
+}
+
+#[test]
+fn bian_types_with_the_layout_set() {
+    let settings = Settings {
+        input_method: BIAN.to_string(),
+        bian_layout: BianLayout::ShortReach,
+        ..Settings::default()
+    };
+    let mut typing = Typing::new(&settings, &Lists::new("", ""));
+    type_text(&mut typing, "kkg");
+    assert_eq!(typing.preedit(), "không");
+    typing.reset();
+    type_text(&mut typing, "lgns");
+    typing.end_word();
+    assert!(typing.key(Key::Backspace));
+    typing.reopen_committed("lớn");
+    assert_eq!(typing.preedit(), "lớn");
+    assert!(typing.key(Key::Backspace));
+    assert_eq!(typing.preedit(), "lơn");
 }
 
 #[test]

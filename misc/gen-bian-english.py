@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Regenerates the English lists of BiAn in bamboo-rs/src/engine/bian from counts of real text.
 
-    misc/gen-bian-english.py COUNTS
+    misc/gen-bian-english.py COUNTS [LAYOUT]
 
+LAYOUT: the directory of a layout there other than the standard one, such as short-reach.
 COUNTS: a directory with cap1.tsv, cap2.tsv and cap3.tsv, one per level, counted in Vietnamese text
 of FineWeb-2. The tab-separated rows, with the count in the sixth column, are:
   E word case after - count shown  an English word or abbreviation, and what BiAn shows for its keys
@@ -51,6 +52,8 @@ MIN_PER_FLASH = 20
 MIN_FLASHES = 5
 # As in `new ver`, where the text has little to count: `vẻ` comes after `có`.
 AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
+# Forum text has `thô` as often, chat has `ok` twice as often.
+KEPT_BY_HAND = {"ok"}
 CASES = {"l": "lower", "i": "lower", "n": "first", "c": "first", "u": "alone", "U": "after"}
 
 
@@ -96,13 +99,14 @@ class Counts:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    lists = BIAN.joinpath(*sys.argv[2:])
     shared = words(ROOT / "data/english-common.txt") | words(ROOT / "data/keep-words.txt")
     kept_already = {word for word in shared if len(word) >= SHARED_LETTERS}
     listed, first = {}, {}
     for level, name in LISTS.items():
-        for word in words(BIAN / name):
+        for word in words(lists / name):
             listed.setdefault(word, level)
     after_english = defaultdict(str)
     first_capital, differs = defaultdict(str), defaultdict(bool)
@@ -128,6 +132,8 @@ def main() -> None:
                     keeps.append(vietnamese < MIN_VIETNAMESE or vietnamese <= english)
                 else:
                     keeps.append(counts.changes(word) and english >= max(MIN_ENGLISH, vietnamese))
+            if word in KEPT_BY_HAND and counts.changes(word):
+                keeps = [True, True]
             lower, capital = keeps
             if lower != by_default:
                 (listed if lower else first).setdefault(word, level)
@@ -169,20 +175,20 @@ def main() -> None:
                     capitals[word][case] += str(level)
     for level, name in LISTS.items():
         text = "".join(f"{word}\n" for word in sorted(listed) if listed[word] == level)
-        (BIAN / name).write_text(text, encoding="utf-8")
+        (lists / name).write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{level}\n" for word, level in sorted(first.items()))
-    (BIAN / "vietnamese-first.tsv").write_text(text, encoding="utf-8")
+    (lists / "vietnamese-first.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{first_capital[word]}\n" for word in sorted(differs) if differs[word])
-    (BIAN / "first-capital.tsv").write_text(text, encoding="utf-8")
+    (lists / "first-capital.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(after_english.items()))
-    (BIAN / "after-english.tsv").write_text(text, encoding="utf-8")
+    (lists / "after-english.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\n" for word in sorted(not_early))
-    (BIAN / "not-early.txt").write_text(text, encoding="utf-8")
+    (lists / "not-early.txt").write_text(text, encoding="utf-8")
     capitals = {word: of for word, of in capitals.items() if "counted" in of}
     text = "".join(
         f"{word.upper()}\t{of['alone']}\t{of['after']}\n" for word, of in sorted(capitals.items())
     )
-    (BIAN / "capitals.tsv").write_text(text, encoding="utf-8")
+    (lists / "capitals.tsv").write_text(text, encoding="utf-8")
     print(f"{len(listed)} listed, {len(first)} Vietnamese first, {len(capitals)} in capitals")
 
 

@@ -10,10 +10,13 @@ use bamboo_core::ToneStyle;
 use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
 use crate::text::with_tone;
+use layout::BianLayout;
 use shortcuts::{BianLevel, shortcut};
 use typing::TONE_KEYS;
 
+mod english_lists;
 pub(crate) mod hints;
+pub(crate) mod layout;
 pub(crate) mod shortcuts;
 #[cfg(test)]
 mod tests;
@@ -37,6 +40,7 @@ pub(crate) struct Spelling {
     /// The keys of `lí` type `lý`, and those of `lý` type `lí`.
     pub(crate) y: bool,
     pub(crate) level: BianLevel,
+    pub(crate) layout: BianLayout,
 }
 
 const fn onset(key: char) -> Option<&'static str> {
@@ -248,7 +252,7 @@ pub(crate) fn word(keys: &str, tone: Option<char>, spelling: Spelling) -> Option
     {
         return Some(word.to_owned());
     }
-    let keys: Vec<char> = keys.chars().collect();
+    let keys: Vec<char> = spelling.layout.standard(keys).chars().collect();
     let syllable = syllable(&keys)?;
     let word = match tone {
         Some(key) => with_tone_key(&syllable, key, spelling.tone_style)?,
@@ -296,8 +300,8 @@ fn is_word_in_some_tone(syllable: &str) -> bool {
 /// What the field shows while `keys`, all lowercase, are typed. Never empty for typed keys, as an
 /// empty text means no word is open: an onset that is silent shows its key. Three keys no tone makes
 /// a word of, as `kkk`, show as they are.
-pub(crate) fn shown(keys: &str) -> String {
-    let typed: Vec<char> = keys.chars().collect();
+pub(crate) fn shown(keys: &str, layout: BianLayout) -> String {
+    let typed: Vec<char> = layout.standard(keys).chars().collect();
     let parts = match *typed.as_slice() {
         [first] => onset(first).filter(|o| !o.is_empty()).map(str::to_owned),
         [first, second] => {

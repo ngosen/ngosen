@@ -35,6 +35,9 @@ pub(crate) struct LateTone {
     keys: String,
     /// What the field shows after that key and each tone key since that the word did not take.
     shown: Vec<String>,
+    /// The text committed, which may lack the last key: Space drops the f of `việcf`, and Backspace
+    /// may reopen either.
+    committed: Option<String>,
     /// One of those keys is a digit or punctuation, which may be text of its own.
     literal: bool,
     /// Nothing else followed when the last key came, which may end the word.
@@ -62,8 +65,7 @@ impl BambooEngine {
         self.last_late_tone = late
             .filter(|late| late.whole && as_keys && !self.private_field)
             .map(|mut late| {
-                late.shown.pop();
-                late.shown.push(text.trim_end().to_string());
+                late.committed = Some(text.trim_end().to_string());
                 late
             });
         let guessed = std::mem::take(&mut self.keys_guessed);
@@ -152,6 +154,7 @@ impl BambooEngine {
                     self.late_tone = without_tone.map(|keys| LateTone {
                         keys,
                         shown: vec![shown],
+                        committed: None,
                         literal: !key.is_alphabetic(),
                         whole: true,
                         reopened: false,
@@ -263,7 +266,8 @@ impl BambooEngine {
 
     /// Goes on with the late tone of the word reopened as `text`.
     pub(super) fn reopen_late_tone(&mut self, text: &str) {
-        self.late_tone = self.last_late_tone.take().filter(|late| late.shows(text));
+        self.late_tone = (self.last_late_tone.take())
+            .filter(|late| late.shows(text) || late.committed.as_deref() == Some(text));
         // Rebuilt from its letters, `nguơis` composes to other text than the field shows.
         let shown = self.get_preedit_string();
         if let Some(late) = self.late_tone.as_mut() {

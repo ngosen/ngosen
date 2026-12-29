@@ -11310,6 +11310,9 @@ namespace {
                                                                                              {"dduowcj <f <j ", "được "},
                                                                                              {"nguowif <s <f ", "người "},
                                                                                              {"mootj <f <j ", "một "},
+                                                                                             {"vieecj <f <j ", "việc "},
+                                                                                             {"cacs <f <s ", "các "},
+                                                                                             {"bieets <r <s ", "biết "},
                                                                                              {"vieecj <fj", "việc"},
                                                                                              {"vieecj <f <<", "việc"}}) {
                 text = type(keys);

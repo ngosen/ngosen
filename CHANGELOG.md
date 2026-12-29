@@ -22,6 +22,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Gõ Sen** trên GNOME Wayland có màn hình cảm ứng: chạm sang chỗ khác rồi gõ tiếp nay không còn sửa nhầm chữ ở chỗ mới. Cần đăng nhập lại sau khi cập nhật. (#1759)
 - Bấm Backspace ngay sau dấu cách để sửa dấu: lỡ bỏ nhầm dấu thì nay bỏ lại được. Trước đây `được` sửa thành dấu huyền rồi sửa lại dấu nặng ra `duơcfj`. (#1764)
 - **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#1763)
+- Xoá lùi về chữ trước rồi gõ phím dấu nay đổi được dấu cả khi tắt **Cứu dấu**: `banf b`, xoá hai lần, gõ `s` ra `bán`. Cảm ơn @os-hoanghv. (#1766)
 
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.

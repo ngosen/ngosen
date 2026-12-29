@@ -261,20 +261,21 @@ namespace ngosen {
         const std::u32string letters = text.substr(start, s.cursor() - start);
         if (!isRetonable(letters))
             return {};
-        std::string word = charsOf(s.text(), start, letters.size());
-        return keyChangesWord(word, sym, states) ? word : std::string();
+        std::string word      = charsOf(s.text(), start, letters.size());
+        const bool  toneStays = !engine_->options().retoneSelection && inRawWord(text.substr(0, start));
+        return keyChangesWord(word, sym, states, toneStays) ? word : std::string();
     }
 
     // A plain word is its own keys, so it may take any letter. One with marks could lose them if the word
     // came to be shown as typed.
-    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const {
+    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states, bool toneStays) const {
         CGoObject engine(newBambooEngine());
         setOption(engine.handle());
         EngineRebuildFromText(engine.handle(), word.c_str());
         EngineProcessKeyEvent(engine.handle(), sym, states);
         const UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
         const std::string      shown = preedit ? preedit.get() : "";
-        if (!engine_->options().retoneSelection && withoutToneMark(shown) == withoutToneMark(word))
+        if (toneStays && withoutToneMark(shown) == withoutToneMark(word))
             return false;
         const size_t length = utf8::length(word);
         if (length == word.size())
@@ -432,9 +433,9 @@ namespace ngosen {
         if (word.empty())
             return;
         // A new tone alone is offered as a retone, which Tab or Esc takes back. That deletes right after the key
-        // shows, which VS Code drops while it still reports the letter.
+        // shows, which VS Code drops while it still reports the letter. With retoning off nothing offers it.
         const std::string toned = retoned(word, sym, states);
-        if (!fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+        if (engine_->options().retoneSelection && !fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
             return;
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));

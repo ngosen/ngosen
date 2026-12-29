@@ -52,6 +52,14 @@ namespace ngosen {
         return at;
     }
 
+    bool TypingState::inRawWord(const std::u32string& before) const {
+        size_t start = before.find_last_of(U" \t\n\u00a0");
+        start        = start == std::u32string::npos ? 0 : start + 1;
+        while (start < before.size() && leadsRawWord(before[start]))
+            ++start;
+        return engine_->options().rawWordAfterSlash && start < before.size() && before[start] == U'/';
+    }
+
     // An app may open its location bar on '/' and put the '/' there itself (Nautilus). The word's first key can
     // come before the app reports that, so the keys after it look too.
     bool TypingState::followsUnseenSlash() const {

@@ -312,7 +312,7 @@ namespace ngosen {
             escapedInLine_ = true;
         else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
             escapedInLine_ = false;
-        if (!terminalsBeforeKeys_ && followsRecentText())
+        if (!terminalsBeforeKeys_ && mode() == Mode::Sen && engine_->seesClicksIn(host_->field()))
             terminalsBeforeKeys_ = engine_->terminalReads();
     }
 

@@ -89,6 +89,7 @@ namespace ngosen::test {
         }
         // The n-th look at the terminals finds one read at n.
         std::vector<TerminalRead> terminalReads() const override {
+            keysAtLook = keysTyped;
             return {{"/dev/pts/0", 0, ++looksAtTerminals}};
         }
         bool keysReachLineEditor(const std::vector<TerminalRead>& before) const override {
@@ -105,7 +106,10 @@ namespace ngosen::test {
         mutable int         lineEditorQuestions = 0;
         mutable std::time_t looksAtTerminals    = 0;
         mutable std::time_t comparedRead        = 0;
-        Recorder&           recorder() override {
+        // Set by the test, to tell before which key the terminals were looked at.
+        int         keysTyped  = 0;
+        mutable int keysAtLook = 0;
+        Recorder&   recorder() override {
             return recorder_;
         }
         int webTerminalSaves = 0;

@@ -65,6 +65,8 @@ namespace {
     int  lineEditorQuestions = 0;
     // Which look at the terminals the answer went by.
     std::time_t comparedRead = 0;
+    // How many keys had been typed at the last look, the one being handled included.
+    int keysAtLook = 0;
 
     // \x02 is a click we see, \x03 a pause, \x04 the app's reset, \x05 another addon committing XYZ.
     // \x06 is focus leaving and coming back to an empty field, \x0e the End key, \x0f Ctrl+[.
@@ -88,6 +90,7 @@ namespace {
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         for (const char key : typed) {
+            resources.keysTyped += key == '\x02' ? 0 : 1;
             switch (key) {
                 case '\x02':
                     g_mouse_clicked.store(true);
@@ -113,6 +116,7 @@ namespace {
         loop.pump(300);
         lineEditorQuestions = resources.lineEditorQuestions;
         comparedRead        = resources.comparedRead;
+        keysAtLook          = resources.keysAtLook;
         g_mouse_clicked.store(false);
         needEngineReset.store(false);
         return app->text();
@@ -200,8 +204,8 @@ namespace {
         // It declares surrounding text but never reports any.
         Field konsole            = makeField("dbus", true, "konsole");
         konsole.keyEventOrderFix = true;
-        const Field kitty        = makeField("xim", false, "kitty");
-        for (const auto& field : {ptyxis, konsole, kitty}) {
+        const Field alacritty    = makeField("xim", false, "Alacritty");
+        for (const auto& field : {ptyxis, konsole, alacritty}) {
             const std::string name = "terminal (" + field.program + "): ";
             lineEditorTakesKeys    = true;
             std::string text       = typeInSilentField(field, "banf b\b\bs ");
@@ -230,6 +234,11 @@ namespace {
                               "ban b\b\bf");
             check(comparedRead == 2, name + "terminals looked at again after focus", std::to_string(comparedRead));
 
+            typeInSilentField(field,
+                              "\x02"
+                              "xin ban b\b\bf");
+            check(keysAtLook == 1, name + "terminals looked at before the first key after a click", std::to_string(keysAtLook));
+
             lineEditorTakesKeys = false;
             text                = typeInSilentField(field, "ban b\b\bf");
             check(text == "banf", name + "keys may be commands", text);
@@ -240,6 +249,25 @@ namespace {
                                                       "\x1b"
                                                       "ban b\b\bf");
         check(text == "bàn" && lineEditorQuestions == 0, "not a terminal: Escape and programs do not matter", text);
+    }
+
+    void testHiddenInputIsNotKept() {
+        realMode = ngosen::Mode::Sen;
+        // Known as a terminal only by what it declares.
+        Field terminal            = makeField("dbus", false, "some-terminal");
+        terminal.terminal         = true;
+        terminal.keyEventOrderFix = true;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.seesClicks         = true;
+        resources.terminalHidesInput = true;
+        auto                owned    = std::make_unique<FakeApp>(loop, terminal, AppQuirks{});
+        FakeApp*            app      = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("my pass phrase"))
+            app->type(static_cast<uint32_t>(key));
+        check(StateProbe::recentOpenWord(state).empty() && StateProbe::recentText(state).empty(), "input a terminal hides is not kept", "(hidden)");
     }
 
     void testPasswordIsNotKept() {
@@ -316,6 +344,7 @@ namespace {
 int main() {
     testWordErasedBackToInSilentField();
     testTerminal();
+    testHiddenInputIsNotKept();
     testPasswordIsNotKept();
     testRecentTextIsWhatTheFieldShows();
     if (failures == 0)

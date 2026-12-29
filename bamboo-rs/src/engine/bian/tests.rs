@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use bamboo_core::ToneStyle;
 
+use super::layout::BianLayout;
 use super::shortcuts::BianLevel;
 use super::{Spelling, shown, syllable, with_case_of, word};
 use crate::engine::LISTED_WORDS;
@@ -18,11 +19,13 @@ const HOA_ON_O: Spelling = Spelling {
     tone_style: ToneStyle::Modern,
     y: false,
     level: BianLevel::Full,
+    layout: BianLayout::Standard,
 };
 const HOA_ON_A: Spelling = Spelling {
     tone_style: ToneStyle::Traditional,
     y: false,
     level: BianLevel::Full,
+    layout: BianLayout::Standard,
 };
 
 /// The word a code types, `_` at its end standing for Space.
@@ -66,6 +69,46 @@ fn types_the_released_words_and_no_others() {
     assert!(released.is_empty(), "never typed: {released:?}");
 }
 
+/// The released code with ô and oe, and ơ and oă, on each other's keys.
+fn short_reach_code(code: &str) -> String {
+    let swapped = |key| match key {
+        'l' => 'k',
+        'k' => 'l',
+        'p' => 'g',
+        'g' => 'p',
+        key => key,
+    };
+    let last = code.len() - 1;
+    let key = |(at, key)| {
+        if at == 1 && at < last {
+            swapped(key)
+        } else {
+            key
+        }
+    };
+    code.chars().enumerate().map(key).collect()
+}
+
+#[test]
+fn short_reach_types_the_same_words() {
+    let spelling = Spelling {
+        layout: BianLayout::ShortReach,
+        ..HOA_ON_O
+    };
+    for row in RELEASED.lines() {
+        let mut columns = row.split('\t');
+        let (code, want) = (columns.next().unwrap(), columns.next());
+        let code = short_reach_code(code);
+        assert_eq!(typed(&code, spelling).as_deref(), want, "{code}");
+    }
+    let count = |spelling| {
+        every_code()
+            .filter(|code| typed(code, spelling).is_some())
+            .count()
+    };
+    assert_eq!(count(spelling), count(HOA_ON_O));
+}
+
 #[test]
 fn spells_the_syllable_from_its_parts() {
     for (keys, want) in [
@@ -96,8 +139,11 @@ fn spells_the_syllable_from_its_parts() {
 
 #[test]
 fn shows_a_word_from_its_first_key() {
-    let steps =
-        |keys: &str| -> Vec<String> { (1..=keys.len()).map(|n| shown(&keys[..n])).collect() };
+    let steps = |keys: &str| -> Vec<String> {
+        (1..=keys.len())
+            .map(|n| shown(&keys[..n], BianLayout::Standard))
+            .collect()
+    };
     assert_eq!(steps("vvt"), ["v", "via", "viêt"]);
     assert_eq!(steps("klg"), ["kh", "khô", "không"]);
     assert_eq!(steps("yah"), ["y", "a", "anh"]);
@@ -109,7 +155,10 @@ fn shows_a_word_from_its_first_key() {
     // One some tone makes a word of shows without it.
     assert_eq!(steps("vvn"), ["v", "via", "viên"]);
     assert_eq!(steps("hhh"), ["h", "hoa", "hoanh"]);
-    assert!(every_code().all(|keys| !shown(keys.trim_end_matches('_')).is_empty()));
+    assert!(
+        every_code()
+            .all(|keys| !shown(keys.trim_end_matches('_'), BianLayout::Standard).is_empty())
+    );
 }
 
 #[test]

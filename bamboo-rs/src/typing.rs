@@ -25,6 +25,7 @@ mod store;
 pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
 pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey, PhraseHint};
+pub use crate::engine::bian::layout::BianLayout;
 pub use crate::engine::bian::shortcuts::BianLevel;
 pub use crate::engine::bian::typing::ShorterWay;
 pub use bamboo_core::{BracketMode, W2uMode};
@@ -185,6 +186,8 @@ pub struct Settings {
     pub bian_writes_y: bool,
     /// With [`BIAN`], which shorter ways to type are on.
     pub bian_level: BianLevel,
+    /// With [`BIAN`], which keys type the vowels.
+    pub bian_layout: BianLayout,
 }
 
 impl Default for Settings {
@@ -204,6 +207,7 @@ impl Default for Settings {
             bian_adds_missing_tone: true,
             bian_writes_y: false,
             bian_level: BianLevel::default(),
+            bian_layout: BianLayout::default(),
         }
     }
 }
@@ -336,6 +340,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.bian_adds_missing_tone = settings.bian_adds_missing_tone;
     engine.bian_writes_y = settings.bian_writes_y;
     engine.bian_level = settings.bian_level;
+    engine.bian_layout = settings.bian_layout;
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.own_words = Arc::clone(&lists.own);

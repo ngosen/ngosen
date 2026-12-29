@@ -42,6 +42,7 @@ impl BambooEngine {
                 tone_style: self.preeditor.config().tone_style(),
                 y: self.bian_writes_y,
                 level: self.bian_level,
+                layout: self.bian_layout,
             },
             adds_missing_tone: self.bian_adds_missing_tone,
             engine: self,
@@ -79,6 +80,7 @@ impl BambooEngine {
             SPACE => Some(' '),
             _ => typed_char(key_val),
         };
+        bian.layout = self.bian_layout;
         let step = bian.key(key_val, c, !Self::is_valid_state(state), self.bian_rules());
         self.bian = Some(bian);
         if key_val != KEY_BACKSPACE {
@@ -120,6 +122,7 @@ impl BambooEngine {
     pub(super) fn note_text_before_bian(&mut self, text: &str) {
         if let Some(mut bian) = self.bian.take() {
             if !bian.telex {
+                bian.layout = self.bian_layout;
                 bian.note_text_before(text, self.bian_rules());
             }
             self.bian = Some(bian);
@@ -134,7 +137,9 @@ impl BambooEngine {
         let last = self.bian_open().and_then(Typing::last_ended);
         let last = last.filter(|last| self.encode_text(last) == text);
         let last = last.map_or_else(|| text.to_owned(), str::to_owned);
+        let layout = self.bian_layout;
         if let Some(bian) = self.bian.as_mut() {
+            bian.layout = layout;
             bian.reopen(&last);
         }
         self.show_bian();

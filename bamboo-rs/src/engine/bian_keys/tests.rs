@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use super::*;
+use crate::engine::bian::layout::BianLayout;
 use crate::engine::bian::shortcuts::BianLevel;
 use crate::engine::{KEY_RETURN, WordList};
 
@@ -73,6 +74,66 @@ fn check_at(level: BianLevel, cases: &[(&str, &str)]) {
     for (keys, want) in cases {
         assert_eq!(typed(&mut at(level), keys), *want, "{keys:?}");
     }
+}
+
+fn short_reach(level: BianLevel) -> BambooEngine {
+    let mut engine = at(level);
+    engine.bian_layout = BianLayout::ShortReach;
+    engine
+}
+
+#[test]
+fn short_reach_moves_four_vowel_keys() {
+    for (keys, want) in [
+        ("kkg ", "không "),
+        ("lgns", "lớn "),
+        ("klr", "khỏe "),
+        ("KKG ", "KHÔNG "),
+        // A code without the tone key it lacks.
+        ("mkt ", "một "),
+        ("hkm ykm", "hôm ôm"),
+        // Only the vowel key moves.
+        ("lak ", "lak "),
+        ("vagf", "vàng "),
+        // Backspace opens the word again and shows its vowels.
+        ("lgns<<<", "lơ"),
+    ] {
+        assert_eq!(
+            typed(&mut short_reach(BianLevel::Full), keys),
+            want,
+            "{keys:?}"
+        );
+    }
+    let mut combined = short_reach(BianLevel::CombinedKeys);
+    assert_eq!(typed(&mut combined, "kkd "), "không ");
+}
+
+#[test]
+fn short_reach_has_its_own_english() {
+    let word = |layout, keys| {
+        let mut engine = at(BianLevel::Full);
+        engine.bian_layout = layout;
+        typed(&mut engine, keys)
+    };
+    for keys in ["test ", "docs ", "github ", "ok "] {
+        assert_eq!(word(BianLayout::ShortReach, keys), keys, "{keys:?}");
+    }
+}
+
+#[test]
+fn short_reach_hints_its_own_keys() {
+    let mut engine = short_reach(BianLevel::Full);
+    typed(&mut engine, "k");
+    let hints = engine.bian_hints().unwrap();
+    let key_of = |sound| hints.next.iter().find(|next| next.sound == sound).unwrap();
+    assert_eq!(
+        (key_of("ô").key, key_of("ô").example.as_str()),
+        ('k', "không")
+    );
+    typed(&mut engine, "k");
+    let hints = engine.bian_hints().unwrap();
+    assert_eq!(hints.shown, "khô");
+    assert!(hints.next.iter().any(|next| next.key == 'g'));
 }
 
 #[test]

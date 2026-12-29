@@ -76,12 +76,18 @@ Files: bamboo-rs/src/engine/bian/after-english.tsv*
        bamboo-rs/src/engine/bian/first-capital.tsv*
        bamboo-rs/src/engine/bian/not-early.txt*
        bamboo-rs/src/engine/bian/vietnamese-first.tsv*
+       bamboo-rs/src/engine/bian/short-reach/after-english.tsv*
+       bamboo-rs/src/engine/bian/short-reach/capitals.tsv*
+       bamboo-rs/src/engine/bian/short-reach/first-capital.tsv*
+       bamboo-rs/src/engine/bian/short-reach/not-early.txt*
+       bamboo-rs/src/engine/bian/short-reach/vietnamese-first.tsv*
 Copyright: 2026 Ngó Sen contributors
 License: CC-BY-SA-4.0
 Comment: Words picked by misc/gen-bian-english.py from their counts in FineWeb-2, with no running
  text. Data sources: DATA-CREDITS.md.
 
 Files: bamboo-rs/src/engine/bian/unlisted-english.weights*
+       bamboo-rs/src/engine/bian/short-reach/unlisted-english.weights*
 Copyright: 2026 Ngó Sen contributors
 License: CC-BY-SA-4.0
 Comment: Weights misc/train-bian-english.py learnt from FineWeb-2, with no running text.

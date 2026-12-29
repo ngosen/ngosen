@@ -5,9 +5,11 @@
 //! The word being typed with BiAn. A tone key ends a word and shows the Space after it, which stays
 //! open until the next key: a letter goes after it and a comma takes its place.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use super::english_lists::EnglishLists;
+use super::layout::BianLayout;
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
 use super::{Spelling, shown, unlisted, with_case_of, word};
 use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
@@ -17,63 +19,6 @@ use crate::text::without_tones;
 pub(super) const TONE_KEYS: &str = "sfrxj";
 
 const CLOSING: &str = ",.;:!?)]}/…";
-
-/// English words whose keys spell something else, with the lowest level where they do.
-static ENGLISH: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
-    [
-        (include_str!("english.txt"), BianLevel::Full),
-        (include_str!("english-shortcuts.txt"), BianLevel::Shortcuts),
-        (
-            include_str!("english-combined-keys.txt"),
-            BianLevel::CombinedKeys,
-        ),
-    ]
-    .into_iter()
-    .flat_map(|(words, level)| words.lines().map(move |word| (word, level)))
-    .collect()
-});
-
-/// English words whose keys Vietnamese text types more often, from the level given on.
-static VIETNAMESE_FIRST: LazyLock<HashMap<&str, BianLevel>> = LazyLock::new(|| {
-    (include_str!("vietnamese-first.tsv").lines())
-        .filter_map(|line| {
-            let (word, level) = line.split_once('\t')?;
-            let level = match level {
-                "1" => BianLevel::Full,
-                "2" => BianLevel::Shortcuts,
-                _ => BianLevel::CombinedKeys,
-            };
-            Some((word, level))
-        })
-        .collect()
-});
-
-/// Words in capitals, with the levels where they stay as typed: alone, and after another one, where
-/// the text is more likely a heading.
-static CAPITALS: LazyLock<HashMap<&str, (&str, &str)>> = LazyLock::new(|| {
-    (include_str!("capitals.tsv").lines())
-        .filter_map(|line| {
-            let (word, levels) = line.split_once('\t')?;
-            Some((word, levels.split_once('\t')?))
-        })
-        .collect()
-});
-
-/// English words Vietnamese text types more often, except right after another English word, with the
-/// levels where that is so.
-static AFTER_ENGLISH: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
-    (include_str!("after-english.tsv").lines())
-        .filter_map(|line| line.split_once('\t'))
-        .collect()
-});
-
-/// Words that go the other way with a first capital (`fan`, but Phan), with the levels where that
-/// spelling is English.
-static FIRST_CAPITAL: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
-    (include_str!("first-capital.tsv").lines())
-        .filter_map(|line| line.split_once('\t'))
-        .collect()
-});
 
 /// The word before, on the other side of a Space.
 #[derive(Clone, Copy, Default)]
@@ -100,10 +45,6 @@ const SHARED_WORD_LETTERS: usize = 4;
 
 /// Shorter words wait for the key that ends them.
 const EARLY_WORD_LETTERS: usize = 5;
-
-/// English words that turn up in the middle of Vietnamese ones typed without a Space.
-static NOT_EARLY: LazyLock<HashSet<&str>> =
-    LazyLock::new(|| include_str!("not-early.txt").lines().collect());
 
 /// The tone key people mean by a code that is no word without one.
 static MISSING_TONES: LazyLock<HashMap<&str, char>> = LazyLock::new(|| {
@@ -173,17 +114,17 @@ impl Ended {
     }
 
     /// Whether `text` is the word up to its vowels, with the consonants after them gone.
-    fn loses_only_its_final(&self, text: &str) -> bool {
+    fn loses_only_its_final(&self, text: &str, layout: BianLayout) -> bool {
         let is_consonant = |c: char| c.is_ascii_alphabetic() && !"aeiouy".contains(c);
         let code = &self.keys[..self.keys.len() - usize::from(self.toned)];
-        shown(&code.to_lowercase())
+        shown(&code.to_lowercase(), layout)
             .strip_prefix(text)
             .is_some_and(|rest| !rest.is_empty() && rest.chars().all(is_consonant))
             && !text.ends_with(is_consonant)
     }
 
     /// The keys that show its text, None where no key ends there.
-    fn open_keys(&self) -> Option<&str> {
+    fn open_keys(&self, layout: BianLayout) -> Option<&str> {
         if self.keys.is_empty() || self.text.is_empty() {
             return None;
         }
@@ -196,9 +137,9 @@ impl Ended {
             .rev()
             .map(|end| &self.keys[..end])
             .find(|keys| {
-                let shown = shown(&keys.to_lowercase());
+                let shown = shown(&keys.to_lowercase(), layout);
                 // Without its final `viê` would be shown as `via`.
-                shown == text || keys.len() == 2 && self.loses_only_its_final(&text)
+                shown == text || keys.len() == 2 && self.loses_only_its_final(&text, layout)
             })
     }
 }
@@ -238,10 +179,14 @@ pub(crate) struct Rules<'a> {
 }
 
 impl Rules<'_> {
+    fn english_lists(&self) -> &'static EnglishLists {
+        EnglishLists::of(self.spelling.layout)
+    }
+
     /// Whether a list or the user has `keys`, whatever else makes them English.
     fn lists(&self, keys: &str) -> bool {
         let keys = keys.to_lowercase();
-        ENGLISH.contains_key(keys.as_str())
+        (self.english_lists().english).contains_key(keys.as_str())
             || self.engine.english_words.contains(&keys)
             || self.engine.keep_guard.contains(&keys)
             || self.engine.bian_keeps_own_word(&keys)
@@ -257,6 +202,7 @@ impl Rules<'_> {
 
     fn is_english(&self, keys: &str, before: Before) -> bool {
         let typed = keys;
+        let lists = self.english_lists();
         let keys = typed.to_lowercase();
         let level = match self.spelling.level {
             BianLevel::Full => '1',
@@ -267,7 +213,7 @@ impl Rules<'_> {
             return true;
         }
         if in_capitals(typed) {
-            if let Some((alone, after)) = CAPITALS.get(typed) {
+            if let Some((alone, after)) = lists.capitals.get(typed) {
                 return if before.capitals { after } else { alone }.contains(level);
             }
             if before.capitals && keys.len() < SHARED_WORD_LETTERS {
@@ -275,22 +221,22 @@ impl Rules<'_> {
             }
         }
         if before.english
-            && AFTER_ENGLISH
+            && (lists.after_english)
                 .get(typed)
                 .is_some_and(|at| at.contains(level))
         {
             return true;
         }
         if typed.starts_with(|c: char| c.is_ascii_uppercase())
-            && let Some(levels) = FIRST_CAPITAL.get(keys.as_str())
+            && let Some(levels) = lists.first_capital.get(keys.as_str())
         {
             return levels.contains(level);
         }
         let from = |words: &HashMap<&str, BianLevel>| {
             (words.get(keys.as_str())).is_some_and(|from| *from <= self.spelling.level)
         };
-        !from(&VIETNAMESE_FIRST)
-            && (from(&ENGLISH)
+        !from(&lists.vietnamese_first)
+            && (from(&lists.english)
                 || keys.len() >= SHARED_WORD_LETTERS
                     && (self.engine.english_words.contains(&keys)
                         || self.engine.keep_guard.contains(&keys)))
@@ -325,6 +271,7 @@ pub(crate) struct Typing {
     early: Option<Box<Early>>,
     /// The next word is typed in Telex.
     pub(crate) telex: bool,
+    pub(crate) layout: BianLayout,
 }
 
 /// What a key did.
@@ -355,7 +302,10 @@ impl Typing {
     }
 
     pub(crate) fn clear(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            layout: self.layout,
+            ..Self::default()
+        };
     }
 
     pub(crate) fn in_english(&self) -> bool {
@@ -378,7 +328,7 @@ impl Typing {
         } else if self.english {
             self.keys.clone()
         } else {
-            with_case_of(&shown(&self.keys.to_lowercase()), &self.keys)
+            with_case_of(&shown(&self.keys.to_lowercase(), self.layout), &self.keys)
         };
         format!("{}{text}", self.lead())
     }
@@ -574,7 +524,7 @@ impl Typing {
             if word.toned
                 || word.foreign
                 || word.cut
-                || shown(&self.keys.to_lowercase()) == word.text.to_lowercase()
+                || shown(&self.keys.to_lowercase(), self.layout) == word.text.to_lowercase()
             {
                 self.keys.pop();
             }
@@ -623,7 +573,7 @@ impl Typing {
     pub(crate) fn last_ended(&self) -> Option<&str> {
         let last = self.ended.last()?;
         let at_its_end = self.space == Space::None && self.keys.is_empty() && last.after.is_empty();
-        (at_its_end && last.open_keys().is_some()).then_some(last.text.as_str())
+        (at_its_end && last.open_keys(self.layout).is_some()).then_some(last.text.as_str())
     }
 
     /// As `last_ended` where Backspace took letters off that word, which must open for more letters.
@@ -647,7 +597,7 @@ impl Typing {
             last.text.remove(0);
             self.space = Space::Shown;
         }
-        self.keys = last.open_keys().unwrap_or_default().to_owned();
+        self.keys = last.open_keys(self.layout).unwrap_or_default().to_owned();
         self.english = last.english;
         // Letters taken off leave a word its keys spell again.
         self.reopened = (!last.english && !last.cut).then_some(last);
@@ -759,7 +709,7 @@ impl Typing {
         if !rules.adds_missing_tone || acronym {
             return None;
         }
-        let tone = *MISSING_TONES.get(lower.as_str())?;
+        let tone = *MISSING_TONES.get(rules.spelling.layout.standard(&lower).as_str())?;
         let word = word(&lower, Some(tone), rules.spelling)?;
         Some(Ending {
             word,
@@ -812,7 +762,7 @@ impl Typing {
         } else {
             self.ending(rules).is_some()
         };
-        let first = unlisted::start(&codes, last_is_word, rules.spelling.level)?;
+        let first = unlisted::start(&codes, last_is_word, rules.spelling)?;
         // A code that is no word stays as typed anyway.
         (first < self.run().len()).then(|| (first, codes[first..].concat()))
     }
@@ -841,12 +791,14 @@ impl Typing {
         if keys.len() < EARLY_WORD_LETTERS
             || text == shown
             || !rules.lists(&keys)
-            || NOT_EARLY.contains(keys.to_lowercase().as_str())
+            || (rules.english_lists().not_early).contains(keys.to_lowercase().as_str())
         {
             return step;
         }
         let commit = if opens { self.preedit() } else { step.commit };
+        let layout = self.layout;
         let vietnamese = std::mem::take(self);
+        self.layout = layout;
         let before = vietnamese.before_run() + first;
         self.ended = vietnamese.ended[..before].to_vec();
         self.kept_english = Some((keys.clone(), shown.trim_start().to_owned()));

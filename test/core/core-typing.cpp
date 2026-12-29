@@ -11309,7 +11309,26 @@ namespace {
         check(text == "thực ", "sen: a stray tone key deleted, the next one gives the word", text);
         text = type("perl<<a ");
         check(text == "pea ", "sen: backspaces into an English word keep its keys", text);
-        text = type("drawng<g ");
+        for (const bool restores : {true, false}) {
+            resources.mutableOptions().autoNonVnRestore = restores;
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"},
+                                                                                             {"dduowcj <f< ", "được "},
+                                                                                             {"dduowcj <f<<", "đượ"},
+                                                                                             {"dduowcj <f<f<", "được"},
+                                                                                             {"dduowcj <f <j ", "được "},
+                                                                                             {"nguowif <s <f ", "người "},
+                                                                                             {"mootj <f <j ", "một "},
+                                                                                             {"vieecj <f <j ", "việc "},
+                                                                                             {"cacs <f <s ", "các "},
+                                                                                             {"bieets <r <s ", "biết "},
+                                                                                             {"vieecj <fj", "việc"},
+                                                                                             {"vieecj <f <<", "việc"}}) {
+                text = type(keys);
+                check(text == want, "sen: " + keys + " gives the reopened word its tone back" + (restores ? "" : ", keys not given back"), text);
+            }
+        }
+        resources.mutableOptions().autoNonVnRestore = FakeResources{}.mutableOptions().autoNonVnRestore;
+        text                                        = type("drawng<g ");
         check(text == "drăng ", "sen: a backspace into a name whose keys start an English word keeps the name", text);
     }
 

@@ -6,9 +6,11 @@
 //! word alone does not say which keys gave it, and `đây` rebuilt from its letters takes an s as
 //! `days`.
 
+use bamboo_core::advanced::EffectType;
+
 use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, WordBefore, key_char};
 use crate::dry::Dry;
-use crate::text::has_any_vietnamese_rune;
+use crate::text::{has_any_vietnamese_rune, without_tones};
 
 /// The word committed last as it was typed, with what came before it.
 #[derive(Clone)]
@@ -24,6 +26,28 @@ pub(crate) struct TypedWord {
     syllable_meant: bool,
 }
 
+/// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
+/// the next key tells whether it was a wrong tone. Only a letter counts: a digit or punctuation is
+/// often text of its own, as in `Việt25`.
+#[derive(Clone)]
+pub(crate) struct LateTone {
+    word: TypedWord,
+    /// The word's keys without its own tone.
+    keys: String,
+    /// What the field shows after that key and each tone key since that the word did not take.
+    shown: Vec<String>,
+    /// The text committed, unless Space dropped the last key from it, as the f of `việcf`.
+    committed: Option<String>,
+    /// Nothing else followed when the key being handled came, which may end the word.
+    whole: bool,
+}
+
+impl LateTone {
+    fn shows(&self, text: &str) -> bool {
+        self.shown.last().is_some_and(|shown| shown == text)
+    }
+}
+
 impl BambooEngine {
     /// Notes the word being typed, about to be committed as `text`, for Backspace to reopen. Call
     /// before the commit counts as text before the next word. `as_keys` is false for text the
@@ -33,6 +57,16 @@ impl BambooEngine {
         if text.is_empty() {
             return;
         }
+        let late = self.late_tone.take();
+        let shown = self.get_preedit_string();
+        self.last_late_tone = late
+            .filter(|late| (late.whole || late.shows(&shown)) && as_keys && !self.private_field)
+            .map(|mut late| {
+                let text = text.trim_end();
+                let typed = late.shown.last().map_or(0, |shown| shown.chars().count());
+                late.committed = (text.chars().count() >= typed).then(|| text.to_string());
+                late
+            });
         let guessed = std::mem::take(&mut self.keys_guessed);
         self.last_typed = None;
         if !as_keys || self.private_field {
@@ -65,7 +99,8 @@ impl BambooEngine {
 
     /// The word may be reopened in another field that ends with it, after other text.
     pub(super) fn forget_text_before_typed(&mut self) {
-        if let Some(word) = self.last_typed.as_mut() {
+        let late = (self.last_late_tone.as_mut()).map(|late| &mut late.word);
+        for word in self.last_typed.as_mut().into_iter().chain(late) {
             word.word_before = None;
             word.inside_sentence = false;
             word.erased_words = false;
@@ -104,8 +139,24 @@ impl BambooEngine {
                 // Đoán dấu knows when the word began.
                 self.diacritics.clone_from(&rebuilt.diacritics);
                 self.next_tap.clone_from(&rebuilt.next_tap);
-                if has_any_vietnamese_rune(&word.shown) && self.loses_marks_to(key_val, state) {
+                self.late_tone.clone_from(&rebuilt.late_tone);
+                if !has_any_vietnamese_rune(&word.shown) {
+                    return;
+                }
+                let key = key_char(key_val);
+                let without_tone = self.keys_for_another_tone(&word, keys, key);
+                if self.loses_marks_to(key_val, state) {
                     *self = rebuilt;
+                }
+                let shown = self.shown_after(key_val, state);
+                if self.late_tone.is_none() && !same_letters(&shown, &word.shown) {
+                    self.late_tone = without_tone.map(|keys| LateTone {
+                        keys,
+                        shown: vec![shown],
+                        committed: None,
+                        whole: false,
+                        word,
+                    });
                 }
                 return;
             }
@@ -121,9 +172,113 @@ impl BambooEngine {
     /// Whether the key turns the word shown with marks into plain letters, as n does `kê` to
     /// `keen`: the field showed the marks, so they are meant.
     fn loses_marks_to(&self, key_val: u32, state: u32) -> bool {
+        !has_any_vietnamese_rune(&self.shown_after(key_val, state))
+    }
+
+    /// What the key makes of the word.
+    fn shown_after(&self, key_val: u32, state: u32) -> String {
         let mut tried = self.clone();
         tried.process_key_event(key_val, state);
-        !has_any_vietnamese_rune(&tried.get_preedit_string())
+        tried.get_preedit_string()
+    }
+
+    /// The tone the key gives, 0 when it takes one off.
+    fn tone_of_key(&self, key: char) -> Option<u8> {
+        let key = key.to_ascii_lowercase();
+        let rules = self.preeditor.input_method().rules();
+        (rules.iter())
+            .find(|rule| rule.key == key && rule.effect_type == EffectType::ToneTransformation)
+            .map(|rule| rule.effect)
+    }
+
+    /// The tone a letter key gives.
+    fn letter_tone(&self, key: char) -> Option<u8> {
+        (self.tone_of_key(key)).filter(|&tone| tone != 0 && key.is_alphabetic())
+    }
+
+    /// The keys without the one that gave the word its tone, when `key` gives another.
+    fn keys_for_another_tone(&self, word: &TypedWord, keys: &str, key: char) -> Option<String> {
+        let tone = self.letter_tone(key)?;
+        let (toneless, _) = without_tones(&word.shown);
+        keys.char_indices().rev().find_map(|(at, old)| {
+            if self.tone_of_key(old).is_none_or(|old| old == tone) {
+                return None;
+            }
+            let rest = keys[..at].to_string() + &keys[at + old.len_utf8()..];
+            let mut tried = self.clone();
+            tried.type_from_start(word, &rest);
+            let same = tried.get_preedit_string().to_lowercase() == toneless;
+            (tried.commit_text.is_empty() && same).then_some(rest)
+        })
+    }
+
+    /// Whether Backspace would erase the tone key a reopened word did not take.
+    pub(crate) fn tone_comes_back(&self) -> bool {
+        (self.late_tone.as_ref())
+            .is_some_and(|late| late.shown.len() == 1 && late.shows(&self.get_preedit_string()))
+    }
+
+    /// The word to give back once `key_val` is handled, when it is Backspace erasing the only tone
+    /// key after the word. A tone key that gives the word a tone instead takes its own off first.
+    pub(super) fn settle_late_tone(&mut self, key_val: u32, state: u32) -> Option<TypedWord> {
+        self.late_tone.as_ref()?;
+        let shown = self.get_preedit_string();
+        if shown.is_empty() {
+            self.late_tone = None;
+        }
+        if let Some(late) = self.late_tone.as_mut() {
+            late.whole = late.shows(&shown);
+        }
+        let gives_tone = self.letter_tone(key_char(key_val)).is_some();
+        if !Self::is_valid_state(state) || !(gives_tone || key_val == KEY_BACKSPACE) {
+            return None;
+        }
+        let mut late = self.late_tone.take_if(|late| late.shows(&shown))?;
+        if key_val == KEY_BACKSPACE {
+            late.shown.pop();
+            if late.shown.is_empty() {
+                return Some(late.word);
+            }
+            self.late_tone = Some(late);
+            return None;
+        }
+        let _dry = Dry::enter();
+        let mut tried = self.clone();
+        tried.type_from_start(&late.word, &late.keys);
+        tried.diacritics.clone_from(&self.diacritics);
+        tried.next_tap.clone_from(&self.next_tap);
+        if same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
+            *self = tried;
+        } else {
+            late.shown.push(self.shown_after(key_val, state));
+            self.late_tone = Some(late);
+        }
+        None
+    }
+
+    /// The word may next be committed without a key, so it is compared again then.
+    pub(super) fn end_key_of_late_tone(&mut self) {
+        if let Some(late) = self.late_tone.as_mut() {
+            late.whole = false;
+        }
+    }
+
+    /// Goes on with the late tone of the word reopened as `text`.
+    pub(super) fn reopen_late_tone(&mut self, text: &str) {
+        self.late_tone = (self.last_late_tone.take())
+            .filter(|late| late.shows(text) || late.committed.as_deref() == Some(text));
+        // Rebuilt from its letters, `nguơis` composes to other text than the field shows.
+        let shown = self.get_preedit_string();
+        if let Some(late) = self.late_tone.as_mut() {
+            late.shown.pop();
+            late.shown.push(shown);
+        }
+    }
+
+    /// Shows the word as when it was reopened, so the next key goes on with it the same way.
+    pub(super) fn reopen_again(&mut self, word: TypedWord) {
+        self.rebuild_from_text(&word.shown);
+        self.type_again = Some(word);
     }
 
     fn type_from_start(&mut self, word: &TypedWord, keys: &str) {
@@ -145,4 +300,9 @@ impl BambooEngine {
 /// The word `text` starts with, without the key that ended it.
 fn word_of(text: &str) -> &str {
     text.trim_end_matches(|c: char| !c.is_alphanumeric())
+}
+
+/// Whether `text` is `word` with any tone or none.
+fn same_letters(text: &str, word: &str) -> bool {
+    without_tones(text).0 == without_tones(word).0
 }

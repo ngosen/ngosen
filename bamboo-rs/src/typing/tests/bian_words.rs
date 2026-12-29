@@ -7,7 +7,7 @@
 use super::store::{TempDir, open, table};
 use super::*;
 
-fn typing(store: &Store, change: impl Fn(&mut Settings)) -> Typing {
+pub(super) fn typing(store: &Store, change: impl Fn(&mut Settings)) -> Typing {
     let mut settings = Settings {
         input_method: BIAN.to_string(),
         bian_offers_words: true,

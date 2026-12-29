@@ -58,6 +58,12 @@ impl WordKeys {
         self.0.keys()
     }
 
+    /// The next key of each way `keys`, all lowercase, can go on to `word`.
+    pub(crate) fn next_keys(&self, keys: &str, word: &str) -> impl Iterator<Item = char> {
+        (self.0.get(word).into_iter().flatten())
+            .filter_map(move |code| code.strip_prefix(keys)?.chars().next())
+    }
+
     /// Whether `keys`, all lowercase, can go on to `word` and need more than one key for it: a tap
     /// on it would save nothing then.
     pub(crate) fn saves(&self, keys: &str, word: &str) -> bool {

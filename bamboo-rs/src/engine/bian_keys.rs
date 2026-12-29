@@ -21,7 +21,7 @@ use crate::macro_table::MacroTable;
 
 const SPACE: u32 = 0x20;
 
-/// Tim Sen's table with what was learned, read here only to offer words.
+/// Tim Sen's table with what was learned, read here only to offer words and to weigh keys.
 #[derive(Clone)]
 pub(super) struct BianWords {
     dictionary: Arc<Mutex<timsen::Dictionary>>,
@@ -93,6 +93,44 @@ impl BianWords {
                 }
             })
             .collect()
+    }
+
+    /// How likely each of `tried` is after `keys`, by the words it can go on to or end after
+    /// `context`; all 0 before a first key. `keys` are lowercase, and so are `tried`.
+    fn key_weights(
+        &self,
+        context: &[&str],
+        keys: &str,
+        tried: &[char],
+        learned: bool,
+        spelling: Spelling,
+    ) -> Vec<f64> {
+        let mut weights = vec![0.0; tried.len()];
+        let Some(onset) = keys.chars().next() else {
+            return weights;
+        };
+        let (table, learned, completer) = {
+            let dictionary = self.dictionary.lock().unwrap_or_else(|e| e.into_inner());
+            let table = Arc::clone(dictionary.table());
+            let completer = shared_completer(&table);
+            (table, learned.then(|| dictionary.snapshot()), completer)
+        };
+        let weigh =
+            |word: &str| completer.exact_word_weight(&table, learned.as_deref(), context, word);
+        let words = self.onset_words(&completer, onset, spelling);
+        for word in &words.by_use {
+            let next: Vec<char> = words.keys.next_keys(keys, word).collect();
+            if !tried.iter().any(|key| next.contains(key)) {
+                continue;
+            }
+            let word_weight = weigh(word);
+            for (key, weight) in tried.iter().zip(&mut weights) {
+                if next.contains(key) {
+                    *weight += word_weight;
+                }
+            }
+        }
+        weights
     }
 
     /// Made when its key is first typed and shared by all fields: listing its codes takes a while.
@@ -223,6 +261,19 @@ impl BambooEngine {
             forgets: words.learning.forgets(),
         };
         offered
+    }
+
+    /// `Typing::rank_keys` for BiAn; None while another method reads the keys.
+    pub(crate) fn rank_bian_keys(&self, tried: &[char], learned: bool) -> Option<Vec<f64>> {
+        let bian = self.bian_open()?;
+        let none = || vec![0.0; tried.len()];
+        let (Some((before, keys)), Some(words)) = (bian.open_word(), &self.bian_words) else {
+            return Some(none());
+        };
+        let tried: Vec<char> = tried.iter().map(char::to_ascii_lowercase).collect();
+        let learned = learned && !self.private_field;
+        let spelling = self.bian_rules().spelling;
+        Some(words.key_weights(&before, &keys.to_lowercase(), &tried, learned, spelling))
     }
 
     /// Commits `word` of the last list; false where the list was for other words, or older than a

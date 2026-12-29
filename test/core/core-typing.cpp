@@ -739,7 +739,7 @@ namespace {
     void testWordErasedBackToBesideRepeatedLetters() {
         bool repeats    = true;
         bool skipsSteps = false;
-        // \a selects everything, \v is Left, \f End, \n Right, at \t the editor adds an n after the cursor and at \r
+        // \x01 clicks one to the right, \a selects everything, \v is Left, \f End, \n Right, at \t the editor adds an n after the cursor and at \r
         // Undo puts one back before the last letter.
         const auto type = [&repeats, &skipsSteps](const std::string& before, const std::string& after, const std::string& keys, int keyMs, const std::string& typedFirst = "",
                                                   size_t clickAt = 0) {
@@ -770,7 +770,10 @@ namespace {
                     app->moveCursor(app->surrounding().cursor() - 1);
                 else if (c == '\r')
                     app->pageInserts("", "n", 1);
-                else if (c == '\n')
+                else if (c == '\x01') {
+                    g_mouse_clicked.store(true);
+                    app->moveCursor(app->surrounding().cursor() + 1);
+                } else if (c == '\n')
                     app->type(ngosen::key::Right);
                 else if (c == '\t')
                     app->pageInserts("", "n");
@@ -827,6 +830,12 @@ namespace {
         // Delete, Right, Undo and Right again, as if the cursor came back by itself.
         text = type("ban ", "n", "\n\r\n\b\bf", 60);
         check(text == "banfn", "a letter Undo put back before the cursor went right", text);
+        text = type("ban ", "n", "\n\r\x01\b\bf", 60);
+        check(text == "banfn", "a letter Undo put back before a click went right", text);
+
+        repeats = true;
+        text    = type("", "", "b\vban n\t\b\bf", 60);
+        check(text == "banfnb", "a letter an editor added inside a line that repeats", text);
     }
 
     // Backspaces after initial, then what happens in between, then keys.

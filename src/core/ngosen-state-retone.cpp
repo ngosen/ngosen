@@ -211,27 +211,21 @@ namespace ngosen {
         if (!last)
             return;
         const auto& [before, at] = *last;
-        // Inside a line the repeats go to its end, which looks the same when only the letter typed follows.
-        const auto noteEnd = [&](size_t letters) {
-            repeatsTyped_ = true;
-            if (text.compare(cursor + letters, letters, text, cursor, letters) != 0)
-                onlyRepeatsAfter_ = true;
-        };
-        const size_t added = text.size() > before.size() ? text.size() - before.size() : 0;
+        const size_t added       = text.size() > before.size() ? text.size() - before.size() : 0;
         if (added > 0 && added <= at && text == before.substr(0, at) + before.substr(at - added)) {
             if (cursor + added == at) {
                 repeatedLetters_ = added;
                 return;
             }
-            // The cursor going back is not always reported; without it, a completion shown after the cursor looks the same.
-            if (cursor == at && repeatsTyped_) {
-                noteEnd(added);
+            // The cursor going back is not always reported.
+            if (cursor == at && onlyRepeatsAfter_)
                 return;
-            }
         }
-        if (text == before && cursor == at + repeated && !keySinceReport_) {
+        if (text == before && cursor == at + repeated && !keySinceReport_ && !g_mouse_clicked.load(std::memory_order_acquire)) {
             // Letters added behind the cursor as it goes back over the same ones and on again are no edit a person can make.
-            noteEnd(repeated);
+            // Inside a line they go to its end, which looks the same when only the letter typed follows.
+            if (text.compare(cursor + repeated, repeated, text, cursor, repeated) != 0)
+                onlyRepeatsAfter_ = true;
             return;
         }
         // Typing and erasing leave what follows the cursor; anything else but our own edit may have moved it.

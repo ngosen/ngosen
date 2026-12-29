@@ -458,7 +458,6 @@ namespace ngosen {
         std::optional<BackspaceRun> backspaceRun_; // Backspaces the app took one after another, nothing else between
         void                        noteBackspaceRun(const ngosen::KeyPress& keyEvent, const Surrounding& before);
         // VS Code on GNOME Wayland reports what is typed once more at the end of the line, where the line shows nothing.
-        bool   repeatsTyped_     = false; // seen in this field
         bool   onlyRepeatsAfter_ = false; // the cursor is at the end, so all it reports after it is such text
         size_t repeatedLetters_  = 0;     // how many the last report added so, with the cursor before them
         struct PlainReport {

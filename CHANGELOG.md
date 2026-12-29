@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được: `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11 và GNOME Wayland khi bật extension; Vim vẫn như cũ. (#1754)
 - Gõ mật khẩu trong **GNOME Terminal** trên GNOME Wayland, như khi chạy `sudo`, nay luôn giữ nguyên phím đã gõ như ở terminal khác; trước đây `vieetj` thành `việt`. (#1754)
 - **Gõ Sen**: khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình khi bạn bấm chuột vào ô chữ ngay sau khi chuyển từ bộ gõ khác sang. (#1757)
+- **Gõ Sen** trên GNOME Wayland: xoá lùi về chữ trước rồi sửa tiếp trong kitty, Ptyxis, Konsole nay chạy cả khi tắt extension, trừ trên GNOME 50.0–50.3 và Ubuntu 24.04. (#1760)
 - **Gõ Sen** trên GNOME Wayland có màn hình cảm ứng: chạm sang chỗ khác rồi gõ tiếp nay không còn sửa nhầm chữ ở chỗ mới. Cần đăng nhập lại sau khi cập nhật. (#1759)
 - **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#1763)
 

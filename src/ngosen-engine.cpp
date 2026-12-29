@@ -1071,6 +1071,9 @@ namespace fcitx {
     }
 
     bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
+        // GNOME Shell resets the field when its window is clicked or touched, before it passes on the next key.
+        if (field.relayedByShell)
+            return true;
 #ifdef NGOSEN_HAS_DBUS
         // The extension reads the buttons at least every 50 ms, shorter than people hold a click.
         if (shellTellsClicks_ && gnomeShell_ && gnomeShell_->tellsClicks())

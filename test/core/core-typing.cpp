@@ -11328,6 +11328,19 @@ namespace {
             }
         }
         resources.mutableOptions().autoNonVnRestore = FakeResources{}.mutableOptions().autoNonVnRestore;
+        resources.mutableOptions().inputMethod      = "VNI";
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                 {"d9uoc75 <2 <5 ", "được "}, {"nguoi72 <1 <2 ", "người "}, {"Viet65 <2 <5 ", "Việt "}, {"d9uoc75 <2<", "được"}, {"d9uoc75 <2 <<", "được"}}) {
+            text = type(keys);
+            check(text == want, "sen: VNI " + keys + " gives the reopened word its tone back", text);
+        }
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"Viet65 <2026 ", "Việt2026 "}, {"Viet65 <20< <5 ", "Việt25 "}}) {
+            resources.mutableOptions().autoNonVnRestore = false;
+            text                                        = type(keys);
+            check(text == want, "sen: VNI " + keys + " keeps the digits", text);
+        }
+        resources.mutableOptions().autoNonVnRestore = FakeResources{}.mutableOptions().autoNonVnRestore;
+        resources.mutableOptions().inputMethod      = "Telex";
         text                                        = type("drawng<g ");
         check(text == "drăng ", "sen: a backspace into a name whose keys start an English word keeps the name", text);
     }

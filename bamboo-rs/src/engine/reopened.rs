@@ -27,8 +27,8 @@ pub(crate) struct TypedWord {
 }
 
 /// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
-/// the next key tells whether it was a wrong tone. Only a letter counts: a digit or punctuation is
-/// often text of its own, as in `Việt25`.
+/// the next key tells whether it was a wrong tone. A digit is often text of its own, as in
+/// `Việt25`, so it counts only alone and once the word is reopened again. Punctuation never does.
 #[derive(Clone)]
 pub(crate) struct LateTone {
     word: TypedWord,
@@ -40,6 +40,9 @@ pub(crate) struct LateTone {
     committed: Option<String>,
     /// Nothing else followed when the key being handled came, which may end the word.
     whole: bool,
+    digit: bool,
+    /// The word was reopened again with that key, and no key has come since.
+    reopened: bool,
 }
 
 impl LateTone {
@@ -155,6 +158,8 @@ impl BambooEngine {
                         shown: vec![shown],
                         committed: None,
                         whole: false,
+                        digit: key.is_ascii_digit(),
+                        reopened: false,
                         word,
                     });
                 }
@@ -191,14 +196,14 @@ impl BambooEngine {
             .map(|rule| rule.effect)
     }
 
-    /// The tone a letter key gives.
-    fn letter_tone(&self, key: char) -> Option<u8> {
-        (self.tone_of_key(key)).filter(|&tone| tone != 0 && key.is_alphabetic())
+    /// The tone a letter or digit key gives.
+    fn new_tone(&self, key: char) -> Option<u8> {
+        (self.tone_of_key(key)).filter(|&tone| tone != 0 && key.is_alphanumeric())
     }
 
     /// The keys without the one that gave the word its tone, when `key` gives another.
     fn keys_for_another_tone(&self, word: &TypedWord, keys: &str, key: char) -> Option<String> {
-        let tone = self.letter_tone(key)?;
+        let tone = self.new_tone(key)?;
         let (toneless, _) = without_tones(&word.shown);
         keys.char_indices().rev().find_map(|(at, old)| {
             if self.tone_of_key(old).is_none_or(|old| old == tone) {
@@ -229,7 +234,15 @@ impl BambooEngine {
         if let Some(late) = self.late_tone.as_mut() {
             late.whole = late.shows(&shown);
         }
-        let gives_tone = self.letter_tone(key_char(key_val)).is_some();
+        let reopened =
+            (self.late_tone.as_mut()).is_some_and(|late| std::mem::take(&mut late.reopened));
+        let key = key_char(key_val);
+        let digit = self.late_tone.as_ref().is_some_and(|late| late.digit);
+        let gives_tone = self.new_tone(key).is_some() && key.is_ascii_digit() == digit;
+        // Another key makes the digit part of the text.
+        if digit && !(gives_tone && reopened) && !matches!(key_val, KEY_BACKSPACE | KEY_SPACE) {
+            self.late_tone = None;
+        }
         if !Self::is_valid_state(state) || !(gives_tone || key_val == KEY_BACKSPACE) {
             return None;
         }
@@ -249,7 +262,7 @@ impl BambooEngine {
         tried.next_tap.clone_from(&self.next_tap);
         if same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
             *self = tried;
-        } else {
+        } else if !digit {
             late.shown.push(self.shown_after(key_val, state));
             self.late_tone = Some(late);
         }
@@ -272,6 +285,7 @@ impl BambooEngine {
         if let Some(late) = self.late_tone.as_mut() {
             late.shown.pop();
             late.shown.push(shown);
+            late.reopened = true;
         }
     }
 

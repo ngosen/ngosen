@@ -138,7 +138,7 @@ fn short_reach_hints_its_own_keys() {
 
 #[test]
 fn one_key_types_a_common_word() {
-    check(&[("k ", "k "), ("cs", "cs"), ("y  ", "y  "), ("klw", "klw")]);
+    check(&[("k ", "k "), ("cs", "cs"), ("y  ", "y  "), ("kkw", "kkw")]);
     check_at(
         BianLevel::Shortcuts,
         &[
@@ -153,7 +153,7 @@ fn one_key_types_a_common_word() {
             ("as ", "chắc "),
             ("ask ", "chắc không "),
             ("free ", "free "),
-            ("klw ", "klw "),
+            ("kkw ", "kkw "),
         ],
     );
 }
@@ -169,7 +169,7 @@ fn a_second_space_gives_another_word() {
             ("y   ", "anh  "),
             ("j  ", "giúp "),
             ("csy  l ", "có anh lên "),
-            ("klg  ", "không  "),
+            ("kkg  ", "không  "),
             ("cs  ", "có  "),
         ],
     );
@@ -180,11 +180,11 @@ fn a_third_key_types_the_final_and_the_tone() {
     check_at(
         BianLevel::CombinedKeys,
         &[
-            ("klw", "khống "),
-            ("kld", "không "),
-            ("kld ,", "không,"),
-            ("Kld.", "Không."),
-            ("KLD ", "KHÔNG "),
+            ("kkw", "khống "),
+            ("kkd", "không "),
+            ("kkd ,", "không,"),
+            ("Kkd.", "Không."),
+            ("KKD ", "KHÔNG "),
             ("ban ", "ban "),
             ("vvtj", "việt "),
         ],
@@ -197,14 +197,14 @@ fn a_shorter_word_opens_again_as_its_full_code() {
         BianLevel::CombinedKeys,
         &[
             ("k <<", "kh"),
-            ("k <<lg ", "không "),
+            ("k <<kg ", "không "),
             ("cs<<", "c"),
-            ("y  <<l", "ô"),
-            ("kld<<", "khô"),
-            ("klw<<", "không"),
-            ("klw<<r", "khổng "),
-            ("KLW<<", "KHÔNG"),
-            ("KLW<<R", "KHỔNG "),
+            ("y  <<k", "ô"),
+            ("kkd<<", "khô"),
+            ("kkw<<", "không"),
+            ("kkw<<r", "khổng "),
+            ("KKW<<", "KHÔNG"),
+            ("KKW<<R", "KHỔNG "),
         ],
     );
 }
@@ -217,15 +217,15 @@ fn tells_a_shorter_way_right_after_the_word() {
         engine.bian_shorter_way().map(|way| (way.word, way.keys))
     };
     let some = |word: &str, keys: &str| Some((word.to_owned(), keys.to_owned()));
-    assert_eq!(way(BianLevel::Full, "klg "), None);
-    assert_eq!(way(BianLevel::Shortcuts, "klg "), some("không", "k "));
-    assert_eq!(way(BianLevel::Shortcuts, "Klg "), some("Không", "k "));
-    assert_eq!(way(BianLevel::Shortcuts, "KLG "), None);
+    assert_eq!(way(BianLevel::Full, "kkg "), None);
+    assert_eq!(way(BianLevel::Shortcuts, "kkg "), some("không", "k "));
+    assert_eq!(way(BianLevel::Shortcuts, "Kkg "), some("Không", "k "));
+    assert_eq!(way(BianLevel::Shortcuts, "KKG "), None);
     assert_eq!(way(BianLevel::Shortcuts, "yah "), some("anh", "y  "));
-    assert_eq!(way(BianLevel::Shortcuts, "klg n"), None);
+    assert_eq!(way(BianLevel::Shortcuts, "kkg n"), None);
     assert_eq!(way(BianLevel::Shortcuts, "k "), None);
     assert_eq!(way(BianLevel::Shortcuts, "vvtj"), None);
-    assert_eq!(way(BianLevel::CombinedKeys, "klgs"), some("khống", "klw"));
+    assert_eq!(way(BianLevel::CombinedKeys, "kkgs"), some("khống", "kkw"));
 }
 
 #[test]
@@ -244,7 +244,7 @@ fn types_words_with_the_space_after_a_tone_added() {
         ("vvt", "viêt"),
         ("vvtj", "việt "),
         ("vvtj ", "việt "),
-        ("vvtjklg ", "việt không "),
+        ("vvtjkkg ", "việt không "),
         ("Vvtj Nam ", "Việt Nam "),
         ("vvtj5 ", "việt 5 "),
         ("vvtj\n", "việt \n"),
@@ -263,10 +263,10 @@ fn a_mark_takes_the_place_of_the_space() {
         ("vvtj!", "việt!"),
         ("vvtj(", "việt ("),
         ("vvtj ,", "việt,"),
-        ("klg , vvtj", "không, việt "),
-        ("klg . ", "không. "),
-        ("klg !", "không !"),
-        ("klg  .", "không  ."),
+        ("kkg , vvtj", "không, việt "),
+        ("kkg . ", "không. "),
+        ("kkg !", "không !"),
+        ("kkg  .", "không  ."),
         ("git add .", "git add ."),
     ]);
 }
@@ -274,9 +274,9 @@ fn a_mark_takes_the_place_of_the_space() {
 #[test]
 fn backspace_takes_one_key() {
     check(&[
-        ("klg<", "khô"),
-        ("klg<<<", ""),
-        ("klg<<<<", ""),
+        ("kkg<", "khô"),
+        ("kkg<<<", ""),
+        ("kkg<<<<", ""),
         ("vvtjn<", "việt "),
         ("vvtjn<<", "việt"),
         ("vvtj<", "việt"),
@@ -293,9 +293,9 @@ fn backspace_opens_the_last_word_again() {
         ("nam <<", "na"),
         ("nam <<i ", "nai "),
         ("Vvtj<<S", "Viết "),
-        ("mlt <<s", "mốt "),
+        ("mkt <<s", "mốt "),
         ("j <<", "gi"),
-        ("vvtjklg <<", "việt khô"),
+        ("vvtjkkg <<", "việt khô"),
         ("vvtj<l", "việtl"),
         ("vvtj<,", "việt,"),
     ]);
@@ -447,7 +447,7 @@ fn an_english_word_before_tips_the_scale() {
 #[test]
 fn erasing_back_finds_the_words_before() {
     let cases = [
-        ("vvtj klg nam <<<<<<g ", "việt không "),
+        ("vvtj kkg nam <<<<<<g ", "việt không "),
         ("mixed nam <<<<<<r ", "mixer "),
         ("vvtjnam <<<<<<s ", "viết "),
         ("vvtq <<j", "việt "),
@@ -464,7 +464,7 @@ fn erasing_back_finds_the_words_before() {
         ("dashboard nam <<<<<<<<ard ", "dashboard "),
         // Too little is left to tell, so the keys decide anew.
         ("test <<<<<vvtj", "việt "),
-        ("test <<<<pnj ", "tợn "),
+        ("test <<<<gnj ", "tợn "),
     ];
     let mut wrong = Vec::new();
     for (keys, want) in cases {
@@ -558,7 +558,7 @@ fn letters_go_on_with_a_word_cut_short() {
     assert_eq!(erased("vvtj nam ", 6, "tj "), "việt ");
     assert_eq!(erased("vvtj nam ", 8, "vtj "), "việt ");
     assert_eq!(erased("vvtj dashboard nam ", 9, "oard "), "việt dashboard ");
-    assert_eq!(erased("vvtj dashboard ", 9, "pif "), "việt đời ");
+    assert_eq!(erased("vvtj dashboard ", 9, "gif "), "việt đời ");
 }
 
 #[test]
@@ -602,7 +602,7 @@ fn an_english_word_gets_no_space_of_its_own() {
         ("docs-site ", "docs-site "),
         ("fix(ios) ", "fix(ios) "),
         ("test/docs ", "test/docs "),
-        ("vvtj(klg) ", "việt (không) "),
+        ("vvtj(kkg) ", "việt (không) "),
     ]);
 }
 
@@ -661,7 +661,7 @@ fn tells_the_vietnamese_an_english_word_stands_for() {
     assert_eq!(kept("ios "), pair("ios ", "nhó "));
     assert_eq!(kept("Ios,"), pair("Ios,", "Nhó,"));
     assert_eq!(kept("vvtjtest "), pair("test ", "té t "));
-    assert_eq!(kept("ip "), pair("ip ", "nhơ "));
+    assert_eq!(kept("ok "), pair("ok ", "thô "));
     assert_eq!(kept("ios n"), None);
     assert_eq!(kept("ios <"), None);
     assert_eq!(kept("github "), None);
@@ -671,21 +671,21 @@ fn tells_the_vietnamese_an_english_word_stands_for() {
 #[test]
 fn adds_the_tone_a_code_lacks() {
     check(&[
-        ("mlt ", "một "),
-        ("Mlt,", "Một,"),
-        ("MLT ", "MLT "),
+        ("mkt ", "một "),
+        ("Mkt,", "Một,"),
+        ("MKT ", "MKT "),
         ("vn ", "vn "),
     ]);
     let mut engine = engine();
     engine.bian_adds_missing_tone = false;
-    assert_eq!(typed(&mut engine, "mlt "), "mlt ");
+    assert_eq!(typed(&mut engine, "mkt "), "mkt ");
 }
 
 #[test]
 fn types_one_word_in_telex() {
     check(&[
-        ("^dduwowcj klg ", "được không "),
-        ("vvtj^Ddoongf klg ", "việt Đồng không "),
+        ("^dduwowcj kkg ", "được không "),
+        ("vvtj^Ddoongf kkg ", "việt Đồng không "),
     ]);
 }
 
@@ -738,27 +738,57 @@ fn hints_at_the_keys_that_lead_to_words() {
     };
     assert!(next("").iter().any(|key| key.starts_with("o th ")));
     assert!(next("v").contains(&"v iê việc".to_owned()));
-    assert!(next("kl").contains(&"g ng không".to_owned()));
-    assert_eq!(ends("kl"), ["  khô", "s khố", "r khổ", "j khộ"]);
+    assert!(next("kk").contains(&"g ng không".to_owned()));
+    assert_eq!(ends("kk"), ["  khô", "s khố", "r khổ", "j khộ"]);
     assert_eq!(ends("Vvt"), ["s Viết", "j Việt"]);
     assert_eq!(hints("Vvt").shown, "Viêt");
     let none = hints("vvq");
     assert!(none.next.is_empty() && none.ends.is_empty());
 }
 
+struct EnglishFiles {
+    layout: BianLayout,
+    full: &'static str,
+    shortcuts: &'static str,
+    combined_keys: &'static str,
+    vietnamese_first: &'static str,
+}
+
+macro_rules! english_files {
+    ($layout:expr, $directory:literal) => {
+        EnglishFiles {
+            layout: $layout,
+            full: include_str!(concat!($directory, "english.txt")),
+            shortcuts: include_str!(concat!($directory, "english-shortcuts.txt")),
+            combined_keys: include_str!(concat!($directory, "english-combined-keys.txt")),
+            vietnamese_first: include_str!(concat!($directory, "vietnamese-first.tsv")),
+        }
+    };
+}
+
 #[test]
-fn every_line_of_the_tables_types_what_it_says() {
+fn every_english_word_of_the_tables_stays() {
+    let files = english_files!(BianLayout::ShortReach, "../bian/short-reach/");
+    english_words_stay(&files);
+}
+
+#[test]
+fn every_english_word_of_the_standard_tables_stays() {
+    english_words_stay(&english_files!(BianLayout::Standard, "../bian/"));
+}
+
+fn english_words_stay(files: &EnglishFiles) {
+    let at = |level| {
+        let mut engine = at(level);
+        engine.bian_layout = files.layout;
+        engine
+    };
+    let engine = || at(BianLevel::Full);
     let higher = [
-        (
-            BianLevel::Shortcuts,
-            include_str!("../bian/english-shortcuts.txt"),
-        ),
-        (
-            BianLevel::CombinedKeys,
-            include_str!("../bian/english-combined-keys.txt"),
-        ),
+        (BianLevel::Shortcuts, files.shortcuts),
+        (BianLevel::CombinedKeys, files.combined_keys),
     ];
-    let first = include_str!("../bian/vietnamese-first.tsv");
+    let first = files.vietnamese_first;
     let first: HashMap<&str, &str> = first.lines().filter_map(|l| l.split_once('\t')).collect();
     // The Vietnamese its keys type comes first at that level.
     let beaten = |word: &str, level: &str| first.get(word).is_some_and(|from| *from <= level);
@@ -775,7 +805,7 @@ fn every_line_of_the_tables_types_what_it_says() {
             );
         }
     }
-    let english: Vec<&str> = include_str!("../bian/english.txt").lines().collect();
+    let english: Vec<&str> = files.full.lines().collect();
     let english: Vec<&str> = (english.into_iter())
         .filter(|word| !beaten(word, "1"))
         .collect();
@@ -786,17 +816,24 @@ fn every_line_of_the_tables_types_what_it_says() {
         );
     }
     for code in include_str!("../bian/missing-tones.txt").lines() {
+        // The list has the codes of the standard layout.
+        let code = files.layout.standard(code);
         if english.contains(&&code[..code.len() - 1]) {
             continue;
         }
-        let with_tone = typed(&mut engine(), code);
+        let with_tone = typed(&mut engine(), &code);
         let without = typed(&mut engine(), &format!("{} ", &code[..code.len() - 1]));
         assert_eq!(without, with_tone, "{code}");
     }
+}
+
+#[test]
+fn every_line_of_the_next_keys_is_a_hint() {
     for line in include_str!("../bian/next-keys.tsv").lines() {
         let (keys, items) = line.split_once('\t').expect("keys and what follows them");
         let mut engine = engine();
-        typed(&mut engine, keys);
+        // The list has the keys of the standard layout.
+        typed(&mut engine, &BianLayout::default().standard(keys));
         let next = engine.bian_hints().expect("BiAn has the word").next;
         assert_eq!(next.len(), items.split(' ').count(), "{keys:?}");
     }
@@ -828,7 +865,7 @@ fn any_keys_leave_the_field_and_the_engine_in_step() {
         engine.pull_commit();
         engine.pull_field_change();
         assert_eq!(
-            typed(&mut engine, "vvtj klg."),
+            typed(&mut engine, "vvtj kkg."),
             "việt không.",
             "after {keys:?}"
         );
@@ -853,7 +890,7 @@ fn a_phrase_takes_the_place_of_its_words() {
             ("vvtjdj;", "việt đơn giản "),
             ("vvtjon;", "việt thế nào "),
             ("vvtj on;", "việt thế nào "),
-            ("klg;", "không;"),
+            ("kkg;", "không;"),
             ("vvtj;", "việt;"),
             ("dj ;", "được ;"),
             ("; ", "; "),
@@ -935,7 +972,7 @@ fn typed_with_slip(right: &str, slip: &str, rest: &str) -> Option<String> {
 #[test]
 fn typing_on_after_erasing_a_slip_is_as_without_it() {
     let words =
-        "vvtj nam klg dashboard test docs oks tli mixed ios new ver abstract 12k hcj CANON EOS";
+        "vvtj nam kkg dashboard test docs oks tki mixed ios new ver abstract 12k hcj CANON EOS";
     let words: Vec<&str> = words.split(' ').collect();
     let pick = |seed: usize, n: usize| {
         let words = (0..n).map(|i| words[(seed / 7usize.pow(i as u32) + i * 5) % words.len()]);

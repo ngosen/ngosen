@@ -107,25 +107,25 @@ namespace {
     void testWords() {
         const Case cases[] = {{"vvtj nam ", "việt nam "},
                               {"vvtjnam ", "việt nam "},
-                              {"klg<<lg ", "không "},
-                              {"vvtj, klg. ", "việt, không. "},
+                              {"kkg<<kg ", "không "},
+                              {"vvtj, kkg. ", "việt, không. "},
                               {"vvtj^", "vvtj"},
                               {"vvtj^^", "việt "},
                               {"vvtj", "việt "},
                               {"vvtj<,", "việt,"},
-                              {"vvtj (klg)", "việt (không)"},
+                              {"vvtj (kkg)", "việt (không)"},
                               {"vvtj!vvtj?", "việt!việt?"},
                               {"vvtj ,", "việt,"},
                               {"vvtj  ", "việt  "},
-                              {"klg , nam . ", "không, nam. "},
-                              {"klg /usr ", "không /usr "},
+                              {"kkg , nam . ", "không, nam. "},
+                              {"kkg /usr ", "không /usr "},
                               {"git add .", "git add ."},
                               {"cd^ ..", "cd .."},
                               {"vvtj ^Kroong, ", "việt Krông, "},
                               {"vvt^", "vvt"},
                               {"test^ ", "test "},
                               {"github ", "github "},
-                              {"vvtj ^Kroong klg ", "việt Krông không "}};
+                              {"vvtj ^Kroong kkg ", "việt Krông không "}};
         for (const auto& kind : apps()) {
             for (const auto& c : cases) {
                 // The words are in the field already, and nothing there can take them back.
@@ -147,13 +147,13 @@ namespace {
                                               {2, {"nam y  l ", "nam anh lên "}},
                                               {2, {"y  ,", "anh,"}},
                                               {2, {"y   ", "anh  "}},
-                                              {2, {"k <<lg ", "không "}},
-                                              {3, {"klw", "khống "}},
-                                              {3, {"kld<<g ", "không "}},
+                                              {2, {"k <<kg ", "không "}},
+                                              {3, {"kkw", "khống "}},
+                                              {3, {"kkd<<g ", "không "}},
                                               {4, {"on;", "thế nào "}},
                                               {4, {"dj;", "đơn giản "}},
                                               {4, {"nam dj;,", "nam đơn giản,"}},
-                                              {4, {"klg;", "không;"}},
+                                              {4, {"kkg;", "không;"}},
                                               {4, {"dj;^", "dj;"}},
                                               {4, {"dj;<<", "dj"}}};
         for (const auto& kind : apps()) {
@@ -168,6 +168,15 @@ namespace {
         check(typedAt(4, fixed, "on;,", 60), "thế nào,", "nothing deletes: a phrase still open");
     }
 
+    // The list has the codes of the standard layout, which has ô and oe, and ơ and oă, on each other's keys.
+    std::string onDefaultKeys(std::string code) {
+        const std::string_view from = "lkpg";
+        const std::string_view to   = "klgp";
+        if (code.size() > 2 && from.find(code[1]) != std::string_view::npos)
+            code[1] = to[from.find(code[1])];
+        return code;
+    }
+
     // Words picked from every code there is, a tone key running into the next word, at uneven speed.
     void testLongText() {
         std::ifstream                                    file(NGOSEN_TEST_BIAN_WORDS);
@@ -180,7 +189,7 @@ namespace {
         }
         for (std::string line; std::getline(file, line);) {
             const size_t      tab  = line.find('\t');
-            const std::string code = line.substr(0, tab);
+            const std::string code = onDefaultKeys(line.substr(0, tab));
             if (english.count(code.back() == '_' ? code.substr(0, code.size() - 1) : code) == 0)
                 words.emplace_back(code, line.substr(line.rfind('\t') + 1));
         }
@@ -236,9 +245,9 @@ namespace {
                 continue;
             for (const int gap : {25, 33, 40}) {
                 const std::string what = kind.name + ", held Backspace, " + std::to_string(gap) + " ms";
-                check(typedAt(2, kind, "klg nam <<<", gap), "không n", what);
-                check(typedAt(2, kind, "k <<lg ", gap), "khônlg ", what);
-                check(typedAt(2, kind, "klg nam <<<<<<<<<<", gap), "", what);
+                check(typedAt(2, kind, "kkg nam <<<", gap), "không n", what);
+                check(typedAt(2, kind, "k <<kg ", gap), "khônkg ", what);
+                check(typedAt(2, kind, "kkg nam <<<<<<<<<<", gap), "", what);
                 check(typedAt(2, kind, "vvtj nam <<<<<<tj ", gap), "việt ", what);
                 check(typedAt(2, kind, "vvtj dashboard nam <<<<<<<<<oard ", gap), "việt dashboard ", what);
             }
@@ -290,15 +299,15 @@ namespace {
                               {"ios ^", "nhó "},
                               {"ios ^^", "ios "},
                               {"ios,^", "nhó,"},
-                              {"ip ^", "nhơ "},
+                              {"ok ^", "thô "},
                               {"vvtj ios ^nam ", "việt nhó nam "},
                               {"mixed <<r ", "mixer "},
                               {"mixed", "mixed"},
                               {"mixed<r ", "mixer "},
                               {"vvtj mixed, nam ", "việt mixed, nam "},
                               {"mixed^", "mĩ nghê"},
-                              {"vvtj klg nam <<<<<<g ", "việt không "},
-                              {"vvtj nam klg <<<<<<<<<<s ", "viết "},
+                              {"vvtj kkg nam <<<<<<g ", "việt không "},
+                              {"vvtj nam kkg <<<<<<<<<<s ", "viết "},
                               {"dashboard nam <<<<<<<<ard ", "dashboard "},
                               {"dashb<<<hboard ", "dashboard "},
                               {"vvtj test nam <<<<<<<xt ", "việt text "},
@@ -310,7 +319,7 @@ namespace {
                               {"ios  ", "ios  "},
                               {"docs-ios ", "docs-ios "},
                               {"TV nam ", "TV nam "},
-                              {"XP ^", "XƠ "},
+                              {"OK ^", "THÔ "},
                               {"new ver ", "new ver "},
                               {"co ver ", "co vẻ "},
                               {"ios ^,", "nhó ,"}};
@@ -324,7 +333,7 @@ namespace {
         // A word already in the field stays there, with one Space after it.
         const App fixed = apps()[4];
         check(typed(fixed, "ios nam ", 60), "nhó nam ", "nothing deletes: ios");
-        check(typed(fixed, "ip nam ", 60), "ip nam ", "nothing deletes: ip");
+        check(typed(fixed, "ok nam ", 60), "ok nam ", "nothing deletes: ok");
         check(typed(fixed, "ios;", 60), "nhó;", "nothing deletes: ios;");
         check(typed(fixed, "azusaotj nam ", 60), "chấu chọt nam ", "nothing deletes: a listed word inside Vietnamese");
         check(typed(fixed, "nam docs(ios) ", 60), "nam đóc (nhó) ", "nothing deletes: docs(ios)");
@@ -337,7 +346,7 @@ namespace {
         for (const auto& kind : apps()) {
             App shows               = kind;
             shows.quirks.showsEnter = true;
-            check(typed(shows, "j\nklg\n", 60), "gì\nkhông\n", kind.name + ": Enter ends the word first");
+            check(typed(shows, "j\nkkg\n", 60), "gì\nkhông\n", kind.name + ": Enter ends the word first");
             check(typed(shows, "vvtj\nnam\n", 60), "việt \nnam\n", kind.name + ": Enter after a tone key");
         }
     }
@@ -346,7 +355,7 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().inputMethod = "BiAn";
         resources.terminalHidesInput           = true;
-        check(typed({"terminal", makeField("dbus", false, "konsole"), {}}, "klgvvtj", 60, resources), "klgvvtj", "a hidden prompt gets the keys");
+        check(typed({"terminal", makeField("dbus", false, "konsole"), {}}, "kkgvvtj", 60, resources), "kkgvvtj", "a hidden prompt gets the keys");
     }
 
     // The box shows once typing pauses, leaves with the next key and never shows at a hidden prompt.
@@ -380,12 +389,12 @@ namespace {
         const std::string way = "không: \x02k Space\x03";
         check(status("v", 60, false, 1, BianHints::Always), "After v, vowels", "hints at once");
         check(status("v", 700, false, 1, BianHints::Off), "", "no box when off");
-        check(status("klg ", 60, false, 2), way, "the shorter way right after the word");
-        check(status("klg na", 60, false, 2), way, "the shorter way stays while the next word is typed");
-        check(status("klg nam ", 60, false, 2), "", "the shorter way leaves once the next word ends");
-        check(status("klg ", 60, false, 1), "", "no shorter way at level 1");
-        check(status("klg ", 60, false, 2, BianHints::Pause, false), "", "no shorter way when turned off");
-        check(status("klg klg klg klg ", 60, false, 2), "", "a word is reminded of three times");
+        check(status("kkg ", 60, false, 2), way, "the shorter way right after the word");
+        check(status("kkg na", 60, false, 2), way, "the shorter way stays while the next word is typed");
+        check(status("kkg nam ", 60, false, 2), "", "the shorter way leaves once the next word ends");
+        check(status("kkg ", 60, false, 1), "", "no shorter way at level 1");
+        check(status("kkg ", 60, false, 2, BianHints::Pause, false), "", "no shorter way when turned off");
+        check(status("kkg kkg kkg kkg ", 60, false, 2), "", "a word is reminded of three times");
     }
 
     void testDoubleSpacePeriod() {
@@ -423,14 +432,14 @@ namespace {
             loop.pump(700);
             return app->status();
         };
-        check(status("klg ", false,
+        check(status("kkg ", false,
                      [](FakeResources& resources, ngosen::TypingState& state, FakeApp& app) {
                          resources.mutableOptions().inputMethod = "Telex";
                          state.setEngine();
                          app.type('a');
                      }),
               "", "the box leaves with BiAn");
-        check(status("klg ", false,
+        check(status("kkg ", false,
                      [](FakeResources&, ngosen::TypingState&, FakeApp& app) {
                          realMode = ngosen::Mode::Off;
                          app.type('a');
@@ -438,12 +447,12 @@ namespace {
               "", "the box leaves with Vietnamese");
         realMode = ngosen::Mode::Sen;
         check(status("v", false, [](FakeResources&, ngosen::TypingState& state, FakeApp&) { state.hideBianBox(); }), "", "no box over the mode menu");
-        check(status("klg v", true, [](FakeResources&, ngosen::TypingState&, FakeApp&) {}), "", "no box in a private field");
+        check(status("kkg v", true, [](FakeResources&, ngosen::TypingState&, FakeApp&) {}), "", "no box in a private field");
     }
 
     void testPreedit() {
         realMode = ngosen::Mode::Preedit;
-        check(typed(apps()[0], "vvtjnam klg ", 60), "việt nam không ", "preedit");
+        check(typed(apps()[0], "vvtjnam kkg ", 60), "việt nam không ", "preedit");
         check(typed(apps()[0], "vvtjn<<nam ", 60), "việtnam ", "preedit Backspace");
         // Words already in the field stay there, and no key is lost.
         check(typedAt(4, apps()[0], "nam dj;", 60), "nam được;", "preedit, a phrase that would change the word before");

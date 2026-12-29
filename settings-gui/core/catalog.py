@@ -346,7 +346,7 @@ VNI_HINTS = {
 # A line for the value in use, and its keys to try, for a setting whose values need one each.
 VALUE_HINTS = {
     "BiAnLevel": {
-        "1": (N_("One way to type each word."), "klg␣ → không    vvtj → việt"),
+        "1": (N_("One way to type each word."), "kkg␣ → không    vvtj → việt"),
         "2": (
             N_(
                 "Adds one key for 151 common words, and Space twice for 24 more. A letter on its own"
@@ -381,7 +381,7 @@ EXAMPLES = {
     "RetoneSelection": "nhanh + s → nhánh",
     "PreferEnglish": "is → is    em is → em í",
     "LockWordModifier": "tunx, Ctrl → tũn    virus, Ctrl → víu",
-    "BiAnMendTone": "mlt␣ → một",
+    "BiAnMendTone": "mkt␣ → một",
     "DoubleHyphenToEmDash": "a--b → a—b",
     "ConvertStripDiacritics": "Tiếng Việt → Tieng Viet",
 }

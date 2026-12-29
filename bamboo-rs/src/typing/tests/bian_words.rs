@@ -133,11 +133,11 @@ fn a_picked_word_goes_on_as_a_typed_one() {
         ("", "việt nam "),
         (",", "việt nam,"),
         (" ", "việt nam "),
-        ("klg", "việt nam không"),
+        ("kkg", "việt nam không"),
         ("<", "việt nam"),
         ("<<", "việt na"),
         ("<<gs", "việt náng "),
-        ("< klg", "việt nam không"),
+        ("< kkg", "việt nam không"),
         // The letters after it start a word of their own.
         ("t ", "việt nam t "),
         ("test ", "việt nam test "),
@@ -210,7 +210,7 @@ fn reads_what_the_field_shows() {
 
 #[test]
 fn picks_and_keys_leave_the_field_and_the_engine_in_step() {
-    const KEYS: &[u8] = b"vtklgaeionmtdwsfrxjsfrxj   ,.;<<<5TES!!!!!!!!!!!!";
+    const KEYS: &[u8] = b"vtkkgaeionmtdwsfrxjsfrxj   ,.;<<<5TES!!!!!!!!!!!!";
     let dir = TempDir::new("bian-pick-any");
     let store = open(&dir.learned());
     let levels = [

@@ -9,7 +9,7 @@ use super::{Rules, Space, Step, Typing, text_of};
 /// The state the same keys give in the other language.
 #[derive(Clone)]
 pub(super) struct Other {
-    typing: Typing,
+    pub(super) typing: Typing,
     /// The words that differ, as shown now and in `typing`, with the open Space.
     shown: String,
     instead: String,

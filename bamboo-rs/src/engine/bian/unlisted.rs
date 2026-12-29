@@ -82,12 +82,14 @@ pub(super) fn start(codes: &[&str], last_is_word: bool, spelling: Spelling) -> O
 }
 
 /// Points for each letter, up to `LONG`, as three letters say less than six; and for the first code.
-const LETTER_POINTS: i32 = 8;
-const LONG: usize = 8;
+const LETTER_POINTS: i32 = 12;
+const LONG: usize = 6;
 const FIRST_POINTS: i32 = 10;
+/// One start in ten has another this near, and then it is often the right one.
+const CLOSE_POINTS: i32 = 20;
 
 /// Few Vietnamese words have more, and nearly every other word does.
-const FOREIGN_POINTS: i32 = 55;
+const FOREIGN_POINTS: i32 = 70;
 
 fn points(codes: &[&str], first: usize, layout: BianLayout) -> Option<i32> {
     let codes = &codes[first..];
@@ -102,8 +104,8 @@ pub(super) fn looks_foreign(codes: &[&str], layout: BianLayout) -> bool {
     (0..codes.len()).any(|first| points(codes, first, layout) > Some(FOREIGN_POINTS))
 }
 
-/// Where in `codes` a word that is not Vietnamese may start, the likeliest first.
-pub(super) fn likely_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
+/// Where in `codes` a word that is not Vietnamese may start, with its points, the likeliest first.
+fn ranked_starts(codes: &[&str], layout: BianLayout) -> Vec<(i32, usize)> {
     let points = |first: usize| points(codes, first, layout);
     // Where all of them look Vietnamese, the last word is the one meant.
     let last = codes.len().saturating_sub(1);
@@ -112,5 +114,18 @@ pub(super) fn likely_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
         .chain((last < codes.len()).then(|| (points(last).unwrap_or(0).max(0), last)))
         .collect();
     starts.sort_by_key(|(points, first)| (-points, *first));
-    starts.into_iter().map(|(_, first)| first).collect()
+    starts
+}
+
+pub(super) fn likely_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
+    let starts = ranked_starts(codes, layout).into_iter();
+    starts.map(|(_, first)| first).collect()
+}
+
+/// The first of `likely_starts` and those nearly as likely.
+pub(super) fn close_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
+    let starts = ranked_starts(codes, layout);
+    let least = starts.first().map_or(0, |(best, _)| best - CLOSE_POINTS);
+    let close = starts.into_iter().take_while(|(points, _)| *points > least);
+    close.map(|(_, first)| first).collect()
 }

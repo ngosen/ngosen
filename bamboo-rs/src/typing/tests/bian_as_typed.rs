@@ -87,6 +87,22 @@ fn a_tap_after_a_word_gives_it_back() {
 }
 
 #[test]
+fn a_word_cut_in_two_comes_back_whole() {
+    check(&[
+        ("vvtjuesugi^", "việt uesugi", true),
+        ("cosuesugi^ nam ", "có uesugi nam ", false),
+        ("awfuesugi^", "chừ uesugi", true),
+        ("cosues^^ugi ", "có uesugi ", false),
+        // It may start elsewhere, which the next taps try before they undo it.
+        ("cosmifuesugi^", "có mì uesugi", true),
+        ("cosmifuesugi^^", "có mifuesugi", true),
+        ("cosmifuesugi^^^", "có mì tré ugi", true),
+        ("cosmifuesugi^^^^", "có mì tré trơi", false),
+        ("cosmifuesugi^^^nam ", "có mì tré uginam ", false),
+    ]);
+}
+
+#[test]
 fn a_tap_after_a_vietnamese_word_is_for_the_next() {
     check(&[
         ("cos^", "có ", true),

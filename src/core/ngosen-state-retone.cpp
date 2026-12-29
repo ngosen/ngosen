@@ -256,25 +256,28 @@ namespace ngosen {
         size_t start = s.cursor();
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
-        if ((start > 0 && isCombining(text[start - 1])) || inRawWord(text.substr(0, start)))
+        if (start > 0 && isCombining(text[start - 1]))
             return {};
         const std::u32string letters = text.substr(start, s.cursor() - start);
         if (!isRetonable(letters))
             return {};
-        std::string word = charsOf(s.text(), start, letters.size());
-        return keyChangesWord(word, sym, states) ? word : std::string();
+        std::string word      = charsOf(s.text(), start, letters.size());
+        const bool  toneStays = !engine_->options().retoneSelection && inRawWord(text.substr(0, start));
+        return keyChangesWord(word, sym, states, toneStays) ? word : std::string();
     }
 
     // A plain word is its own keys, so it may take any letter. One with marks could lose them if the word
     // came to be shown as typed.
-    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const {
+    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states, bool toneStays) const {
         CGoObject engine(newBambooEngine());
         setOption(engine.handle());
         EngineRebuildFromText(engine.handle(), word.c_str());
         EngineProcessKeyEvent(engine.handle(), sym, states);
         const UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
-        const std::string      shown  = preedit ? preedit.get() : "";
-        const size_t           length = utf8::length(word);
+        const std::string      shown = preedit ? preedit.get() : "";
+        if (toneStays && withoutToneMark(shown) == withoutToneMark(word))
+            return false;
+        const size_t length = utf8::length(word);
         if (length == word.size())
             return true;
         if (shown == word || utf8::length(shown) != length)

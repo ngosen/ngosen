@@ -928,8 +928,11 @@ namespace {
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
             check(text == "toi cúng ", "a tone key with retoning off" + where, text);
-            for (const auto& [initial, key, left] :
-                 std::vector<std::array<std::string, 3>>{{"/ban", "s", "/bans"}, {"cd ~/tan", "a", "cd ~/tana"}, {"cd /usr/ban", "s", "cd /usr/bans"}, {"va/ban", "s", "va/bán"}}) {
+            for (const auto& [initial, key, left] : std::vector<std::array<std::string, 3>>{{"/ban", "s", "/bans"},
+                                                                                            {"/tmp/edit", "or", "/tmp/editor"},
+                                                                                            {"/tmp/chòi", "w", "/tmp/chời"},
+                                                                                            {"cd /usr/ban", "s", "cd /usr/bans"},
+                                                                                            {"va/ban", "s", "va/bán"}}) {
                 text = goOnAfterErasing(mode, initial + "  ", key + " ", {}, {}, false);
                 check(text == left + " ", initial + " then " + key + " with retoning off" + where, text);
             }

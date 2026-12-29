@@ -474,7 +474,7 @@ namespace ngosen {
         // The word the last Backspace left right before the cursor, for the key to go on with. Empty when
         // the field may not show it yet or the key would only add a letter to a word whose keys are unknown.
         std::string wordErasedBackTo(uint32_t sym, uint32_t states) const;
-        bool        keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const;
+        bool        keyChangesWord(const std::string& word, uint32_t sym, uint32_t states, bool toneStays = false) const;
         // Goes on with that word in direct typing, unless the key only changes its tone.
         void        reopenWordErasedBackTo(uint32_t sym, uint32_t states);
         bool        followsRecentText() const;

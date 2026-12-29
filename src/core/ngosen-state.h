@@ -467,7 +467,6 @@ namespace ngosen {
         };
         std::optional<PlainReport> lastPlainReport_; // the last report without a selection
         void                       noteRepeatedText(const Surrounding& now);
-        Surrounding                withoutRepeats(const Surrounding& s) const;
         // The word the last Backspace left right before the cursor, for the key to go on with. Empty when
         // the field may not show it yet or the key would only add a letter to a word whose keys are unknown.
         std::string wordErasedBackTo(uint32_t sym, uint32_t states) const;

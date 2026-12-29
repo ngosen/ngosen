@@ -914,10 +914,10 @@ namespace ngosen::test {
         changed();
     }
 
-    void FakeApp::pageInserts(const std::string& before, const std::string& after) {
+    void FakeApp::pageInserts(const std::string& before, const std::string& after, size_t back) {
         const std::u32string b = utf8::decode(before);
         text_.insert(cursor_, b + utf8::decode(after));
-        cursor_ = anchor_ = cursor_ + b.size();
+        cursor_ = anchor_ = cursor_ + b.size() - back;
         changed();
     }
 

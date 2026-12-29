@@ -207,30 +207,32 @@ namespace ngosen {
         if (!last)
             return;
         const auto& [before, at] = *last;
-        const size_t added       = text.size() > before.size() ? text.size() - before.size() : 0;
+        // Inside a line the repeats go to its end, which looks the same when only the letter typed follows.
+        const auto noteEnd = [&](size_t letters) {
+            repeatsTyped_ = true;
+            if (text.compare(cursor + letters, letters, text, cursor, letters) != 0)
+                onlyRepeatsAfter_ = true;
+        };
+        const size_t added = text.size() > before.size() ? text.size() - before.size() : 0;
         if (added > 0 && added <= at && text == before.substr(0, at) + before.substr(at - added)) {
-            // Letters added behind the cursor as it goes back over the same ones are no edit a person can make.
+            if (cursor + added == at) {
+                repeatedLetters_ = added;
+                return;
+            }
             // The cursor going back is not always reported; without it, a completion shown after the cursor looks the same.
-            const bool goesBack = cursor + added == at;
-            if (goesBack || (cursor == at && repeatsTyped_)) {
-                repeatsTyped_    = true;
-                repeatedLetters_ = goesBack ? added : 0;
-                // Inside a line the repeats go to its end, which looks the same when only the letter typed follows.
-                if (before.compare(at, added, before, at - added, added) != 0)
-                    onlyRepeatsAfter_ = true;
+            if (cursor == at && repeatsTyped_) {
+                noteEnd(added);
                 return;
             }
         }
+        if (text == before && cursor == at + repeated) {
+            // Letters added behind the cursor as it goes back over the same ones and on again are no edit a person can make.
+            noteEnd(repeated);
+            return;
+        }
         // Typing and erasing leave what follows the cursor; anything else but our own edit may have moved it.
-        const bool stepsOver = text == before && cursor == at + repeated;
-        if (!stepsOver && text.substr(cursor) != before.substr(at) && unreportedCommitLength_ == 0)
+        if (text.substr(cursor) != before.substr(at) && unreportedCommitLength_ == 0)
             onlyRepeatsAfter_ = false;
-    }
-
-    Surrounding TypingState::withoutRepeats(const Surrounding& s) const {
-        if (!onlyRepeatsAfter_ || !s.isValid() || s.cursor() != s.anchor())
-            return s;
-        return Surrounding(charsOf(s.text(), 0, s.cursor()), s.cursor(), s.cursor());
     }
 
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
@@ -249,8 +251,7 @@ namespace ngosen {
             return {};
         // A late report, another field or text the app added differs from the letters erased.
         const std::u32string text = utf8::decode(s.text());
-        const std::u32string line = utf8::decode(withoutRepeats(s).text());
-        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < line.size() && isWordChar(line[s.cursor()])))
+        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (!onlyRepeatsAfter_ && s.cursor() < text.size() && isWordChar(text[s.cursor()])))
             return {};
         if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isErasedAlone))
             return {};
@@ -480,8 +481,7 @@ namespace ngosen {
         size_t      tail    = 0;
         // A click or backspace leaves nothing selected, so the key lands in the word.
         if (word.empty()) {
-            const KeyInWord found = wordAroundKey(withoutRepeats(retoneKey_->before), withoutRepeats(after), retoneKey_->text, retoneKey_->afterClick, retoneKey_->afterBackspace,
-                                                  retoneKey_->reportedSinceKey);
+            const KeyInWord found = wordAroundKey(retoneKey_->before, after, retoneKey_->text, retoneKey_->afterClick, retoneKey_->afterBackspace, retoneKey_->reportedSinceKey);
             word                  = found.word;
             typed                 = found.shown;
             tail                  = found.tail;

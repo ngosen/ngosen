@@ -296,7 +296,8 @@ namespace ngosen::test {
         // context does when the user switches apps.
         void switchToApp(const Field& field, const AppQuirks& quirks, int ms);
         // Puts text around the cursor with no key through the input method, as a paste does.
-        void pageInserts(const std::string& before, const std::string& after);
+        // Leaves the cursor `back` characters before where it would be.
+        void pageInserts(const std::string& before, const std::string& after, size_t back = 0);
         // The field now holds only this text, cursor at its end, with no key: another cell in the same context.
         void pageShowsCell(const std::string& text);
         // A key whose press reached the page before the field had focus, as the key that opens a sheet's

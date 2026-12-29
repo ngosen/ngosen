@@ -717,7 +717,8 @@ namespace {
     void testWordErasedBackToBesideRepeatedLetters() {
         bool repeats    = true;
         bool skipsSteps = false;
-        // \a selects everything, \v is Left, \f End, and at \t the editor adds an n after the cursor.
+        // \a selects everything, \v is Left, \f End, at \t the editor adds an n after the cursor and at \r
+        // Undo puts one back before the last letter.
         const auto type = [&repeats, &skipsSteps](const std::string& before, const std::string& after, const std::string& keys, int keyMs, const std::string& typedFirst = "",
                                                   size_t clickAt = 0) {
             realMode = ngosen::Mode::Sen;
@@ -745,6 +746,8 @@ namespace {
                     app->select(0, ngosen::utf8::length(app->text()));
                 else if (c == '\v')
                     app->moveCursor(app->surrounding().cursor() - 1);
+                else if (c == '\r')
+                    app->pageInserts("", "n", 1);
                 else if (c == '\t')
                     app->pageInserts("", "n");
                 else if (c == '\f')
@@ -782,6 +785,9 @@ namespace {
                 text = type("", "", keys, keyMs);
                 check(text == want, "beside repeated letters, moved by arrow keys to get " + want + where, text);
             }
+            // Clicked at its end, the word is left alone: the deletion for the tone would be dropped.
+            text = type("", "", "f", keyMs, "ban", 3);
+            check(text == "banf", "beside repeated letters, after a click at the end of a word" + where, text);
             // The letters after the new place are the line's own.
             for (const auto& [first, after, at] : std::vector<std::tuple<std::string, std::string, size_t>>{{"vui ", " hanh", 5}, {"vui hanh", "", 4}}) {
                 text = type("", after, "ban b\b\bf", keyMs, first, at);
@@ -789,9 +795,11 @@ namespace {
                       "beside repeated letters, after a click before " + (after.empty() ? "typed" : std::string("older")) + " letters" + where, text);
             }
         }
-        repeats = skipsSteps   = false;
-        const std::string text = type("", "", "ban\t b\b\bf", 60);
+        repeats = skipsSteps = false;
+        std::string text     = type("", "", "ban\t b\b\bf", 60);
         check(text == "banfn", "a letter an editor added after the cursor by itself", text);
+        text = type("", "", "bann\r b\b\bf", 60);
+        check(text == "banfnn", "a letter Undo put back after the cursor", text);
     }
 
     // Backspaces after initial, then what happens in between, then keys.

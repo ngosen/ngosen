@@ -222,7 +222,7 @@ fn count_telex_apart_while_guessing() {
 }
 
 /// Any letter after a word with marks: those that leave plain letters where typing on from the
-/// letters shown keeps the marks.
+/// letters shown keeps the marks. A tone the word cannot have leaves its keys on purpose.
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_marks_lost() {
@@ -355,6 +355,14 @@ fn count_tones_not_put_back() {
                     if back.trim_end() != *word {
                         lost.push(format!("{word} ({keys}) {other} {own}: {back}"));
                     }
+                    t.reset();
+                    // Erased while it shows as a key; a tone the word can have is no key to erase.
+                    let shown = reopening(&mut t, &format!("{keys}␣{other}"));
+                    t.reset();
+                    let back = reopening(&mut t, &format!("{keys}␣{other}⌫ "));
+                    if shown.ends_with(other) && back.trim_end() != *word {
+                        lost.push(format!("{word} ({keys}) {other} ⌫: {back}"));
+                    }
                 }
             }
         }
@@ -456,6 +464,31 @@ fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
         ..Settings::default()
     };
     assert_eq!(reopening(&mut typing(vni), "d9uoc75␣2␣5 "), "được ");
+}
+
+#[test]
+fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
+    for (keys, text) in [
+        ("dduowcj␣f⌫ ", "được "),
+        ("dduowcj␣f⌫s ", "đước "),
+        ("dduowcj␣fx⌫⌫ ", "được "),
+        ("nguowif␣s⌫ ", "người "),
+        ("vieecj␣f⌫ ", "việc "),
+        ("Nguowif␣s⌫ ", "Người "),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_key_for_the_same_tone_takes_it_off_a_reopened_word() {
+    let both = Settings {
+        input_method: "Telex + VNI".to_string(),
+        ..Settings::default()
+    };
+    for (keys, text) in [("bas␣1 ", "ba1 "), ("bas1 ", "ba1 "), ("bas␣s ", "bas ")] {
+        assert_eq!(reopening(&mut typing(both.clone()), keys), text, "{keys}");
+    }
 }
 
 #[test]

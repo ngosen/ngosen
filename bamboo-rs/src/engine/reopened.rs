@@ -6,6 +6,8 @@
 //! word alone does not say which keys gave it, and `đây` rebuilt from its letters takes an s as
 //! `days`.
 
+use bamboo_core::advanced::EffectType;
+
 use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, WordBefore, key_char};
 use crate::dry::Dry;
 use crate::text::{has_any_vietnamese_rune, without_tones};
@@ -22,6 +24,16 @@ pub(crate) struct TypedWord {
     erased_words: bool,
     may_start_sentence: bool,
     syllable_meant: bool,
+}
+
+/// A reopened word that lost its tone to a key for one it cannot have.
+#[derive(Clone)]
+pub(crate) struct ReplacedTone {
+    word: TypedWord,
+    /// The keys that gave the word its old tone.
+    keys: String,
+    /// The keys since then, up to the one that took the tone off.
+    typed: String,
 }
 
 impl BambooEngine {
@@ -113,9 +125,14 @@ impl BambooEngine {
                 let unmarked = !has_any_vietnamese_rune(&after);
                 let unused = after.strip_suffix(key) == Some(word.shown.as_str());
                 if (unmarked || unused)
-                    && let Some(keys) = self.keys_for_another_tone(&word, keys, key)
+                    && let Some(rest) = self.keys_for_another_tone(&word, keys, key)
                 {
-                    self.type_from_start(&word, &keys);
+                    self.type_from_start(&word, &rest);
+                    self.replaced_tone = Some(ReplacedTone {
+                        keys: keys.to_string(),
+                        typed: rest + key.encode_utf8(&mut [0; 4]),
+                        word,
+                    });
                     self.diacritics = rebuilt.diacritics;
                     self.next_tap = rebuilt.next_tap;
                 } else if unmarked {
@@ -132,6 +149,36 @@ impl BambooEngine {
         }
     }
 
+    /// The tone to give back once `key_val` is handled: Backspace erases the key that took it off.
+    pub(super) fn tone_put_back_by(&mut self, key_val: u32) -> Option<ReplacedTone> {
+        self.replaced_tone.as_ref()?;
+        if self.get_preedit_string().is_empty() {
+            self.replaced_tone = None;
+        }
+        if key_val != KEY_BACKSPACE {
+            return None;
+        }
+        let typed = self.raw_text();
+        self.replaced_tone.take_if(|old| old.typed == typed)
+    }
+
+    pub(super) fn put_tone_back(&mut self, old: &ReplacedTone) {
+        let (diacritics, next_tap) = (self.diacritics.clone(), self.next_tap.clone());
+        let _dry = Dry::enter();
+        self.type_from_start(&old.word, &old.keys);
+        self.diacritics = diacritics;
+        self.next_tap = next_tap;
+    }
+
+    /// The tone the key gives, 0 when it takes one off.
+    fn tone_of_key(&self, key: char) -> Option<u8> {
+        let key = key.to_ascii_lowercase();
+        let rules = self.preeditor.input_method().rules();
+        (rules.iter())
+            .find(|rule| rule.key == key && rule.effect_type == EffectType::ToneTransformation)
+            .map(|rule| rule.effect)
+    }
+
     /// What the key makes of the word.
     fn shown_after(&self, key_val: u32, state: u32) -> String {
         let mut tried = self.clone();
@@ -142,12 +189,10 @@ impl BambooEngine {
     /// The keys without the one that gave the word its tone, when `key` types another: a tone the
     /// word cannot have, as f for `được`, then leaves keys that j still makes `được` of.
     fn keys_for_another_tone(&self, word: &TypedWord, keys: &str, key: char) -> Option<String> {
-        if !self.is_tone_key(key) || self.takes_tone_off(key) {
-            return None;
-        }
+        let tone = self.tone_of_key(key).filter(|&tone| tone != 0)?;
         let (toneless, _) = without_tones(&word.shown);
         keys.char_indices().rev().find_map(|(at, old)| {
-            if !self.is_tone_key(old) || old.eq_ignore_ascii_case(&key) {
+            if self.tone_of_key(old).is_none_or(|old| old == tone) {
                 return None;
             }
             let rest = keys[..at].to_string() + &keys[at + old.len_utf8()..];

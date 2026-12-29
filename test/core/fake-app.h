@@ -50,6 +50,7 @@ namespace ngosen::test {
         bool resetsBeforeLeaving    = false; // resets the context before each of those leaves, as fcitx5 may on focus out
         bool redrawsOnlyOnDeletion  = false; // redraws after deletions but not insertions, as a plain Draft.js box in Chrome on GNOME does
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
+        bool erasesBeforeIme        = false; // acts on a typed Backspace before the input method sees it, as GLFW does under XIM
         bool keepsOneForwardedKey   = false; // applies only the first of the backspaces forwarded between edits, as LibreOffice's X11 interface does over XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
         bool erasesOnPreedit        = false; // erases a selection when a preedit shows, as GTK 4 does, not on the commit
@@ -158,6 +159,11 @@ namespace ngosen::test {
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;
+        // Reports everything typed or committed once more at the end of the line, first with the cursor back before
+        // what was typed, and keeps reporting it there though the line does not show it, as VS Code does on GNOME Wayland.
+        bool repeatsTypedText = false;
+        // Leaves out the report with the cursor before the repeated text for every third one, and sends the others twice.
+        bool skipsSomeRepeatSteps = false;
         // Reports a commit's cursor move first and shows its text this long after, as Firefox does when the
         // page is busy. A commit that comes before then shows only on the next typed key, with the cursor one
         // past the earlier commit until then.
@@ -290,7 +296,8 @@ namespace ngosen::test {
         // context does when the user switches apps.
         void switchToApp(const Field& field, const AppQuirks& quirks, int ms);
         // Puts text around the cursor with no key through the input method, as a paste does.
-        void pageInserts(const std::string& before, const std::string& after);
+        // Leaves the cursor `back` characters before where it would be.
+        void pageInserts(const std::string& before, const std::string& after, size_t back = 0);
         // The field now holds only this text, cursor at its end, with no key: another cell in the same context.
         void pageShowsCell(const std::string& text);
         // A key whose press reached the page before the field had focus, as the key that opens a sheet's
@@ -454,6 +461,11 @@ namespace ngosen::test {
         int                                 shortcuts_         = 0;
 
         std::u32string                      text_;
+        std::u32string                      repeated_;
+        size_t                              repeatedAhead_ = 0;
+        int                                 repeats_       = 0;
+        int                                 repeatsDue_    = 0;
+        void                                repeatTyped(const std::u32string& typed);
         std::optional<std::string>          announced_;
         size_t                              cursor_      = 0;
         size_t                              anchor_      = 0;

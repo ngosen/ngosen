@@ -84,11 +84,12 @@ namespace ngosen {
 
     // A terminal never shows its text, yet words are fixed there too. The last commit is trusted only for
     // a moment, since a click in Vim or tmux moves the cursor without telling us. GNOME Shell drops the
-    // backspaces we forward while the user still holds Backspace down.
+    // backspaces we forward while the user still holds Backspace down, and Minecraft erases before we see
+    // the key.
     bool TypingState::terminalHoldsLastWord() const {
         constexpr uint64_t NoticeFixUs = 5000000;
         const Field        field       = host_->field();
-        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !(ngosen::keepsLastEditPerTurn(field) || field.unnamedClient);
+        const bool         erases      = ngosen::erasesWithCommittedDel(field) || !(ngosen::keepsLastEditPerTurn(field) || field.unnamedClient || field.newerKeysOnly);
         return ngosen::monotonicUs() - lastWordAtUs_ < NoticeFixUs && mode() == Mode::Sen && ngosen::showsNoTypedText(field) && erases && typedBeforeCursor(lastWord_);
     }
 

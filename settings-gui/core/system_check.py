@@ -58,6 +58,8 @@ class Facts:
     app_names_running: bool = False
     # The running extension can watch for clicks; one from before 1.14.5 runs until the next login.
     clicks_running: bool = False
+    # KDE only: a touch screen or pen, which KWin's effects do not see. A device KWin does not tell of counts.
+    has_touch: bool = False
     # Ngó Sen has heard GNOME's portal tell the focused app; None when Ngó Sen could not be asked.
     portal_answered: bool | None = None
     has_gnome_portal: bool = False
@@ -463,6 +465,20 @@ def _click_findings(facts):
     return [Finding(TIP, title, fix, ENABLE_FORWARD_KEYS, command)]
 
 
+def _kde_click_findings(facts):
+    """Two KWin effects tell of clicks on Plasma 6, which is what has kwriteconfig6."""
+    if facts.has_touch or not facts.has_kwriteconfig:
+        return []
+    if facts.clicks_running:
+        return [Finding(OK, _("KDE tells Ngó Sen about mouse clicks"))]
+    title = _("Optional: Gõ Sen can start a new word after a mouse click. Typing works without it.")
+    fix = _(
+        "Log out and back in. If this stays, turn on Ngó Sen mouse clicks in System Settings → "
+        "Desktop Effects."
+    )
+    return [Finding(TIP, title, fix)]
+
+
 def _forward_keys_findings(facts):
     names = _app_name_findings(facts) if _needs_shell_for_app_names(facts) else []
     if not _drops_forwarded_keys(facts.gnome_shell_version):
@@ -573,7 +589,7 @@ def _desktop_findings(facts):
                     _("KDE Wayland does not need them, and the candidate window may flicker."),
                 )
             )
-        return found
+        return found + _kde_click_findings(facts)
     return _needs(
         facts,
         "QT_IM_MODULE",
@@ -939,6 +955,8 @@ def collect(dbus_handler, ngosen_version="", env=None):
     if _is_kde_wayland(facts):
         facts.started_by_kwin = _fcitx5_started_by_kwin()
         facts.kwin_keyboard_on = _kwin_keyboard_on()
+        facts.clicks_running = _kwin_watches_clicks()
+        facts.has_touch = _kwin_has_touch()
     facts.addon_replaced = runs_replaced_addon()
     facts.update_repo = update_repo.state()
     names = dbus_handler.input_method_names()
@@ -1134,6 +1152,27 @@ def _kwin_keyboard_on():
     call = [*KWIN_KEYBOARD_CALL, "org.freedesktop.DBus.Properties.Get"]
     out = _output([*call, "org.kde.kwin.VirtualKeyboard", "enabled"]).strip()
     return {"(<true>,)": True, "(<false>,)": False}.get(out)
+
+
+def _kwin_watches_clicks():
+    call = ["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/Effects"]
+    call += ["--method", "org.freedesktop.DBus.Properties.Get"]
+    loaded = _output([*call, "org.kde.kwin.Effects", "loadedEffects"])
+    return "'ngosen_click_watch'" in loaded and "'ngosen_click_tell'" in loaded
+
+
+def _kwin_has_touch():
+    path = "/org/kde/KWin/InputDevice"
+    get = ["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path"]
+    all_of = ["--method", "org.freedesktop.DBus.Properties.GetAll"]
+    names = _output([*get, path, *all_of, "org.kde.KWin.InputDeviceManager"])
+    if "'devicesSysNames'" not in names:
+        return True
+    for name in re.findall(r"'(event\d+)'", names):
+        device = _output([*get, f"{path}/{name}", *all_of, "org.kde.KWin.InputDevice"])
+        if "'touch': <false>" not in device or "'tabletTool': <false>" not in device:
+            return True
+    return False
 
 
 def _kwin_input_method(env):

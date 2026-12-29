@@ -1167,9 +1167,12 @@ pub extern "C" fn EngineComposesWith(engine: usize, key_val: u32) -> u8 {
     handles::with_engine(engine, |e| e.composes_with(key_val)).unwrap_or(false) as u8
 }
 
+/// 1 when Backspace may change more than the last character: the keys show as typed, or a reopened
+/// word gets its tone back.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineShownAsTyped(engine: usize) -> u8 {
-    handles::with_engine(engine, |e| e.shown_as_typed()).unwrap_or(false) as u8
+    handles::with_engine(engine, |e| e.shown_as_typed() || e.tone_comes_back()).unwrap_or(false)
+        as u8
 }
 
 /// 1 when `text` is one correctly spelled Vietnamese syllable exactly as written, so `cho` is one

@@ -38,6 +38,9 @@ namespace ngosen::test {
     // Reaches the mark directly: an unanswered mark followed by a check that sees a dropped deletion is
     // too rare an order to type into a fake app.
     struct StateProbe {
+        static bool keepsReport(const TypingState& state) {
+            return state.lastPlainReport_.has_value();
+        }
         static void mark(TypingState& state, const std::string& why, bool dropped, bool unanswered) {
             state.markSurroundingUntrusted(why, dropped, unanswered);
         }
@@ -502,6 +505,11 @@ namespace {
         held.quirks.erasesOnDel = true;
         text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
+        Field game         = makeField("xim", false, "java");
+        game.newerKeysOnly = true;
+        const GuessRun plays{.quirks = {.dropsOldKeyPresses = true, .erasesBeforeIme = true}, .inTerminals = true};
+        text = typeGuessingInApp(game, ngosen::Mode::Sen, "toi go phmi \b ", plays);
+        check(text == "toi gõ phím ", "minecraft: Backspace only deletes, as the game has already acted on it", text);
         bool     learned = false;
         GuessRun learns{.quirks = erases, .inTerminals = true, .learned = &learned};
         learns.quirks.showsEnter = true;
@@ -708,6 +716,128 @@ namespace {
         check(text == "cungw ", "a field that reports nothing keeps the key", text);
     }
 
+    // VS Code on GNOME Wayland reports typed letters again after the cursor, where the line holds none.
+    void testNoTextKeptFromPassword() {
+        realMode = ngosen::Mode::Sen;
+        for (const bool password : {false, true}) {
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field       = makeField("wayland", true);
+            field.password            = password;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("abc")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(20);
+            }
+            check(ngosen::test::StateProbe::keepsReport(state) != password, password ? "a password's text is not kept" : "the text of another field is", "");
+        }
+    }
+
+    void testWordErasedBackToBesideRepeatedLetters() {
+        bool repeats    = true;
+        bool skipsSteps = false;
+        // \x01 clicks one to the right, \a selects everything, \v is Left, \f End, \n Right, at \t the editor adds an n after the cursor and at \r
+        // Undo puts one back before the last letter.
+        const auto type = [&repeats, &skipsSteps](const std::string& before, const std::string& after, const std::string& keys, int keyMs, const std::string& typedFirst = "",
+                                                  size_t clickAt = 0) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "com.microsoft.VSCode.desktop"),
+                                                                                ngosen::test::AppQuirks{.repeatsTypedText = repeats, .skipsSomeRepeatSteps = skipsSteps});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->pageInserts(before, after);
+            loop.pump(100);
+            if (!typedFirst.empty()) {
+                for (const char c : typedFirst) {
+                    app->type(static_cast<uint32_t>(c));
+                    loop.pump(50);
+                }
+                app->moveCursor(clickAt);
+                g_mouse_clicked.store(true);
+                loop.pump(50);
+            }
+            for (const char c : keys) {
+                if (c == '\a')
+                    app->select(0, ngosen::utf8::length(app->text()));
+                else if (c == '\v')
+                    app->moveCursor(app->surrounding().cursor() - 1);
+                else if (c == '\r')
+                    app->pageInserts("", "n", 1);
+                else if (c == '\x01') {
+                    g_mouse_clicked.store(true);
+                    app->moveCursor(app->surrounding().cursor() + 1);
+                } else if (c == '\n')
+                    app->type(ngosen::key::Right);
+                else if (c == '\t')
+                    app->pageInserts("", "n");
+                else if (c == '\f')
+                    app->moveCursor(ngosen::utf8::length(app->text()));
+                else
+                    app->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                loop.pump(keyMs);
+            }
+            loop.pump(300);
+            g_mouse_clicked.store(false);
+            return app->text();
+        };
+        for (const auto& [keyMs, skips] : std::vector<std::pair<int, bool>>{{20, false}, {60, false}, {200, false}, {60, true}}) {
+            skipsSteps              = skips;
+            const std::string where = ", a key each " + std::to_string(keyMs) + " ms" + (skips ? ", some steps left out" : "");
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"banf b\b\bs ", "bán "}, {"tan b\b\ba ", "tân "}, {"dan t\b\bd ", "đan "}, {"cong  \b\bf ", "còng "}, {"vieet nam\b\b\b\bj ", "việt "}}) {
+                std::string text = type("", "", keys, keyMs);
+                check(text == want, "beside repeated letters: " + keys + where, text);
+                text = type("toi ", "\nabc", keys, keyMs);
+                check(text == "toi " + want + "\nabc", "beside repeated letters, a line below: " + keys + where, text);
+            }
+            std::string text = type("toi ", "abc", "ban b\b\bf", keyMs);
+            check(text == "toi banfabc", "beside repeated letters, letters really after the cursor" + where, text);
+            text = type("", "", "banf b\b\bs tan b\b\ba dan t\b\bd cong  \b\bf vieet nam\b\b\b\bj ", keyMs);
+            check(text == "bán tân đan còng việt ", "beside repeated letters, one word after another" + where, text);
+            text = type("", "", "vui \a\bban b\b\bf", keyMs);
+            check(text == "bàn", "beside repeated letters, in a field cleared before" + where, text);
+            // Moved into a word, once before just the letter typed; then back at the end.
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"xanh\v\v\v\vban b\b\bf", "banfxanh"},
+                                                                                             {"xanh\vban h\b\bf", "xanbanfh"},
+                                                                                             {"vui h\vban h\b\bf", "vui banfh"},
+                                                                                             {"xanh\v\v\f ban b\b\bf", "xanh bàn"},
+                                                                                             {"xanh\vo\f tan b\b\ba", "xanoh tân"}}) {
+                text = type("", "", keys, keyMs);
+                check(text == want, "beside repeated letters, moved by arrow keys to get " + want + where, text);
+            }
+            // Clicked at its end, the word is left alone: the deletion for the tone would be dropped.
+            text = type("", "", "f", keyMs, "ban", 3);
+            check(text == "banf", "beside repeated letters, after a click at the end of a word" + where, text);
+            // The letters after the new place are the line's own.
+            for (const auto& [first, after, at] : std::vector<std::tuple<std::string, std::string, size_t>>{{"vui ", " hanh", 5}, {"vui hanh", "", 4}}) {
+                text = type("", after, "ban b\b\bf", keyMs, first, at);
+                check(text == (after.empty() ? "vui banfhanh" : "vui  banfhanh"),
+                      "beside repeated letters, after a click before " + (after.empty() ? "typed" : std::string("older")) + " letters" + where, text);
+            }
+        }
+        repeats = skipsSteps = false;
+        std::string text     = type("", "", "ban\t b\b\bf", 60);
+        check(text == "banfn", "a letter an editor added after the cursor by itself", text);
+        text = type("", "", "bann\r b\b\bf", 60);
+        check(text == "banfnn", "a letter Undo put back after the cursor", text);
+        // Delete, Right, Undo and Right again, as if the cursor came back by itself.
+        text = type("ban ", "n", "\n\r\n\b\bf", 60);
+        check(text == "banfn", "a letter Undo put back before the cursor went right", text);
+        text = type("ban ", "n", "\n\r\x01\b\bf", 60);
+        check(text == "banfn", "a letter Undo put back before a click went right", text);
+
+        repeats = true;
+        text    = type("", "", "b\vban n\t\b\bf", 60);
+        check(text == "banfnb", "a letter an editor added inside a line that repeats", text);
+    }
+
     // Backspaces after initial, then what happens in between, then keys.
     std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
                                  const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2,
@@ -797,7 +927,15 @@ namespace {
             text = goOnAfterErasing(mode, "café  ", "n ");
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
-            check(text == "toi cungs ", "a tone key with retoning off" + where, text);
+            check(text == "toi cúng ", "a tone key with retoning off" + where, text);
+            for (const auto& [initial, key, left] : std::vector<std::array<std::string, 3>>{{"/ban", "s", "/bans"},
+                                                                                            {"/tmp/edit", "or", "/tmp/editor"},
+                                                                                            {"/tmp/chòi", "w", "/tmp/chời"},
+                                                                                            {"cd /usr/ban", "s", "cd /usr/bans"},
+                                                                                            {"va/ban", "s", "va/bán"}}) {
+                text = goOnAfterErasing(mode, initial + "  ", key + " ", {}, {}, false);
+                check(text == left + " ", initial + " then " + key + " with retoning off" + where, text);
+            }
         }
     }
 
@@ -8316,6 +8454,11 @@ namespace {
         for (const int gap : {15, 35, 55, 75, 95})
             expect("a macro typed across two repairs with Vietnamese off, " + std::to_string(gap) + " ms",
                    typedAtPace(chrome, ngosen::Mode::Off, lexical, {{"ab mtb"}, {" ", 5}, {"h", gap}, {"n ", 0}}), "ab one\n\ntwo\nthree Hanoi ");
+        const auto left = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.resetAfterAppCommit(true); };
+        for (const int gap : {45, 55}) {
+            const std::string text = typedAtPace(firefox, ngosen::Mode::Preedit, quiet, {{"ab mtn"}, {" ", gap}, {"x", 1, left}});
+            check(text.find("two") == std::string::npos && text.find('x') == std::string::npos, "line repair: Preedit in a field left, " + std::to_string(gap) + " ms", text);
+        }
         const auto same = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.focusNewFieldWith("ab one", 5); };
         for (const int gap : {45, 55}) {
             const std::string text = typedAtPace(chrome, ngosen::Mode::Sen, lexical, {{"ab mtn"}, {" ", gap}, {"x", 1, same}});
@@ -10872,6 +11015,7 @@ namespace {
             {"wayland_v2", "Alacritty", true},
             {"wayland_v2", "com.mitchellh.ghostty", true},
             {"dbus", "gnome-terminal-server", true},
+            {"dbus", "org.gnome.Terminal", true},
             {"dbus", "xfce4-terminal", true},
             {"dbus", "kgx", true},
             {"dbus", "ptyxis", true},
@@ -11165,7 +11309,39 @@ namespace {
         check(text == "thực ", "sen: a stray tone key deleted, the next one gives the word", text);
         text = type("perl<<a ");
         check(text == "pea ", "sen: backspaces into an English word keep its keys", text);
-        text = type("drawng<g ");
+        for (const bool restores : {true, false}) {
+            resources.mutableOptions().autoNonVnRestore = restores;
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"},
+                                                                                             {"dduowcj <f< ", "được "},
+                                                                                             {"dduowcj <f<<", "đượ"},
+                                                                                             {"dduowcj <f<f<", "được"},
+                                                                                             {"dduowcj <f <j ", "được "},
+                                                                                             {"nguowif <s <f ", "người "},
+                                                                                             {"mootj <f <j ", "một "},
+                                                                                             {"vieecj <f <j ", "việc "},
+                                                                                             {"cacs <f <s ", "các "},
+                                                                                             {"bieets <r <s ", "biết "},
+                                                                                             {"vieecj <fj", "việc"},
+                                                                                             {"vieecj <f <<", "việc"}}) {
+                text = type(keys);
+                check(text == want, "sen: " + keys + " gives the reopened word its tone back" + (restores ? "" : ", keys not given back"), text);
+            }
+        }
+        resources.mutableOptions().autoNonVnRestore = FakeResources{}.mutableOptions().autoNonVnRestore;
+        resources.mutableOptions().inputMethod      = "VNI";
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                 {"d9uoc75 <2 <5 ", "được "}, {"nguoi72 <1 <2 ", "người "}, {"Viet65 <2 <5 ", "Việt "}, {"d9uoc75 <2<", "được"}, {"d9uoc75 <2 <<", "được"}}) {
+            text = type(keys);
+            check(text == want, "sen: VNI " + keys + " gives the reopened word its tone back", text);
+        }
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"Viet65 <2026 ", "Việt2026 "}, {"Viet65 <20< <5 ", "Việt25 "}}) {
+            resources.mutableOptions().autoNonVnRestore = false;
+            text                                        = type(keys);
+            check(text == want, "sen: VNI " + keys + " keeps the digits", text);
+        }
+        resources.mutableOptions().autoNonVnRestore = FakeResources{}.mutableOptions().autoNonVnRestore;
+        resources.mutableOptions().inputMethod      = "Telex";
+        text                                        = type("drawng<g ");
         check(text == "drăng ", "sen: a backspace into a name whose keys start an English word keeps the name", text);
     }
 
@@ -11696,6 +11872,8 @@ int main() {
     testHornTakenBackIsNotFixed();
     testWordErasedBackToGoesOn();
     testOnlyTheWordErasedBackToGoesOn();
+    testNoTextKeptFromPassword();
+    testWordErasedBackToBesideRepeatedLetters();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

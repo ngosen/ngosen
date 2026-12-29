@@ -38,6 +38,11 @@ export class ClickWatch {
         return this._until.size > 0;
     }
 
+    // The callers to tell of a touch, which leaves the buttons up and so shows in no reading.
+    touchCallers(now) {
+        return this._watching(now) ? [...this._until.keys()] : [];
+    }
+
     // Takes one reading of the pointer. upAt is the time of the reading before, when a button now pressed was
     // still up. callers are the ones to tell of a press. interval is the time to the next reading in ms, 0 once
     // every watch ended.

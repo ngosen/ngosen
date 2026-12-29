@@ -10,6 +10,24 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.3-1] — 29/12/2026
+Sửa tiếp được chữ trước sau khi xoá lùi trong terminal, và trong VS Code, Sublime Text trên GNOME Wayland; sửa lại được dấu khi lỡ bỏ nhầm.
+Tải ở [ngosen-1.23.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.3-1).
+
+### Sửa
+
+- **Sửa chữ gõ sai** trong Minecraft Java: bấm Backspace ngay sau khi chữ được sửa không còn xoá lố một chữ. Chỉ gặp khi bật đoán dấu trong terminal. (#1741)
+- **Gõ Sen** trong Sublime Text trên GNOME Wayland: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được, như trên X11. (#1746)
+- **Gõ Sen** trong VS Code trên GNOME Wayland: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được, như trong Sublime Text. (#1749)
+- **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được: `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11 và GNOME Wayland khi bật extension; Vim vẫn như cũ. (#1754)
+- Gõ mật khẩu trong **GNOME Terminal** trên GNOME Wayland, như khi chạy `sudo`, nay luôn giữ nguyên phím đã gõ như ở terminal khác; trước đây `vieetj` thành `việt`. (#1754)
+- **Gõ Sen**: khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình khi bạn bấm chuột vào ô chữ ngay sau khi chuyển từ bộ gõ khác sang. (#1757)
+- **Gõ Sen** trên GNOME Wayland: xoá lùi về chữ trước rồi sửa tiếp trong kitty, Ptyxis, Konsole nay chạy cả khi tắt extension, trừ trên GNOME 50.0–50.3 và Ubuntu 24.04. (#1760)
+- **Gõ Sen** trên GNOME Wayland có màn hình cảm ứng: chạm sang chỗ khác rồi gõ tiếp nay không còn sửa nhầm chữ ở chỗ mới. Cần đăng nhập lại sau khi cập nhật. (#1759)
+- Telex và VNI, bấm Backspace ngay sau dấu cách để sửa dấu: lỡ bỏ nhầm dấu thì nay bỏ lại được. Trước đây `được` sửa thành dấu huyền rồi sửa lại dấu nặng ra `duơcfj`. (#1764, #1767)
+- **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#1763)
+- Xoá lùi về chữ trước rồi gõ phím dấu nay đổi được dấu cả khi tắt **Cứu dấu**: `banf b`, xoá hai lần, gõ `s` ra `bán`. Cảm ơn @os-hoanghv. (#1766)
+
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.
 Tải ở [ngosen-1.23.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.2-1).

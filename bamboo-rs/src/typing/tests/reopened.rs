@@ -330,6 +330,180 @@ fn count_twice_apart() {
     });
 }
 
+/// What digits, punctuation and tone keys make of a reopened word, to compare two builds.
+#[test]
+#[ignore = "measurement, not a check"]
+fn print_reopened_with_more() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.contains(' ') && crate::text::tone_of(w) != 0)
+        .collect();
+    let (words, lists) = (&words, &lists);
+    std::thread::scope(|s| {
+        for method in ["Telex", "VNI", "VIQR", "Telex + VNI"] {
+            for restore_non_vietnamese in [true, false] {
+                s.spawn(move || {
+                    let mut t = Typing::new(
+                        &Settings {
+                            input_method: method.to_string(),
+                            restore_non_vietnamese,
+                            ..Settings::default()
+                        },
+                        lists,
+                    );
+                    for word in words.iter().step_by(4) {
+                        for more in [
+                            "2",
+                            "3",
+                            "4",
+                            "20",
+                            "2026",
+                            "35",
+                            "?",
+                            "'",
+                            "`",
+                            "~",
+                            ".",
+                            "?.",
+                            "'s",
+                            "f",
+                            "r",
+                            "x",
+                            "fs",
+                            "rj",
+                            "f⌫",
+                            "2⌫",
+                            "?⌫",
+                            "fx⌫⌫",
+                            "n",
+                            "a",
+                            "nh",
+                            "2225",
+                            "1234",
+                            "5321",
+                            "?...",
+                            "...",
+                            "!?",
+                            "''",
+                            "?!.",
+                            "ff",
+                            "frxj",
+                            "2s",
+                            "25s",
+                            "2025f",
+                            "s2",
+                            "f25j",
+                            "2␣5",
+                            "2␣3",
+                            "2␣2026",
+                            "2␣25",
+                            "25␣1",
+                            "20⌫␣5",
+                            "2n⌫␣5",
+                            "2.␣5",
+                            "2␣s",
+                            "f␣2",
+                        ] {
+                            t.reset();
+                            let mut keys = ways(word, !method.starts_with("Telex")).remove(0);
+                            if method == "VIQR" {
+                                keys = (keys.chars())
+                                    .map(|c| {
+                                        c.to_digit(10)
+                                            .map_or(c, |n| b" '`?~.^+(d"[n as usize].into())
+                                    })
+                                    .collect();
+                            }
+                            if reopening(&mut t, &format!("{keys} ")).trim_end() != *word {
+                                continue;
+                            }
+                            t.reset();
+                            let text = reopening(&mut t, &format!("{keys}␣{more} "));
+                            println!(
+                                "MORE {method} {restore_non_vietnamese} {word} {more} = {text}"
+                            );
+                        }
+                    }
+                });
+            }
+        }
+    });
+}
+
+/// A listed word reopened for another tone, then again for its own: those that do not come back.
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_tones_not_put_back() {
+    count_tones("Telex");
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_vni_tones_not_put_back() {
+    count_tones("VNI");
+}
+
+fn count_tones(method: &str) {
+    let vni = method == "VNI";
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.contains(' ') && crate::text::tone_of(w) != 0)
+        .collect();
+    let part = |part| {
+        let mut t = Typing::new(
+            &Settings {
+                input_method: method.to_string(),
+                ..Settings::default()
+            },
+            &lists,
+        );
+        let (mut tried, mut lost) = (0, Vec::new());
+        for word in words.iter().skip(part).step_by(PARTS) {
+            for keys in ways(word, vni) {
+                let own = keys.chars().next_back().unwrap();
+                for other in if vni { "12345" } else { "sfrxj" }
+                    .chars()
+                    .filter(|&key| key != own)
+                {
+                    t.reset();
+                    if reopening(&mut t, &format!("{keys} ")).trim_end() != *word {
+                        continue;
+                    }
+                    t.reset();
+                    tried += 1;
+                    let back = reopening(&mut t, &format!("{keys}␣{other}␣{own} "));
+                    if back.trim_end() != *word {
+                        lost.push(format!("{word} ({keys}) {other} {own}: {back}"));
+                    }
+                    t.reset();
+                    // Erased while it shows as a key; a tone the word can have is no key to erase.
+                    let shown = reopening(&mut t, &format!("{keys}␣{other}"));
+                    t.reset();
+                    let back = reopening(&mut t, &format!("{keys}␣{other}⌫ "));
+                    if shown.ends_with(other) && back.trim_end() != *word {
+                        lost.push(format!("{word} ({keys}) {other} ⌫: {back}"));
+                    }
+                }
+            }
+        }
+        (tried, lost)
+    };
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..PARTS).map(|at| s.spawn(move || part(at))).collect();
+        let (mut tried, mut lost) = (0, Vec::new());
+        for done in parts {
+            let (more, found) = done.join().unwrap();
+            tried += more;
+            lost.extend(found);
+        }
+        println!(
+            "tones: tried {tried}, not put back {}\n{}",
+            lost.len(),
+            lost.join("\n")
+        );
+    });
+}
+
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_vni_apart() {
@@ -385,6 +559,143 @@ fn a_reopened_word_goes_on_from_its_keys() {
         ("baos␣s␣r.", "baosr."),
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
+    for (keys, text) in [
+        ("nguowif␣s␣f ", "người "),
+        ("nguowif␣sf ", "người "),
+        ("dduowcj␣f␣j ", "được "),
+        ("nuocws␣f␣s ", "nước "),
+        ("mootj␣f␣j ", "một "),
+        ("bieets␣r␣s ", "biết "),
+        ("hocj␣f␣j ", "học "),
+        ("vieecj␣f␣j ", "việc "),
+        ("vieecj␣f␣r␣j ", "việc "),
+        ("vieecj␣frj ", "việc "),
+        ("vieecj␣fj", "việc"),
+        ("Nguowif␣s␣f ", "Người "),
+        ("cacs␣z", "cac"),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
+    for (keys, text) in [
+        ("dduowcj␣f⌫ ", "được "),
+        ("dduowcj␣f⌫s ", "đước "),
+        ("dduowcj␣fx⌫⌫ ", "được "),
+        ("nguowif␣s⌫ ", "người "),
+        ("vieecj␣f⌫ ", "việc "),
+        // The next key finds the word as it was before the wrong one.
+        ("mootj␣j ", "một "),
+        ("mootj␣f⌫j ", "một "),
+        ("dduowcj␣f⌫f⌫ ", "được "),
+        ("Nguowif␣s⌫ ", "Người "),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_vni_word_reopened_twice_takes_the_right_tone_after_a_wrong_digit() {
+    for restore_non_vietnamese in [true, false] {
+        for (keys, text) in [
+            ("d9uoc75␣2␣5 ", "được "),
+            ("nguoi72␣1␣2 ", "người "),
+            ("Viet65␣2␣5 ", "Việt "),
+            ("Viet65␣2␣1 ", "Viết "),
+            ("Viet65␣2⌫ ", "Việt "),
+            ("d9uoc75␣2⌫ ", "được "),
+            ("d9uoc75␣2␣⌫ ", "được "),
+        ] {
+            let settings = Settings {
+                input_method: "VNI".to_string(),
+                restore_non_vietnamese,
+                ..Settings::default()
+            };
+            assert_eq!(reopening(&mut typing(settings), keys), text, "{keys}");
+        }
+    }
+}
+
+#[test]
+fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
+    for (method, keys, text) in [
+        ("VNI", "Viet65␣2026 ", "Việt2026 "),
+        ("VNI", "Viet65␣2225 ", "Việt2225 "),
+        ("VNI", "Viet65␣25 ", "Việt25 "),
+        ("VNI", "Viet65␣2n⌫␣5 ", "Việt25 "),
+        ("VNI", "Viet65␣2␣3␣5 ", "Việt235 "),
+        ("VNI", "Viet65␣2␣05 ", "Việt205 "),
+        ("VNI", "Viet65␣20⌫␣5 ", "Việt25 "),
+        ("VIQR", "ho.c␣? ", "học? "),
+        ("VIQR", "ca'c␣? ", "các? "),
+        ("VIQR", "ho.c␣?... ", "học?... "),
+        ("Telex + VNI", "Viet65␣25s ", "Việt25s "),
+        ("Telex + VNI", "Viet65␣2s ", "Việt2s "),
+        ("Telex + VNI", "Viet65␣25␣s ", "Việt25s "),
+    ] {
+        let settings = Settings {
+            input_method: method.to_string(),
+            restore_non_vietnamese: false,
+            ..Settings::default()
+        };
+        assert_eq!(reopening(&mut typing(settings), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
+    let mut t = telex();
+    assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "việc ");
+    t.reopen_committed("việc");
+    t.key(key_of('⌫'));
+    assert_eq!(t.preedit(), "việ");
+}
+
+#[test]
+fn a_digit_after_a_late_tone_goes_alone_when_committed_without_a_key() {
+    for (more, text) in [("⌫", "Việtf"), ("j", "Việtf2j")] {
+        let mut t = typing(Settings {
+            restore_non_vietnamese: false,
+            ..Settings::default()
+        });
+        assert_eq!(reopening(&mut t, "Vieetj␣f2"), "Việtf2");
+        t.commit_word();
+        assert_eq!(t.take_commit(), "Việtf2");
+        t.reopen_committed("Việtf2");
+        assert_eq!(reopening(&mut t, more), text, "{more}");
+    }
+}
+
+#[test]
+fn backspace_after_a_macro_gives_no_reopened_word_back() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("hocf", "example")], true)));
+    assert_eq!(reopening(&mut t, "hocj␣f␣⌫"), "exampl");
+}
+
+#[test]
+fn a_key_for_the_same_tone_takes_it_off_a_reopened_word() {
+    let both = Settings {
+        input_method: "Telex + VNI".to_string(),
+        ..Settings::default()
+    };
+    for (keys, text) in [
+        ("bas␣1 ", "ba1 "),
+        ("bas1 ", "ba1 "),
+        ("bas␣s ", "bas "),
+        ("bas␣1⌫ ", "ba "),
+    ] {
+        assert_eq!(reopening(&mut typing(both.clone()), keys), text, "{keys}");
     }
 }
 

@@ -1,3 +1,15 @@
+fcitx5-ngosen (1:1.23.3-1) unstable; urgency=medium
+
+  * Direct typing in terminals, at the prompt and in the chat boxes of Claude Code and Codex: a word erased back to can be changed again (#1754), on GNOME Wayland (#1760) and KDE Plasma 6 Wayland (#1763) too.
+  * The same works in Sublime Text (#1746) and VS Code (#1749) on GNOME Wayland.
+  * A tone key changes the tone of a word erased back to when changing the tone of a selected word is off (#1766, thanks to os-hoanghv).
+  * Telex and VNI: after a wrong tone on a word opened again with Backspace, the right one can still be typed (#1764, #1767).
+  * Passwords typed in GNOME Terminal on GNOME Wayland stay as typed (#1754).
+  * On GNOME Wayland, touching another place in the text no longer lets the next keys change the wrong word (#1759).
+  * The input method popup no longer stays on screen after a click right after switching (#1757), and Backspace after a corrected typo in Minecraft Java no longer erases a letter too many (#1741).
+
+ -- Nguyen Phi <nguyenphidt@gmail.com>  Tue, 29 Dec 2026 21:30:00 +0700
+
 fcitx5-ngosen (1:1.23.2-1) unstable; urgency=medium
 
   * Direct typing: a word erased back to can be changed again in apps on X11 that do not report their text, such as Teams, VS Code and Sublime Text (#1729).

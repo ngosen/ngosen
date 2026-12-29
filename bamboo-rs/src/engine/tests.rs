@@ -6672,6 +6672,19 @@ fn reopen(e: &mut BambooEngine, word: &str) {
 }
 
 #[test]
+fn a_custom_key_that_removes_tones_works_on_a_reopened_word() {
+    let rules = std::collections::HashMap::from([("s", "DauSac"), ("t", "XoaDauThanh")]);
+    let method = InputMethod::from_definition("Custom", &rules);
+    let mut e = BambooEngine::new(method, Arc::default(), Arc::default());
+    e.spell_check_with_dicts = false;
+    type_keys(&mut e, "bas ");
+    assert_eq!(e.pull_commit(), "bá ");
+    reopen(&mut e, "bá");
+    type_keys(&mut e, "t");
+    assert_eq!(e.preedit_text, "ba");
+}
+
+#[test]
 fn a_word_reopened_before_its_run_ends_is_learned_once() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);

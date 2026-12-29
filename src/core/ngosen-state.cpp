@@ -1269,6 +1269,8 @@ namespace ngosen {
         if (userKey && editInFlight())
             recentWordUnsure_ = true;
         keySentBack_ = false;
+        if (userKey)
+            noteTerminalKey(keyEvent);
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
@@ -2341,6 +2343,8 @@ namespace ngosen {
             keepLastWordAtFocusOut();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
+            if (lineRepair_)
+                leaveLineRepair(true);
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))
@@ -2412,6 +2416,7 @@ namespace ngosen {
             }
             case ngosen::Mode::Sen: {
                 host_->resetPanel();
+                host_->refreshPanel();
                 break;
             }
             default: {
@@ -2546,6 +2551,9 @@ namespace ngosen {
         dropRetoneKey();
         forgetKeysWhileOff();
         clearAllBuffers();
+        // The Enter that ends a word typed as is, such as a path, may come while input is hidden.
+        slashWord_    = false;
+        afterWordEnd_ = true;
         if (mode() == ngosen::Mode::Preedit) {
             host_->resetPanel();
             host_->refreshPanel();

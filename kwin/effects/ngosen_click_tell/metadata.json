@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Ngó Sen contributors" }],
+        "Category": "Tools",
+        "Description": "Passes on what \"Ngó Sen mouse clicks\" sees.",
+        "EnabledByDefault": true,
+        "Id": "ngosen_click_tell",
+        "License": "GPL-3.0-or-later",
+        "Name": "Ngó Sen mouse clicks (D-Bus)",
+        "Website": "https://github.com/ngosen/ngosen"
+    },
+    "X-KWin-Internal": true,
+    "X-Plasma-API": "declarativescript"
+}

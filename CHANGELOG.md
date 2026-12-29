@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.3-1] — 29/12/2026
+Sửa tiếp được chữ trước sau khi xoá lùi trong terminal, và trong VS Code, Sublime Text trên GNOME Wayland; sửa lại được dấu khi lỡ bỏ nhầm.
+Tải ở [ngosen-1.23.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.3-1).
+
 ### Sửa
 
 - **Sửa chữ gõ sai** trong Minecraft Java: bấm Backspace ngay sau khi chữ được sửa không còn xoá lố một chữ. Chỉ gặp khi bật đoán dấu trong terminal. (#1741)

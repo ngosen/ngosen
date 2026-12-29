@@ -135,6 +135,11 @@ target_link_libraries(core_pty PRIVATE ngosen_core util)
 add_test(NAME core_pty COMMAND core_pty)
 set_tests_properties(core_pty PROPERTIES LABELS "unit;core" TIMEOUT 30)
 
+add_executable(core_terminal_programs core-terminal-programs.cpp)
+target_link_libraries(core_terminal_programs PRIVATE ngosen_core util)
+add_test(NAME core_terminal_programs COMMAND core_terminal_programs)
+set_tests_properties(core_terminal_programs PROPERTIES LABELS "unit;core" TIMEOUT 30)
+
 # How each replacement in these tests deletes and ends, so code that moves them can show it changes none.
 foreach (name core_typing core_fuzz core_retype core_retone)
     add_test(NAME ${name}_record

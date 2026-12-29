@@ -1642,6 +1642,16 @@ msgid "GNOME tells Ngó Sen about mouse clicks"
 msgstr "GNOME báo cho Ngó Sen mỗi lần bấm chuột"
 
 #: settings-gui/core/system_check.py
+msgid "KDE tells Ngó Sen about mouse clicks"
+msgstr "KDE báo cho Ngó Sen mỗi lần bấm chuột"
+
+#: settings-gui/core/system_check.py
+msgid ""
+"Log out and back in. If this stays, turn on Ngó Sen mouse clicks in System Settings → "
+"Desktop Effects."
+msgstr "Đăng xuất rồi đăng nhập lại. Nếu vẫn thấy dòng này, bật “Ngó Sen: cú bấm chuột” trong Cài đặt hệ thống → Hiệu ứng màn hình."
+
+#: settings-gui/core/system_check.py
 msgid "Optional: Gõ Sen can start a new word after a mouse click. Typing works without it."
 msgstr "Không bắt buộc: Gõ Sen có thể bắt đầu từ mới sau mỗi lần bấm chuột. Không bật vẫn gõ bình thường."
 

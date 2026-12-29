@@ -152,6 +152,10 @@ namespace ngosen::test {
         }
         // As the fcitx5 shell does, a terminal hiding input gets the key without the typing logic.
         const bool hidden = state_->passesHiddenInput();
+        if (sym == key::BackSpace && quirks_.erasesBeforeIme) {
+            lastBackSpaceAt_ = time;
+            eraseBefore(1);
+        }
         if (!hidden)
             handleKey(down);
         if (std::exchange(showsOnNextKey_, false)) {
@@ -173,6 +177,8 @@ namespace ngosen::test {
                 later(keyDelayMs(), [this, soft = state == modifier::Shift] { insert(soft ? U"\u2028" : U"\n", true); });
             else if ((sym == key::Tab || sym == key::ISO_Left_Tab) && quirks_.showsTab)
                 later(quirks_.lagMs, [this, back = sym == key::ISO_Left_Tab || (state & modifier::Shift) != 0U] { insert(back ? U"⇤" : U"⇥", true); });
+            else if (sym == key::BackSpace && quirks_.erasesBeforeIme)
+                noteTypedKey();
             else if (sym == key::BackSpace) {
                 lastBackSpaceAt_ = time;
                 later(quirks_.lagMs, [this] {
@@ -654,6 +660,11 @@ namespace ngosen::test {
     }
 
     void FakeApp::deleteSurrounding(int offset, unsigned int size) {
+        // VS Code drops a deletion while it still handles a letter, and takes as many of the repeated ones along.
+        if (repeatsDue_ > 0)
+            return;
+        if (cursor_ == text_.size() || text_[cursor_] == U'\n')
+            repeated_.erase(0, size);
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
@@ -904,10 +915,10 @@ namespace ngosen::test {
         changed();
     }
 
-    void FakeApp::pageInserts(const std::string& before, const std::string& after) {
+    void FakeApp::pageInserts(const std::string& before, const std::string& after, size_t back) {
         const std::u32string b = utf8::decode(before);
         text_.insert(cursor_, b + utf8::decode(after));
-        cursor_ = anchor_ = cursor_ + b.size();
+        cursor_ = anchor_ = cursor_ + b.size() - back;
         changed();
     }
 
@@ -981,6 +992,12 @@ namespace ngosen::test {
 
     Surrounding FakeApp::surrounding() const {
         const Surrounding whole = wholeText();
+        if (!repeated_.empty() && whole.isValid() && whole.cursor() == whole.anchor()) {
+            std::u32string text = utf8::decode(whole.text());
+            text.insert(std::min(text.find(U'\n', whole.cursor()), text.size()), repeated_);
+            const auto cursor = static_cast<unsigned int>(whole.cursor() - std::min<size_t>(repeatedAhead_, whole.cursor()));
+            return Surrounding(encode(text), cursor, cursor);
+        }
         if (!quirks_.reportsCursorLine || !whole.isValid() || whole.cursor() != whole.anchor())
             return whole;
         const std::u32string text   = utf8::decode(whole.text());
@@ -1120,6 +1137,8 @@ namespace ngosen::test {
         anchor_ = cursor_;
         completeWord();
         changed();
+        if (quirks_.repeatsTypedText && !text.empty())
+            repeatTyped(text);
         hidesSpace_ = quirks_.capitalizesOnSpace && !text.empty() && text.back() == U' ';
         if (hidesSpace_ && !text_.empty() && text_[0] >= U'a' && text_[0] <= U'z') {
             text_[0] -= U'a' - U'A';
@@ -1148,6 +1167,23 @@ namespace ngosen::test {
                 cursor_ = anchor_ = 0;
                 changed();
             });
+    }
+
+    void FakeApp::repeatTyped(const std::u32string& typed) {
+        ++repeatsDue_;
+        later(quirks_.reportDelayMs + 5, [this, typed] {
+            // At the end of the line, whatever its last letters are.
+            const size_t end = std::min(text_.find(U'\n', cursor_), text_.size());
+            repeated_.insert(0, text_.substr(end - std::min(end, typed.size()), typed.size()));
+            const bool skips = ++repeats_ % 3 == 0 && quirks_.skipsSomeRepeatSteps;
+            for (const size_t ahead : {skips ? size_t{0} : typed.size(), size_t{0}}) {
+                repeatedAhead_ = ahead;
+                state_->surroundingUpdated();
+                if (quirks_.skipsSomeRepeatSteps)
+                    state_->surroundingUpdated();
+            }
+            --repeatsDue_;
+        });
     }
 
     void FakeApp::noteTypedKey() {

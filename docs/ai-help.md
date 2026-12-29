@@ -206,6 +206,9 @@ Some of these, with fixes, are in the README under
 - If a word in "Gạch chân" (Preedit) in a native Wayland app disappears on a window switch on GNOME 48 or
   later, check that the Ngó Sen GNOME Shell extension (`forward-keys@ngosen.github.io`) is enabled.
   With it on, the word is kept for the original window and typed there when the user returns.
+- On KDE Wayland, erasing back to the word before in a terminal and changing its marks needs Plasma 6, a login
+  after the update and "Ngó Sen mouse clicks" on in System Settings → Desktop Effects. It is off on a
+  computer with a touch screen or pen.
 - Firefox on GNOME Wayland types underlined (Preedit) while the GNOME extension is off, since Firefox reports
   clicks too late for Gõ Sen. Turn the extension on, or pick Gõ Sen for Firefox in the mode menu.
 - In "Gạch chân" (Preedit) in Firefox on GNOME Wayland, Backspace right after Space reopens the word

@@ -501,6 +501,9 @@ pub struct BambooEngine {
     last_typed: Option<reopened::TypedWord>,
     /// The word just reopened, to type again by its keys once a key goes on with it.
     type_again: Option<reopened::TypedWord>,
+    /// A tone key the reopened word did not take, and the same once committed.
+    late_tone: Option<reopened::LateTone>,
+    last_late_tone: Option<reopened::LateTone>,
     /// The keys of the word being committed are no longer the short ones typed.
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
@@ -771,6 +774,8 @@ impl BambooEngine {
             space_slip: space_slip::SpaceSlip::default(),
             last_typed: None,
             type_again: None,
+            late_tone: None,
+            last_late_tone: None,
             short_word_spelled_out: false,
             keys_guessed: false,
             taps: Vec::new(),
@@ -2575,6 +2580,7 @@ impl BambooEngine {
         if let Some(used) = self.telex_word_key(key_val, state) {
             return used;
         }
+        let word_put_back = self.settle_late_tone(key_val, state);
         self.type_reopened_before(key_val, state);
         self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
@@ -2603,6 +2609,10 @@ impl BambooEngine {
         let between_words = self.preedit_text.is_empty();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
+        if let Some(word) = word_put_back {
+            self.reopen_again(word);
+        }
+        self.end_key_of_late_tone();
         self.note_tap();
         // A key between words separates them; the space that ended the word is not one.
         if between_words
@@ -3350,6 +3360,8 @@ impl BambooEngine {
             self.forget_slips();
             self.last_typed = None;
             self.type_again = None;
+            self.late_tone = None;
+            self.last_late_tone = None;
         }
         if private && !self.private_field {
             if let Some(d) = self.diacritics_mut() {
@@ -3793,6 +3805,7 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        self.reopen_late_tone(text);
         self.type_again = typed.filter(|_| taken_back.is_none() && put_back.is_none());
         // A word begun by a key put back stays as typed when reopened.
         self.hold_rebuilt_word(put_back);
@@ -3837,6 +3850,7 @@ impl BambooEngine {
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
         self.type_again = None;
+        self.late_tone = None;
         self.keys_guessed = true;
         self.forget_slips();
         let opens = self.opens_word();

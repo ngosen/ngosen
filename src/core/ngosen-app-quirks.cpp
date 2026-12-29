@@ -205,8 +205,8 @@ namespace ngosen {
         const std::string name = appName(field);
         if (field.frontend == "xim" && name == "xterm")
             return true;
-        for (const char* terminal :
-             {"org.kde.konsole", "konsole", "kitty", "Alacritty", "alacritty", "com.mitchellh.ghostty", "gnome-terminal-server", "xfce4-terminal", "kgx", "ptyxis"}) {
+        for (const char* terminal : {"org.kde.konsole", "konsole", "kitty", "Alacritty", "alacritty", "com.mitchellh.ghostty", "gnome-terminal-server", "org.gnome.Terminal",
+                                     "xfce4-terminal", "kgx", "ptyxis"}) {
             if (name == terminal)
                 return true;
         }

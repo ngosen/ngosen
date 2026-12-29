@@ -77,6 +77,8 @@ rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/applications/io.github.ngosen.NgoSen.Settings.desktop
 %{_datadir}/metainfo/io.github.ngosen.NgoSen.metainfo.xml
 %{_datadir}/gnome-shell/extensions/forward-keys@ngosen.github.io/
+%{_datadir}/kwin/effects/ngosen_click_tell/
+%{_datadir}/kwin/effects/ngosen_click_watch/
 
 %{_datadir}/icons/hicolor/scalable/apps/*fcitx-ngosen*.svg
 %{_datadir}/icons/hicolor/scalable/apps/ngosen.svg

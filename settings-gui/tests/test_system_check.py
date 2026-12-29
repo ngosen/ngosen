@@ -282,6 +282,58 @@ class EvaluateTest(unittest.TestCase):
         # Only a tip: the machine is still ready.
         self.assertEqual(system_check.problems(found("46.0", "INACTIVE")), [])
 
+    def test_kde_wayland_tells_whether_clicks_reach_ngosen(self):
+        def found(**more):
+            more = {"has_kwriteconfig": True, **more}
+            session = more.pop("session", "wayland")
+            return titles(system_check.steps(facts(session, "KDE", **more)))
+
+        told = "KDE tells Ngó Sen about mouse clicks"
+        self.assertIn(told, found(clicks_running=True))
+        self.assertNotIn(CLICK_TIP, found(clicks_running=True))
+        self.assertIn(CLICK_TIP, found())
+        # Touches go untold there, so clicks are not used either.
+        for running in (True, False):
+            touch = found(clicks_running=running, has_touch=True)
+            self.assertNotIn(told, touch)
+            self.assertNotIn(CLICK_TIP, touch)
+        # Plasma 5 cannot load the effects, and X11 apps report clicks themselves.
+        self.assertNotIn(CLICK_TIP, found(has_kwriteconfig=False))
+        self.assertNotIn(CLICK_TIP, found(session="x11"))
+
+    def test_reads_kwin_effects_and_touch_devices(self):
+        mouse = "({'touch': <false>, 'tabletTool': <false>},)\n"
+        outputs = {
+            "loadedEffects": "(<['ngosen_click_watch', 'ngosen_click_tell']>,)\n",
+            "InputDevice": "({'devicesSysNames': <['event1', 'event5']>},)\n",
+            "event1": mouse,
+            "event5": mouse,
+        }
+
+        def run(cmd, **kw):
+            path = cmd[cmd.index("--object-path") + 1] if "--object-path" in cmd else ""
+            out = outputs.get(cmd[-1]) or outputs.get(path.rpartition("/")[2], "")
+            return subprocess.CompletedProcess(cmd, 0, stdout=out)
+
+        def collected():
+            env = {"XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland"}
+            with mock.patch.object(system_check.subprocess, "run", side_effect=run):
+                f = system_check.collect(FakeDBusHandler(), env=env)
+            return f.clicks_running, f.has_touch
+
+        self.assertEqual(collected(), (True, False))
+        outputs["loadedEffects"] = "(<['blur', 'ngosen_click_tell']>,)\n"
+        self.assertEqual(collected(), (False, False))
+        # The engine does not use the clicks with any of these either.
+        for device in (mouse.replace("'touch': <false>", "'touch': <true>"), "", mouse[:18]):
+            outputs["event5"] = device
+            self.assertTrue(collected()[1], device)
+        outputs["event5"] = mouse.replace("'tabletTool': <false>", "'tabletTool': <true>")
+        self.assertTrue(collected()[1])
+        outputs["event5"] = mouse
+        outputs["InputDevice"] = ""
+        self.assertTrue(collected()[1])
+
     def test_optional_step_is_not_a_problem(self):
         tip = system_check.Finding(
             system_check.TIP, "tip", "", system_check.ENABLE_FORWARD_KEYS, "cmd"

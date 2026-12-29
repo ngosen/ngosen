@@ -57,7 +57,8 @@ find_package(Fcitx5Core ${REQUIRED_FCITX_VERSION} REQUIRED)
 find_package(Fcitx5ModuleDBus)
 if (Fcitx5ModuleDBus_FOUND)
     add_definitions(-DNGOSEN_HAS_DBUS)
-    list(APPEND ngosen_fcitx_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-dbus-object.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-unnamed-clients.cpp)
+    list(APPEND ngosen_fcitx_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-dbus-object.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-unnamed-clients.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ngosen-kwin-clicks.cpp)
     set(NGOSEN_DBUS_MODULE Fcitx5::Module::DBus)
     # fcitx5 on sd-bus hands out sd_bus_message pointers, which tell a message's serial on fcitx5
     # versions that do not.
@@ -123,6 +124,9 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.ngosen.NgoSen.metainfo.xml"
 
 # Names the focused app for fcitx5 before 5.1.22 and delivers forwarded keys on GNOME 50.0-50.3.
 install(DIRECTORY gnome-shell/forward-keys@ngosen.github.io DESTINATION ${CMAKE_INSTALL_DATADIR}/gnome-shell/extensions)
+
+# Tell mouse presses on KDE Wayland, where an app tells the input method of none.
+install(DIRECTORY kwin/effects/ngosen_click_watch kwin/effects/ngosen_click_tell DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/effects)
 
 # The engine holds these word lists itself, so only their notices are installed.
 file(GLOB NGOSEN_BUILT_IN_LIST_LICENSES CONFIGURE_DEPENDS bamboo-rs/src/engine/*.license)

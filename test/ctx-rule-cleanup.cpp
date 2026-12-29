@@ -193,7 +193,7 @@ namespace {
             fcitx::KeyEvent key(context.get(), fcitx::Key(sym), false);
             engine.keyEvent(entry, key);
         }
-        engine.shellPointerPressed(ngosen::monotonicUs() + 1);
+        engine.shellPointerPressed(ngosen::monotonicUs() + 1, "a test");
         fcitx::KeyEvent afterClick(context.get(), fcitx::Key(FcitxKey_e), false);
         engine.keyEvent(entry, afterClick);
         check(!context->commits().empty() && context->commits().back() == "vie", "Expected a click told by the extension to end the word");
@@ -206,7 +206,7 @@ namespace {
         const uint64_t  upAt = ngosen::monotonicUs();
         fcitx::KeyEvent sinceUp(context.get(), fcitx::Key(FcitxKey_e), false);
         engine.keyEvent(entry, sinceUp);
-        engine.shellPointerPressed(upAt);
+        engine.shellPointerPressed(upAt, "a test");
         for (const auto sym : {FcitxKey_e, FcitxKey_t, FcitxKey_j, FcitxKey_space}) {
             fcitx::KeyEvent key(context.get(), fcitx::Key(sym), false);
             engine.keyEvent(entry, key);

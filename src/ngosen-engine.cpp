@@ -20,6 +20,9 @@
 #include "ngosen-clock.h"
 #include "ngosen-fcitx-host.h"
 #include "ngosen-gnome-shell.h"
+#ifdef NGOSEN_HAS_DBUS
+#include "ngosen-kwin-clicks.h"
+#endif
 #include "ngosen-gnome-apps.h"
 #include "ngosen-app-quirks.h"
 #include "ngosen-migration.h"
@@ -523,7 +526,11 @@ namespace fcitx {
             shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
             gnomeShell_       = std::make_unique<ngosen::GnomeShellWatcher>(
                 dbusAddon->call<IDBusModule::bus>(), instance_->eventLoop(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
-                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); }, [this](bool untold) { shellClicksUntoldChanged(untold && shellTellsClicks_); });
+                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs, "the GNOME Shell extension"); },
+                [this](bool untold) { shellClicksUntoldChanged(untold && shellTellsClicks_); });
+            // Taken as pressed now: one told late then ends the word being typed, while one dropped could leave a word to be changed in the wrong place.
+            if (shellTellsClicks_)
+                kwinClicks_ = std::make_unique<ngosen::KWinClickWatcher>(dbusAddon->call<IDBusModule::bus>(), [this] { shellPointerPressed(ngosen::monotonicUs(), "KWin"); });
         }
 #endif
 
@@ -1068,6 +1075,8 @@ namespace fcitx {
         // The extension reads the buttons at least every 50 ms, shorter than people hold a click.
         if (shellTellsClicks_ && gnomeShell_ && gnomeShell_->tellsClicks())
             return true;
+        if (kwinClicks_ && kwinClicks_->tellsClicks())
+            return true;
 #endif
         return x11_clicks_watched.load(std::memory_order_acquire) && field.x11Window && (field.frontend == "xim" || field.frontend == "dbus");
     }
@@ -1293,8 +1302,10 @@ namespace fcitx {
 
 #ifdef NGOSEN_HAS_DBUS
         // A typed letter leaves a word that a click, which a Wayland app tells no one, would strand.
-        if (shellTellsClicks_ && !keyEvent.isRelease() && keyEvent.key().isSimple())
+        if (shellTellsClicks_ && !keyEvent.isRelease() && keyEvent.key().isSimple()) {
             gnomeShell_->watchClicks();
+            kwinClicks_->watchClicks();
+        }
 #endif
 
         // A terminal password prompt gets the keys as typed, and they stay out of the typing log.
@@ -2556,13 +2567,13 @@ namespace fcitx {
         return apps;
     }
 
-    void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
+    void NgoSenEngine::shellPointerPressed(uint64_t upAtUs, const std::string& teller) {
         switch (ngosen::shellPressAction(upAtUs, lastKeyPressUs_, lastX11ClickUs_.load(std::memory_order_acquire))) {
-            case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report"); return;
-            case ngosen::ShellPress::Duplicate: NGOSEN_DEBUG("Pointer pressed, told by the GNOME Shell extension after the X server did"); return;
+            case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by " + teller + " after a later key; left to the app's report"); return;
+            case ngosen::ShellPress::Duplicate: NGOSEN_DEBUG("Pointer pressed, told by " + teller + " after the X server did"); return;
             case ngosen::ShellPress::Handle: break;
         }
-        NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension");
+        NGOSEN_INFO("Pointer pressed, told by " + teller);
         needEngineReset.store(true, std::memory_order_release);
         g_mouse_clicked.store(true, std::memory_order_release);
         pointerClicked();

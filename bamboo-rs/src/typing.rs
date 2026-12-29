@@ -604,6 +604,22 @@ impl Typing {
         self.engine.swap_bian_reading()
     }
 
+    /// With [`BIAN`], one tap of a key that keeps a word as typed. The word being typed, or one just
+    /// ended with no Space typed after it, goes back to its keys and is the open word again (`tré
+    /// trơi` to `uesugi`). Where the last word looks Vietnamese and is ended, or there is none, the
+    /// next word stays as typed instead. A tap right after undoes that, and one more does the other.
+    ///
+    /// Read `take_commit` and `take_change` and show `preedit`, as after a key. If the change cannot
+    /// be applied, a second call undoes it.
+    pub fn tap_as_typed(&mut self) {
+        self.engine.tap_as_typed();
+    }
+
+    /// Whether the next word, or the open one, stays as typed. It ends with that word or `reset`.
+    pub fn as_typed(&self) -> bool {
+        self.engine.bian_as_typed()
+    }
+
     /// With [`BIAN`], types the next word in Telex, for a name or loan BiAn has no keys for. An
     /// open word or Space is committed: read `take_commit` before the next key.
     pub fn type_telex_word(&mut self) {

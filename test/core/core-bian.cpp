@@ -143,6 +143,10 @@ namespace {
     // The word before changes in the field, so these say what a field that deletes shows.
     void testLevels() {
         const std::pair<int, Case> cases[] = {{1, {"k ", "k "}},
+                                              {1, {"mif<hf", "mình "}},
+                                              {1, {"cos mif<h ", "có minh "}},
+                                              {1, {"mif<j", "mị "}},
+                                              {1, {"mi <hf", "mình "}},
                                               {2, {"k nam ", "không nam "}},
                                               {2, {"k,", "không,"}},
                                               {2, {"y  ", "anh "}},

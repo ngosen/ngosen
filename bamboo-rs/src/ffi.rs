@@ -223,7 +223,7 @@ pub extern "C" fn EnginePullBianLastEnded(engine: usize) -> *mut c_char {
     .unwrap_or(std::ptr::null_mut())
 }
 
-/// The same where Backspace took letters off that word: the front end opens it before the next letter.
+/// The same where the front end opens that word before the next letter, which may go on with it.
 #[unsafe(no_mangle)]
 pub extern "C" fn EnginePullBianCutWord(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.bian_cut_word().unwrap_or_default()))

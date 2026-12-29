@@ -4,21 +4,70 @@
 
 //! BiAn inside the engine: its keys skip everything that reads Telex keys.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+use timsen::{Completer, ToneStyle};
 
 use super::bian::Spelling;
 use super::bian::hints::{KeyHints, hints};
 use super::bian::typing::{Rules, ShorterWay, Typing};
-use super::diacritics::Learning;
+use super::diacritics::{Learning, next_words_after, shared_completer};
 use super::offered::is_built_in;
+use super::suggest::SUGGESTIONS;
 use super::{BambooEngine, Dictionary, KEY_BACKSPACE, input_method_by_name, typed_char};
 use crate::macro_table::MacroTable;
 
 const SPACE: u32 = 0x20;
 
+/// Tim Sen's table with what was learned, read here only to offer words.
+#[derive(Clone)]
+pub(super) struct BianWords {
+    dictionary: Arc<Mutex<timsen::Dictionary>>,
+    learning: Arc<Learning>,
+    /// Some while words are offered. Made then, as the first one reads the whole table.
+    completer: Option<Arc<Completer>>,
+}
+
+impl BianWords {
+    pub(super) fn new(
+        dictionary: Arc<Mutex<timsen::Dictionary>>,
+        learning: Arc<Learning>,
+        offers: bool,
+    ) -> Self {
+        let mut words = Self {
+            dictionary,
+            learning,
+            completer: None,
+        };
+        words.set_offering(offers);
+        words
+    }
+
+    pub(super) fn set_offering(&mut self, on: bool) {
+        self.completer = on.then(|| {
+            let dictionary = self.dictionary.lock().unwrap_or_else(|e| e.into_inner());
+            shared_completer(dictionary.table())
+        });
+    }
+
+    fn after(&self, context: &[&str], style: ToneStyle) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        next_words_after(
+            &self.dictionary,
+            completer,
+            context,
+            SUGGESTIONS,
+            style,
+            0.0,
+        )
+    }
+}
+
 impl BambooEngine {
-    /// An engine for the BiAn typing method. Macros, abbreviations, guesses and suggestions do not
-    /// work with it yet.
+    /// An engine for the BiAn typing method. Macros, abbreviations and guesses do not work
+    /// with it yet.
     pub fn new_bian(dictionary: Arc<Dictionary>, macro_table: Arc<MacroTable>) -> Self {
         let telex = Self::new(input_method_by_name("Telex"), dictionary, macro_table);
         Self {
@@ -65,6 +114,44 @@ impl BambooEngine {
     /// A shorter way to type the word just ended, at the level set.
     pub fn bian_shorter_way(&self) -> Option<ShorterWay> {
         self.bian_open()?.shorter_way(self.bian_level)
+    }
+
+    /// The words likely to follow the one just ended, best first.
+    pub(super) fn bian_suggestions(&mut self) -> Vec<String> {
+        let reads_field = !self.private_field && self.output_charset == "Unicode";
+        if !reads_field {
+            return Vec::new();
+        }
+        let style = self.guess_style();
+        let before = self.bian_open().and_then(Typing::words_before_next);
+        let (Some(before), Some(words)) = (before, &self.bian_words) else {
+            return Vec::new();
+        };
+        let offered = words.after(&before, style);
+        let before = before.into_iter().map(str::to_owned).collect();
+        self.bian_suggested_for = (before, words.learning.forgets());
+        offered
+    }
+
+    /// Commits `word` of the last list; false where the list was for other words, or older than a
+    /// forget.
+    pub(super) fn pick_bian(&mut self, word: &str) -> bool {
+        let (before, forgets) = std::mem::take(&mut self.bian_suggested_for);
+        let same = (self.bian_open().and_then(Typing::words_before_next))
+            .is_some_and(|now| now.iter().eq(&before));
+        let learned = (self.bian_words.as_ref()).is_some_and(|w| w.learning.forgets() == forgets);
+        if self.private_field || !same || !learned {
+            return false;
+        }
+        let spelling = self.bian_rules().spelling;
+        let Some(bian) = self.bian.as_mut() else {
+            return false;
+        };
+        bian.layout = spelling.layout;
+        self.commit_text = bian.pick(word, spelling).commit;
+        self.bian_change = None;
+        self.show_bian();
+        true
     }
 
     fn show_bian(&mut self) {

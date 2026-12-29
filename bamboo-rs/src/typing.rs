@@ -188,6 +188,9 @@ pub struct Settings {
     pub bian_level: BianLevel,
     /// With [`BIAN`], which keys type the vowels.
     pub bian_layout: BianLayout,
+    /// With [`BIAN`], offers the words likely to come next while `set_suggesting` is on. Backspace
+    /// after a pick is then as after a typed word: `reopen_committed` opens the picked one.
+    pub bian_offers_words: bool,
 }
 
 impl Default for Settings {
@@ -208,6 +211,7 @@ impl Default for Settings {
             bian_writes_y: false,
             bian_level: BianLevel::default(),
             bian_layout: BianLayout::default(),
+            bian_offers_words: false,
         }
     }
 }
@@ -341,6 +345,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.bian_writes_y = settings.bian_writes_y;
     engine.bian_level = settings.bian_level;
     engine.bian_layout = settings.bian_layout;
+    engine.bian_offers_words = settings.bian_offers_words;
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.own_words = Arc::clone(&lists.own);

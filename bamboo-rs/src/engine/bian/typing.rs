@@ -11,7 +11,8 @@ use std::sync::LazyLock;
 use super::english_lists::EnglishLists;
 use super::layout::BianLayout;
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
-use super::{Spelling, shown, unlisted, with_case_of, word};
+use super::{Spelling, code_of, shown, unlisted, with_case_of, word};
+use crate::engine::letter_case::capitalize_first;
 use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 use crate::syllable::is_syllable;
 use crate::text::without_tones;
@@ -39,6 +40,9 @@ fn has_inner_capital(keys: &str) -> bool {
 
 /// How many words Backspace can go back to.
 const WORDS_REMEMBERED: usize = 32;
+
+/// How many words tell the next one.
+const CONTEXT_WORDS: usize = 2;
 
 /// Shorter words of the shared list are mostly abbreviations, which the lists here tell apart.
 const SHARED_WORD_LETTERS: usize = 4;
@@ -456,10 +460,14 @@ impl Typing {
         self.kept_english = None;
         self.space_in_field = false;
         let step = self.key_after(key_val, c, shortcut, rules);
-        // Only here, as `Early` counts words from the start.
+        self.forget_old_words();
+        step
+    }
+
+    /// Only after a whole key, as `Early` counts words from the start.
+    fn forget_old_words(&mut self) {
         let old = self.ended.len().saturating_sub(WORDS_REMEMBERED);
         self.ended.drain(..old);
-        step
     }
 
     fn key_after(&mut self, key_val: u32, c: Option<char>, shortcut: bool, rules: Rules) -> Step {
@@ -676,6 +684,43 @@ impl Typing {
         let text = format!("{}{}", self.lead(), with_case_of(word, &typed));
         self.keep_ended(Ended::new(typed, keys, toned, text.clone()));
         self.space = Space::Shown;
+        Step::commit(text)
+    }
+
+    /// The words before the one to come, last ones only and lowercase or not as shown; None where
+    /// no word was just ended with a Space.
+    pub(crate) fn words_before_next(&self) -> Option<Vec<&str>> {
+        let open = !self.keys.is_empty() || self.space == Space::None;
+        if open || self.telex || self.early.is_some() {
+            return None;
+        }
+        let goes_on = |word: &&Ended| word.after.chars().all(|c| c == ' ') && !word.text.is_empty();
+        let mut words: Vec<&str> = (self.ended.iter().rev())
+            .take_while(goes_on)
+            .flat_map(|word| word.text.split_whitespace().rev())
+            .take(CONTEXT_WORDS)
+            .collect();
+        words.reverse();
+        (!words.is_empty()).then_some(words)
+    }
+
+    /// Puts `word`, picked from a list, after the Space, and shows the Space after it.
+    pub(crate) fn pick(&mut self, word: &str, spelling: Spelling) -> Step {
+        self.kept_english = None;
+        self.space_in_field = false;
+        let lower = word.to_lowercase();
+        let (mut keys, toned) = code_of(&lower, spelling).unwrap_or_default();
+        if word.starts_with(char::is_uppercase) {
+            keys = capitalize_first(&keys);
+        }
+        let text = format!("{}{word}", self.lead());
+        self.keep_ended(Ended {
+            // The next letters are no part of an English word begun here: nobody typed this one.
+            joined: false,
+            ..Ended::new(String::new(), keys, toned, text.clone())
+        });
+        self.space = Space::Shown;
+        self.forget_old_words();
         Step::commit(text)
     }
 

@@ -9,7 +9,7 @@ use bamboo_core::ToneStyle;
 
 use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
-use crate::text::with_tone;
+use crate::text::{with_tone, without_tones};
 use layout::BianLayout;
 use shortcuts::{BianLevel, shortcut};
 use typing::TONE_KEYS;
@@ -262,6 +262,49 @@ pub(crate) fn word(keys: &str, tone: Option<char>, spelling: Spelling) -> Option
         return None;
     }
     Some(if spelling.y { with_other_i(word) } else { word })
+}
+
+/// The full code of `word`, all lowercase, and whether it ends with a tone key.
+pub(crate) fn code_of(word: &str, spelling: Spelling) -> Option<(String, bool)> {
+    let word = if spelling.y {
+        with_other_i(word.to_owned())
+    } else {
+        word.to_owned()
+    };
+    let (toneless, tones) = without_tones(&word);
+    let tone = match tones {
+        0 => None,
+        _ => Some(TONE_KEYS.chars().find(|key| {
+            with_tone_key(&toneless, *key, spelling.tone_style).is_some_and(|toned| toned == word)
+        })?),
+    };
+    let keys = keys_of(&toneless)?;
+    let mut code = spelling.layout.standard(&keys);
+    code.extend(tone);
+    Some((code, tone.is_some()))
+}
+
+/// The keys that spell `toneless` in the standard layout, the fewest there are.
+fn keys_of(toneless: &str) -> Option<String> {
+    let spells = |keys: &[char]| syllable(keys).is_some_and(|spelled| spelled == toneless);
+    let starts = |key: &char| {
+        onset(*key).is_some_and(|onset| {
+            toneless.starts_with(onset) || toneless.starts_with(before_front_vowel(onset))
+        })
+    };
+    let onsets: Vec<char> = ('a'..='z').filter(starts).collect();
+    let mut stems: Vec<Vec<char>> = onsets.into_iter().map(|key| vec![key]).collect();
+    // The fourth key ends the two oong and ooc rimes.
+    for _ in 0..3 {
+        stems = (stems.iter())
+            .flat_map(|stem| ('a'..='z').map(|key| [stem.as_slice(), &[key]].concat()))
+            .filter(|stem| stem.len() < 4 || stem[1..3] == ['o', 'o'])
+            .collect();
+        if let Some(found) = stems.iter().find(|stem| spells(stem)) {
+            return Some(found.iter().collect());
+        }
+    }
+    None
 }
 
 fn with_other_i(word: String) -> String {

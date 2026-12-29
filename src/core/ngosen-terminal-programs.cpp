@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ngosen-terminal-programs.h"
+#include "ngosen-pty.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -185,6 +186,15 @@ namespace ngosen {
                 programs[terminal->second].push_back(holds == Holds::Yes ? programName(process) : std::string());
         });
         return programs;
+    }
+
+    bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now) {
+        return std::any_of(terminals.begin(), terminals.end(), [&](const TerminalRead& terminal) {
+            if (now - terminal.readAt >= RecentReadSeconds)
+                return false;
+            const auto mode = terminalMode(terminal.path);
+            return mode && readsKeysUnedited(*mode);
+        });
     }
 
     bool keysReachLineEditor(const std::vector<TerminalRead>& before, const std::vector<TerminalRead>& terminals, std::time_t now) {

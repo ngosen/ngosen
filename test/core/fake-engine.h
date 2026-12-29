@@ -87,6 +87,9 @@ namespace ngosen::test {
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
+        bool terminalReadsKeysUnedited() const override {
+            return terminalKeysUnedited;
+        }
         // The n-th look at the terminals finds one read at n.
         std::vector<TerminalRead> terminalReads() const override {
             keysAtLook = keysTyped;
@@ -100,12 +103,13 @@ namespace ngosen::test {
         bool seesClicksIn(const Field& /*field*/) const override {
             return seesClicks;
         }
-        bool                terminalHidesInput  = false;
-        bool                seesClicks          = false;
-        bool                lineEditorTakesKeys = false;
-        mutable int         lineEditorQuestions = 0;
-        mutable std::time_t looksAtTerminals    = 0;
-        mutable std::time_t comparedRead        = 0;
+        bool                terminalHidesInput   = false;
+        bool                terminalKeysUnedited = false;
+        bool                seesClicks           = false;
+        bool                lineEditorTakesKeys  = false;
+        mutable int         lineEditorQuestions  = 0;
+        mutable std::time_t looksAtTerminals     = 0;
+        mutable std::time_t comparedRead         = 0;
         // Set by the test, to tell before which key the terminals were looked at.
         int         keysTyped  = 0;
         mutable int keysAtLook = 0;

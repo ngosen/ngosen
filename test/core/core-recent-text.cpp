@@ -273,6 +273,29 @@ namespace {
         check(StateProbe::recentOpenWord(state).empty() && StateProbe::recentText(state).empty(), "input a terminal hides is not kept", "(hidden)");
     }
 
+    // `read -s -n` shows nothing, and what a pager takes never reaches the prompt it returns to.
+    void testUneditedKeysAreNotKept() {
+        realMode                  = ngosen::Mode::Sen;
+        Field terminal            = makeField("dbus", false, "gnome-terminal-server");
+        terminal.keyEventOrderFix = true;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.seesClicks           = true;
+        resources.lineEditorTakesKeys  = true;
+        resources.terminalKeysUnedited = true;
+        auto                owned      = std::make_unique<FakeApp>(loop, terminal, AppQuirks{});
+        FakeApp*            app        = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char key : std::string("ban q"))
+            app->type(static_cast<uint32_t>(key));
+        check(StateProbe::recentOpenWord(state).empty() && StateProbe::recentText(state).empty(), "keys read without a line editor are not kept", "(hidden)");
+        resources.terminalKeysUnedited = false;
+        for (const uint32_t key : {ngosen::key::BackSpace, ngosen::key::BackSpace, static_cast<uint32_t>('f')})
+            app->type(key);
+        check(resources.lineEditorQuestions == 0, "a word typed in a pager is not corrected at the prompt", app->text());
+    }
+
     void testPasswordIsNotKept() {
         realMode                  = ngosen::Mode::Sen;
         Field password            = makeField("dbus", false, "code");
@@ -348,6 +371,7 @@ int main() {
     testWordErasedBackToInSilentField();
     testTerminal();
     testHiddenInputIsNotKept();
+    testUneditedKeysAreNotKept();
     testPasswordIsNotKept();
     testRecentTextIsWhatTheFieldShows();
     if (failures == 0)

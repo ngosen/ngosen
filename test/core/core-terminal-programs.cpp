@@ -6,6 +6,7 @@
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include <csignal>
@@ -110,8 +111,16 @@ namespace {
             waitpid(leader_, nullptr, 0);
             close(master_);
         }
-        Terminal(const Terminal&)                       = delete;
-        Terminal&            operator=(const Terminal&) = delete;
+        Terminal(const Terminal&)            = delete;
+        Terminal& operator=(const Terminal&) = delete;
+
+        void      setMode(tcflag_t lflag, tcflag_t iflag) const {
+            termios mode{};
+            tcgetattr(master_, &mode);
+            mode.c_lflag = lflag;
+            mode.c_iflag = iflag;
+            tcsetattr(master_, TCSANOW, &mode);
+        }
 
         ngosen::TerminalRead readAt(std::time_t time) const {
             return {path_, device_, time};
@@ -171,6 +180,15 @@ namespace {
         check(!reach({}, {{"/dev/pts/none", 0, Now}}), "terminal without a program");
     }
 
+    void testKeysReadUnedited() {
+        const Terminal terminal({{"bash"}});
+        terminal.setMode(0, ICRNL);
+        check(ngosen::anyReadsKeysUnedited({terminal.readAt(Now)}, Now), "a silent read of single keys");
+        check(!ngosen::anyReadsKeysUnedited({terminal.readAt(Now - 60)}, Now), "one left alone");
+        terminal.setMode(0, 0);
+        check(!ngosen::anyReadsKeysUnedited({terminal.readAt(Now)}, Now), "a prompt");
+    }
+
     void testListsOwnTerminals() {
         const Terminal shell({{"bash"}});
         const auto     path  = shell.readAt(0).path;
@@ -199,6 +217,7 @@ int main() {
 
     testPrograms();
     testSeveralTerminals();
+    testKeysReadUnedited();
     testListsOwnTerminals();
     fs::remove_all(programDir);
     if (failures == 0)

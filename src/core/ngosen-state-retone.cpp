@@ -293,8 +293,8 @@ namespace ngosen {
         const bool  terminal    = inOwnTerminal();
         const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText) || (terminal && host_->surrounding().text().empty());
         return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !selectsOverAutocompletion(field) && !isGnomeSearch(field) && !field.hidesText() &&
-            !hiddenInput_ && (!terminal || !escapedInLine_) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
-            !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+            !hiddenInput_ && (!terminal || (!escapedInLine_ && !keysUnedited_)) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" &&
+            engine_->seesClicksIn(field) && !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
     }
 
     bool TypingState::inOwnTerminal() const {
@@ -312,7 +312,10 @@ namespace ngosen {
             escapedInLine_ = true;
         else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
             escapedInLine_ = false;
-        if (!terminalsBeforeKeys_ && mode() == Mode::Sen && engine_->seesClicksIn(host_->field()))
+        if (mode() != Mode::Sen || !engine_->seesClicksIn(host_->field()))
+            return;
+        keysUnedited_ = engine_->terminalReadsKeysUnedited();
+        if (!terminalsBeforeKeys_)
             terminalsBeforeKeys_ = engine_->terminalReads();
     }
 

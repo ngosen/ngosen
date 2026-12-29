@@ -257,6 +257,7 @@ namespace ngosen {
         bool                                     recentWordUnsure_ = false;    ///< The open word was typed over a replacement, so it ends unremembered
         bool                                     keySentBack_      = false;    ///< The key being handled is one the app already took
         bool                                     escapedInLine_    = false;    ///< Escape was pressed in this terminal, and no Enter since
+        bool                                     keysUnedited_     = false;    ///< a terminal reads single keys without a line editor, as a silent prompt does
         std::optional<std::vector<TerminalRead>> terminalsBeforeKeys_;         ///< When the user's terminals were read, before the first key since focus came in
         std::string                              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows

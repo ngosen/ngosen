@@ -256,7 +256,7 @@ namespace ngosen {
         size_t start = s.cursor();
         while (start > 0 && isWordChar(text[start - 1]))
             --start;
-        if (start > 0 && isCombining(text[start - 1]))
+        if ((start > 0 && isCombining(text[start - 1])) || inRawWord(text.substr(0, start)))
             return {};
         const std::u32string letters = text.substr(start, s.cursor() - start);
         if (!isRetonable(letters))

@@ -507,6 +507,8 @@ namespace ngosen {
         bool selectedAll_     = false; ///< the last key was Ctrl+A
         bool handleRawWordKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool atRawWordStart() const;
+        // Whether the word at the end of this text was typed behind a '/' that keeps it as typed.
+        bool inRawWord(const std::u32string& before) const;
         bool followsUnseenSlash() const;
         void startWordAfterUnseenSlash(ngosen::KeyPress& keyEvent, uint32_t currentSym);
 

@@ -659,6 +659,11 @@ namespace ngosen::test {
     }
 
     void FakeApp::deleteSurrounding(int offset, unsigned int size) {
+        // VS Code drops a deletion while it still handles a letter, and takes as many of the repeated ones along.
+        if (repeatsDue_ > 0)
+            return;
+        if (cursor_ == text_.size() || text_[cursor_] == U'\n')
+            repeated_.erase(0, size);
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
@@ -986,6 +991,12 @@ namespace ngosen::test {
 
     Surrounding FakeApp::surrounding() const {
         const Surrounding whole = wholeText();
+        if (!repeated_.empty() && whole.isValid() && whole.cursor() == whole.anchor()) {
+            std::u32string text = utf8::decode(whole.text());
+            text.insert(std::min(text.find(U'\n', whole.cursor()), text.size()), repeated_);
+            const auto cursor = static_cast<unsigned int>(whole.cursor() - std::min<size_t>(repeatedAhead_, whole.cursor()));
+            return Surrounding(encode(text), cursor, cursor);
+        }
         if (!quirks_.reportsCursorLine || !whole.isValid() || whole.cursor() != whole.anchor())
             return whole;
         const std::u32string text   = utf8::decode(whole.text());
@@ -1125,6 +1136,8 @@ namespace ngosen::test {
         anchor_ = cursor_;
         completeWord();
         changed();
+        if (quirks_.repeatsTypedText && !text.empty())
+            repeatTyped(text);
         hidesSpace_ = quirks_.capitalizesOnSpace && !text.empty() && text.back() == U' ';
         if (hidesSpace_ && !text_.empty() && text_[0] >= U'a' && text_[0] <= U'z') {
             text_[0] -= U'a' - U'A';
@@ -1153,6 +1166,23 @@ namespace ngosen::test {
                 cursor_ = anchor_ = 0;
                 changed();
             });
+    }
+
+    void FakeApp::repeatTyped(const std::u32string& typed) {
+        ++repeatsDue_;
+        later(quirks_.reportDelayMs + 5, [this, typed] {
+            // At the end of the line, whatever its last letters are.
+            const size_t end = std::min(text_.find(U'\n', cursor_), text_.size());
+            repeated_.insert(0, text_.substr(end - std::min(end, typed.size()), typed.size()));
+            const bool skips = ++repeats_ % 3 == 0 && quirks_.skipsSomeRepeatSteps;
+            for (const size_t ahead : {skips ? size_t{0} : typed.size(), size_t{0}}) {
+                repeatedAhead_ = ahead;
+                state_->surroundingUpdated();
+                if (quirks_.skipsSomeRepeatSteps)
+                    state_->surroundingUpdated();
+            }
+            --repeatsDue_;
+        });
     }
 
     void FakeApp::noteTypedKey() {

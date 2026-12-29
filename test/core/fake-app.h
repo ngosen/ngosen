@@ -159,6 +159,11 @@ namespace ngosen::test {
         // This long after a commit, reports it once more after the cursor with the cursor back before it, then
         // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
         int echoesCommitBehindMs = 0;
+        // Reports everything typed or committed once more at the end of the line, first with the cursor back before
+        // what was typed, and keeps reporting it there though the line does not show it, as VS Code does on GNOME Wayland.
+        bool repeatsTypedText = false;
+        // Leaves out the report with the cursor before the repeated text for every third one, and sends the others twice.
+        bool skipsSomeRepeatSteps = false;
         // Reports a commit's cursor move first and shows its text this long after, as Firefox does when the
         // page is busy. A commit that comes before then shows only on the next typed key, with the cursor one
         // past the earlier commit until then.
@@ -455,6 +460,11 @@ namespace ngosen::test {
         int                                 shortcuts_         = 0;
 
         std::u32string                      text_;
+        std::u32string                      repeated_;
+        size_t                              repeatedAhead_ = 0;
+        int                                 repeats_       = 0;
+        int                                 repeatsDue_    = 0;
+        void                                repeatTyped(const std::u32string& typed);
         std::optional<std::string>          announced_;
         size_t                              cursor_      = 0;
         size_t                              anchor_      = 0;

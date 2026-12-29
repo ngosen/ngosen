@@ -713,6 +713,87 @@ namespace {
         check(text == "cungw ", "a field that reports nothing keeps the key", text);
     }
 
+    // VS Code on GNOME Wayland reports typed letters again after the cursor, where the line holds none.
+    void testWordErasedBackToBesideRepeatedLetters() {
+        bool repeats    = true;
+        bool skipsSteps = false;
+        // \a selects everything, \v is Left, \f End, and at \t the editor adds an n after the cursor.
+        const auto type = [&repeats, &skipsSteps](const std::string& before, const std::string& after, const std::string& keys, int keyMs, const std::string& typedFirst = "",
+                                                  size_t clickAt = 0) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "com.microsoft.VSCode.desktop"),
+                                                                                ngosen::test::AppQuirks{.repeatsTypedText = repeats, .skipsSomeRepeatSteps = skipsSteps});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->pageInserts(before, after);
+            loop.pump(100);
+            if (!typedFirst.empty()) {
+                for (const char c : typedFirst) {
+                    app->type(static_cast<uint32_t>(c));
+                    loop.pump(50);
+                }
+                app->moveCursor(clickAt);
+                g_mouse_clicked.store(true);
+                loop.pump(50);
+            }
+            for (const char c : keys) {
+                if (c == '\a')
+                    app->select(0, ngosen::utf8::length(app->text()));
+                else if (c == '\v')
+                    app->moveCursor(app->surrounding().cursor() - 1);
+                else if (c == '\t')
+                    app->pageInserts("", "n");
+                else if (c == '\f')
+                    app->moveCursor(ngosen::utf8::length(app->text()));
+                else
+                    app->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                loop.pump(keyMs);
+            }
+            loop.pump(300);
+            g_mouse_clicked.store(false);
+            return app->text();
+        };
+        for (const auto& [keyMs, skips] : std::vector<std::pair<int, bool>>{{20, false}, {60, false}, {200, false}, {60, true}}) {
+            skipsSteps              = skips;
+            const std::string where = ", a key each " + std::to_string(keyMs) + " ms" + (skips ? ", some steps left out" : "");
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"banf b\b\bs ", "bán "}, {"tan b\b\ba ", "tân "}, {"dan t\b\bd ", "đan "}, {"cong  \b\bf ", "còng "}, {"vieet nam\b\b\b\bj ", "việt "}}) {
+                std::string text = type("", "", keys, keyMs);
+                check(text == want, "beside repeated letters: " + keys + where, text);
+                text = type("toi ", "\nabc", keys, keyMs);
+                check(text == "toi " + want + "\nabc", "beside repeated letters, a line below: " + keys + where, text);
+            }
+            std::string text = type("toi ", "abc", "ban b\b\bf", keyMs);
+            check(text == "toi banfabc", "beside repeated letters, letters really after the cursor" + where, text);
+            text = type("", "", "banf b\b\bs tan b\b\ba dan t\b\bd cong  \b\bf vieet nam\b\b\b\bj ", keyMs);
+            check(text == "bán tân đan còng việt ", "beside repeated letters, one word after another" + where, text);
+            text = type("", "", "vui \a\bban b\b\bf", keyMs);
+            check(text == "bàn", "beside repeated letters, in a field cleared before" + where, text);
+            // Moved into a word, once before just the letter typed; then back at the end.
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"xanh\v\v\v\vban b\b\bf", "banfxanh"},
+                                                                                             {"xanh\vban h\b\bf", "xanbanfh"},
+                                                                                             {"vui h\vban h\b\bf", "vui banfh"},
+                                                                                             {"xanh\v\v\f ban b\b\bf", "xanh bàn"},
+                                                                                             {"xanh\vo\f tan b\b\ba", "xanoh tân"}}) {
+                text = type("", "", keys, keyMs);
+                check(text == want, "beside repeated letters, moved by arrow keys to get " + want + where, text);
+            }
+            // The letters after the new place are the line's own.
+            for (const auto& [first, after, at] : std::vector<std::tuple<std::string, std::string, size_t>>{{"vui ", " hanh", 5}, {"vui hanh", "", 4}}) {
+                text = type("", after, "ban b\b\bf", keyMs, first, at);
+                check(text == (after.empty() ? "vui banfhanh" : "vui  banfhanh"),
+                      "beside repeated letters, after a click before " + (after.empty() ? "typed" : std::string("older")) + " letters" + where, text);
+            }
+        }
+        repeats = skipsSteps   = false;
+        const std::string text = type("", "", "ban\t b\b\bf", 60);
+        check(text == "banfn", "a letter an editor added after the cursor by itself", text);
+    }
+
     // Backspaces after initial, then what happens in between, then keys.
     std::string goOnAfterErasing(ngosen::Mode mode, const std::string& initial, const std::string& keys, const ngosen::test::AppQuirks& quirks = {},
                                  const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&, FakeLoop&)>& between = {}, bool retone = true, int backspaces = 2,
@@ -11706,6 +11787,7 @@ int main() {
     testHornTakenBackIsNotFixed();
     testWordErasedBackToGoesOn();
     testOnlyTheWordErasedBackToGoesOn();
+    testWordErasedBackToBesideRepeatedLetters();
     testReopenedWordAfterFocusBounce();
     testWordReopenedInWriter();
     testMisspellingGivenBackAfterSlowPage();

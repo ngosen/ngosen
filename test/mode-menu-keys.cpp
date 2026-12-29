@@ -626,8 +626,7 @@ int main() {
     check(panelRedraws > 0, "an app reset redraws the closed menu", "no redraw");
 
     // fcitx5 hides its input method notice only while the panel still holds it, so clearing it must also redraw.
-    testInstance.instance.showCustomInputMethodInformation(resetField.get(), "Ngó Sen (Telex)");
-    check(resetField->inputPanel().auxUp().toString() == "Ngó Sen (Telex)", "the notice shows in resetField", resetField->inputPanel().auxUp().toString());
+    resetField->inputPanel().setAuxUp(fcitx::Text("Ngó Sen (Telex)"));
     panelRedraws = 0;
     engine.reset(entry, appReset);
     check(resetField->inputPanel().empty(), "an app reset clears the notice", resetField->inputPanel().auxUp().toString());

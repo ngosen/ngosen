@@ -1642,9 +1642,10 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        // A password keeps every key, as does the start of an address or a name (`barre@x`).
+        // A password keeps every key, as does an address or a name (`barre@x`, `barre123`).
         let undoes_common_word = !self.private_field
             && ends_chat_word(end)
+            && !raw.ends_with(|c: char| c.is_ascii_digit())
             && listed(KEPT_WORDS_UNDOUBLED)
             && !self.is_own_word(&lower)
             && !(self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&lower));

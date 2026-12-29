@@ -364,7 +364,7 @@ fn a_rare_word_the_user_added_or_a_private_field_keeps_a_doubled_tone_key() {
 #[test]
 fn an_address_or_a_name_keeps_a_doubled_tone_key() {
     let lists = Lists::new(ENGLISH, KEEP);
-    for keys in ["barre@example", "barre_x", "barre/x"] {
+    for keys in ["barre@example", "barre_x", "barre/x", "barre123"] {
         let mut t = Typing::new(&Settings::default(), &lists);
         assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{keys} "));
     }

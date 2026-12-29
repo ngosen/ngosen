@@ -927,7 +927,7 @@ namespace {
             text = goOnAfterErasing(mode, "café  ", "n ");
             check(text == "cafén ", "a letter after a word with marks keeps them" + where, text);
             text = goOnAfterErasing(mode, "toi cung  ", "s ", {}, {}, false);
-            check(text == "toi cungs ", "a tone key with retoning off" + where, text);
+            check(text == "toi cúng ", "a tone key with retoning off" + where, text);
         }
     }
 

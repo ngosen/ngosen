@@ -60,6 +60,8 @@ namespace {
         return field;
     }
 
+    // Whether the next typeInSilentField() may change the tone of a selected word.
+    bool retoneSelection = true;
     // What the next typeInSilentField() has in the foreground of the terminal, and how often it was asked.
     bool lineEditorTakesKeys = false;
     int  lineEditorQuestions = 0;
@@ -80,6 +82,7 @@ namespace {
         resources.lineEditorTakesKeys              = lineEditorTakesKeys;
         resources.mutableOptions().guessDiacritics = false;
         resources.mutableOptions().enableMacro     = true;
+        resources.mutableOptions().retoneSelection = retoneSelection;
         resources.setMacros({{"tim", "❤️"}});
         auto                owned = std::make_unique<FakeApp>(loop, field,
                                                               AppQuirks{.erasesOnDel           = ngosen::erasesWithCommittedDel(field),
@@ -148,6 +151,13 @@ namespace {
                     const std::string text = typeInSilentField(field, keys, true, ngosen::Mode::Sen, keyMs);
                     check(text == want, "silent field (" + field.frontend + "): " + keys + ", a key each " + std::to_string(keyMs) + " ms", text);
                 }
+        retoneSelection = false;
+        for (const auto& field : {electron, sublime})
+            for (const auto& [keys, want] : goesOn) {
+                const std::string text = typeInSilentField(field, keys);
+                check(text == want, "silent field (" + field.program + "), retoning off: " + keys, text);
+            }
+        retoneSelection = true;
         // Each of these may have moved the cursor or changed the text, so the key is typed as is.
         const std::vector<std::pair<std::string, std::string>> forgets = {{"xin ban b\x02\b\bf", "xf ban b"},
                                                                           {"ban b\x03\b\bf", "banf"},

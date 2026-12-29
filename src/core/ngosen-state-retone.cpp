@@ -273,10 +273,8 @@ namespace ngosen {
         EngineRebuildFromText(engine.handle(), word.c_str());
         EngineProcessKeyEvent(engine.handle(), sym, states);
         const UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
-        const std::string      shown = preedit ? preedit.get() : "";
-        if (!engine_->options().retoneSelection && withoutToneMark(shown) == withoutToneMark(word))
-            return false;
-        const size_t length = utf8::length(word);
+        const std::string      shown  = preedit ? preedit.get() : "";
+        const size_t           length = utf8::length(word);
         if (length == word.size())
             return true;
         if (shown == word || utf8::length(shown) != length)
@@ -432,9 +430,9 @@ namespace ngosen {
         if (word.empty())
             return;
         // A new tone alone is offered as a retone, which Tab or Esc takes back. That deletes right after the key
-        // shows, which VS Code drops while it still reports the letter.
+        // shows, which VS Code drops while it still reports the letter. With retoning off nothing offers it.
         const std::string toned = retoned(word, sym, states);
-        if (!fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+        if (engine_->options().retoneSelection && !fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
             return;
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));

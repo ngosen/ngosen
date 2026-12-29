@@ -43,7 +43,11 @@ namespace {
         }
 
         void press() {
-            auto call = bus_.createMethodCall("io.github.ngosen.Clicks", "/clicks", "io.github.ngosen.Clicks", "Pressed");
+            pressFrom(bus_);
+        }
+
+        void pressFrom(Bus& caller) {
+            auto call = caller.createMethodCall("io.github.ngosen.Clicks", "/clicks", "io.github.ngosen.Clicks", "Pressed");
             pending_  = call.callAsync(1000000, [](Message&) { return true; });
             settle();
         }
@@ -126,6 +130,13 @@ int main() {
         kwin.press();
         if (presses != 1) {
             std::cerr << "Told of " << presses << " presses instead of 1\n";
+            ok = false;
+        }
+    });
+    watched("after a press told by another program", false, [&](auto&, int& presses) {
+        kwin.pressFrom(bus);
+        if (presses != 0) {
+            std::cerr << "Told of a press by another program\n";
             ok = false;
         }
     });

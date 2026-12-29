@@ -49,7 +49,9 @@ namespace ngosen {
         press_object_ = bus_->addObject("/clicks", [this](Message& call) {
             if (call.interface() != ClicksName || call.member() != "Pressed")
                 return false;
-            heard_press_ = running_;
+            if (kwin_owner_.empty() || call.sender() != kwin_owner_)
+                return call.createError("org.freedesktop.DBus.Error.AccessDenied", "only KWin tells of presses").send();
+            heard_press_ = true;
             on_pointer_pressed_();
             return call.createReply().send();
         });
@@ -64,7 +66,7 @@ namespace ngosen {
         added_signal_   = bus_->addMatch(fcitx::dbus::MatchRule(KWinService, DevicesPath, DevicesInterface, "deviceAdded"), devicesChanged);
         removed_signal_ = bus_->addMatch(fcitx::dbus::MatchRule(KWinService, DevicesPath, DevicesInterface, "deviceRemoved"), devicesChanged);
         owner_entry_    = watcher_.watchService(KWinService, [this](const std::string&, const std::string&, const std::string& owner) {
-            running_          = !owner.empty();
+            kwin_owner_       = owner;
             heard_press_      = false;
             effects_loaded_   = false;
             effects_asked_us_ = 0;
@@ -76,7 +78,7 @@ namespace ngosen {
     void KWinClickWatcher::watchClicks() {
         constexpr uint64_t RenewUs = 5000000;
         const uint64_t     now     = monotonicUs();
-        if (!running_ || (effects_asked_us_ != 0 && now - effects_asked_us_ < RenewUs))
+        if (kwin_owner_.empty() || (effects_asked_us_ != 0 && now - effects_asked_us_ < RenewUs))
             return;
         effects_asked_us_ = now;
         askEffects();
@@ -95,7 +97,7 @@ namespace ngosen {
         has_touch_or_pen_ = false;
         device_calls_.clear();
         devices_call_.reset();
-        if (!running_)
+        if (kwin_owner_.empty())
             return;
         devices_call_ = getProperty(bus_, DevicesPath, DevicesInterface, "devicesSysNames").callAsync(ReplyTimeoutUs, [this](Message& reply) {
             std::vector<std::string> names;

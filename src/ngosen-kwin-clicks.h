@@ -45,9 +45,9 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>                devices_call_;
         std::vector<std::unique_ptr<fcitx::dbus::Slot>>   device_calls_;
         std::function<void()>                             on_pointer_pressed_;
+        std::string                                       kwin_owner_;
         size_t                                            devices_unanswered_ = 0;
         uint64_t                                          effects_asked_us_   = 0;
-        bool                                              running_            = false;
         bool                                              heard_press_        = false;
         bool                                              effects_loaded_     = false;
         bool                                              devices_known_      = false;

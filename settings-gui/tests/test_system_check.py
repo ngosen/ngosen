@@ -302,10 +302,18 @@ class EvaluateTest(unittest.TestCase):
         self.assertNotIn(CLICK_TIP, found(session="x11"))
 
     def test_reads_kwin_effects_and_touch_devices(self):
-        outputs = {"loadedEffects": "(<['ngosen_click_watch', 'ngosen_click_tell']>,)\n"}
+        mouse = "({'touch': <false>, 'tabletTool': <false>},)\n"
+        outputs = {
+            "loadedEffects": "(<['ngosen_click_watch', 'ngosen_click_tell']>,)\n",
+            "InputDevice": "({'devicesSysNames': <['event1', 'event5']>},)\n",
+            "event1": mouse,
+            "event5": mouse,
+        }
 
         def run(cmd, **kw):
-            return subprocess.CompletedProcess(cmd, 0, stdout=outputs.get(cmd[-1], "(@as [],)\n"))
+            path = cmd[cmd.index("--object-path") + 1] if "--object-path" in cmd else ""
+            out = outputs.get(cmd[-1]) or outputs.get(path.rpartition("/")[2], "")
+            return subprocess.CompletedProcess(cmd, 0, stdout=out)
 
         def collected():
             env = {"XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland"}
@@ -315,8 +323,16 @@ class EvaluateTest(unittest.TestCase):
 
         self.assertEqual(collected(), (True, False))
         outputs["loadedEffects"] = "(<['blur', 'ngosen_click_tell']>,)\n"
-        outputs["org.kde.KWin.InputDeviceManager.ListTouch"] = "(['event5'],)\n"
-        self.assertEqual(collected(), (False, True))
+        self.assertEqual(collected(), (False, False))
+        # The engine does not use the clicks with any of these either.
+        for device in (mouse.replace("'touch': <false>", "'touch': <true>"), "", mouse[:18]):
+            outputs["event5"] = device
+            self.assertTrue(collected()[1], device)
+        outputs["event5"] = mouse.replace("'tabletTool': <false>", "'tabletTool': <true>")
+        self.assertTrue(collected()[1])
+        outputs["event5"] = mouse
+        outputs["InputDevice"] = ""
+        self.assertTrue(collected()[1])
 
     def test_optional_step_is_not_a_problem(self):
         tip = system_check.Finding(

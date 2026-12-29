@@ -58,7 +58,7 @@ class Facts:
     app_names_running: bool = False
     # The running extension can watch for clicks; one from before 1.14.5 runs until the next login.
     clicks_running: bool = False
-    # KDE only: a touch screen, whose touches KWin's effects do not see.
+    # KDE only: a touch screen or pen, which KWin's effects do not see. A device KWin does not tell of counts.
     has_touch: bool = False
     # Ngó Sen has heard GNOME's portal tell the focused app; None when Ngó Sen could not be asked.
     portal_answered: bool | None = None
@@ -1162,9 +1162,17 @@ def _kwin_watches_clicks():
 
 
 def _kwin_has_touch():
-    call = ["gdbus", "call", "--session", "--dest", "org.kde.KWin"]
-    call += ["--object-path", "/org/kde/KWin/InputDevice"]
-    return "'event" in _output([*call, "--method", "org.kde.KWin.InputDeviceManager.ListTouch"])
+    path = "/org/kde/KWin/InputDevice"
+    get = ["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path"]
+    all_of = ["--method", "org.freedesktop.DBus.Properties.GetAll"]
+    names = _output([*get, path, *all_of, "org.kde.KWin.InputDeviceManager"])
+    if "'devicesSysNames'" not in names:
+        return True
+    for name in re.findall(r"'(event\d+)'", names):
+        device = _output([*get, f"{path}/{name}", *all_of, "org.kde.KWin.InputDevice"])
+        if "'touch': <false>" not in device or "'tabletTool': <false>" not in device:
+            return True
+    return False
 
 
 def _kwin_input_method(env):

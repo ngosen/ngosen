@@ -55,7 +55,7 @@ impl BambooEngine {
         self.preeditor.input_method().name == "VNI"
     }
 
-    fn takes_tone_off(&self, key: char) -> bool {
+    pub(super) fn takes_tone_off(&self, key: char) -> bool {
         self.is_tone_key(key) && matches!(key, 'z' | 'Z' | '0')
     }
 

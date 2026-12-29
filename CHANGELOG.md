@@ -20,6 +20,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Gõ Sen**: khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình khi bạn bấm chuột vào ô chữ ngay sau khi chuyển từ bộ gõ khác sang. (#1757)
 - **Gõ Sen** trên GNOME Wayland: xoá lùi về chữ trước rồi sửa tiếp trong kitty, Ptyxis, Konsole nay chạy cả khi tắt extension, trừ trên GNOME 50.0–50.3 và Ubuntu 24.04. (#1760)
 - **Gõ Sen** trên GNOME Wayland có màn hình cảm ứng: chạm sang chỗ khác rồi gõ tiếp nay không còn sửa nhầm chữ ở chỗ mới. Cần đăng nhập lại sau khi cập nhật. (#1759)
+- Bấm Backspace ngay sau dấu cách để sửa dấu: lỡ bỏ nhầm dấu thì nay bỏ lại được. Trước đây `được` sửa thành dấu huyền rồi sửa lại dấu nặng ra `duơcfj`. (#PRNUM)
 
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.

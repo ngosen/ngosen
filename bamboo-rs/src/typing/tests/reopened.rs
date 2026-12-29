@@ -330,6 +330,52 @@ fn count_twice_apart() {
     });
 }
 
+/// A listed word reopened for another tone, then again for its own: those that do not come back.
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_tones_not_put_back() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.contains(' ') && crate::text::tone_of(w) != 0)
+        .collect();
+    let part = |part| {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let (mut tried, mut lost) = (0, Vec::new());
+        for word in words.iter().skip(part).step_by(PARTS) {
+            for keys in ways(word, false) {
+                let own = keys.chars().next_back().unwrap();
+                for other in "sfrxj".chars().filter(|&key| key != own) {
+                    t.reset();
+                    if reopening(&mut t, &format!("{keys} ")).trim_end() != *word {
+                        continue;
+                    }
+                    t.reset();
+                    tried += 1;
+                    let back = reopening(&mut t, &format!("{keys}␣{other}␣{own} "));
+                    if back.trim_end() != *word {
+                        lost.push(format!("{word} ({keys}) {other} {own}: {back}"));
+                    }
+                }
+            }
+        }
+        (tried, lost)
+    };
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..PARTS).map(|at| s.spawn(move || part(at))).collect();
+        let (mut tried, mut lost) = (0, Vec::new());
+        for done in parts {
+            let (more, found) = done.join().unwrap();
+            tried += more;
+            lost.extend(found);
+        }
+        println!(
+            "tones: tried {tried}, not put back {}\n{}",
+            lost.len(),
+            lost.join("\n")
+        );
+    });
+}
+
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_vni_apart() {
@@ -386,6 +432,30 @@ fn a_reopened_word_goes_on_from_its_keys() {
     ] {
         assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
     }
+}
+
+#[test]
+fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
+    for (keys, text) in [
+        ("nguowif␣s", "nguowis"),
+        ("nguowif␣s␣f ", "người "),
+        ("nguowif␣sf ", "người "),
+        ("dduowcj␣f␣j ", "được "),
+        ("nuocws␣f␣s ", "nước "),
+        ("mootj␣f␣j ", "một "),
+        ("bieets␣r␣s ", "biết "),
+        ("hocj␣f␣j ", "học "),
+        ("vieecj␣f␣j ", "việc "),
+        ("Nguowif␣s␣f ", "Người "),
+        ("cacs␣z", "cac"),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    assert_eq!(reopening(&mut typing(vni), "d9uoc75␣2␣5 "), "được ");
 }
 
 #[test]

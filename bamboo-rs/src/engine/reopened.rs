@@ -8,7 +8,7 @@
 
 use super::{BambooEngine, KEY_BACKSPACE, KEY_SPACE, WordBefore, key_char};
 use crate::dry::Dry;
-use crate::text::has_any_vietnamese_rune;
+use crate::text::{has_any_vietnamese_rune, without_tones};
 
 /// The word committed last as it was typed, with what came before it.
 #[derive(Clone)]
@@ -104,7 +104,21 @@ impl BambooEngine {
                 // Đoán dấu knows when the word began.
                 self.diacritics.clone_from(&rebuilt.diacritics);
                 self.next_tap.clone_from(&rebuilt.next_tap);
-                if has_any_vietnamese_rune(&word.shown) && self.loses_marks_to(key_val, state) {
+                if !has_any_vietnamese_rune(&word.shown) {
+                    return;
+                }
+                let key = key_char(key_val);
+                let after = self.shown_after(key_val, state);
+                // Plain letters, as n makes `keen` of `kê`: the field showed the marks, so they are meant.
+                let unmarked = !has_any_vietnamese_rune(&after);
+                let unused = after.strip_suffix(key) == Some(word.shown.as_str());
+                if (unmarked || unused)
+                    && let Some(keys) = self.keys_for_another_tone(&word, keys, key)
+                {
+                    self.type_from_start(&word, &keys);
+                    self.diacritics = rebuilt.diacritics;
+                    self.next_tap = rebuilt.next_tap;
+                } else if unmarked {
                     *self = rebuilt;
                 }
                 return;
@@ -118,12 +132,30 @@ impl BambooEngine {
         }
     }
 
-    /// Whether the key turns the word shown with marks into plain letters, as n does `kê` to
-    /// `keen`: the field showed the marks, so they are meant.
-    fn loses_marks_to(&self, key_val: u32, state: u32) -> bool {
+    /// What the key makes of the word.
+    fn shown_after(&self, key_val: u32, state: u32) -> String {
         let mut tried = self.clone();
         tried.process_key_event(key_val, state);
-        !has_any_vietnamese_rune(&tried.get_preedit_string())
+        tried.get_preedit_string()
+    }
+
+    /// The keys without the one that gave the word its tone, when `key` types another: a tone the
+    /// word cannot have, as f for `được`, then leaves keys that j still makes `được` of.
+    fn keys_for_another_tone(&self, word: &TypedWord, keys: &str, key: char) -> Option<String> {
+        if !self.is_tone_key(key) || self.takes_tone_off(key) {
+            return None;
+        }
+        let (toneless, _) = without_tones(&word.shown);
+        keys.char_indices().rev().find_map(|(at, old)| {
+            if !self.is_tone_key(old) || old.eq_ignore_ascii_case(&key) {
+                return None;
+            }
+            let rest = keys[..at].to_string() + &keys[at + old.len_utf8()..];
+            let mut tried = self.clone();
+            tried.type_from_start(word, &rest);
+            let same = tried.get_preedit_string().to_lowercase() == toneless;
+            (tried.commit_text.is_empty() && same).then_some(rest)
+        })
     }
 
     fn type_from_start(&mut self, word: &TypedWord, keys: &str) {

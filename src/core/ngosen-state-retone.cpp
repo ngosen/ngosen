@@ -368,8 +368,9 @@ namespace ngosen {
         if (keyEvent.accepted())
             return false;
         // A wide caret is a selection, such as a suggested rest of the word, which this Backspace erases instead.
+        // A terminal draws a block over the next character.
         const Field field = host_->field();
-        if (field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
+        if (!inOwnTerminal() && field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
             return false;
         if (!wordBefore.empty()) {
             std::string shown = wordBefore;

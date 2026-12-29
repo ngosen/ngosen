@@ -205,7 +205,10 @@ namespace {
         Field konsole            = makeField("dbus", true, "konsole");
         konsole.keyEventOrderFix = true;
         const Field alacritty    = makeField("xim", false, "Alacritty");
-        for (const auto& field : {ptyxis, konsole, alacritty}) {
+        for (auto field : {ptyxis, konsole, alacritty}) {
+            // The block cursor covers a whole character.
+            field.caretWidth       = 10;
+            field.caretHeight      = 20;
             const std::string name = "terminal (" + field.program + "): ";
             lineEditorTakesKeys    = true;
             std::string text       = typeInSilentField(field, "banf b\b\bs ");

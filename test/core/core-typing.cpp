@@ -11303,8 +11303,15 @@ namespace {
         check(text == "pea ", "sen: backspaces into an English word keep its keys", text);
         for (const bool restores : {true, false}) {
             resources.mutableOptions().autoNonVnRestore = restores;
-            for (const auto& [keys, want] :
-                 std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"}, {"dduowcj <f< ", "được "}, {"dduowcj <f<<", "đượ"}, {"dduowcj <f<f<", "được"}}) {
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"},
+                                                                                             {"dduowcj <f< ", "được "},
+                                                                                             {"dduowcj <f<<", "đượ"},
+                                                                                             {"dduowcj <f<f<", "được"},
+                                                                                             {"dduowcj <f <j ", "được "},
+                                                                                             {"nguowif <s <f ", "người "},
+                                                                                             {"mootj <f <j ", "một "},
+                                                                                             {"vieecj <fj", "việc"},
+                                                                                             {"vieecj <f <<", "việc"}}) {
                 text = type(keys);
                 check(text == want, "sen: " + keys + " gives the reopened word its tone back" + (restores ? "" : ", keys not given back"), text);
             }

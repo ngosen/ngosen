@@ -222,7 +222,7 @@ fn count_telex_apart_while_guessing() {
 }
 
 /// Any letter after a word with marks: those that leave plain letters where typing on from the
-/// letters shown keeps the marks. A tone the word cannot have leaves its keys on purpose.
+/// letters shown keeps the marks.
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_marks_lost() {
@@ -327,6 +327,58 @@ fn count_twice_apart() {
             apart.len(),
             apart.join("\n")
         );
+    });
+}
+
+/// What digits, punctuation and tone keys make of a reopened word, to compare two builds.
+#[test]
+#[ignore = "measurement, not a check"]
+fn print_reopened_with_more() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
+        .filter(|w| !w.contains(' ') && crate::text::tone_of(w) != 0)
+        .collect();
+    let (words, lists) = (&words, &lists);
+    std::thread::scope(|s| {
+        for method in ["Telex", "VNI", "VIQR"] {
+            for restore_non_vietnamese in [true, false] {
+                s.spawn(move || {
+                    let mut t = Typing::new(
+                        &Settings {
+                            input_method: method.to_string(),
+                            restore_non_vietnamese,
+                            ..Settings::default()
+                        },
+                        lists,
+                    );
+                    for word in words.iter().step_by(4) {
+                        for more in [
+                            "2", "3", "4", "20", "2026", "35", "?", "'", "`", "~", ".", "?.", "'s",
+                            "f", "r", "x", "fs", "rj", "f⌫", "2⌫", "?⌫", "fx⌫⌫", "n", "a", "nh",
+                        ] {
+                            t.reset();
+                            let mut keys = ways(word, method != "Telex").remove(0);
+                            if method == "VIQR" {
+                                keys = (keys.chars())
+                                    .map(|c| {
+                                        c.to_digit(10)
+                                            .map_or(c, |n| b" '`?~.^+(d"[n as usize].into())
+                                    })
+                                    .collect();
+                            }
+                            if reopening(&mut t, &format!("{keys} ")).trim_end() != *word {
+                                continue;
+                            }
+                            t.reset();
+                            let text = reopening(&mut t, &format!("{keys}␣{more} "));
+                            println!(
+                                "MORE {method} {restore_non_vietnamese} {word} {more} = {text}"
+                            );
+                        }
+                    }
+                });
+            }
+        }
     });
 }
 
@@ -445,7 +497,6 @@ fn a_reopened_word_goes_on_from_its_keys() {
 #[test]
 fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
     for (keys, text) in [
-        ("nguowif␣s", "nguowis"),
         ("nguowif␣s␣f ", "người "),
         ("nguowif␣sf ", "người "),
         ("dduowcj␣f␣j ", "được "),
@@ -454,6 +505,9 @@ fn a_reopened_word_takes_the_right_tone_after_one_it_cannot_have() {
         ("bieets␣r␣s ", "biết "),
         ("hocj␣f␣j ", "học "),
         ("vieecj␣f␣j ", "việc "),
+        ("vieecj␣f␣r␣j ", "việc "),
+        ("vieecj␣frj ", "việc "),
+        ("vieecj␣fj", "việc"),
         ("Nguowif␣s␣f ", "Người "),
         ("cacs␣z", "cac"),
     ] {
@@ -485,12 +539,34 @@ fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
 }
 
 #[test]
+fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
+    for (method, keys, text) in [
+        ("VNI", "Viet65␣2026 ", "Việt2026 "),
+        ("VNI", "d9uoc75␣25 ", "được "),
+        ("VIQR", "ho.c␣? ", "học? "),
+        ("VIQR", "ca'c␣? ", "các? "),
+    ] {
+        let settings = Settings {
+            input_method: method.to_string(),
+            restore_non_vietnamese: false,
+            ..Settings::default()
+        };
+        assert_eq!(reopening(&mut typing(settings), keys), text, "{keys}");
+    }
+}
+
+#[test]
 fn a_key_for_the_same_tone_takes_it_off_a_reopened_word() {
     let both = Settings {
         input_method: "Telex + VNI".to_string(),
         ..Settings::default()
     };
-    for (keys, text) in [("bas␣1 ", "ba1 "), ("bas1 ", "ba1 "), ("bas␣s ", "bas ")] {
+    for (keys, text) in [
+        ("bas␣1 ", "ba1 "),
+        ("bas1 ", "ba1 "),
+        ("bas␣s ", "bas "),
+        ("bas␣1⌫ ", "ba "),
+    ] {
         assert_eq!(reopening(&mut typing(both.clone()), keys), text, "{keys}");
     }
 }

@@ -1642,7 +1642,11 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        let undoes_common_word = listed(KEPT_WORDS_UNDOUBLED) && !self.own_words.contains(&lower);
+        // A password keeps every key.
+        let undoes_common_word = !self.private_field
+            && listed(KEPT_WORDS_UNDOUBLED)
+            && !self.is_own_word(&lower)
+            && !(self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&lower));
         let kept = self.keep_guard.contains(&lower) && !undoes_syllable && !undoes_common_word;
         (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())

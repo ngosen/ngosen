@@ -340,6 +340,27 @@ fn a_doubled_tone_key_gives_the_common_word_over_a_rare_kept_one() {
     }
 }
 
+#[test]
+fn a_rare_word_the_user_added_or_a_private_field_keeps_a_doubled_tone_key() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut private = Typing::new(&Settings::default(), &lists);
+    private.set_private();
+    assert_eq!(typed(&mut private, "casse "), "casse ");
+
+    let spelling = lists.with_dictionary_edits("barre", "");
+    let mut t = Typing::new(&Settings::default(), &spelling);
+    assert_eq!(typed(&mut t, "barre "), "barre ", "spelling list");
+
+    let dir = store::TempDir::new("doubled-own-word");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nbarre\n").unwrap();
+    let mine = store::open(&dir.learned());
+    mine.load_mine().unwrap();
+    let mut t = Typing::new(&Settings::default(), &lists);
+    t.set_store(Some(&mine));
+    assert_eq!(typed(&mut t, "barre "), "barre ", "Chữ của tôi");
+    assert_eq!(typed(&mut t, "casse "), "case ", "not added");
+}
+
 // Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
 // misc/gen-english-over-syllables.py.
 #[test]

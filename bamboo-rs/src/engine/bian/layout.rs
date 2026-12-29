@@ -6,10 +6,10 @@
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BianLayout {
-    #[default]
     Standard,
     /// ô on `k` and ơ on `g`, nearer the middle of the keyboard, and in turn oe on `l` and oă on
     /// `p`.
+    #[default]
     ShortReach,
 }
 
@@ -27,7 +27,7 @@ impl BianLayout {
 
     /// The keys, all lowercase, that type the same in the standard layout: the second one is that
     /// of the vowels.
-    pub(super) fn standard(self, keys: &str) -> String {
+    pub(crate) fn standard(self, keys: &str) -> String {
         let key = |(at, key)| if at == 1 { self.vowel_key(key) } else { key };
         keys.chars().enumerate().map(key).collect()
     }

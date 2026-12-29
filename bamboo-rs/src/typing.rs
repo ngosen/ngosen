@@ -180,7 +180,7 @@ pub struct Settings {
     /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
     pub output_charset: String,
     /// With [`BIAN`], ends a code that is no word as the word it most likely lacks the tone key of
-    /// (`mlt` as một).
+    /// (`mkt` as một).
     pub bian_adds_missing_tone: bool,
     /// With [`BIAN`], types lý, mỹ and the like with the keys of lí and mĩ, and the reverse.
     pub bian_writes_y: bool,

@@ -17,7 +17,7 @@ pub enum BianLevel {
     /// One onset key and the key that ends it type a common word (`k` and Space for không), and a
     /// second Space changes it to another (`y`, Space, Space for anh).
     Shortcuts,
-    /// The third key may type the final and the tone at once (`klw` for khống).
+    /// The third key may type the final and the tone at once (`kkw` for khống).
     CombinedKeys,
     /// The onset keys of a fixed phrase and `;` type it (`on;` for thế nào).
     Phrases,

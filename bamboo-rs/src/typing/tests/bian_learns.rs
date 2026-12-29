@@ -45,17 +45,17 @@ fn counts(words: &str) -> Vec<(String, u64)> {
 fn learns_words_left_alone() {
     for (keys, want) in [
         // The open sentence waits, for a word to be put right.
-        ("vvtjnam klg ", ""),
+        ("vvtjnam kkg ", ""),
         ("vvtjnam.", ""),
-        ("vvtjnam.klg ", "việt nam"),
-        ("vvtjnam klg⏎", "việt nam không"),
+        ("vvtjnam.kkg ", "việt nam"),
+        ("vvtjnam kkg⏎", "việt nam không"),
         ("vvtj⏎", "việt"),
         // One word with two in it.
         ("cry vvtj⏎", "của em việt"),
         // Erased and typed again.
-        ("vvtjnam <<<<klg⏎", "việt không"),
+        ("vvtjnam <<<<kkg⏎", "việt không"),
         // English, a word in no list and a number are not learned.
-        ("vvtjgithub nam 5 klg⏎", "việt nam không"),
+        ("vvtjgithub nam 5 kkg⏎", "việt nam không"),
     ] {
         let dir = TempDir::new("bian-learns");
         let store = open(&dir.learned());
@@ -92,7 +92,7 @@ fn leaving_the_field_learns_all_but_the_last_word() {
         let store = open(&dir.learned());
         store.set_learning(true);
         let mut t = typing(&store);
-        type_into(&mut t, &mut String::new(), "vvtjnam klg ");
+        type_into(&mut t, &mut String::new(), "vvtjnam kkg ");
         leave(&mut t);
         assert_eq!(learned(&store), counts(want), "{at}");
     }
@@ -140,7 +140,7 @@ fn learns_nothing_in_private_or_with_learning_off() {
         let store = open(&dir.learned());
         store.set_learning(true);
         let mut t = typing(&store);
-        type_into(&mut t, &mut String::new(), "vvtjnam klg ");
+        type_into(&mut t, &mut String::new(), "vvtjnam kkg ");
         change(&mut t, &store);
         type_into(&mut t, &mut String::new(), "⏎");
         assert_eq!(learned(&store), [], "change {at}");
@@ -152,7 +152,7 @@ fn learns_nothing_in_private_or_with_learning_off() {
     let mut t = typing(&store);
     type_into(&mut t, &mut String::new(), "vvtj");
     store.forget().unwrap();
-    type_into(&mut t, &mut String::new(), "nam klg⏎");
+    type_into(&mut t, &mut String::new(), "nam kkg⏎");
     assert_eq!(learned(&store), counts("nam không"));
 }
 
@@ -217,7 +217,7 @@ fn a_telex_word_keeps_the_words_before_it() {
     let mut t = typing(&store);
     type_into(&mut t, &mut String::new(), "vvtjnam ");
     t.type_telex_word();
-    type_into(&mut t, &mut String::new(), "klg");
+    type_into(&mut t, &mut String::new(), "kkg");
     t.commit_word();
     t.message_sent();
     let words = learned(&store);

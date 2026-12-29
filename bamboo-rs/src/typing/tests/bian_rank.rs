@@ -83,7 +83,7 @@ fn counts_learned_words_only_where_allowed() {
     let table_only = t.rank_keys(&tried, false);
     for _ in 0..8 {
         let mut t = typing(&store, |_| {});
-        type_into(&mut t, &mut String::new(), "vvtjnan.klg ");
+        type_into(&mut t, &mut String::new(), "vvtjnan.kkg ");
     }
     let mut t = typing(&store, |_| {});
     type_into(&mut t, &mut String::new(), "vvtjna");

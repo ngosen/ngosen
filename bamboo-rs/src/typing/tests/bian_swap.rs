@@ -89,7 +89,7 @@ fn has_no_other_reading_where_there_is_no_doubt() {
 #[test]
 fn changes_and_keys_leave_the_field_and_the_engine_in_step() {
     const WORDS: &[&str] = &[
-        "ios", "ver", "ko", "test", "mixed", "vvtj", "klg", "server", "can", "fan", " ", " ", ",",
+        "ios", "ver", "ko", "test", "mixed", "vvtj", "kkg", "server", "can", "fan", " ", " ", ",",
         "<", "<", "T", "s", "5", "!", "!", "!", "!", "!", "!",
     ];
     let (mut seed, mut swaps) = (11_u32, 0);

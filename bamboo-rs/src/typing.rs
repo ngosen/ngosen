@@ -584,6 +584,18 @@ impl Typing {
         self.engine.bian_kept_english()
     }
 
+    /// With [`BIAN`], what the word just ended is in the other language, for a button: `kho` for
+    /// `ko`, or `ver` for `vẻ`. None once the next key comes.
+    pub fn other_reading(&self) -> Option<String> {
+        self.engine.bian_other_reading()
+    }
+
+    /// Changes that word to `other_reading`: apply `take_change` and show `preedit`, as after a
+    /// key, and go on typing. A second call changes it back. False when there is nothing to change.
+    pub fn swap_reading(&mut self) -> bool {
+        self.engine.swap_bian_reading()
+    }
+
     /// With [`BIAN`], types the next word in Telex, for a name or loan BiAn has no keys for. An
     /// open word or Space is committed: read `take_commit` before the next key.
     pub fn type_telex_word(&mut self) {

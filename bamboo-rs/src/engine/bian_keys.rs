@@ -182,6 +182,7 @@ impl BambooEngine {
                 layout: self.bian_layout,
             },
             adds_missing_tone: self.bian_adds_missing_tone,
+            reads_english: true,
             engine: self,
         }
     }
@@ -351,6 +352,27 @@ impl BambooEngine {
     pub fn bian_kept_english(&self) -> Option<(String, String)> {
         let (english, vietnamese) = self.bian_open()?.kept_english()?;
         Some((self.encode_text(english), self.encode_text(vietnamese)))
+    }
+
+    /// What the word just ended is in the other language, English or Vietnamese; None where the
+    /// keys can be only one, or the next key came.
+    pub fn bian_other_reading(&self) -> Option<String> {
+        let reads_field = !self.private_field && self.output_charset == "Unicode";
+        (self.bian_open().filter(|_| reads_field)?.other_reading()).map(str::to_owned)
+    }
+
+    /// Changes the word just ended to `bian_other_reading`; false when there is none.
+    pub fn swap_bian_reading(&mut self) -> bool {
+        if self.bian_other_reading().is_none() {
+            return false;
+        }
+        let Some(step) = self.bian.as_mut().and_then(Typing::swap_reading) else {
+            return false;
+        };
+        self.commit_text = step.commit;
+        self.bian_change = step.change;
+        self.show_bian();
+        true
     }
 
     pub(super) fn bian_change_not_shown(&mut self) {

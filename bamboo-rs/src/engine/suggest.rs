@@ -28,6 +28,9 @@ impl BambooEngine {
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();
+        if let Some(words) = &mut self.bian_words {
+            words.set_offering(on && self.bian_offers_words);
+        }
         if let Some(d) = self.diacritics_mut() {
             d.set_suggesting(on);
         }
@@ -63,7 +66,8 @@ impl BambooEngine {
     /// syllable offers that syllable first, and a syllable shown over an English word that word.
     pub fn suggestions(&mut self) -> Vec<String> {
         if self.bian_open().is_some() {
-            return Vec::new();
+            self.suggested = self.bian_suggestions();
+            return self.suggested.clone();
         }
         // Read before the lists are made, so a forget in between makes them stale.
         let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
@@ -227,6 +231,10 @@ impl BambooEngine {
         let Some(word) = self.suggested.get(i).cloned() else {
             return false;
         };
+        if self.bian_open().is_some() {
+            self.suggested.clear();
+            return self.pick_bian(&word);
+        }
         let (typed, _) = self.word_in_full();
         // A syllable the dictionary lacks shows its keys, and shows them again when taken back.
         let keys_shown = (self.preedit_text != typed).then(|| self.preedit_text.clone());

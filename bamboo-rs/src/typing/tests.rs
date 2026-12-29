@@ -1051,6 +1051,7 @@ mod peek {
     }
 }
 
+mod bian_words;
 mod chat_slip;
 mod choices;
 mod corrections;

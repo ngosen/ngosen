@@ -8,7 +8,7 @@ use bamboo_core::ToneStyle;
 
 use super::layout::BianLayout;
 use super::shortcuts::BianLevel;
-use super::{Spelling, shown, syllable, with_case_of, word};
+use super::{Spelling, code_of, shown, syllable, with_case_of, word};
 use crate::engine::LISTED_WORDS;
 use crate::syllable::is_syllable;
 use crate::text::without_tone_position;
@@ -207,4 +207,33 @@ fn has_a_code_for_every_listed_syllable_but_a_few() {
     let known = "cíu cẹc gen iêm iêu krái krôm krông ngệ niê quoăng quoẹt quọ roòn ry thým trý týp xy \
                  ým ýnh ýp ýt đynh ỳnh ỵt ỷnh";
     assert_eq!(missing, known.split(' ').collect::<Vec<_>>());
+}
+
+#[test]
+fn finds_the_code_of_every_word() {
+    let spellings = [
+        HOA_ON_O,
+        HOA_ON_A,
+        Spelling {
+            y: true,
+            ..HOA_ON_O
+        },
+        Spelling {
+            layout: BianLayout::ShortReach,
+            ..HOA_ON_O
+        },
+    ];
+    for spelling in spellings {
+        for code in RELEASED.lines().filter_map(|row| row.split('\t').next()) {
+            let Some(want) = typed(code, spelling) else {
+                continue;
+            };
+            let (keys, toned) = code_of(&want, spelling).unwrap_or_else(|| panic!("{want}"));
+            let end = if toned { "" } else { "_" };
+            let got = typed(&format!("{keys}{end}"), spelling);
+            assert_eq!(got.as_deref(), Some(want.as_str()), "{keys}");
+        }
+    }
+    assert_eq!(code_of("việt", HOA_ON_O), Some(("vvtj".to_owned(), true)));
+    assert_eq!(code_of("krông", HOA_ON_O), None);
 }

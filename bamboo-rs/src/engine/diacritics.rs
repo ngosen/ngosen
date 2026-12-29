@@ -685,7 +685,7 @@ impl Learning {
         self.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
-    fn forgets(&self) -> u64 {
+    pub(super) fn forgets(&self) -> u64 {
         self.forgets.load(Ordering::SeqCst)
     }
 
@@ -927,7 +927,7 @@ fn lock(dictionary: &Mutex<Dictionary>) -> MutexGuard<'_, Dictionary> {
 }
 
 /// The completer for `table`, built once for all fields: building it reads the whole table.
-fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
+pub(super) fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     static SHARED: Mutex<Option<(Weak<Table>, Arc<Completer>)>> = Mutex::new(None);
     let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((built_for, completer)) = shared.as_ref()
@@ -938,6 +938,35 @@ fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     let completer = Arc::new(offered::completer(table));
     *shared = Some((Arc::downgrade(table), Arc::clone(&completer)));
     completer
+}
+
+/// Up to `n` words likely to follow `context`, best first, when the first scores `least`.
+pub(super) fn next_words_after(
+    dictionary: &Mutex<Dictionary>,
+    completer: &Completer,
+    context: &[&str],
+    n: usize,
+    style: ToneStyle,
+    least: f64,
+) -> Vec<String> {
+    let (learned, table) = {
+        let dictionary = lock(dictionary);
+        (dictionary.snapshot(), Arc::clone(dictionary.table()))
+    };
+    let words = completer.next_words(&learned, context, n, style);
+    let sure = words.first().is_some_and(|w| w.1 >= least);
+    // After a word written with a capital, a word that makes a listed name with it gets one too.
+    // A word in capitals is a heading's, whose words keep the case the user gives them.
+    let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
+    let last =
+        (context.last()).filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
+    (words.into_iter())
+        .filter(|_| sure)
+        .map(|(word, _)| match last {
+            Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
+            _ => word,
+        })
+        .collect()
 }
 
 /// Text cut into stretches of words that only whitespace separates, as a sentence reads: each holds its
@@ -1836,24 +1865,8 @@ impl Diacritics {
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
         let read = self.read_with_marks(shown, style);
         let context: Vec<&str> = read.iter().map(String::as_str).collect();
-        let (learned, table) = {
-            let dictionary = lock(&self.dictionary);
-            (dictionary.snapshot(), Arc::clone(dictionary.table()))
-        };
-        let words = completer.next_words(&learned, &context, n, style);
-        let sure = self.next_always || words.first().is_some_and(|w| w.1 >= NEXT_SURE);
-        // After a word written with a capital, a word that makes a listed name with it gets one too.
-        // A word in capitals is a heading's, whose words keep the case the user gives them.
-        let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
-        let last = (context.last())
-            .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
-        (words.into_iter())
-            .filter(|_| sure)
-            .map(|(word, _)| match last {
-                Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
-                _ => word,
-            })
-            .collect()
+        let least = if self.next_always { 0.0 } else { NEXT_SURE };
+        next_words_after(&self.dictionary, completer, &context, n, style, least)
     }
 
     /// The spellings with marks of `typed`, a word without marks after `before`, the run's

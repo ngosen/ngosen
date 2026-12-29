@@ -457,6 +457,10 @@ pub struct BambooEngine {
     pub bian_writes_y: bool,
     pub bian_level: bian::shortcuts::BianLevel,
     pub bian_layout: bian::layout::BianLayout,
+    /// Offers the words likely to come next in BiAn, while the box is on.
+    pub(crate) bian_offers_words: bool,
+    /// Where BiAn reads which words follow which.
+    bian_words: Option<bian_keys::BianWords>,
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
     /// Chat abbreviations expanded for everyone; empty turns them off.
@@ -659,6 +663,8 @@ pub struct BambooEngine {
     suggested: Vec<String>,
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
+    /// The words before those BiAn offered, and the count of forgets then.
+    bian_suggested_for: (Vec<String>, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<PickedFrom>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
@@ -741,6 +747,8 @@ impl BambooEngine {
             bian_writes_y: false,
             bian_level: bian::shortcuts::BianLevel::default(),
             bian_layout: bian::layout::BianLayout::default(),
+            bian_offers_words: false,
+            bian_words: None,
             preeditor: Engine::with_config(input_method, default_config()),
             macro_table,
             shorthand: Arc::default(),
@@ -844,6 +852,7 @@ impl BambooEngine {
             offers_marks: false,
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
+            bian_suggested_for: (Vec::new(), 0),
             picked_from: None,
             pick_replaced: None,
             choice_counted: None,
@@ -2976,6 +2985,11 @@ impl BambooEngine {
         learning: Arc<Learning>,
     ) {
         if self.types_bian() {
+            self.bian_words = Some(bian_keys::BianWords::new(
+                dictionary,
+                learning,
+                self.suggesting && self.bian_offers_words,
+            ));
             return;
         }
         let mut diacritics = Diacritics::new(dictionary, learning);
@@ -3015,6 +3029,7 @@ impl BambooEngine {
 
     /// Ends the run, learning it as the end of a sentence would, and guesses nothing from now.
     pub fn remove_diacritics(&mut self) {
+        self.bian_words = None;
         self.forget_slips();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;

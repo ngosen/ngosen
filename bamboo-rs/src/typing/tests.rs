@@ -361,6 +361,17 @@ fn a_rare_word_the_user_added_or_a_private_field_keeps_a_doubled_tone_key() {
     assert_eq!(typed(&mut t, "casse "), "case ", "not added");
 }
 
+#[test]
+fn an_address_or_a_name_keeps_a_doubled_tone_key() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for keys in ["barre@example", "barre_x", "barre/x"] {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{keys} "));
+    }
+    let mut t = Typing::new(&Settings::default(), &lists);
+    assert_eq!(typed(&mut t, "barre, "), "bare, ");
+}
+
 // Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
 // misc/gen-english-over-syllables.py.
 #[test]

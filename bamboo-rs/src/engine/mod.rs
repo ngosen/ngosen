@@ -1617,7 +1617,7 @@ impl BambooEngine {
             })
     }
 
-    fn lost_a_letter_of_listed_word(&self, shown: &str) -> bool {
+    fn lost_a_letter_of_listed_word(&self, shown: &str, end: Option<char>) -> bool {
         if !self.auto_non_vn_restore || !shown.is_ascii() {
             return false;
         }
@@ -1642,8 +1642,9 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        // A password keeps every key.
+        // A password keeps every key, as does the start of an address or a name (`barre@x`).
         let undoes_common_word = !self.private_field
+            && ends_chat_word(end)
             && listed(KEPT_WORDS_UNDOUBLED)
             && !self.is_own_word(&lower)
             && !(self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&lower));
@@ -1673,7 +1674,7 @@ impl BambooEngine {
         if self.kept.is_some() {
             return shown;
         }
-        if self.lost_a_letter_of_listed_word(&shown) {
+        if self.lost_a_letter_of_listed_word(&shown, None) {
             self.raw_text()
         } else {
             shown
@@ -1912,7 +1913,7 @@ impl BambooEngine {
             && !kept()
             && !self.keeps_misspelling(old_text)
             && !chat_word())
-            || self.lost_a_letter_of_listed_word(old_text)
+            || self.lost_a_letter_of_listed_word(old_text, Some(key))
         {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);

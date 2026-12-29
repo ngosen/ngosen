@@ -101,7 +101,7 @@ namespace ngosen {
         return word;
     }
 
-    // A letter after a word Backspace cut short goes on with the keys of what is left.
+    // A letter after a word Backspace cut short, or took the Space of, may go on with its keys.
     void TypingState::openCutBianWord(uint32_t sym) {
         if (!bian() || !oldPreBuffer_.empty() || sym > 0x7f || std::isalpha(static_cast<int>(sym)) == 0)
             return;

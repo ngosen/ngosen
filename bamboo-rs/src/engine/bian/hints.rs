@@ -71,6 +71,40 @@ fn combined_ends(keys: &str, spelling: Spelling) -> impl Iterator<Item = EndKey>
     })
 }
 
+/// The keys that can follow `standard`, the keys so far in the standard layout, as listed.
+fn listed_next(standard: &str) -> impl Iterator<Item = &'static str> {
+    (NEXT_KEYS.lines())
+        .filter_map(|line| line.split_once('\t'))
+        .find(|(prefix, _)| *prefix == standard)
+        .into_iter()
+        .flat_map(|(_, items)| items.split(' '))
+}
+
+/// Whether a word has `c` after `keys`, both lowercase.
+pub(super) fn goes_on(keys: &str, c: char, spelling: Spelling) -> bool {
+    let layout = spelling.layout;
+    let c = if keys.len() == 1 {
+        layout.vowel_key(c)
+    } else {
+        c
+    };
+    listed_next(&layout.standard(keys)).any(|item| item.starts_with(c))
+        || combined_ends(keys, spelling).any(|end| end.key == c)
+}
+
+/// `hints` for `word`, open again after `keys` and the key that ended it.
+pub(crate) fn hints_again(keys: &str, word: &str, spelling: Spelling) -> KeyHints {
+    let mut hints = hints(keys, spelling);
+    hints.shown = word.to_owned();
+    // Space now ends the word as it stands.
+    hints.ends.retain(|end| end.key != ' ');
+    let word = word.to_owned();
+    hints.ends.insert(0, EndKey { key: ' ', word });
+    hints.second_space = None;
+    hints.phrases.clear();
+    hints
+}
+
 pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
     let lower = keys.to_lowercase();
     let standard = spelling.layout.standard(&lower);
@@ -79,12 +113,7 @@ pub(crate) fn hints(keys: &str, spelling: Spelling) -> KeyHints {
         layout: BianLayout::Standard,
         ..spelling
     };
-    let next = NEXT_KEYS
-        .lines()
-        .filter_map(|line| line.split_once('\t'))
-        .find(|(prefix, _)| *prefix == standard)
-        .into_iter()
-        .flat_map(|(_, items)| items.split(' '))
+    let next = listed_next(&standard)
         .filter_map(|item| {
             let mut parts = item.split(':');
             let key = parts.next()?.chars().next()?;

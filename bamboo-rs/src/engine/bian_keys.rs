@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, Weak};
 use timsen::{Completer, ToneStyle};
 
 use super::bian::Spelling;
-use super::bian::hints::{KeyHints, hints};
+use super::bian::hints::{KeyHints, hints, hints_again};
 use super::bian::typing::{Rules, ShorterWay, Typing};
 use super::bian::word_keys::WordKeys;
 use super::diacritics::{Learning, fitting_words_after, next_words_after, shared_completer};
@@ -235,7 +235,11 @@ impl BambooEngine {
     /// What to type next; None while Telex has the word, and in an English one opened again.
     pub fn bian_hints(&self) -> Option<KeyHints> {
         let bian = self.bian_open().filter(|bian| !bian.in_english())?;
-        Some(hints(bian.keys(), self.bian_rules().spelling))
+        let spelling = self.bian_rules().spelling;
+        Some(match bian.word_again() {
+            Some(word) => hints_again(bian.keys_to_go_on(), word, spelling),
+            None => hints(bian.keys(), spelling),
+        })
     }
 
     /// A shorter way to type the word just ended, at the level set.
@@ -270,7 +274,12 @@ impl BambooEngine {
         let (Some((before, keys)), Some(words)) = (bian.open_word(), &self.bian_words) else {
             return Some(none());
         };
-        let tried: Vec<char> = tried.iter().map(char::to_ascii_lowercase).collect();
+        // Space leaves a word open again as it is, its tone included.
+        let ends_as = (bian.keys().chars().last()).filter(|_| keys.len() < bian.keys().len());
+        let space = ends_as.unwrap_or(' ');
+        let tried: Vec<char> = (tried.iter())
+            .map(|&key| if key == ' ' { space } else { key }.to_ascii_lowercase())
+            .collect();
         let learned = learned && !self.private_field;
         let spelling = self.bian_rules().spelling;
         Some(words.key_weights(&before, &keys.to_lowercase(), &tried, learned, spelling))
@@ -375,8 +384,8 @@ impl BambooEngine {
         Some(self.encode_text(last))
     }
 
-    /// As `bian_last_ended` where Backspace took letters off that word: the front end opens it before
-    /// the next letter, which then goes on with its keys.
+    /// As `bian_last_ended` where Backspace took letters off that word or the Space after a
+    /// Vietnamese one: the front end opens it before the next letter, which may go on with its keys.
     pub fn bian_cut_word(&self) -> Option<String> {
         let word = self.bian_open()?.cut_word()?;
         Some(self.encode_text(word))

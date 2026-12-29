@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use super::english_lists::EnglishLists;
+use super::hints::goes_on;
 use super::layout::BianLayout;
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
 use super::{Spelling, abbreviation, code_of, shown, unlisted, with_case_of, word};
@@ -96,6 +97,8 @@ struct Ended {
     cut: bool,
     /// Read from the field, which may be late to tell of a new place: no change may take it out.
     given: bool,
+    /// Letters came right after it, without a Space typed.
+    went_on: bool,
     /// Handed over to be learned, or not to be.
     learned: bool,
 }
@@ -113,6 +116,7 @@ impl Ended {
             joined: true,
             cut: false,
             given: false,
+            went_on: false,
             learned: false,
         }
     }
@@ -349,6 +353,18 @@ impl Typing {
         &self.keys
     }
 
+    /// The word open again, unless it is no Vietnamese one.
+    pub(crate) fn word_again(&self) -> Option<&str> {
+        let word = self.reopened.as_ref().filter(|word| !word.foreign)?;
+        Some(word.text.trim_start())
+    }
+
+    /// The open keys, less the tone key that ended a word open again.
+    pub(crate) fn keys_to_go_on(&self) -> &str {
+        let toned = self.reopened.as_ref().is_some_and(|word| word.toned);
+        &self.keys[..self.keys.len() - usize::from(toned)]
+    }
+
     fn lead(&self) -> &'static str {
         if self.space == Space::None { "" } else { " " }
     }
@@ -524,7 +540,7 @@ impl Typing {
             }
             (KEY_RETURN | KEY_KP_ENTER | KEY_TAB, _) => self.end(None, rules),
             (_, Some(c)) if c.is_ascii_alphabetic() => {
-                let step = self.letter(c, rules.spelling);
+                let step = self.letter(c, rules);
                 self.show_english_early(step, rules)
             }
             (_, Some(c)) if c.is_ascii_digit() && self.takes_digit() => {
@@ -618,10 +634,12 @@ impl Typing {
         (at_its_end && last.open_keys(self.layout).is_some()).then_some(last.text.as_str())
     }
 
-    /// As `last_ended` where Backspace took letters off that word, which must open for more letters.
+    /// As `last_ended` where the word must open for more letters: Backspace took letters off it, or
+    /// only the Space after a Vietnamese one, which may have ended too early.
     pub(crate) fn cut_word(&self) -> Option<&str> {
+        let opens = |word: &Ended| word.cut || !word.english && !word.foreign;
         self.last_ended()
-            .filter(|_| self.ended.last().is_some_and(|word| word.cut))
+            .filter(|_| self.ended.last().is_some_and(opens))
     }
 
     /// Makes the last word ended the open one again, once Backspace took the Space after it.
@@ -646,7 +664,8 @@ impl Typing {
         true
     }
 
-    fn letter(&mut self, c: char, spelling: Spelling) -> Step {
+    fn letter(&mut self, c: char, rules: Rules) -> Step {
+        let spelling = rules.spelling;
         // One letter is too little to tell what the word becomes.
         if self.english && !self.english_goes_on() && self.keys.len() == 1 {
             self.english = self.after_digit();
@@ -664,8 +683,7 @@ impl Typing {
             self.keys.push(c);
             return Step::commit(String::new());
         }
-        let toned = self.reopened.as_ref().is_some_and(|word| word.toned);
-        let base = self.keys[..self.keys.len() - usize::from(toned)].to_owned();
+        let base = self.keys_to_go_on().to_owned();
         let tone = c.to_ascii_lowercase();
         if !base.is_empty()
             && TONE_KEYS.contains(tone)
@@ -674,10 +692,22 @@ impl Typing {
             let keys = format!("{base}{c}");
             return self.end_with_key(keys.clone(), keys, true, &word);
         }
+        // The key that ended the word came too early, unless it is the start of an English one.
+        let in_english = (self.reopened.as_ref()).is_some_and(|word| {
+            word.went_on && rules.starts_english(&format!("{}{c}", word.typed))
+        });
+        if self.word_again().is_some()
+            && !in_english
+            && goes_on(&base.to_lowercase(), tone, spelling)
+        {
+            self.keys = base;
+            self.reopened = None;
+        }
         if let Some((word, keys, toned)) = self.combined(c, spelling) {
             return self.end_with_key(format!("{}{c}", self.keys), keys, toned, &word);
         }
-        if let Some(word) = self.reopened.take() {
+        if let Some(mut word) = self.reopened.take() {
+            word.went_on = true;
             let text = word.text.clone();
             self.ended.push(word);
             self.keys = c.to_string();
@@ -687,6 +717,10 @@ impl Typing {
         let settled = self.space == Space::Typed;
         if settled {
             self.settle(" ");
+        } else if self.keys.is_empty()
+            && let Some(last) = self.ended.last_mut()
+        {
+            last.went_on = true;
         }
         self.keys.push(c);
         Step::commit(if settled { " " } else { "" }.to_owned())
@@ -731,11 +765,12 @@ impl Typing {
     /// The last words before and the open keys, while those keys can only be Vietnamese.
     pub(crate) fn open_word(&self) -> Option<(Vec<&str>, &str)> {
         let typed = self.keys.bytes().all(|b| b.is_ascii_alphabetic());
-        let own = self.telex || self.early.is_some() || self.reopened.is_some() || self.english;
+        let own = self.telex || self.early.is_some() || self.english;
+        let foreign = self.reopened.is_some() && self.word_again().is_none();
         // Letters right after a word belong to it.
         let inside = self.space == Space::None
             && (self.ended.last()).is_some_and(|word| word.after.is_empty() || self.after_digit());
-        if own || inside || !typed {
+        if own || foreign || inside || !typed {
             return None;
         }
         let goes_on = |word: &&Ended| word.after.chars().all(|c| c == ' ') && !word.text.is_empty();
@@ -746,7 +781,7 @@ impl Typing {
             .collect();
         words.reverse();
         let next = self.space != Space::None && !words.is_empty();
-        (next || !self.keys.is_empty()).then_some((words, &self.keys))
+        (next || !self.keys.is_empty()).then_some((words, self.keys_to_go_on()))
     }
 
     /// Puts `word`, picked from a list, in place of the open keys and shows the Space after it.
@@ -933,7 +968,7 @@ impl Typing {
             word.keys.push(c);
             word.text.push(c);
             if rules.starts_english(&word.keys) {
-                vietnamese.letter(c, rules.spelling);
+                vietnamese.letter(c, rules);
                 word.typed.clone_from(&word.keys);
                 let shown = vietnamese.text_from(first).trim_start().to_owned();
                 self.kept_english = Some((word.keys.clone(), shown));

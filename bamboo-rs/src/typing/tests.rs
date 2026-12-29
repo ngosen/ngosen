@@ -286,6 +286,60 @@ fn print_syllable_counts() {
     }
 }
 
+// Prints the words in NGOSEN_WORDS that Space would shorten if they were not kept, for
+// misc/gen-english-over-syllables.py.
+#[test]
+#[ignore = "generator input, not a check"]
+fn print_shortened_kept_words() {
+    let lists = Lists::new(ENGLISH, "");
+    let path = std::env::var("NGOSEN_WORDS").unwrap();
+    for word in std::fs::read_to_string(path).unwrap().lines() {
+        println!("SHORTENED\t{word}\t{}", composed(&lists, word));
+    }
+}
+
+#[test]
+fn a_doubled_tone_key_gives_the_common_word_over_a_rare_kept_one() {
+    let list = include_str!("../engine/kept-words-undoubled.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    let spaced = |lists: &Lists, keys: &str| {
+        typed(
+            &mut Typing::new(&Settings::default(), lists),
+            &format!("{keys} "),
+        )
+    };
+    for word in words {
+        let shown = spaced(&lists, word);
+        assert_eq!(
+            shown.trim_end().len() + 1,
+            word.len(),
+            "{word} gave {shown}"
+        );
+        let own = lists.with_kept_words(word);
+        assert_eq!(spaced(&own, word), format!("{word} "), "added by the user");
+    }
+    for (keys, text) in [
+        ("casse", "case "),
+        ("Casse", "Case "),
+        ("bussy", "busy "),
+        ("causse", "cause "),
+        ("losser", "loser "),
+        ("ressort", "resort "),
+        // The shorter word is rare too, or none.
+        ("exxon", "exxon "),
+        ("parrakeet", "parrakeet "),
+        ("purr", "purr "),
+        ("xxii", "xxii "),
+        ("advisee", "advisee "),
+        ("password", "password "),
+        ("classes", "classes "),
+    ] {
+        assert_eq!(spaced(&lists, keys), text, "{keys}");
+    }
+}
+
 // Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
 // misc/gen-english-over-syllables.py.
 #[test]

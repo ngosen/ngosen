@@ -300,6 +300,8 @@ pub fn default_config() -> Config {
 const ENGLISH_WORDS: &str = include_str!("english-words.txt");
 // Those whose shorter form is a word too, but one far rarer than they are (`russia`, not rusia).
 const ENGLISH_WORDS_DOUBLED: &str = include_str!("english-words-doubled.txt");
+// Rare kept words whose shorter form is an everyday one: `casse` is how people type "case".
+const KEPT_WORDS_UNDOUBLED: &str = include_str!("kept-words-undoubled.txt");
 // Those whose shorter form is a name: `Marry` is how people type "Mary", `marry` means marry.
 const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter-capitalized.txt");
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
@@ -1640,7 +1642,8 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        let kept = self.keep_guard.contains(&lower) && !undoes_syllable;
+        let undoes_common_word = listed(KEPT_WORDS_UNDOUBLED) && !self.own_words.contains(&lower);
+        let kept = self.keep_guard.contains(&lower) && !undoes_syllable && !undoes_common_word;
         (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))

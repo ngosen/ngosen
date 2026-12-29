@@ -18,6 +18,7 @@ use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_T
 use crate::syllable::is_syllable;
 use crate::text::without_tones;
 
+mod as_typed;
 mod other_reading;
 mod to_learn;
 
@@ -296,6 +297,10 @@ pub(crate) struct Typing {
     kept_english: Option<(String, String)>,
     /// Until the next key.
     other: Option<Box<other_reading::Other>>,
+    /// The next word, or the open one, stays as typed until it ends.
+    as_typed: bool,
+    /// What a tap did since the last key.
+    tapped: Option<as_typed::Tap>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
     /// The word is the last of `ended`, all of it in the field.
@@ -346,7 +351,7 @@ impl Typing {
     }
 
     pub(crate) fn in_english(&self) -> bool {
-        self.english || self.early.is_some()
+        self.english || self.as_typed || self.early.is_some()
     }
 
     pub(crate) fn keys(&self) -> &str {
@@ -486,15 +491,35 @@ impl Typing {
     /// The keys and the text of the words at the end of the run that may be one word kept as typed,
     /// the open one included; the likeliest first.
     pub(crate) fn last_words(&self, rules: Rules) -> Vec<(String, String)> {
-        let run = self.run();
-        let run = &run[run.iter().filter(|word| word.given).count()..];
         if self.keys.is_empty() && self.space != Space::Shown {
             return Vec::new();
         }
-        let mut codes: Vec<&str> = run.iter().map(|word| word.typed.as_str()).collect();
-        if !self.keys.is_empty() {
-            codes.push(&self.keys);
-        }
+        let run = self.typed_run();
+        let codes = self.codes();
+        let words = self.likely_starts(rules).into_iter().map(|first| {
+            let text = text_of(&run[first.min(run.len())..]) + &self.preedit();
+            let lead = if text.starts_with(' ') { " " } else { "" };
+            (format!("{lead}{}", codes[first..].concat()), text)
+        });
+        words.collect()
+    }
+
+    /// The words of the run whose keys are known.
+    fn typed_run(&self) -> &[Ended] {
+        let run = self.run();
+        &run[run.iter().filter(|word| word.given).count()..]
+    }
+
+    /// The keys of `typed_run` and the open ones, word by word.
+    fn codes(&self) -> Vec<&str> {
+        let ended = self.typed_run().iter().map(|word| word.typed.as_str());
+        let open = Some(self.keys.as_str()).filter(|keys| !keys.is_empty());
+        ended.chain(open).collect()
+    }
+
+    /// Where in `codes` a name or a listed English word starts, the likelier first.
+    fn known_starts(&self, rules: Rules) -> impl Iterator<Item = usize> {
+        let codes = self.codes();
         let from = |first: usize| codes[first..].concat();
         // A capital after small letters starts a name.
         let name = (1..codes.len()).find(|&first| {
@@ -507,19 +532,19 @@ impl Typing {
             let keys = from(first);
             keys.len() >= SHARED_WORD_LETTERS && rules.may_be_english(&keys)
         });
-        let likely = unlisted::likely_starts(&codes, self.layout);
+        name.into_iter().chain(listed)
+    }
+
+    /// Where in `codes` a word kept as typed may start, the likeliest first.
+    fn likely_starts(&self, rules: Rules) -> Vec<usize> {
+        let likely = unlisted::likely_starts(&self.codes(), self.layout);
         let mut starts: Vec<usize> = Vec::new();
-        for first in name.into_iter().chain(listed).chain(likely) {
+        for first in self.known_starts(rules).chain(likely) {
             if !starts.contains(&first) {
                 starts.push(first);
             }
         }
-        let words = starts.into_iter().map(|first| {
-            let text = text_of(&run[first.min(run.len())..]) + &self.preedit();
-            let lead = if text.starts_with(' ') { " " } else { "" };
-            (format!("{lead}{}", from(first)), text)
-        });
-        words.collect()
+        starts
     }
 
     /// Letters typed next go on with `keys`, a word the field now shows as typed.
@@ -544,6 +569,7 @@ impl Typing {
         self.kept_english = None;
         self.space_in_field = false;
         self.other = None;
+        self.tapped = None;
         let before = self.clone();
         let step = self.key_after(key_val, c, shortcut, rules);
         if let Some(c) = c.filter(|_| !shortcut) {
@@ -599,6 +625,7 @@ impl Typing {
 
     fn takes_digit(&self) -> bool {
         self.english
+            || self.as_typed
             || self.reopened.is_none() && (!self.keys.is_empty() || self.space == Space::Shown)
     }
 
@@ -698,12 +725,16 @@ impl Typing {
         }
         self.keys = last.open_keys(self.layout).unwrap_or_default().to_owned();
         self.english = last.english;
+        self.as_typed &= last.english;
         // Letters taken off leave a word its keys spell again.
         self.reopened = (!last.english && !last.cut).then_some(last);
         true
     }
 
     fn letter(&mut self, c: char, rules: Rules) -> Step {
+        if self.as_typed {
+            return self.letter_as_typed(c);
+        }
         let spelling = rules.spelling;
         // One letter is too little to tell what the word becomes.
         if self.english && !self.english_goes_on() && self.keys.len() == 1 {
@@ -804,7 +835,7 @@ impl Typing {
     /// The last words before and the open keys, while those keys can only be Vietnamese.
     pub(crate) fn open_word(&self) -> Option<(Vec<&str>, &str)> {
         let typed = self.keys.bytes().all(|b| b.is_ascii_alphabetic());
-        let own = self.telex || self.early.is_some() || self.english;
+        let own = self.telex || self.in_english();
         let foreign = self.reopened.is_some() && self.word_again().is_none();
         // Letters right after a word belong to it.
         let inside = self.space == Space::None
@@ -827,6 +858,7 @@ impl Typing {
     pub(crate) fn pick(&mut self, word: &str, spelling: Spelling) -> Step {
         self.kept_english = None;
         self.other = None;
+        self.tapped = None;
         self.space_in_field = false;
         let lower = word.to_lowercase();
         let (mut keys, toned) = code_of(&lower, spelling).unwrap_or_default();
@@ -851,6 +883,7 @@ impl Typing {
         self.keys.clear();
         self.reopened = None;
         self.english = false;
+        self.as_typed = false;
     }
 
     /// What the open keys end as when no tone key ends them.
@@ -892,7 +925,7 @@ impl Typing {
         }
         let goes_on = self.english_goes_on();
         // As in `letter`, unless nothing longer turns up.
-        let one_letter = self.keys.len() == 1 && !goes_on && !self.after_digit();
+        let one_letter = self.keys.len() == 1 && !goes_on && !self.as_typed && !self.after_digit();
         if self.english && !one_letter {
             let last = self.run().last().filter(|_| goes_on);
             let start = last.map_or("", |word| word.typed.as_str());
@@ -1245,7 +1278,7 @@ impl Typing {
     /// Puts a phrase in place of the words whose keys are its code, the longest one that ends here.
     fn phrase(&mut self, level: BianLevel) -> Option<Step> {
         let open = !self.keys.is_empty() || self.space == Space::Shown;
-        if level < BianLevel::Phrases || !open || self.reopened.is_some() || self.english {
+        if level < BianLevel::Phrases || !open || self.reopened.is_some() || self.in_english() {
             return None;
         }
         let mut run = self.run();

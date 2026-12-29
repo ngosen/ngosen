@@ -459,6 +459,28 @@ impl BambooEngine {
         }
     }
 
+    /// Gives the last word back as typed, or keeps the next one so.
+    pub fn tap_as_typed(&mut self) {
+        let Some(mut bian) = self.bian.take() else {
+            return;
+        };
+        if !bian.telex {
+            bian.layout = self.bian_layout;
+            let step = bian.tap_as_typed(self.bian_rules());
+            self.commit_text = step.commit;
+            self.bian_change = step.change;
+        }
+        self.bian = Some(bian);
+        if self.bian_open().is_some() {
+            self.show_bian();
+        }
+    }
+
+    /// Whether the open word, or the next one, stays as typed.
+    pub fn bian_as_typed(&self) -> bool {
+        self.bian_open().is_some_and(Typing::as_typed)
+    }
+
     /// The word the last key kept as English and the Vietnamese word or words its keys type, each
     /// with the Space or mark after it; None when there is none.
     pub fn bian_kept_english(&self) -> Option<(String, String)> {

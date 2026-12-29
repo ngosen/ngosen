@@ -86,15 +86,25 @@ const LETTER_POINTS: i32 = 8;
 const LONG: usize = 8;
 const FIRST_POINTS: i32 = 10;
 
+/// Few Vietnamese words have more, and nearly every other word does.
+const FOREIGN_POINTS: i32 = 55;
+
+fn points(codes: &[&str], first: usize, layout: BianLayout) -> Option<i32> {
+    let codes = &codes[first..];
+    let letters = codes.iter().map(|code| code.len()).sum::<usize>();
+    let letters = i32::try_from(letters.min(LONG)).unwrap_or(0);
+    let bonus = if first == 0 { FIRST_POINTS } else { 0 };
+    Some(score(codes, layout)? + LETTER_POINTS * letters + bonus)
+}
+
+/// Whether the end of `codes` is more likely a word that is not Vietnamese.
+pub(super) fn looks_foreign(codes: &[&str], layout: BianLayout) -> bool {
+    (0..codes.len()).any(|first| points(codes, first, layout) > Some(FOREIGN_POINTS))
+}
+
 /// Where in `codes` a word that is not Vietnamese may start, the likeliest first.
 pub(super) fn likely_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
-    let points = |first: usize| {
-        let codes = &codes[first..];
-        let letters = codes.iter().map(|code| code.len()).sum::<usize>();
-        let letters = i32::try_from(letters.min(LONG)).unwrap_or(0);
-        let bonus = if first == 0 { FIRST_POINTS } else { 0 };
-        Some(score(codes, layout)? + LETTER_POINTS * letters + bonus)
-    };
+    let points = |first: usize| points(codes, first, layout);
     // Where all of them look Vietnamese, the last word is the one meant.
     let last = codes.len().saturating_sub(1);
     let mut starts: Vec<(i32, usize)> = (0..last)

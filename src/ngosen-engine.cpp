@@ -1546,7 +1546,7 @@ namespace fcitx {
 
     void NgoSenEngine::reset(const InputMethodEntry& /*entry*/, InputContextEvent& event) {
         NGOSEN_INFO("Reset engine");
-        // In Sen the typing state clears the panel without redrawing it, which would leave the menu on screen.
+        // The typing state may skip the reset below, which would leave the menu on screen.
         if (isModeMenuOpen(event.inputContext()))
             closeModeMenuPanel(event.inputContext(), false);
         auto* state = stateFor(event.inputContext());

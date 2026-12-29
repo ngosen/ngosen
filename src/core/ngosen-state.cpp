@@ -2416,6 +2416,7 @@ namespace ngosen {
             }
             case ngosen::Mode::Sen: {
                 host_->resetPanel();
+                host_->refreshPanel();
                 break;
             }
             default: {

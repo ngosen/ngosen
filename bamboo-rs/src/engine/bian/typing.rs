@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use super::english_lists::EnglishLists;
 use super::layout::BianLayout;
 use super::shortcuts::{BianLevel, PHRASE_KEY, combined, phrase, second_space, shorter};
-use super::{Spelling, code_of, shown, unlisted, with_case_of, word};
+use super::{Spelling, abbreviation, code_of, shown, unlisted, with_case_of, word};
 use crate::engine::letter_case::capitalize_first;
 use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_TAB};
 use crate::syllable::is_syllable;
@@ -1003,7 +1003,12 @@ impl Typing {
         } else {
             let foreign = ending.is_none();
             let (word, keys, toned) = ending.map_or_else(
-                || (self.keys.clone(), self.keys.clone(), false),
+                || {
+                    let word = abbreviation(&self.keys.to_lowercase());
+                    let word = word.map(|word| with_case_of(&word, &self.keys));
+                    let word = word.unwrap_or_else(|| self.keys.clone());
+                    (word, self.keys.clone(), false)
+                },
                 |ending| {
                     (
                         with_case_of(&ending.word, &self.keys),

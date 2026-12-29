@@ -353,7 +353,17 @@ pub(crate) fn shown(keys: &str, layout: BianLayout) -> String {
         }
         _ => syllable(&typed).filter(|syllable| is_word_in_some_tone(syllable)),
     };
-    parts.unwrap_or_else(|| keys.to_owned())
+    parts.unwrap_or_else(|| abbreviation(keys).unwrap_or_else(|| keys.to_owned()))
+}
+
+/// `ddk` as đk, `sddt` as sđt: `dd` before a consonant, in keys with none of a e i o u, is
+/// the đ of Telex. `hdd` stays.
+pub(crate) fn abbreviation(keys: &str) -> Option<String> {
+    let consonants = keys
+        .bytes()
+        .all(|key| key.is_ascii_lowercase() && !b"aeiou".contains(&key));
+    let (_, after) = keys.split_once("dd")?;
+    (consonants && after.starts_with(|key| key != 'd')).then(|| keys.replacen("dd", "đ", 1))
 }
 
 /// Gives `word` the case of the keys that typed it, the tone key included.

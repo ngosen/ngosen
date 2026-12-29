@@ -353,10 +353,56 @@ fn print_reopened_with_more() {
                     );
                     for word in words.iter().step_by(4) {
                         for more in [
-                            "2", "3", "4", "20", "2026", "35", "?", "'", "`", "~", ".", "?.", "'s",
-                            "f", "r", "x", "fs", "rj", "f⌫", "2⌫", "?⌫", "fx⌫⌫", "n", "a", "nh",
-                            "2225", "1234", "5321", "?...", "...", "!?", "''", "?!.", "ff", "frxj",
-                            "2s", "25s", "2025f", "s2", "f25j",
+                            "2",
+                            "3",
+                            "4",
+                            "20",
+                            "2026",
+                            "35",
+                            "?",
+                            "'",
+                            "`",
+                            "~",
+                            ".",
+                            "?.",
+                            "'s",
+                            "f",
+                            "r",
+                            "x",
+                            "fs",
+                            "rj",
+                            "f⌫",
+                            "2⌫",
+                            "?⌫",
+                            "fx⌫⌫",
+                            "n",
+                            "a",
+                            "nh",
+                            "2225",
+                            "1234",
+                            "5321",
+                            "?...",
+                            "...",
+                            "!?",
+                            "''",
+                            "?!.",
+                            "ff",
+                            "frxj",
+                            "2s",
+                            "25s",
+                            "2025f",
+                            "s2",
+                            "f25j",
+                            "2␣5",
+                            "2␣3",
+                            "2␣2026",
+                            "2␣25",
+                            "25␣1",
+                            "20⌫␣5",
+                            "2n⌫␣5",
+                            "2.␣5",
+                            "2␣s",
+                            "f␣2",
                         ] {
                             t.reset();
                             let mut keys = ways(word, !method.starts_with("Telex")).remove(0);
@@ -388,17 +434,37 @@ fn print_reopened_with_more() {
 #[test]
 #[ignore = "measurement, not a check"]
 fn count_tones_not_put_back() {
+    count_tones("Telex");
+}
+
+#[test]
+#[ignore = "measurement, not a check"]
+fn count_vni_tones_not_put_back() {
+    count_tones("VNI");
+}
+
+fn count_tones(method: &str) {
+    let vni = method == "VNI";
     let lists = Lists::new(ENGLISH, KEEP);
     let words: Vec<&str> = (LISTED_WORDS.lines().map(str::trim))
         .filter(|w| !w.contains(' ') && crate::text::tone_of(w) != 0)
         .collect();
     let part = |part| {
-        let mut t = Typing::new(&Settings::default(), &lists);
+        let mut t = Typing::new(
+            &Settings {
+                input_method: method.to_string(),
+                ..Settings::default()
+            },
+            &lists,
+        );
         let (mut tried, mut lost) = (0, Vec::new());
         for word in words.iter().skip(part).step_by(PARTS) {
-            for keys in ways(word, false) {
+            for keys in ways(word, vni) {
                 let own = keys.chars().next_back().unwrap();
-                for other in "sfrxj".chars().filter(|&key| key != own) {
+                for other in if vni { "12345" } else { "sfrxj" }
+                    .chars()
+                    .filter(|&key| key != own)
+                {
                     t.reset();
                     if reopening(&mut t, &format!("{keys} ")).trim_end() != *word {
                         continue;
@@ -536,11 +602,36 @@ fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
 }
 
 #[test]
+fn a_vni_word_reopened_twice_takes_the_right_tone_after_a_wrong_digit() {
+    for restore_non_vietnamese in [true, false] {
+        for (keys, text) in [
+            ("d9uoc75␣2␣5 ", "được "),
+            ("nguoi72␣1␣2 ", "người "),
+            ("Viet65␣2␣5 ", "Việt "),
+            ("Viet65␣2␣1 ", "Viết "),
+            ("Viet65␣2⌫ ", "Việt "),
+            ("d9uoc75␣2⌫ ", "được "),
+            ("d9uoc75␣2␣⌫ ", "được "),
+        ] {
+            let settings = Settings {
+                input_method: "VNI".to_string(),
+                restore_non_vietnamese,
+                ..Settings::default()
+            };
+            assert_eq!(reopening(&mut typing(settings), keys), text, "{keys}");
+        }
+    }
+}
+
+#[test]
 fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
     for (method, keys, text) in [
         ("VNI", "Viet65␣2026 ", "Việt2026 "),
         ("VNI", "Viet65␣2225 ", "Việt2225 "),
-        ("VNI", "Viet65␣2␣5 ", "Việt25 "),
+        ("VNI", "Viet65␣25 ", "Việt25 "),
+        ("VNI", "Viet65␣2n⌫␣5 ", "Việt25 "),
+        ("VNI", "Viet65␣2␣3␣5 ", "Việt235 "),
+        ("VNI", "Viet65␣2␣05 ", "Việt205 "),
         ("VNI", "Viet65␣20⌫␣5 ", "Việt25 "),
         ("VIQR", "ho.c␣? ", "học? "),
         ("VIQR", "ca'c␣? ", "các? "),

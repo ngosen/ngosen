@@ -310,10 +310,10 @@ impl BambooEngine {
     }
 
     pub(super) fn finish_bian(&mut self) {
-        if let Some(bian) = self.bian.as_mut() {
-            self.commit_text = bian.preedit();
+        if let Some(mut bian) = self.bian.take() {
             // Learned with the next key or reset, or before that if the text is sent.
-            bian.clear();
+            self.commit_text = bian.finish(self.bian_rules());
+            self.bian = Some(bian);
         }
         self.preedit_text.clear();
     }
@@ -427,6 +427,8 @@ impl BambooEngine {
     pub fn type_telex_word(&mut self) {
         if self.bian_open().is_some() {
             self.finish_bian();
+            // The words before go with the state that is replaced here.
+            self.bian_sent();
             self.bian = Some(Typing::in_telex(true));
         }
     }

@@ -4,7 +4,7 @@
 
 //! The words typed and left alone, handed over once to be learned.
 
-use super::{Ended, Typing, WORDS_REMEMBERED};
+use super::{Ended, Rules, Typing, WORDS_REMEMBERED};
 
 /// Words in a row, None for one not known to be right.
 pub(crate) type Run = Vec<Option<String>>;
@@ -94,6 +94,32 @@ impl Typing {
             }
         }
         found
+    }
+
+    /// Ends the open word where it is and returns its text. It is learned only if the field shows it
+    /// in full: `viêt` still lacks its tone.
+    pub(crate) fn finish(&mut self, rules: Rules) -> String {
+        let shown = self.preedit();
+        let open = !self.keys.is_empty();
+        let english = self.english(rules).filter(|_| open);
+        if let Some((first, _)) = &english {
+            // `té t` of `test`: the next key would have made these words English.
+            let first = self.before_run() + first;
+            for word in &mut self.ended[first..] {
+                word.learned = true;
+            }
+        }
+        let ending = (open && english.is_none())
+            .then(|| self.ending(rules))
+            .flatten();
+        if let Some(ending) = ending
+            && ending.word.to_lowercase() == shown.trim_start().to_lowercase()
+        {
+            let typed = self.keys.clone();
+            self.keep_ended(Ended::new(typed, ending.keys, ending.toned, shown.clone()));
+        }
+        self.clear();
+        shown
     }
 
     /// Nothing can change the words any more.

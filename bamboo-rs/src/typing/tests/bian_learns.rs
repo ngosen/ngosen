@@ -188,3 +188,40 @@ fn offers_what_it_learned() {
     type_into(&mut t, &mut text, "vvtj");
     pick(&mut t, &mut text, "cong");
 }
+
+#[test]
+fn an_open_word_counts_when_the_text_is_sent() {
+    for (keys, want) in [
+        ("vvtjnam", "việt nam"),
+        ("nam", "nam"),
+        // No word as shown, or English.
+        ("vvtjvvt", "việt"),
+        ("vvtjtest", "việt"),
+    ] {
+        let dir = TempDir::new("bian-learns-open");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = typing(&store);
+        type_into(&mut t, &mut String::new(), keys);
+        t.commit_word();
+        t.message_sent();
+        assert_eq!(learned(&store), counts(want), "{keys:?}");
+    }
+}
+
+#[test]
+fn a_telex_word_keeps_the_words_before_it() {
+    let dir = TempDir::new("bian-learns-telex");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = typing(&store);
+    type_into(&mut t, &mut String::new(), "vvtjnam ");
+    t.type_telex_word();
+    type_into(&mut t, &mut String::new(), "klg");
+    t.commit_word();
+    t.message_sent();
+    let words = learned(&store);
+    for word in counts("việt nam") {
+        assert!(words.contains(&word), "{words:?}");
+    }
+}

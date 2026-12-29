@@ -59,10 +59,10 @@ namespace {
     }
 
 #ifdef NGOSEN_READS_GNOME_EXTENSION
-    // Clicks count as seen only once an extension has taken the request to watch them.
+    // Presses count as seen only once an extension has taken the request to watch them, touches included.
     bool checkClicksTold(TestInstance& test, Bus& shell, Bus& bus) {
         auto& loop       = test.instance.eventLoop();
-        bool  watches    = false;
+        enum class Extension { NoClicks, NoTouches, Both } running{};
         auto  extensions = shell.addObject("/org/gnome/Shell", [](Message& call) {
             if (call.member() != "GetExtensionInfo")
                 return false;
@@ -70,13 +70,19 @@ namespace {
             reply << std::vector<DictEntry<std::string, Variant>>{{"state", Variant(1.0)}};
             return reply.send();
         });
-        auto  extension  = shell.addObject("/io/github/ngosen/AppName", [&watches](Message& call) {
+        auto  extension  = shell.addObject("/io/github/ngosen/AppName", [&running](Message& call) {
             if (call.member() != "WatchClicks")
                 return false;
-            return (watches ? call.createReply() : call.createError("org.freedesktop.DBus.Error.UnknownMethod", "old extension")).send();
+            if (running == Extension::NoClicks)
+                return call.createError("org.freedesktop.DBus.Error.UnknownMethod", "old extension").send();
+            auto reply = call.createReply();
+            if (running == Extension::Both)
+                reply << true;
+            return reply.send();
         });
-        for (const bool takes : {false, true}) {
-            watches = takes;
+        for (const auto version : {Extension::NoClicks, Extension::NoTouches, Extension::Both}) {
+            running          = version;
+            const bool takes = version == Extension::Both;
             ngosen::GnomeShellWatcher watcher(&bus, loop, false, [](const std::string&) {}, [](uint64_t) {}, [](bool) {});
             pumpEventLoop(test.instance, 100);
             const bool before = watcher.tellsClicks();

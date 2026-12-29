@@ -50,7 +50,7 @@ namespace ngosen {
         // Asks the extension to tell clicks for a while; called for each typed key.
         void watchClicks();
 
-        // Whether the extension took the last request.
+        // Whether the extension took the last request and tells touches as well as mouse buttons.
         bool tellsClicks() const {
             return extension_active_ && clicks_watched_;
         }

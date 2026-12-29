@@ -22,7 +22,7 @@ const INTERFACE_XML = `<node>
   <interface name="${INTERFACE}">
     <method name="Sync"/>
     <signal name="FocusedApp"><arg type="s"/></signal>
-    <method name="WatchClicks"/>
+    <method name="WatchClicks"><arg type="b" direction="out" name="touchesToo"/></method>
     <signal name="PointerPressed"><arg type="x"/></signal>
     <method name="PressBackSpace"><arg type="u" direction="in"/></method>
   </interface>
@@ -234,6 +234,11 @@ export default class ForwardKeys extends Extension {
         this._fcitxRuns = false;
         this._clicks = new ClickWatch();
         this._pointerTimer = 0;
+        this._touchSignal = global.stage.connect('captured-event::touch', (stage, event) => {
+            if (event.type() === Clutter.EventType.TOUCH_BEGIN && !Main.layoutManager.keyboardBox.contains(stage.get_event_actor(event)))
+                this._tellPress(this._clicks.touchCallers(GLib.get_monotonic_time()), GLib.get_monotonic_time());
+            return Clutter.EVENT_PROPAGATE;
+        });
         // A caller that leaves the bus asks no more, and its unique name is never used again.
         this._ownerSignal = Gio.DBus.session.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus',
             'NameOwnerChanged', '/org/freedesktop/DBus', null, Gio.DBusSignalFlags.NONE,
@@ -260,6 +265,8 @@ export default class ForwardKeys extends Extension {
 
     _disableAppNames() {
         this._stopClickWatch();
+        global.stage.disconnect(this._touchSignal);
+        this._touchSignal = 0;
         Gio.DBus.session.signal_unsubscribe(this._ownerSignal);
         this._ownerSignal = 0;
         this._dbus.unexport();
@@ -296,7 +303,13 @@ export default class ForwardKeys extends Extension {
             if (!this._pointerTimer)
                 this._readPointerEvery(RESTING_INTERVAL_MS);
         }
-        invocation.return_value(null);
+        // An extension from before touches were told answers nothing.
+        invocation.return_value(new GLib.Variant('(b)', [true]));
+    }
+
+    _tellPress(callers, upAt) {
+        for (const caller of callers)
+            Gio.DBus.session.emit_signal(caller, OBJECT_PATH, INTERFACE, 'PointerPressed', new GLib.Variant('(x)', [upAt]));
     }
 
     // XIM clients under Xwayland can drop keys an input method forwards (LibreOffice keeps one of several),
@@ -326,8 +339,7 @@ export default class ForwardKeys extends Extension {
         this._pointerTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, interval, () => {
             const [x, y, state] = global.get_pointer();
             const reading = this._clicks.read(x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
-            for (const caller of reading.callers)
-                Gio.DBus.session.emit_signal(caller, OBJECT_PATH, INTERFACE, 'PointerPressed', new GLib.Variant('(x)', [reading.upAt]));
+            this._tellPress(reading.callers, reading.upAt);
             if (reading.interval === interval)
                 return GLib.SOURCE_CONTINUE;
             this._pointerTimer = 0;

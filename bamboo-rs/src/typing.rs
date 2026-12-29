@@ -608,6 +608,8 @@ impl Typing {
     /// ended with no Space typed after it, goes back to its keys and is the open word again (`tré
     /// trơi` to `uesugi`). Where the last word looks Vietnamese and is ended, or there is none, the
     /// next word stays as typed instead. A tap right after undoes that, and one more does the other.
+    /// Where the last word starts is sometimes in doubt: the next taps then try the other places
+    /// before they undo it.
     ///
     /// Read `take_commit` and `take_change` and show `preedit`, as after a key. If the change cannot
     /// be applied, a second call undoes it.

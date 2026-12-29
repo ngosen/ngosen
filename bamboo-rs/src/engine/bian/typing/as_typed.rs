@@ -9,12 +9,21 @@ use super::{Rules, Space, Step, Typing, text_of, unlisted};
 /// What the last tap did, which the next one takes back before it tries the other.
 #[derive(Clone)]
 pub(super) enum Tap {
-    /// The word before is as typed again. With it, the state before and the text the field had.
-    GaveBack(Box<Typing>, String),
+    GaveBack(Box<GivenBack>),
     /// The word before was given back, and is as it was.
     TookBack,
     /// The next word was to stay as typed.
     NextWord,
+}
+
+/// A word that is as typed again.
+#[derive(Clone)]
+pub(super) struct GivenBack {
+    before: Typing,
+    /// What `before` had in the field for it.
+    text: String,
+    /// Other places it may start at, for the next taps.
+    others: Vec<usize>,
 }
 
 impl Typing {
@@ -29,10 +38,23 @@ impl Typing {
         self.other = None;
         let done = Step::commit(String::new());
         let tapped = match self.tapped.take() {
-            Some(Tap::GaveBack(before, text)) => {
-                *self = *before;
-                self.tapped = Some(Tap::TookBack);
-                return Step::commit(text);
+            Some(Tap::GaveBack(given)) => {
+                let GivenBack {
+                    before,
+                    text,
+                    others,
+                } = *given;
+                *self = before;
+                let step = if others.is_empty() {
+                    self.tapped = Some(Tap::TookBack);
+                    done
+                } else {
+                    self.give_back(others)
+                };
+                return Step {
+                    commit: text,
+                    ..step
+                };
             }
             tapped => tapped,
         };
@@ -54,7 +76,7 @@ impl Typing {
                     None => self.last_looks_foreign(rules),
                 };
         if gives_back {
-            return self.give_back(rules);
+            return self.give_back(self.starts(rules));
         }
         self.as_typed = true;
         done
@@ -65,17 +87,29 @@ impl Typing {
             || unlisted::looks_foreign(&self.codes(), self.layout)
     }
 
-    /// Opens the last word again with its keys as typed.
-    fn give_back(&mut self, rules: Rules) -> Step {
+    /// Where in `codes` the last word may start, more than one where that is in doubt.
+    fn starts(&self, rules: Rules) -> Vec<usize> {
+        if self.early.is_some() {
+            return vec![self.codes().len().saturating_sub(1)];
+        }
+        if self.english {
+            return vec![self.typed_run().len()];
+        }
+        let known = self.known_starts(rules).next();
+        known.map_or_else(
+            || unlisted::close_starts(&self.codes(), self.layout),
+            |first| vec![first],
+        )
+    }
+
+    /// Opens the last word again with its keys as typed, from the first of `starts`.
+    fn give_back(&mut self, mut starts: Vec<usize>) -> Step {
+        if starts.is_empty() {
+            return Step::commit(String::new());
+        }
+        let first = starts.remove(0);
         let before = self.clone();
         let codes = self.codes();
-        let first = if self.early.is_some() {
-            codes.len().saturating_sub(1)
-        } else if self.english {
-            self.typed_run().len()
-        } else {
-            self.likely_starts(rules).first().copied().unwrap_or(0)
-        };
         let keys = codes[first..].concat();
         let ended = self.typed_run().get(first..).unwrap_or_default();
         let (text, length) = (text_of(ended), ended.len());
@@ -92,7 +126,11 @@ impl Typing {
         self.early = None;
         self.english = true;
         self.as_typed = true;
-        self.tapped = Some(Tap::GaveBack(Box::new(before), text.clone()));
+        self.tapped = Some(Tap::GaveBack(Box::new(GivenBack {
+            before,
+            text: text.clone(),
+            others: starts,
+        })));
         Step {
             change: (!text.is_empty()).then_some((text, String::new())),
             ..Step::commit(String::new())

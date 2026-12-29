@@ -19,7 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Gõ mật khẩu trong **GNOME Terminal** trên GNOME Wayland, như khi chạy `sudo`, nay luôn giữ nguyên phím đã gõ như ở terminal khác; trước đây `vieetj` thành `việt`. (#1754)
 - **Gõ Sen**: khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình khi bạn bấm chuột vào ô chữ ngay sau khi chuyển từ bộ gõ khác sang. (#1757)
 - **Gõ Sen** trên GNOME Wayland có màn hình cảm ứng: chạm sang chỗ khác rồi gõ tiếp nay không còn sửa nhầm chữ ở chỗ mới. Cần đăng nhập lại sau khi cập nhật. (#1759)
-- **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#PRNUM)
+- **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#1763)
 
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.

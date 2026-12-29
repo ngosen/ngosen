@@ -235,7 +235,9 @@ export default class ForwardKeys extends Extension {
         this._clicks = new ClickWatch();
         this._pointerTimer = 0;
         this._touchSignal = global.stage.connect('captured-event::touch', (stage, event) => {
-            if (event.type() === Clutter.EventType.TOUCH_BEGIN && !Main.layoutManager.keyboardBox.contains(stage.get_event_actor(event)))
+            // Not the Shell's own on-screen keyboard and its popups, which type into the field.
+            const inApp = actor => global.window_group.contains(actor) || global.top_window_group.contains(actor);
+            if (event.type() === Clutter.EventType.TOUCH_BEGIN && inApp(stage.get_event_actor(event)))
                 this._tellPress(this._clicks.touchCallers(GLib.get_monotonic_time()), GLib.get_monotonic_time());
             return Clutter.EVENT_PROPAGATE;
         });

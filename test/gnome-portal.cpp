@@ -6,6 +6,11 @@
 #include "ngosen-gnome-shell.h"
 #include "test-input-context.h"
 
+#if __has_include(<fcitx-utils/dbus/variant.h>)
+#include <fcitx-utils/dbus/variant.h>
+#define NGOSEN_READS_GNOME_EXTENSION
+#endif
+
 namespace {
     using namespace fcitx::dbus;
     constexpr const char* Shell  = "org.gnome.Shell";
@@ -52,6 +57,39 @@ namespace {
         }
         return true;
     }
+
+#ifdef NGOSEN_READS_GNOME_EXTENSION
+    // Clicks count as seen only once an extension has taken the request to watch them.
+    bool checkClicksTold(TestInstance& test, Bus& shell, Bus& bus) {
+        auto& loop       = test.instance.eventLoop();
+        bool  watches    = false;
+        auto  extensions = shell.addObject("/org/gnome/Shell", [](Message& call) {
+            if (call.member() != "GetExtensionInfo")
+                return false;
+            auto reply = call.createReply();
+            reply << std::vector<DictEntry<std::string, Variant>>{{"state", Variant(1.0)}};
+            return reply.send();
+        });
+        auto  extension  = shell.addObject("/io/github/ngosen/AppName", [&watches](Message& call) {
+            if (call.member() != "WatchClicks")
+                return false;
+            return (watches ? call.createReply() : call.createError("org.freedesktop.DBus.Error.UnknownMethod", "old extension")).send();
+        });
+        for (const bool takes : {false, true}) {
+            watches = takes;
+            ngosen::GnomeShellWatcher watcher(&bus, loop, false, [](const std::string&) {}, [](uint64_t) {}, [](bool) {});
+            pumpEventLoop(test.instance, 100);
+            const bool before = watcher.tellsClicks();
+            watcher.watchClicks();
+            pumpEventLoop(test.instance, 100);
+            if (before || watcher.tellsClicks() != takes) {
+                std::cerr << "Clicks counted as " << (watcher.tellsClicks() ? "" : "un") << "seen with " << (takes ? "a new" : "an old") << " extension\n";
+                return false;
+            }
+        }
+        return true;
+    }
+#endif
 } // namespace
 
 int main(int argc, char** argv) {
@@ -101,5 +139,9 @@ int main(int argc, char** argv) {
         std::cerr << "New app kept Chrome's first backspace\n";
         return 1;
     }
+#ifdef NGOSEN_READS_GNOME_EXTENSION
+    if (!checkClicksTold(test, shell, bus))
+        return 1;
+#endif
     return 0;
 }

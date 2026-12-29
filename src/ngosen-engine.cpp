@@ -1063,8 +1063,12 @@ namespace fcitx {
         return std::filesystem::path(diacriticsTable_).replace_filename("diacritics.names").string();
     }
 
-    // The GNOME Shell extension reads the buttons now and then, so it can miss a click or tell it after the next key.
     bool NgoSenEngine::seesClicksIn(const ngosen::Field& field) const {
+#ifdef NGOSEN_HAS_DBUS
+        // The extension reads the buttons at least every 50 ms, shorter than people hold a click.
+        if (shellTellsClicks_ && gnomeShell_ && gnomeShell_->tellsClicks())
+            return true;
+#endif
         return x11_clicks_watched.load(std::memory_order_acquire) && field.x11Window && (field.frontend == "xim" || field.frontend == "dbus");
     }
 

@@ -238,7 +238,7 @@ export default class ForwardKeys extends Extension {
             // Not the Shell's own on-screen keyboard and its popups, which type into the field.
             const inApp = actor => global.window_group.contains(actor) || global.top_window_group.contains(actor);
             if (event.type() === Clutter.EventType.TOUCH_BEGIN && inApp(stage.get_event_actor(event)))
-                this._tellPress(this._clicks.touchCallers(GLib.get_monotonic_time()), GLib.get_monotonic_time());
+                this._tellPress(this._clicks.touchCallers(GLib.get_monotonic_time()), event.get_time_us());
             return Clutter.EVENT_PROPAGATE;
         });
         // A caller that leaves the bus asks no more, and its unique name is never used again.

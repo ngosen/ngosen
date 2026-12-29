@@ -20,7 +20,7 @@ namespace ngosen {
     }
 
     bool readsKeysUnedited(const termios& mode) {
-        return (mode.c_lflag & (ECHO | ICANON)) == 0 && (mode.c_iflag & ICRNL) != 0 && (mode.c_iflag & INLCR) == 0;
+        return (mode.c_lflag & ICANON) == 0 && (mode.c_iflag & ICRNL) != 0 && (mode.c_iflag & INLCR) == 0;
     }
 
     std::optional<termios> terminalMode(const std::string& path) {

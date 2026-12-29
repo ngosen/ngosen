@@ -45,7 +45,7 @@ namespace {
         check(!unedited(0, 0), "bash, fish, ksh and AI agents");
         check(!unedited(0, ICRNL | INLCR), "zsh");
         check(!unedited(ICANON, ICRNL), "line reading with echo off");
-        check(!unedited(ECHO, ICRNL), "single keys with echo");
+        check(unedited(ECHO, ICRNL), "read -n");
     }
 
     void testRealPty() {

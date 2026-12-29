@@ -17,7 +17,7 @@ namespace ngosen {
     // the newline (sudo-rs). Full-screen programs and shells turn off line reading as well.
     bool hidesInput(const termios& mode);
 
-    // Whether single keys are read without a line editor, as `read -s -n` and pagers do. Line editors take Enter as
+    // Whether single keys are read without a line editor, as `read -n` and pagers do. Line editors take Enter as
     // it is typed; zsh swaps it with the newline instead.
     bool readsKeysUnedited(const termios& mode);
 

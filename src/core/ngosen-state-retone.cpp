@@ -308,13 +308,18 @@ namespace ngosen {
             return;
         const bool ctrl = (keyEvent.states() & modifier::Ctrl) != 0U;
         // Shells and AI agents can have a vi mode, where letters after Escape are commands.
-        if (keyEvent.sym() == key::Escape || (ctrl && keyEvent.sym() == key::bracketleft))
-            escapedInLine_ = true;
-        else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
-            escapedInLine_ = false;
+        if (keyEvent.sym() == key::Escape || (ctrl && keyEvent.sym() == key::bracketleft)) {
+            escapedInLine_   = true;
+            searchesHistory_ = false;
+        } else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
+            escapedInLine_ = std::exchange(searchesHistory_, false);
+        else if (escapedInLine_ && (keyEvent.sym() == '/' || keyEvent.sym() == '?'))
+            searchesHistory_ = true; // Enter ends the search but stays among the commands.
         if (mode() != Mode::Sen)
             return;
-        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_);
+        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_ || afterShortcut_);
+        // It may switch to another tab or pane.
+        afterShortcut_ = keyEvent.hasModifier();
         // The prompt shown next has none of these letters.
         if (keysUnedited_)
             recentWordUnsure_ = true;

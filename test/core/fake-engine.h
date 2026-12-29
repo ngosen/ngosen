@@ -87,7 +87,8 @@ namespace ngosen::test {
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
-        bool terminalReadsKeysUnedited(bool /*firstKey*/) const override {
+        bool terminalReadsKeysUnedited(bool firstKey) const override {
+            looksAtAllTerminals = firstKey;
             return terminalKeysUnedited;
         }
         // The n-th look at the terminals finds one read at n.
@@ -108,6 +109,7 @@ namespace ngosen::test {
         bool                seesClicks           = false;
         bool                lineEditorTakesKeys  = false;
         mutable int         lineEditorQuestions  = 0;
+        mutable bool        looksAtAllTerminals  = false;
         mutable std::time_t looksAtTerminals     = 0;
         mutable std::time_t comparedRead         = 0;
         // Set by the test, to tell before which key the terminals were looked at.

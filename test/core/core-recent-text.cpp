@@ -231,6 +231,8 @@ namespace {
             check(text == "banf", name + "after Ctrl+[", text);
             text = typeInSilentField(field, "\x1b\nban b\b\bf");
             check(isEndsWith(text, "bàn"), name + "a line after Escape", text);
+            text = typeInSilentField(field, "\x1b/\nban b\b\bf");
+            check(isEndsWith(text, "banf"), name + "a line recalled by a vi search", text);
 
             typeInSilentField(field,
                               "xin chaof\x06"
@@ -325,6 +327,11 @@ namespace {
         }
         check(resources.keysAtLook == 1, "terminals are looked at before the first key", std::to_string(resources.keysAtLook));
         check(resources.lineEditorQuestions == 1, "the first word can be corrected", app->text());
+
+        check(!resources.looksAtAllTerminals, "only terminals in use are looked at while typing", "all");
+        app->type(static_cast<uint32_t>('t') | ngosen::test::WithCtrl);
+        app->type('a');
+        check(resources.looksAtAllTerminals, "all terminals are looked at after a shortcut", "recent ones");
     }
 
     void testPasswordIsNotKept() {

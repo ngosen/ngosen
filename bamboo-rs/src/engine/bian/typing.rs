@@ -17,6 +17,8 @@ use crate::engine::{BambooEngine, KEY_BACKSPACE, KEY_KP_ENTER, KEY_RETURN, KEY_T
 use crate::syllable::is_syllable;
 use crate::text::without_tones;
 
+mod other_reading;
+
 pub(super) const TONE_KEYS: &str = "sfrxj";
 
 const CLOSING: &str = ",.;:!?)]}/…";
@@ -181,6 +183,8 @@ pub(crate) struct Rules<'a> {
     pub(crate) spelling: Spelling,
     /// Gives a code that is no word the tone key it most likely lacks.
     pub(crate) adds_missing_tone: bool,
+    /// Off to see what the keys give in Vietnamese alone.
+    pub(crate) reads_english: bool,
     /// Holds the lists every method shares and the words the user added.
     pub(crate) engine: &'a BambooEngine,
 }
@@ -197,6 +201,16 @@ impl Rules<'_> {
             || self.engine.english_words.contains(&keys)
             || self.engine.keep_guard.contains(&keys)
             || self.engine.bian_keeps_own_word(&keys)
+    }
+
+    /// Whether `keys` are an English word, be it one the Vietnamese they type mostly wins over.
+    fn may_be_english(&self, keys: &str) -> bool {
+        let lists = self.english_lists();
+        let lower = keys.to_lowercase();
+        self.lists(&lower)
+            || lists.vietnamese_first.contains_key(lower.as_str())
+            || lists.first_capital.contains_key(lower.as_str())
+            || lists.after_english.contains_key(keys)
     }
 
     /// Whether more letters can make `keys` a longer English word, or they are one.
@@ -272,6 +286,8 @@ pub(crate) struct Typing {
     /// What the last key kept as English and the Vietnamese it stands for, as the field would show
     /// them, with the Space or mark typed after.
     kept_english: Option<(String, String)>,
+    /// Until the next key.
+    other: Option<Box<other_reading::Other>>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
     space_in_field: bool,
     /// The word is the last of `ended`, all of it in the field.
@@ -462,7 +478,12 @@ impl Typing {
     ) -> Step {
         self.kept_english = None;
         self.space_in_field = false;
+        self.other = None;
+        let before = self.clone();
         let step = self.key_after(key_val, c, shortcut, rules);
+        if let Some(c) = c.filter(|_| !shortcut) {
+            self.find_other(&before, key_val, c, rules);
+        }
         self.forget_old_words();
         step
     }
@@ -715,6 +736,7 @@ impl Typing {
     /// Puts `word`, picked from a list, in place of the open keys and shows the Space after it.
     pub(crate) fn pick(&mut self, word: &str, spelling: Spelling) -> Step {
         self.kept_english = None;
+        self.other = None;
         self.space_in_field = false;
         let lower = word.to_lowercase();
         let (mut keys, toned) = code_of(&lower, spelling).unwrap_or_default();
@@ -775,7 +797,7 @@ impl Typing {
 
     /// Where in the run the longest English word ending with the open keys starts, and its keys.
     fn english(&self, rules: Rules) -> Option<(usize, String)> {
-        if self.reopened.is_some() {
+        if self.reopened.is_some() || !rules.reads_english {
             return None;
         }
         let goes_on = self.english_goes_on();
@@ -808,6 +830,9 @@ impl Typing {
 
     /// As `english`, for a word in no list, where that joins some of the words before.
     fn unlisted_english(&self, rules: Rules) -> Option<(usize, String)> {
+        if !rules.reads_english {
+            return None;
+        }
         let mut codes: Vec<&str> = self.run().iter().map(|word| word.typed.as_str()).collect();
         if !self.keys.is_empty() {
             codes.push(&self.keys);
@@ -1078,6 +1103,7 @@ impl Typing {
     pub(crate) fn change_not_shown(&mut self) {
         self.early = None;
         self.kept_english = None;
+        self.other = None;
         self.ended.clear();
         if std::mem::take(&mut self.space_in_field) {
             self.space = Space::None;

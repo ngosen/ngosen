@@ -32,9 +32,14 @@ fn pick(t: &mut Typing, text: &mut String, word: &str) {
 /// One key of a front end that knows the field's text, `<` being Backspace.
 fn press(t: &mut Typing, text: &mut String, c: char) {
     if c != '<' {
-        super::store::type_key(t, text, key_of(c));
-        if t.preedit().is_empty() && !matches!(text.chars().last(), Some(last) if last == c) {
-            // A letter always shows; anything else the engine left is typed by the field.
+        let used = t.key(key_of(c));
+        *text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} should end with {old:?}");
+            text.truncate(text.len() - old.len());
+            *text += &new;
+        }
+        if !used {
             text.push(c);
         }
         return;
@@ -52,13 +57,13 @@ fn press(t: &mut Typing, text: &mut String, c: char) {
     *text += &t.take_commit();
 }
 
-fn type_into(t: &mut Typing, text: &mut String, keys: &str) {
+pub(super) fn type_into(t: &mut Typing, text: &mut String, keys: &str) {
     for c in keys.chars() {
         press(t, text, c);
     }
 }
 
-fn shown(t: &Typing, text: &str) -> String {
+pub(super) fn shown(t: &Typing, text: &str) -> String {
     format!("{text}{}", t.preedit())
 }
 

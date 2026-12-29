@@ -355,6 +355,7 @@ fn print_reopened_with_more() {
                         for more in [
                             "2", "3", "4", "20", "2026", "35", "?", "'", "`", "~", ".", "?.", "'s",
                             "f", "r", "x", "fs", "rj", "f⌫", "2⌫", "?⌫", "fx⌫⌫", "n", "a", "nh",
+                            "2225", "1234", "5321", "?...", "...", "!?", "''", "?!.", "ff", "frxj",
                         ] {
                             t.reset();
                             let mut keys = ways(word, method != "Telex").remove(0);
@@ -542,9 +543,12 @@ fn backspace_after_a_tone_a_reopened_word_cannot_have_gives_the_word_back() {
 fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
     for (method, keys, text) in [
         ("VNI", "Viet65␣2026 ", "Việt2026 "),
-        ("VNI", "d9uoc75␣25 ", "được "),
+        ("VNI", "Viet65␣2225 ", "Việt2225 "),
+        ("VNI", "d9uoc75␣2␣5 ", "được "),
         ("VIQR", "ho.c␣? ", "học? "),
         ("VIQR", "ca'c␣? ", "các? "),
+        ("VIQR", "ho.c␣?... ", "học?... "),
+        ("VIQR", "ho.c␣?␣. ", "học "),
     ] {
         let settings = Settings {
             input_method: method.to_string(),
@@ -553,6 +557,13 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
         };
         assert_eq!(reopening(&mut typing(settings), keys), text, "{keys}");
     }
+}
+
+#[test]
+fn backspace_after_a_macro_gives_no_reopened_word_back() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("hocf", "example")], true)));
+    assert_eq!(reopening(&mut t, "hocj␣f␣⌫"), "exampl");
 }
 
 #[test]

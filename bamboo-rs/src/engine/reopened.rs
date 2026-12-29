@@ -37,6 +37,8 @@ pub(crate) struct LateTone {
     shown: Vec<String>,
     /// Nothing else followed when the last key came, which may end the word.
     whole: bool,
+    /// The word was reopened again with that key, and no key has come since.
+    reopened: bool,
 }
 
 impl LateTone {
@@ -55,13 +57,13 @@ impl BambooEngine {
             return;
         }
         let late = self.late_tone.take();
-        self.last_late_tone =
-            late.filter(|late| late.whole && !self.private_field)
-                .map(|mut late| {
-                    late.shown.pop();
-                    late.shown.push(text.trim_end().to_string());
-                    late
-                });
+        self.last_late_tone = late
+            .filter(|late| late.whole && as_keys && !self.private_field)
+            .map(|mut late| {
+                late.shown.pop();
+                late.shown.push(text.trim_end().to_string());
+                late
+            });
         let guessed = std::mem::take(&mut self.keys_guessed);
         self.last_typed = None;
         if !as_keys || self.private_field {
@@ -149,6 +151,7 @@ impl BambooEngine {
                         keys,
                         shown: vec![shown],
                         whole: true,
+                        reopened: false,
                         word,
                     });
                 }
@@ -218,6 +221,8 @@ impl BambooEngine {
         if let Some(late) = self.late_tone.as_mut() {
             late.whole = late.shows(&shown);
         }
+        let reopened =
+            (self.late_tone.as_mut()).is_some_and(|late| std::mem::take(&mut late.reopened));
         let gives_tone = (self.tone_of_key(key_char(key_val))).is_some_and(|tone| tone != 0);
         if !Self::is_valid_state(state) || !(gives_tone || key_val == KEY_BACKSPACE) {
             return None;
@@ -236,7 +241,9 @@ impl BambooEngine {
         tried.type_from_start(&late.word, &late.keys);
         tried.diacritics.clone_from(&self.diacritics);
         tried.next_tap.clone_from(&self.next_tap);
-        if same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
+        // Digits and punctuation in a row are meant as typed, as in `Việt2025` or `học?...`.
+        let another_try = key_char(key_val).is_alphabetic() || reopened;
+        if another_try && same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
             *self = tried;
         } else {
             late.shown.push(self.shown_after(key_val, state));
@@ -250,8 +257,10 @@ impl BambooEngine {
         self.late_tone = self.last_late_tone.take().filter(|late| late.shows(text));
         // Rebuilt from its letters, `nguơis` composes to other text than the field shows.
         let shown = self.get_preedit_string();
-        if let Some(last) = (self.late_tone.as_mut()).and_then(|late| late.shown.last_mut()) {
-            *last = shown;
+        if let Some(late) = self.late_tone.as_mut() {
+            late.shown.pop();
+            late.shown.push(shown);
+            late.reopened = true;
         }
     }
 

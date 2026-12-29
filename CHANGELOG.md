@@ -15,6 +15,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **Sửa chữ gõ sai** trong Minecraft Java: bấm Backspace ngay sau khi chữ được sửa không còn xoá lố một chữ. Chỉ gặp khi bật đoán dấu trong terminal. (#1741)
 - **Gõ Sen** trong Sublime Text trên GNOME Wayland: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được, như trên X11. (#1746)
 - **Gõ Sen** trong VS Code trên GNOME Wayland: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được, như trong Sublime Text. (#1749)
+- **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex: lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được: `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11 và GNOME Wayland khi bật extension; Vim vẫn như cũ. (#1754)
+- Gõ mật khẩu trong **GNOME Terminal** trên GNOME Wayland, như khi chạy `sudo`, nay luôn giữ nguyên phím đã gõ như ở terminal khác; trước đây `vieetj` thành `việt`. (#1754)
 - **Gõ Sen**: khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình khi bạn bấm chuột vào ô chữ ngay sau khi chuyển từ bộ gõ khác sang. (#1757)
 
 ## [1.23.2-1] — 28/12/2026

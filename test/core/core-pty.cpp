@@ -35,6 +35,19 @@ namespace {
         check(!ngosen::hidesInput(withFlags(ECHO | ICANON | ECHONL)), "cooked mode with newline echo");
     }
 
+    void testKeysReadWithoutLineEditor() {
+        const auto unedited = [](tcflag_t lflag, tcflag_t iflag) {
+            termios mode = withFlags(lflag);
+            mode.c_iflag = iflag;
+            return ngosen::readsKeysUnedited(mode);
+        };
+        check(unedited(0, ICRNL), "read -s -n, less");
+        check(!unedited(0, 0), "bash, fish, ksh and AI agents");
+        check(!unedited(0, ICRNL | INLCR), "zsh");
+        check(!unedited(ICANON, ICRNL), "line reading with echo off");
+        check(unedited(ECHO, ICRNL), "read -n");
+    }
+
     void testRealPty() {
         int  master = -1;
         int  slave  = -1;
@@ -64,6 +77,7 @@ namespace {
 
 int main() {
     testEveryEchoCombination();
+    testKeysReadWithoutLineEditor();
     testRealPty();
     if (failures == 0)
         std::cout << "core_pty: all checks passed\n";

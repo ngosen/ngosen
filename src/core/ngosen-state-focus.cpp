@@ -123,6 +123,7 @@ namespace ngosen {
         if (isFocusIn) {
             sinceFocus_.showedBackspace = false;
             backspaceRun_.reset();
+            terminalsBeforeKeys_.reset();
             onlyRepeatsAfter_ = false;
             sinceFocus_.lastPath.clear();
             keysAtFocusIn_ = keyCount_;

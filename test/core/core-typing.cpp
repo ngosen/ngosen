@@ -11007,6 +11007,7 @@ namespace {
             {"wayland_v2", "Alacritty", true},
             {"wayland_v2", "com.mitchellh.ghostty", true},
             {"dbus", "gnome-terminal-server", true},
+            {"dbus", "org.gnome.Terminal", true},
             {"dbus", "xfce4-terminal", true},
             {"dbus", "kgx", true},
             {"dbus", "ptyxis", true},

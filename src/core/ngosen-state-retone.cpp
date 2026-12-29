@@ -290,10 +290,42 @@ namespace ngosen {
     // A click we miss would leave us changing text elsewhere, so such a field needs a sure sign of each one.
     bool TypingState::followsRecentText() const {
         const Field field       = host_->field();
-        const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText);
+        const bool  terminal    = inOwnTerminal();
+        const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText) || (terminal && host_->surrounding().text().empty());
         return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !selectsOverAutocompletion(field) && !isGnomeSearch(field) && !field.hidesText() &&
-            !hiddenInput_ && !field.terminal && !runsShellOnPty(field) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
-            !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+            !hiddenInput_ && (!terminal || (!escapedInLine_ && !keysUnedited_)) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" &&
+            engine_->seesClicksIn(field) && !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
+    bool TypingState::inOwnTerminal() const {
+        const Field field = host_->field();
+        return field.terminal || runsShellOnPty(field);
+    }
+
+    // Before the key goes on, so that the terminal reading it can be told from the ones read earlier.
+    void TypingState::noteTerminalKey(const KeyPress& keyEvent) {
+        if (!inOwnTerminal())
+            return;
+        const bool ctrl = (keyEvent.states() & modifier::Ctrl) != 0U;
+        // Shells and AI agents can have a vi mode, where letters after Escape are commands.
+        if (keyEvent.sym() == key::Escape || (ctrl && keyEvent.sym() == key::bracketleft)) {
+            escapedInLine_   = true;
+            searchesHistory_ = false;
+        } else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
+            escapedInLine_ = std::exchange(searchesHistory_, false);
+        else if (escapedInLine_ && (keyEvent.sym() == '/' || keyEvent.sym() == '?'))
+            searchesHistory_ = true; // Enter ends the search but stays among the commands.
+        if (mode() != Mode::Sen)
+            return;
+        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_ || afterShortcut_);
+        // It may switch to another tab or pane.
+        afterShortcut_ = keyEvent.hasModifier();
+        // The prompt shown next has none of these letters.
+        if (keysUnedited_)
+            recentWordUnsure_ = true;
+        // Even when clicks are not seen yet: GNOME's extension only starts telling them at this key.
+        if (!terminalsBeforeKeys_)
+            terminalsBeforeKeys_ = engine_->terminalReads();
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
@@ -348,8 +380,9 @@ namespace ngosen {
         if (keyEvent.accepted())
             return false;
         // A wide caret is a selection, such as a suggested rest of the word, which this Backspace erases instead.
+        // A terminal draws a block over the next character.
         const Field field = host_->field();
-        if (field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
+        if (!inOwnTerminal() && field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
             return false;
         if (!wordBefore.empty()) {
             std::string shown = wordBefore;
@@ -387,7 +420,10 @@ namespace ngosen {
         if (!isRetonable(letters))
             return {};
         const std::string word = charsOf(recentText_, start, letters.size());
-        return keyChangesWord(word, sym, states) ? word : std::string();
+        if (!keyChangesWord(word, sym, states))
+            return {};
+        // Asked last, since it looks at every process.
+        return !inOwnTerminal() || (terminalsBeforeKeys_ && engine_->keysReachLineEditor(*terminalsBeforeKeys_)) ? word : std::string();
     }
 
     void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {

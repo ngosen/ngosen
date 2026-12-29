@@ -7,6 +7,7 @@
 
 #include "ngosen-options.h"
 #include "ngosen-pty.h"
+#include "ngosen-terminal-programs.h"
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
@@ -86,6 +87,17 @@ namespace ngosen {
         // Whether a terminal of the user hides input, as at a password prompt; tests play one without a pty.
         virtual bool anyTerminalHidesInput() const {
             return anyPtyHidesInput();
+        }
+
+        virtual std::vector<TerminalRead> terminalReads() const {
+            return userTerminals();
+        }
+        virtual bool terminalReadsKeysUnedited(bool firstKey) const {
+            return anyReadsKeysUnedited(terminalReads(), std::time(nullptr), firstKey);
+        }
+        // Whether keys typed in a terminal can only be text, going by when each one was read before the field's first key.
+        virtual bool keysReachLineEditor(const std::vector<TerminalRead>& before) const {
+            return ngosen::keysReachLineEditor(before, terminalReads(), std::time(nullptr));
         }
 
         // Whether a click in this field reaches us even when its app tells nothing.

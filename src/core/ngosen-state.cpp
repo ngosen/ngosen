@@ -1269,6 +1269,8 @@ namespace ngosen {
         if (userKey && editInFlight())
             recentWordUnsure_ = true;
         keySentBack_ = false;
+        if (userKey)
+            noteTerminalKey(keyEvent);
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
@@ -2549,6 +2551,9 @@ namespace ngosen {
         dropRetoneKey();
         forgetKeysWhileOff();
         clearAllBuffers();
+        // The Enter that ends a word typed as is, such as a path, may come while input is hidden.
+        slashWord_    = false;
+        afterWordEnd_ = true;
         if (mode() == ngosen::Mode::Preedit) {
             host_->resetPanel();
             host_->refreshPanel();

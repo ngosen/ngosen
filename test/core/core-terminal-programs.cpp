@@ -6,6 +6,7 @@
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include <csignal>
@@ -110,8 +111,16 @@ namespace {
             waitpid(leader_, nullptr, 0);
             close(master_);
         }
-        Terminal(const Terminal&)                       = delete;
-        Terminal&            operator=(const Terminal&) = delete;
+        Terminal(const Terminal&)            = delete;
+        Terminal& operator=(const Terminal&) = delete;
+
+        void      setMode(tcflag_t lflag, tcflag_t iflag) const {
+            termios mode{};
+            tcgetattr(master_, &mode);
+            mode.c_lflag = lflag;
+            mode.c_iflag = iflag;
+            tcsetattr(master_, TCSANOW, &mode);
+        }
 
         ngosen::TerminalRead readAt(std::time_t time) const {
             return {path_, device_, time};
@@ -171,6 +180,23 @@ namespace {
         check(!reach({}, {{"/dev/pts/none", 0, Now}}), "terminal without a program");
     }
 
+    void testKeysReadUnedited() {
+        const Terminal terminal({{"bash"}});
+        const Terminal other({{"bash"}});
+        other.setMode(0, 0);
+        const auto unedited = [&](std::time_t readAt, std::time_t otherReadAt, bool firstKey) {
+            return ngosen::anyReadsKeysUnedited({terminal.readAt(readAt), other.readAt(otherReadAt)}, Now, firstKey);
+        };
+        const auto idle = Now - 60;
+        terminal.setMode(0, ICRNL);
+        check(unedited(Now, idle, false), "a silent read of single keys");
+        check(!unedited(idle, Now, false), "a pager left alone while typing elsewhere");
+        check(unedited(idle, idle, false), "a silent read that waited long for its key");
+        check(unedited(idle, Now, true), "a silent read just switched to");
+        terminal.setMode(0, 0);
+        check(!unedited(Now, idle, true), "a prompt");
+    }
+
     void testListsOwnTerminals() {
         const Terminal shell({{"bash"}});
         const auto     path  = shell.readAt(0).path;
@@ -199,6 +225,7 @@ int main() {
 
     testPrograms();
     testSeveralTerminals();
+    testKeysReadUnedited();
     testListsOwnTerminals();
     fs::remove_all(programDir);
     if (failures == 0)

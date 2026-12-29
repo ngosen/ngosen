@@ -1269,6 +1269,8 @@ namespace ngosen {
         if (userKey && editInFlight())
             recentWordUnsure_ = true;
         keySentBack_ = false;
+        if (userKey)
+            noteTerminalKey(keyEvent);
         if (typedKey)
             fixStrayBeforeKey();
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();

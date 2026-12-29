@@ -8,6 +8,7 @@
 #include "fake-engine.h"
 #include "fake-host.h"
 
+#include "ngosen-app-quirks.h"
 #include "ngosen-globals.h"
 #include "ngosen-keysym.h"
 #include "ngosen-state.h"
@@ -59,8 +60,14 @@ namespace {
         return field;
     }
 
+    // What the next typeInSilentField() has in the foreground of the terminal, and how often it was asked.
+    bool lineEditorTakesKeys = false;
+    int  lineEditorQuestions = 0;
+    // Which look at the terminals the answer went by.
+    std::time_t comparedRead = 0;
+
     // \x02 is a click we see, \x03 a pause, \x04 the app's reset, \x05 another addon committing XYZ.
-    // \x06 is focus leaving and coming back to an empty field, \x0e the End key.
+    // \x06 is focus leaving and coming back to an empty field, \x0e the End key, \x0f Ctrl+[.
     std::string typeInSilentField(const Field& field, const std::string& typed, bool seesClicks = true, ngosen::Mode mode = ngosen::Mode::Sen, int keyMs = 50,
                                   bool erasesMarksWithLetter = false) {
         realMode = mode;
@@ -68,12 +75,16 @@ namespace {
         FakeLoop      loop;
         FakeResources resources;
         resources.seesClicks                       = seesClicks;
+        resources.lineEditorTakesKeys              = lineEditorTakesKeys;
         resources.mutableOptions().guessDiacritics = false;
         resources.mutableOptions().enableMacro     = true;
         resources.setMacros({{"tim", "❤️"}});
-        auto owned =
-            std::make_unique<FakeApp>(loop, field, AppQuirks{.erasesMarksWithLetter = erasesMarksWithLetter, .reportsEmptyText = field.surroundingText, .showsEnter = true});
-        FakeApp*            app = owned.get();
+        auto                owned = std::make_unique<FakeApp>(loop, field,
+                                                              AppQuirks{.erasesOnDel           = ngosen::erasesWithCommittedDel(field),
+                                                                        .erasesMarksWithLetter = erasesMarksWithLetter,
+                                                                        .reportsEmptyText      = field.surroundingText,
+                                                                        .showsEnter            = true});
+        FakeApp*            app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         for (const char key : typed) {
@@ -86,7 +97,11 @@ namespace {
                 case '\x03': loop.pump(5100); break;
                 case '\x04': state.appReset(); break;
                 case '\x05': app->commitText("XYZ"); break;
-                case '\x06': state.reset(true); break;
+                case '\x06':
+                    state.reset(true);
+                    state.activate(mode, true);
+                    break;
+                case '\x0f': app->type(ngosen::key::bracketleft | ngosen::test::WithCtrl); break;
                 case '\x0e': app->type(ngosen::key::End); break;
                 case '\n': app->type(ngosen::key::Return); break;
                 case '\x1b': app->type(ngosen::key::Escape); break;
@@ -96,6 +111,8 @@ namespace {
             loop.pump(keyMs);
         }
         loop.pump(300);
+        lineEditorQuestions = resources.lineEditorQuestions;
+        comparedRead        = resources.comparedRead;
         g_mouse_clicked.store(false);
         needEngineReset.store(false);
         return app->text();
@@ -177,6 +194,54 @@ namespace {
         check(text == "banf ", "silent field: Preedit", text);
     }
 
+    void testTerminal() {
+        Field ptyxis    = makeField("dbus", false, "ptyxis");
+        ptyxis.terminal = true;
+        // It declares surrounding text but never reports any.
+        Field konsole            = makeField("dbus", true, "konsole");
+        konsole.keyEventOrderFix = true;
+        const Field kitty        = makeField("xim", false, "kitty");
+        for (const auto& field : {ptyxis, konsole, kitty}) {
+            const std::string name = "terminal (" + field.program + "): ";
+            lineEditorTakesKeys    = true;
+            std::string text       = typeInSilentField(field, "banf b\b\bs ");
+            check(text == "bán ", name + "earlier word at a prompt", text);
+            check(lineEditorQuestions == 1, name + "programs looked up once", std::to_string(lineEditorQuestions));
+            text = typeInSilentField(field, "echo xin ban b\b\bf");
+            check(text == "echo xin bàn", name + "earlier word later in the line", text);
+            text = typeInSilentField(field, "xin chaof cacs banj b\b ");
+            check(lineEditorQuestions == 0, name + "programs not looked up while typing on", std::to_string(lineEditorQuestions));
+            text = typeInSilentField(field, "ban b\b\bf", false);
+            check(text == "banf", name + "clicks go unseen", text);
+            // vi mode reads letters as commands until something is typed in a new line.
+            text = typeInSilentField(field,
+                                     "\x1b"
+                                     "ban b\b\bf");
+            check(text == "banf", name + "after Escape", text);
+            text = typeInSilentField(field,
+                                     "\x0f"
+                                     "ban b\b\bf");
+            check(text == "banf", name + "after Ctrl+[", text);
+            text = typeInSilentField(field, "\x1b\nban b\b\bf");
+            check(isEndsWith(text, "bàn"), name + "a line after Escape", text);
+
+            typeInSilentField(field,
+                              "xin chaof\x06"
+                              "ban b\b\bf");
+            check(comparedRead == 2, name + "terminals looked at again after focus", std::to_string(comparedRead));
+
+            lineEditorTakesKeys = false;
+            text                = typeInSilentField(field, "ban b\b\bf");
+            check(text == "banf", name + "keys may be commands", text);
+        }
+        Field electron            = makeField("dbus", false, "code");
+        electron.keyEventOrderFix = true;
+        const std::string text    = typeInSilentField(electron,
+                                                      "\x1b"
+                                                      "ban b\b\bf");
+        check(text == "bàn" && lineEditorQuestions == 0, "not a terminal: Escape and programs do not matter", text);
+    }
+
     void testPasswordIsNotKept() {
         realMode                  = ngosen::Mode::Sen;
         Field password            = makeField("dbus", false, "code");
@@ -199,16 +264,20 @@ namespace {
         realMode                   = ngosen::Mode::Sen;
         Field electron             = makeField("dbus", false, "code");
         electron.keyEventOrderFix  = true;
+        Field konsole              = makeField("dbus", true, "konsole");
+        konsole.keyEventOrderFix   = true;
         const std::string keys     = "aaeoouiiynnnhhgctmbdlvkwwssffrrxjjz    \b\b\b\b\b\b,.-1[A\n";
         size_t            compared = 0;
-        for (unsigned int seed = 0; seed < 24; ++seed) {
+        for (unsigned int seed = 0; seed < 32; ++seed) {
             std::mt19937       random(seed);
             const unsigned int bits = random();
             realtextLen.store(0);
             FakeLoop      loop;
             FakeResources resources;
             resources.seesClicks                   = true;
-            auto& options                          = resources.mutableOptions();
+            resources.lineEditorTakesKeys          = true;
+            const Field& field                     = seed < 24 ? electron : konsole;
+            auto&        options                   = resources.mutableOptions();
             options.guessDiacritics                = (bits & 1) != 0;
             options.fixTypos                       = (bits & 2) != 0;
             options.doubleSpaceToPeriod            = (bits & 4) != 0;
@@ -217,8 +286,9 @@ namespace {
             options.enableMacro                    = (bits & 32) != 0;
             options.backspaceRemovesTone           = seed % 5 == 0;
             resources.setMacros({{"an", "anh em"}, {"ho", "hai\nba"}, {"tim", "❤️"}});
-            auto                owned = std::make_unique<FakeApp>(loop, electron, AppQuirks{.erasesMarksWithLetter = (bits & 64) != 0, .showsEnter = true});
-            FakeApp*            app   = owned.get();
+            auto owned =
+                std::make_unique<FakeApp>(loop, field, AppQuirks{.erasesMarksWithLetter = (bits & 64) != 0, .reportsEmptyText = field.surroundingText, .showsEnter = true});
+            FakeApp*            app = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
             std::string typed;
@@ -245,6 +315,7 @@ namespace {
 
 int main() {
     testWordErasedBackToInSilentField();
+    testTerminal();
     testPasswordIsNotKept();
     testRecentTextIsWhatTheFieldShows();
     if (failures == 0)

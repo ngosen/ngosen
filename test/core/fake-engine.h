@@ -87,12 +87,25 @@ namespace ngosen::test {
         bool anyTerminalHidesInput() const override {
             return terminalHidesInput;
         }
+        // The n-th look at the terminals finds one read at n.
+        std::vector<TerminalRead> terminalReads() const override {
+            return {{"/dev/pts/0", 0, ++looksAtTerminals}};
+        }
+        bool keysReachLineEditor(const std::vector<TerminalRead>& before) const override {
+            ++lineEditorQuestions;
+            comparedRead = before.at(0).readAt;
+            return lineEditorTakesKeys;
+        }
         bool seesClicksIn(const Field& /*field*/) const override {
             return seesClicks;
         }
-        bool      terminalHidesInput = false;
-        bool      seesClicks         = false;
-        Recorder& recorder() override {
+        bool                terminalHidesInput  = false;
+        bool                seesClicks          = false;
+        bool                lineEditorTakesKeys = false;
+        mutable int         lineEditorQuestions = 0;
+        mutable std::time_t looksAtTerminals    = 0;
+        mutable std::time_t comparedRead        = 0;
+        Recorder&           recorder() override {
             return recorder_;
         }
         int webTerminalSaves = 0;

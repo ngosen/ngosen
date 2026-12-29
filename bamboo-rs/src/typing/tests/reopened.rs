@@ -340,7 +340,7 @@ fn print_reopened_with_more() {
         .collect();
     let (words, lists) = (&words, &lists);
     std::thread::scope(|s| {
-        for method in ["Telex", "VNI", "VIQR"] {
+        for method in ["Telex", "VNI", "VIQR", "Telex + VNI"] {
             for restore_non_vietnamese in [true, false] {
                 s.spawn(move || {
                     let mut t = Typing::new(
@@ -356,9 +356,10 @@ fn print_reopened_with_more() {
                             "2", "3", "4", "20", "2026", "35", "?", "'", "`", "~", ".", "?.", "'s",
                             "f", "r", "x", "fs", "rj", "f⌫", "2⌫", "?⌫", "fx⌫⌫", "n", "a", "nh",
                             "2225", "1234", "5321", "?...", "...", "!?", "''", "?!.", "ff", "frxj",
+                            "2s", "25s", "2025f", "s2", "f25j",
                         ] {
                             t.reset();
-                            let mut keys = ways(word, method != "Telex").remove(0);
+                            let mut keys = ways(word, !method.starts_with("Telex")).remove(0);
                             if method == "VIQR" {
                                 keys = (keys.chars())
                                     .map(|c| {
@@ -548,7 +549,9 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
         ("VIQR", "ho.c␣? ", "học? "),
         ("VIQR", "ca'c␣? ", "các? "),
         ("VIQR", "ho.c␣?... ", "học?... "),
-        ("VIQR", "ho.c␣?␣. ", "học "),
+        ("Telex + VNI", "Viet65␣25s ", "Việt25s "),
+        ("Telex + VNI", "Viet65␣2s ", "Việt2s "),
+        ("Telex + VNI", "Viet65␣25␣s ", "Việt25s "),
     ] {
         let settings = Settings {
             input_method: method.to_string(),

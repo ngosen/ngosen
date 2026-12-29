@@ -35,6 +35,8 @@ pub(crate) struct LateTone {
     keys: String,
     /// What the field shows after that key and each tone key since that the word did not take.
     shown: Vec<String>,
+    /// One of those keys is a digit or punctuation, which may be text of its own.
+    literal: bool,
     /// Nothing else followed when the last key came, which may end the word.
     whole: bool,
     /// The word was reopened again with that key, and no key has come since.
@@ -150,6 +152,7 @@ impl BambooEngine {
                     self.late_tone = without_tone.map(|keys| LateTone {
                         keys,
                         shown: vec![shown],
+                        literal: !key.is_alphabetic(),
                         whole: true,
                         reopened: false,
                         word,
@@ -242,11 +245,17 @@ impl BambooEngine {
         tried.diacritics.clone_from(&self.diacritics);
         tried.next_tap.clone_from(&self.next_tap);
         // Digits and punctuation in a row are meant as typed, as in `Việt2025` or `học?...`.
-        let another_try = key_char(key_val).is_alphabetic() || reopened;
+        let letter = key_char(key_val).is_alphabetic();
+        let another_try = if reopened {
+            !late.literal || late.shown.len() == 1
+        } else {
+            !late.literal && letter
+        };
         if another_try && same_letters(&tried.shown_after(key_val, state), &late.word.shown) {
             *self = tried;
         } else {
             late.shown.push(self.shown_after(key_val, state));
+            late.literal |= !letter;
             self.late_tone = Some(late);
         }
         None

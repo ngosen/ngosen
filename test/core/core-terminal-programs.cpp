@@ -238,8 +238,10 @@ namespace {
     };
 
     void testReadsNoticed() {
-        constexpr uint64_t        Second = 1000000;
-        ngosen::TerminalReadWatch watch;
+        constexpr uint64_t Second = 1000000;
+        // Other programs on this machine may read /dev/tty meanwhile.
+        const TypedTerminal       own;
+        ngosen::TerminalReadWatch watch(own.terminal.path);
         const TypedTerminal       shell;
         const TypedTerminal       editor;
         const auto                both  = std::vector<ngosen::TerminalRead>{shell.terminal, editor.terminal};
@@ -252,7 +254,7 @@ namespace {
         };
         check(paths(both, Second) == "unsure", "nothing is known before the first key");
         editor.type();
-        watch.restart(both);
+        watch.restart(both, Second);
         check(paths(both, Second).empty(), "a read before the first key does not count");
         shell.type();
         check(paths(both, Second) == shell.terminal.path + " ", "a read is noticed at once");
@@ -261,7 +263,7 @@ namespace {
         watch.collect(Second * 5);
         shell.type();
         check(paths(both, Second * 9) == shell.terminal.path + " ", "a read long ago no longer counts");
-        watch.restart(both);
+        watch.restart(both, Second * 9);
         check(paths(both, Second * 9).empty(), "another field starts over");
 
         auto withNew = both;
@@ -269,16 +271,31 @@ namespace {
             const TypedTerminal opened;
             withNew.push_back(opened.terminal);
             check(paths(withNew, Second * 9) == "unsure", "a terminal opened since may have been read");
+            check(paths(withNew, Second * 10) == "unsure", "so it may a moment later");
             opened.type();
-            check(paths(withNew, Second * 9) == opened.terminal.path + " ", "it is watched from then on");
+            check(paths(withNew, Second * 10) == opened.terminal.path + " ", "it is watched from then on");
         }
+        editor.type();
+        shell.type();
+        check(paths(both, Second * 60) == "unsure", "reads during a pause may be recent or old");
+        shell.type();
+        check(paths(both, Second * 61) == "unsure", "the editor may have been read just before");
+        check(paths({shell.terminal}, Second * 61) == shell.terminal.path + " ", "the shell was read since");
+        for (uint64_t second = 62; second < 75; ++second)
+            watch.collect(Second * second);
+        shell.type();
+        check(paths(both, Second * 75) == shell.terminal.path + " ", "the editor was left alone for long enough");
+        own.type();
+        check(paths(both, Second * 75) == "unsure", "a read that does not tell its terminal");
+        watch.restart(both, Second * 75);
+
         const TypedTerminal reused;
         // Another program may have taken the number first.
         if (reused.terminal.path != withNew.back().path)
             return;
-        check(paths(withNew, Second * 9) == "unsure", "a terminal in place of a closed one counts as new");
+        check(paths(withNew, Second * 75) == "unsure", "a terminal in place of a closed one counts as new");
         reused.type();
-        check(paths(withNew, Second * 9) == reused.terminal.path + " ", "it is watched in turn");
+        check(paths(withNew, Second * 75) == reused.terminal.path + " ", "it is watched in turn");
     }
 
     // As fzf does; which terminal the key came from is not told.
@@ -293,8 +310,7 @@ namespace {
         char ready = 0;
         check(read(master, &ready, 1) == 1, "the reader started");
         ngosen::TerminalReadWatch watch;
-        watch.restart({});
-        check(watch.readLately({}, 1).has_value(), "no read yet");
+        watch.restart({}, 1);
         int status = 1;
         check(write(master, "\n", 1) == 1 && waitpid(reader, &status, 0) == reader && status == 0, "a key read through /dev/tty");
         check(!watch.readLately({}, 1).has_value(), "a read through /dev/tty leaves it unsure");

@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ngosen {
@@ -19,13 +20,15 @@ namespace ngosen {
     // seconds. Notices wait in the kernel until asked for, so none wakes the input method.
     class TerminalReadWatch {
       public:
-        TerminalReadWatch() = default;
+        // `ownTerminal` is where a program such as fzf reads its keys, which tells nothing about the terminal they
+        // came from.
+        explicit TerminalReadWatch(std::string ownTerminal = "/dev/tty") : ownTerminal_(std::move(ownTerminal)) {}
         ~TerminalReadWatch();
         TerminalReadWatch(const TerminalReadWatch&)            = delete;
         TerminalReadWatch& operator=(const TerminalReadWatch&) = delete;
 
         // Forgets the reads so far and watches these terminals from here on.
-        void restart(const std::vector<TerminalRead>& terminals);
+        void restart(const std::vector<TerminalRead>& terminals, uint64_t nowUs);
         // Takes the notices that came since the last call as reads at `nowUs`.
         void collect(uint64_t nowUs);
         // Those of `terminals` read lately since restart(), or nothing when some read could have gone unnoticed.
@@ -35,11 +38,14 @@ namespace ngosen {
         struct Watched {
             std::string             path;
             std::optional<uint64_t> readAtUs;
+            uint64_t                unsureUntilUs = 0; ///< a read may have gone unnoticed, unless one is noticed since
         };
-        bool                   watch(const std::string& path);
+        bool                   watch(const std::string& path, uint64_t unsureUntilUs);
 
-        int                    fd_       = -1;
-        bool                   complete_ = false; ///< no notice was lost since restart()
+        std::string            ownTerminal_;
+        int                    fd_            = -1;
+        uint64_t               lastCollectUs_ = 0;
+        bool                   complete_      = false; ///< no notice was lost since restart()
         std::map<int, Watched> watched_;
     };
 

@@ -100,7 +100,7 @@ namespace ngosen {
         // Called before each key typed in a terminal goes on, with the terminals at the field's first one.
         virtual void watchTerminalReads(const std::vector<TerminalRead>* firstKeyTerminals) {
             if (firstKeyTerminals)
-                terminalReadWatch_.restart(*firstKeyTerminals);
+                terminalReadWatch_.restart(*firstKeyTerminals, monotonicUs());
             else
                 terminalReadWatch_.collect(monotonicUs());
         }

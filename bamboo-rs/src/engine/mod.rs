@@ -1205,7 +1205,9 @@ impl BambooEngine {
         let typed = keys.rsplit(' ').next().unwrap_or_default();
         let counts = || {
             self.field_holds_keys
-                || self.is_rebuilt_word_with_digits() && !self.is_own_macro(word)
+                || typed.contains(|c: char| c.is_ascii_digit())
+                    && self.is_rebuilt_word_with_digits()
+                    && !self.is_own_macro(word)
                 || !self.auto_non_vn_restore
                     && !self.is_own_macro(word)
                     && self.spells_no_vietnamese()
@@ -2495,10 +2497,14 @@ impl BambooEngine {
         if self.is_rebuilt_word_with_digits() {
             let mut left = self.get_preedit_string();
             left.pop();
-            let changed = self.rebuilt.as_ref().is_some_and(|word| word.changed);
-            self.rebuild_preedit(&left);
-            if let Some(word) = self.rebuilt.as_mut().filter(|_| changed) {
-                (word.changed, word.tone_without_key) = (true, true);
+            // A tone key typed since the word was rebuilt still counts for the keys to come.
+            self.drop_last_key(false);
+            if self.get_processed_string(OutputOptions::FULL_TEXT) != left {
+                let changed = self.rebuilt.as_ref().is_some_and(|word| word.changed);
+                self.rebuild_preedit(&left);
+                if let Some(word) = self.rebuilt.as_mut().filter(|_| changed) {
+                    (word.changed, word.tone_without_key) = (true, true);
+                }
             }
             self.syllable_meant = true;
             self.update_preedit(&left);

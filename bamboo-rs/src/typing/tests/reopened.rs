@@ -771,6 +771,9 @@ fn digits_used_as_tone_keys_do_not_come_back() {
         ..Settings::default()
     });
     assert_eq!(reopening(&mut t, "thang1␣02n⌫ "), "thàng ");
+    t.set_macros(Some(&Macros::new([("chan", "example")], true)));
+    t.reopen_committed("chán");
+    assert_eq!(typed(&mut t, "02n⌫ "), "chàn ");
 }
 
 #[test]
@@ -778,6 +781,11 @@ fn a_tone_typed_on_a_reopened_word_outlives_the_digits_after_it() {
     let mut t = telex();
     t.reopen_committed("quá");
     assert_eq!(typed(&mut t, "x20⌫⌫ "), "quã ");
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "r2⌫tj "), "quạt ");
+    t.set_macros(Some(&Macros::new([("qua", "example")], true)));
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "f25⌫⌫ "), "quà ");
 }
 
 #[test]

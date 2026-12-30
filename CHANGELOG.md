@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- **Bỏ phím gõ thừa sau từ** ở **Nâng cao → Sửa chữ**: tắt thì `víd`, `côngty`, `nhưg` giữ nguyên khi bấm Space. Mặc định bật, như trước nay. (#1777)
+- Tắt được việc tự bỏ phím thừa và thêm space khi bấm Space, với mọi từ, như `víd` ra `ví`, ở **Nâng cao → Sửa chữ → Tự bỏ phím thừa và thêm space**. Mặc định vẫn bật. (#1777)
 
 ### Sửa
 

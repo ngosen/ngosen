@@ -6737,6 +6737,8 @@ namespace {
         resources.mutableOptions().dropExtraKeys = false;
         expectTyped(resources, field, "visd ", "víd ", "an extra key stays when turned off");
         expectTyped(resources, field, "coongty ", "côngty ", "two words typed together stay when turned off");
+        expectTyped(resources, field, "gooki ", "gôki ", "no key is read as the one beside it while typo fixing is off");
+        expectTyped(resources, field, "clear google ", "clear google ", "English words stay whole");
         expectTyped(resources, field, "choor ", "chỗ ", "hỏi and ngã are still fixed");
     }
 

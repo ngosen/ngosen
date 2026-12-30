@@ -150,8 +150,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
   thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
   what was learned work as before.
-- `víd` becomes `ví`, `côngty` becomes `công ty`: "Bỏ phím gõ thừa sau từ" (Drop keys typed after a finished word,
-  `DropExtraKeys`) under "Nâng cao" → "Sửa chữ" is on by default. Backspace right after the space gives the word
+- Space drops an extra key or splits a word, any word, such as `víd` to `ví` and `côngty` to `công ty`: "Tự bỏ phím
+  thừa và thêm space" (Drop extra keys and add missing spaces, `DropExtraKeys`) under "Nâng cao" → "Sửa chữ" is on by default. Backspace right after the space gives the word
   back. Turn the switch off to stop it; words that are not Vietnamese still go back to the letters typed. With
   "Sửa lỗi trượt phím" (Fix mistyped words) on, such a key may still be fixed as a typo.
 - `chổ` becomes `chỗ`: "Sửa lỗi hỏi, ngã" (Fix mixed-up hỏi and ngã, `FixMisspellings`) under "Sửa lỗi gõ"

@@ -104,8 +104,9 @@ invalid words) on.
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Giữ nguyên từ không phải tiếng Việt" always
   keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
-  gives back the word as it showed before Space (`đượcd`, `côngty`). Turning off "Bỏ phím gõ thừa sau từ" (Drop keys
-  typed after a finished word) under "Nâng cao" → "Sửa chữ" (Advanced → Fixing words) leaves such words as typed.
+  gives back the word as it showed before Space (`đượcd`, `côngty`). Turning off "Tự bỏ phím thừa và thêm
+  space" (Drop extra keys and add missing spaces) under "Nâng cao" → "Sửa chữ" (Advanced → Fixing words) stops both,
+  for every word.
 - **Sửa lỗi hỏi, ngã** (Fix mixed-up hỏi and ngã), on by default, turns `chổ` into `chỗ` and `cũa` into
   `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 140
   common misspellings, and leaves alone a capitalized word inside a sentence, password fields and words the

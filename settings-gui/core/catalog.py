@@ -205,8 +205,8 @@ HINTS = {
     "AutoNonVnRestore": N_("Typing google still gives google, not gôgle."),
     "PreferEnglish": N_("is and of stay English. Off gives í and ò first."),
     "DropExtraKeys": N_(
-        "Space also splits two words typed together. Backspace right after gives back what you"
-        " typed."
+        "Applies to every word when you press Space. When off, only Fix mistyped words may still"
+        " drop a key, if it is on."
     ),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown, with no restore or macro."

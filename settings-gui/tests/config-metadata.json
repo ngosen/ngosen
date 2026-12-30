@@ -388,7 +388,7 @@
    [
     "DropExtraKeys",
     "Boolean",
-    "Drop keys typed after a finished word",
+    "Drop extra keys and add missing spaces",
     "True",
     {}
    ],

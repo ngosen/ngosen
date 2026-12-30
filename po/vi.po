@@ -308,12 +308,12 @@ msgid "Prefer English words with the same keys"
 msgstr "Ưu tiên từ tiếng Anh trùng phím"
 
 #: src/ngosen-config.h
-msgid "Drop keys typed after a finished word"
-msgstr "Bỏ phím gõ thừa sau từ"
+msgid "Drop extra keys and add missing spaces"
+msgstr "Tự bỏ phím thừa và thêm space"
 
 #: settings-gui/core/catalog.py
-msgid "Space also splits two words typed together. Backspace right after gives back what you typed."
-msgstr "Space cũng tách hai từ gõ dính nhau. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ."
+msgid "Applies to every word when you press Space. When off, only Fix mistyped words may still drop a key, if it is on."
+msgstr "Áp dụng cho mọi từ khi bấm Space. Khi tắt, chỉ Sửa lỗi trượt phím (nếu bật) còn bỏ phím thừa."
 
 #: src/ngosen-config.h:240
 msgid "Use oà, uý (Instead Of òa, úy)"

@@ -98,9 +98,11 @@ impl BambooEngine {
     }
 
     /// Notes the word being typed, about to be committed as `text`, for Backspace to reopen. Call
-    /// before the commit counts as text before the next word. `as_keys` is false for text the
-    /// keys do not compose, such as a macro's.
-    pub(super) fn note_typed_word(&mut self, text: &str, as_keys: bool) {
+    /// before the commit counts as text before the next word. `from_keys` is false for text the
+    /// keys do not compose, such as a macro's. `corrected` is for a learned correction, which
+    /// Backspace right after it turns back into the word the keys show.
+    pub(super) fn note_typed_word(&mut self, text: &str, from_keys: bool, corrected: bool) {
+        let as_keys = from_keys && !corrected;
         let reopened = self.type_again.take();
         if text.is_empty() {
             return;
@@ -108,11 +110,12 @@ impl BambooEngine {
         let late = self.late_tone.take();
         let shown = self.get_preedit_string();
         self.last_late_tone = late
-            .filter(|late| (late.whole || late.shows(&shown)) && as_keys && !self.private_field)
+            .filter(|late| (late.whole || late.shows(&shown)) && from_keys && !self.private_field)
             .map(|mut late| {
                 let text = text.trim_end();
                 let typed = late.shown.last().map_or(0, |shown| shown.chars().count());
-                late.committed = (text.chars().count() >= typed).then(|| text.to_string());
+                late.committed =
+                    (as_keys && text.chars().count() >= typed).then(|| text.to_string());
                 late
             });
         let guessed = std::mem::take(&mut self.keys_guessed);

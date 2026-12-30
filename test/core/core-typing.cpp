@@ -11305,6 +11305,25 @@ namespace {
 } // namespace
 
 namespace {
+    // Typing over the word teaches a correction, which the third round's Space makes and Backspace takes back.
+    void testToneAfterCorrectionTakenBack() {
+        Field sublime            = makeField("dbus", true, "sublime_text");
+        sublime.preedit          = false;
+        sublime.keyEventOrderFix = true;
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                 {"dduowcj \bf \bj \n", "được \n"}, {"nguowif \bs \bf \n", "người \n"}, {"vieetj \br \bj \n", "việt \n"}}) {
+            bool        learned = false;
+            std::string typed, all;
+            for (int round = 0; round < 6; ++round) {
+                typed += keys;
+                all += want;
+            }
+            const GuessRun    run{.quirks = {.reportsEmptyText = true, .showsEnter = true}, .guess = false, .fix = true, .learned = &learned};
+            const std::string text = typeGuessingInApp(sublime, ngosen::Mode::Sen, typed, run);
+            check(text == all, "a tone key after a correction taken back: " + want, text);
+        }
+    }
+
     // The app deletes one character of keys shown as typed, while the engine may compose what is left.
     void testBackspaceIntoKeysShownAsTyped() {
         ngosen::test::FakeResources resources;
@@ -11854,6 +11873,7 @@ namespace {
 }
 
 int main() {
+    testToneAfterCorrectionTakenBack();
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();

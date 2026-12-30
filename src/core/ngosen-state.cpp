@@ -2315,7 +2315,7 @@ namespace ngosen {
         const bool  keepRun      = (ownWordEnd && openKeys && *openKeys.get() == 0) || ownKeyCommit;
         const auto  keptWord     = ownKeyCommit ? oldPreBuffer_ : std::string();
         std::string offKeys      = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
-        const bool  keepsBianBox = bianBoxShown_ && ngosen::monotonicUs() - bianCommitAtUs_ < OwnEditResetUs;
+        const bool  keepsBianBox = bianBoxShown_ && ownKeyCommit;
         resetField(false, true, keep, keepRun);
         if (keepsBianBox) {
             bianBoxShown_ = true;

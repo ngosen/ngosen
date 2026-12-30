@@ -2102,14 +2102,14 @@ impl BambooEngine {
             }
         }
         let spelled_out = std::mem::take(&mut self.short_word_spelled_out);
-        let as_keys = typed
+        // A correction is committed as a macro is.
+        let from_keys = (typed || correction)
             && !written
             && !picked
             && !swiped
-            && !correction
             && !spelled_out
             && kept.is_none();
-        self.note_typed_word(&s, as_keys);
+        self.note_typed_word(&s, from_keys, correction);
         self.note_sentence(&s);
         if !s.is_empty() {
             let words = diacritics::words_of(&s);

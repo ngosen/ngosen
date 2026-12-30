@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 
 from i18n import _
 
-from core import session_setup, update_repo
+from core import session_setup, steam_launcher, update_repo
 from core.brand import AI_HELP_URL, ISSUE_URL, UPDATE_GUIDE_URL
 
 IM_VARIABLES = ("GTK_IM_MODULE", "QT_IM_MODULE", "XMODIFIERS", "SDL_IM_MODULE")
@@ -84,6 +84,8 @@ class Facts:
     login: str = ""
     login_waits: dict = field(default_factory=dict)
     output_charset: str = "Unicode"
+    # What the Steam launcher is like (steam_launcher.state).
+    steam: str = steam_launcher.MISSING
 
     @property
     def session(self):
@@ -125,6 +127,7 @@ ENABLE_AUTOSTART, SET_ENVIRONMENT, USE_IM_CONFIG, SET_KWIN_INPUT_METHOD = (
 )
 REMOVE_KEYBOARDS, ENABLE_KWIN_KEYBOARD = "remove-keyboards", "enable-kwin-keyboard"
 APPLY_ENVIRONMENT = "apply-environment"
+SET_UP_STEAM, RESET_STEAM = "set-up-steam", "reset-steam"
 
 KWIN_KEYBOARD_CALL = [
     "gdbus",
@@ -293,7 +296,7 @@ def _kwin_keyboard_off_finding():
 def steps(facts):
     """Every check that applies to this machine, passed or not, in the order to fix them."""
     if not facts.fcitx_running and _kwin_keyboard_off(facts):
-        return [_kwin_keyboard_off_finding()]
+        return [_kwin_keyboard_off_finding()] + _steam_findings(facts)
     if not facts.fcitx_running:
         return [
             Finding(
@@ -303,7 +306,7 @@ def steps(facts):
                 START_FCITX,
                 "fcitx5 -d",
             )
-        ]
+        ] + _steam_findings(facts)
     found = [Finding(OK, _("fcitx5 is running"))]
     if facts.addon_replaced:
         found.append(_replaced_addon_finding(facts))
@@ -337,6 +340,7 @@ def steps(facts):
     )
     found += _desktop_findings(facts)
     found += _charset_findings(facts)
+    found += _steam_findings(facts)
     if facts.ibus_owns_session:
         found.append(
             Finding(
@@ -532,6 +536,28 @@ def _charset_findings(facts):
     return [Finding(TIP, title, fix)]
 
 
+def _steam_findings(facts):
+    if facts.steam == steam_launcher.MISSING:
+        return []
+    if facts.steam == steam_launcher.OURS:
+        return [Finding(OK, _("Steam starts ready for Vietnamese"), action=RESET_STEAM)]
+    # Nothing types while fcitx5 is stopped, so only what Ngó Sen changed is worth showing.
+    if not facts.fcitx_running:
+        return []
+    if facts.steam == steam_launcher.ALREADY:
+        return [Finding(OK, _("Steam starts ready for Vietnamese"))]
+    title = _("The Steam window does not type Vietnamese yet")
+    if facts.steam == steam_launcher.CUSTOM:
+        # The user's own launcher stays as it is.
+        fix = _("You have your own Steam launcher. Start Steam with this command instead: {}")
+        return [Finding(TIP, title, fix.format(f"{steam_launcher.LC_CTYPE} steam"))]
+    fix = _(
+        "Press Set up Steam, then quit Steam fully and open it again. Games started from Steam "
+        "get this setting too."
+    )
+    return [Finding(TIP, title, fix, SET_UP_STEAM)]
+
+
 def _desktop_findings(facts):
     if "GNOME" in facts.desktops:
         return (
@@ -623,6 +649,8 @@ def fix_label(action):
         SET_KWIN_INPUT_METHOD: _("Choose Fcitx 5"),
         REMOVE_KEYBOARDS: _("Remove"),
         ENABLE_KWIN_KEYBOARD: _("Turn on"),
+        SET_UP_STEAM: _("Set up Steam"),
+        RESET_STEAM: _("Put back"),
     }[action]
 
 
@@ -640,6 +668,8 @@ def fixed_message(action):
         SET_KWIN_INPUT_METHOD: _("Chose Fcitx 5. Log out and back in to use it."),
         REMOVE_KEYBOARDS: _("Removed the extra keyboard. New windows open on Ngó Sen."),
         ENABLE_KWIN_KEYBOARD: _("Turned KDE's virtual keyboard back on."),
+        SET_UP_STEAM: _("Set up Steam. Quit Steam fully, then open it from the app menu."),
+        RESET_STEAM: _("Put the Steam launcher back. Quit Steam fully, then open it again."),
     }[action]
 
 
@@ -701,6 +731,9 @@ def copied_text(command):
 
 
 def failed_text(finding):
+    if finding.action in (SET_UP_STEAM, RESET_STEAM):
+        folder = os.path.dirname(steam_launcher.user_launcher(os.environ))
+        return _("Could not change the Steam launcher in {}.").format(folder)
     if not finding.command:
         return finding.fix
     return _("Could not fix this.") + " " + finding.fix
@@ -744,6 +777,10 @@ def run_fix(action, dbus_handler):
         return session_setup.set_kwin_input_method(_kwin_input_method(os.environ))
     if action == ENABLE_KWIN_KEYBOARD:
         return _succeeds(KWIN_KEYBOARD_ON), None
+    if action == SET_UP_STEAM:
+        return steam_launcher.set_up(os.environ), lambda: steam_launcher.take_back(os.environ)
+    if action == RESET_STEAM:
+        return steam_launcher.take_back(os.environ), lambda: steam_launcher.set_up(os.environ)
     return False, None
 
 
@@ -803,6 +840,8 @@ FIX_ORDER = (
     ENABLE_KWIN_KEYBOARD,
     ENABLE_FORWARD_KEYS,
     INSTALL_INPUT_PANEL,
+    SET_UP_STEAM,
+    RESET_STEAM,
     RESTART_FCITX,
 )
 
@@ -980,6 +1019,7 @@ def collect(dbus_handler, ngosen_version="", env=None):
     facts.output_charset = ((dbus_handler.get_config() or {}).get("values") or {}).get(
         "OutputCharset", "Unicode"
     )
+    facts.steam = steam_launcher.state(env)
     return facts
 
 

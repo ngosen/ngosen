@@ -72,7 +72,7 @@ def parse(path, text):
     test.surrounding = fields.get("surrounding") == "1"
     test.preedit = fields.get("preedit") == "1"
     test.mode = fields.get("mode", "")
-    underlined = ""
+    underlined = committed = ""
     for kind, detail in events[starts[-1] + 1 :]:
         if kind == "delete" or kind == "press" or (kind == "forward" and detail.endswith("down")):
             test.deletions[kind] = test.deletions.get(kind, 0) + 1
@@ -80,17 +80,21 @@ def parse(path, text):
         elif kind == "preedit":
             underlined = detail.strip('"')
         elif kind == "commit":
-            underlined = ""
+            underlined, committed = "", detail.strip('"')
         elif kind == "app":
             match = re.match(r'"(.*)" cursor=', detail)
             # An empty field says nothing: chat apps clear it once the message is sent.
             if match and match.group(1).replace("|", "").strip():
                 test.app_text = match.group(1)
-        # An app leaves the word still underlined out of its text; it belongs at the cursor.
-        if SAMPLE in test.app_text.replace("|", underlined):
-            test.verdict = RIGHT
-            break
-    if test.app_text and test.verdict != RIGHT:
+                committed = ""
+                if SAMPLE in test.app_text.replace("|", ""):
+                    test.verdict = RIGHT
+                    return test
+    # An app leaves the word still underlined out of its text; it belongs at the cursor.
+    if SAMPLE in test.app_text.replace("|", underlined):
+        test.verdict = RIGHT
+    # Nothing tells how the app took a last word it has not reported, so the user is asked.
+    elif test.app_text and SAMPLE not in test.app_text.replace("|", committed):
         test.verdict = WRONG
     return test
 

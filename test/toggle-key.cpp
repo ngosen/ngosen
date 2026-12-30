@@ -363,6 +363,15 @@ int main() {
     check(realMode.load() == beforeAltShift, "Alt+Shift waits for Alt to come up", modeName(realMode.load()));
     keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, alt), true);
     check(realMode.load() != beforeAltShift, "Alt+Shift switches once Alt is up", modeName(realMode.load()));
+    altShift.setValueByPath("ToggleKey/0", "Control+Alt+Shift_L");
+    engine.setConfig(altShift);
+    const auto beforeThree = realMode.load();
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl_Alt_Shift}), true);
+    check(realMode.load() == beforeThree, "Ctrl+Alt+Shift waits for the other two to come up", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_a, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, fcitx::KeyState::Alt), true);
+    check(realMode.load() == beforeThree, "a key pressed before they come up cancels the switch", modeName(realMode.load()));
     engine.setConfig(preedit);
     keys.focus(*notes);
     keys.tap(*notes, "F12");

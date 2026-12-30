@@ -1976,8 +1976,9 @@ namespace fcitx {
                 return false;
             const bool otherHeld = otherModifierHeld(key);
             // Shift switches as it comes up, so tapping it again with Ctrl still held switches back.
-            const bool isShift = key.sym() == FcitxKey_Shift_L || key.sym() == FcitxKey_Shift_R;
-            if (otherHeld && !(toggleTapArmed_ && isShift && key.states().test(KeyState::Ctrl)))
+            const bool isShift      = key.sym() == FcitxKey_Shift_L || key.sym() == FcitxKey_Shift_R;
+            const bool onlyCtrlHeld = (key.states() & KeyStates{KeyState::Ctrl, KeyState::Alt, KeyState::Super}) == KeyStates{KeyState::Ctrl};
+            if (otherHeld && !(toggleTapArmed_ && isShift && onlyCtrlHeld))
                 return false;
             if (std::exchange(toggleTapArmed_, false) && !heldTooLong(toggleTapTime_)) {
                 // Wait for the last modifier, or the retype's XTEST backspaces reach the app as Ctrl+BackSpace.

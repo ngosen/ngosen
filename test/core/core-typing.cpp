@@ -6730,6 +6730,18 @@ namespace {
         expectTyped(plain, makeField("wayland", true), "ban ^<f ", "bàn ", "lock: Ctrl after a word");
     }
 
+    void testExtraKeysKept() {
+        const Field   field = makeField("wayland", true);
+        FakeResources resources;
+        expectTyped(resources, field, "visd ", "ví ", "an extra key is dropped by default");
+        resources.mutableOptions().dropExtraKeys = false;
+        expectTyped(resources, field, "visd ", "víd ", "an extra key stays when turned off");
+        expectTyped(resources, field, "coongty ", "côngty ", "two words typed together stay when turned off");
+        expectTyped(resources, field, "gooki ", "gôki ", "no key is read as the one beside it while typo fixing is off");
+        expectTyped(resources, field, "clear google ", "clear google ", "English words stay whole");
+        expectTyped(resources, field, "choor ", "chỗ ", "hỏi and ngã are still fixed");
+    }
+
     // Each further tap swaps a locked word between the keys typed and the marks they make.
     void testLockWordToggles() {
         const Field   field = makeField("wayland", true);
@@ -9167,6 +9179,58 @@ namespace {
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
     }
 
+    // Chromium's address bar under GNOME takes deletions through its text except while it shows a suggestion.
+    void testChromiumAddressBarUnderGnome() {
+        enum class Shown {
+            Plain,
+            AfterBounce,
+            Suggestion,
+            NotUnderGnome,
+            Unnamed
+        };
+        const auto howReplaced = [](Shown shown) {
+            realMode             = ngosen::Mode::Sen;
+            Field field          = makeField("ibus", true, shown == Shown::Unnamed ? "gnome-shell" : "google-chrome.desktop");
+            field.appNameCurrent = shown != Shown::Unnamed;
+            field.url            = true;
+            field.relayedByShell = shown != Shown::NotUnderGnome;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const std::string   typed = "tie";
+            for (size_t i = 0; i < typed.size(); ++i) {
+                press(state, static_cast<uint32_t>(typed[i]));
+                host->setSurrounding(typed.substr(0, i + 1), static_cast<unsigned int>(i + 1));
+                state.surroundingUpdated();
+                if (shown == Shown::AfterBounce && i == 0) {
+                    state.deactivate(true);
+                    state.activate(ngosen::Mode::Sen, true);
+                }
+                loop.pump(100);
+            }
+            if (shown == Shown::Suggestion) {
+                host->setSurrounding("tie.lan", 3, 7);
+                state.surroundingUpdated();
+            }
+            press(state, 'e');
+            if (!host->forwarded().empty())
+                return std::string("backspaces");
+            const bool atOnce = host->deletes().size() == 1 && host->commits() == std::vector<std::string>{"ê"};
+            return std::string(atOnce ? "one edit at once" : "a deletion, the letter later");
+        };
+        const auto expect = [&](Shown shown, const std::string& want, const std::string& what) {
+            const std::string how = howReplaced(shown);
+            check(how == want, what, how);
+        };
+        expect(Shown::Plain, "one edit at once", "Chromium address bar under GNOME: the letter comes with the deletion");
+        expect(Shown::AfterBounce, "one edit at once", "Chromium address bar under GNOME: a bounce on the way in changes nothing");
+        expect(Shown::Suggestion, "backspaces", "Chromium address bar under GNOME: backspaces while a suggestion shows");
+        expect(Shown::NotUnderGnome, "backspaces", "Chromium address bar elsewhere: backspaces");
+        expect(Shown::Unnamed, "backspaces", "address bar of an app GNOME Shell does not name: backspaces");
+    }
+
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -11293,6 +11357,209 @@ namespace {
 } // namespace
 
 namespace {
+    // Backspace after a wrong tone gives the word back, which takes backspaces of ours while the user's is down.
+    void testHeldBackspaceThroughGnomeShell() {
+        ngosen::test::FakeResources resources;
+        Field                       field = makeField("ibus", false, "kitty.desktop");
+        field.relayedByShell              = true;
+        for (const int holdMs : {12, 100}) {
+            for (const auto& [typed, want] :
+                 std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"}, {"dduowcj <f< nam ", "được nam "}, {"nguowif <s<", "người"}, {"dduowcj <f<<", "đượ"}}) {
+                std::vector<uint32_t> keys;
+                for (const char c : typed)
+                    keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                const ngosen::test::AppQuirks shell{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true};
+                const std::string             text = ngosen::test::typeInApp(resources, field, shell, keys, std::vector<int>(keys.size(), 100));
+                check(text == want, "GNOME Shell: " + typed + " with keys held " + std::to_string(holdMs) + " ms", text);
+            }
+        }
+    }
+
+    // What comes while the edit waits for the user to let go of Backspace.
+    void testHeldBackspaceInterrupted() {
+        const auto erase = [](int holdMs, uint64_t afterUs, const std::function<bool(ngosen::test::FakeApp&, ngosen::TypingState&)>& act, bool reports = false) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop      loop;
+            FakeResources resources;
+            // A Lark Base cell reports its text, yet takes backspaces.
+            Field field                  = makeField("ibus", reports, reports ? "google-chrome.desktop" : "kitty.desktop");
+            field.relayedByShell         = true;
+            auto                   owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
+            ngosen::test::FakeApp* app   = owned.get();
+            ngosen::TypingState    state(&resources, std::move(owned));
+            app->attach(&state);
+            if (reports)
+                app->pageInserts("", "\u200b");
+            for (const char c : std::string("12345 dduowcj \bf")) {
+                app->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            std::unique_ptr<ngosen::Timer> action;
+            if (act)
+                action = loop.add(ngosen::monotonicUs() + afterUs, [&](ngosen::Timer& timer) {
+                    if (!act(*app, state))
+                        return false;
+                    timer.rearm(ngosen::monotonicUs() + 30000);
+                    return true;
+                });
+            app->type(ngosen::key::BackSpace);
+            loop.pump(2400);
+            g_mouse_clicked.store(false);
+            needEngineReset.store(false);
+            std::string text = app->text();
+            if (reports)
+                text.erase(text.find("\u200b"), std::string("\u200b").size());
+            return text;
+        };
+        std::string text = erase(1500, 0, nullptr);
+        check(text == "12345 được", "GNOME Shell: a slow press of Backspace without a repeat still takes the tone back", text);
+        text = erase(2300, 0, nullptr);
+        check(text == "12345 duơcf", "GNOME Shell: a Backspace held on leaves the word to its repeats", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.focusNewFieldWith("untouched", 10);
+            return false;
+        });
+        check(text == "untouched", "GNOME Shell: a field focused before the release is left alone", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            needEngineReset.store(true);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            state.appReset();
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: a click before the release drops the edit", text);
+        int repeats = 0;
+        text        = erase(380, 250000, [&](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            ngosen::test::FakeKey down(ngosen::key::BackSpace, false, 0, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(down);
+            if (!down.accepted())
+                app.deleteSurrounding(-1, 1);
+            return ++repeats < 2;
+        });
+        check(text == "12345 duơ", "GNOME Shell: repeats before the release erase the word as shown", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            needEngineReset.store(true);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            state.appReset();
+            app.type('x');
+            return false;
+        });
+        check(text == "12345x duơcf", "GNOME Shell: a click and a key before the release drop the edit", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            const auto            time = static_cast<uint32_t>(ngosen::monotonicUs() / 1000);
+            ngosen::test::FakeKey ctrl(ngosen::key::Control_L, false, 0, time);
+            state.keyEvent(ctrl);
+            ngosen::test::FakeKey up(ngosen::key::BackSpace, true, ngosen::modifier::Ctrl, time);
+            state.keyEvent(up);
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: nothing is erased once Ctrl is down too", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            const auto            time = static_cast<uint32_t>(ngosen::monotonicUs() / 1000);
+            ngosen::test::FakeKey letter('M', false, ngosen::modifier::Shift, time);
+            state.keyEvent(letter);
+            ngosen::test::FakeKey up(ngosen::key::BackSpace, true, ngosen::modifier::Shift, time);
+            state.keyEvent(up);
+            return false;
+        });
+        check(text == "12345 duơcfM", "GNOME Shell: a capital typed before Backspace is up is kept", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            state.leaveApp();
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: another app taking over the field drops the edit", text);
+        bool passedOn = false;
+        text          = erase(100, 20000, [&passedOn](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            ngosen::test::FakeKey copy('c', false, ngosen::modifier::Ctrl, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(copy);
+            passedOn = !copy.accepted();
+            return false;
+        });
+        check(text == "12345 duơcf" && passedOn, "GNOME Shell: a shortcut before Backspace is up goes straight to the app", text);
+        const auto moveOnly = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.moveCursor(5);
+            return false;
+        };
+        text = erase(100, 20000, moveOnly, true);
+        check(text == "12345 duơcf", "GNOME Shell: a move only the app reports drops the edit", text);
+        text = erase(2300, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.type('m');
+            return false;
+        });
+        check(text == "12345 duơcfm", "GNOME Shell: a letter typed while Backspace is held on is kept", text);
+        text = erase(2300, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            ngosen::test::FakeKey letter('m', false, 0, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(letter);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: a letter typed before a click does not follow it", text);
+    }
+
+    // Both fields share the flag that says a replacement is on its way.
+    void testHeldBackspaceLeftForAnotherContext() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field  = makeField("ibus", false, "kitty.desktop");
+        field.relayedByShell = true;
+        const auto makeApp   = [&](int holdMs) {
+            return std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
+        };
+        auto                   leftOwned  = makeApp(2300);
+        auto                   otherOwned = makeApp(12);
+        ngosen::test::FakeApp* left       = leftOwned.get();
+        ngosen::test::FakeApp* app        = otherOwned.get();
+        ngosen::TypingState    leftState(&resources, std::move(leftOwned));
+        ngosen::TypingState    state(&resources, std::move(otherOwned));
+        left->attach(&leftState);
+        app->attach(&state);
+        for (const char c : std::string("dduowcj \bf")) {
+            left->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        const uint64_t pressedAt = ngosen::monotonicUs();
+        const auto     leave     = loop.add(pressedAt + 20000, [&](ngosen::Timer&) {
+            leftState.deactivate(true);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const char c : std::string("tie")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(50);
+            }
+            // The left edit's own wait ends while this one is on its way.
+            loop.pump(static_cast<int>((pressedAt + 2090000 - ngosen::monotonicUs()) / 1000));
+            app->type('e');
+            return false;
+        });
+        left->type(ngosen::key::BackSpace);
+        loop.pump(500);
+        check(app->text() == "tiê", "GNOME Shell: an edit left behind does not stop one in the next field", app->text());
+        check(left->text() == "duơcf", "GNOME Shell: the word left behind stays as shown", left->text());
+    }
+
+    // Typing over the word teaches a correction, which the third round's Space makes and Backspace takes back.
+    void testToneAfterCorrectionTakenBack() {
+        Field sublime            = makeField("dbus", true, "sublime_text");
+        sublime.preedit          = false;
+        sublime.keyEventOrderFix = true;
+        for (const auto& [keys, want] :
+             std::vector<std::pair<std::string, std::string>>{{"dduowcj \bf \bj \n", "được \n"}, {"nguowif \bs \bf \n", "người \n"}, {"vieetj \br \bj \n", "việt \n"}}) {
+            bool        learned = false;
+            std::string typed, all;
+            for (int round = 0; round < 6; ++round) {
+                typed += keys;
+                all += want;
+            }
+            const GuessRun    run{.quirks = {.reportsEmptyText = true, .showsEnter = true}, .guess = false, .fix = true, .learned = &learned};
+            const std::string text = typeGuessingInApp(sublime, ngosen::Mode::Sen, typed, run);
+            check(text == all, "a tone key after a correction taken back: " + want, text);
+        }
+    }
+
     // The app deletes one character of keys shown as typed, while the engine may compose what is left.
     void testBackspaceIntoKeysShownAsTyped() {
         ngosen::test::FakeResources resources;
@@ -11842,6 +12109,10 @@ namespace {
 }
 
 int main() {
+    testHeldBackspaceThroughGnomeShell();
+    testHeldBackspaceInterrupted();
+    testHeldBackspaceLeftForAnotherContext();
+    testToneAfterCorrectionTakenBack();
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();
@@ -11976,6 +12247,7 @@ int main() {
     testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();
+    testExtraKeysKept();
     testLockWordToggles();
     testLockKeyShortcutInPreedit();
     testLockWordToggleEdges();
@@ -12097,6 +12369,7 @@ int main() {
     testSelectedTailGoesFirst();
     testReportRequestIsNotInput();
     testNoCopyWaitForBackspaceField();
+    testChromiumAddressBarUnderGnome();
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

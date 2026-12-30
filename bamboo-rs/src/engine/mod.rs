@@ -300,6 +300,8 @@ pub fn default_config() -> Config {
 const ENGLISH_WORDS: &str = include_str!("english-words.txt");
 // Those whose shorter form is a word too, but one far rarer than they are (`russia`, not rusia).
 const ENGLISH_WORDS_DOUBLED: &str = include_str!("english-words-doubled.txt");
+// Rare kept words whose shorter form is an everyday one: `casse` is how people type "case".
+const KEPT_WORDS_UNDOUBLED: &str = include_str!("kept-words-undoubled.txt");
 // Those whose shorter form is a name: `Marry` is how people type "Mary", `marry` means marry.
 const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter-capitalized.txt");
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
@@ -462,6 +464,8 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether the user wants that at all; `đượcd` then becomes được.
+    pub(crate) drops_extra_keys: bool,
     /// Whether a word with hỏi written for ngã, or ngã for hỏi, becomes the one meant.
     pub(crate) fix_misspellings: bool,
     /// Knows the words of the user's own file, which are never fixed.
@@ -491,6 +495,7 @@ pub struct BambooEngine {
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
     keys_guessed: bool,
+    rebuilt: Option<reopened::RebuiltWord>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -735,6 +740,7 @@ impl BambooEngine {
             kept: None,
             unmarked: None,
             drop_kept_tail: false,
+            drops_extra_keys: true,
             fix_misspellings: false,
             my_words: None,
             inside_sentence: false,
@@ -749,6 +755,7 @@ impl BambooEngine {
             last_late_tone: None,
             short_word_spelled_out: false,
             keys_guessed: false,
+            rebuilt: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -993,7 +1000,11 @@ impl BambooEngine {
 
     /// The text of the user's own macro that the word being typed is a key of.
     fn typed_macro_text(&self) -> Option<String> {
-        match self.expansion_of(&self.macro_word(), None)? {
+        let shown = self.macro_word();
+        let word = (self.typed_macro_key(&shown))
+            .filter(|_| self.is_rebuilt_word_with_digits())
+            .unwrap_or(shown);
+        match self.expansion_of(&word, None)? {
             (text, Expansion::Macro) => Some(text),
             _ => None,
         }
@@ -1174,7 +1185,11 @@ impl BambooEngine {
     /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
         let shown = self.get_preedit_string();
-        if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
+        if self.kept.is_some()
+            || self.keys_by_context
+            || shown == self.raw_text()
+            || self.is_rebuilt_word_with_digits()
+        {
             return shown;
         }
         if let Some(word) = self.short_word() {
@@ -1190,6 +1205,9 @@ impl BambooEngine {
         let typed = keys.rsplit(' ').next().unwrap_or_default();
         let counts = || {
             self.field_holds_keys
+                || typed.contains(|c: char| c.is_ascii_digit())
+                    && self.is_rebuilt_word_with_digits()
+                    && !self.is_own_macro(word)
                 || !self.auto_non_vn_restore
                     && !self.is_own_macro(word)
                     && self.spells_no_vietnamese()
@@ -1333,7 +1351,7 @@ impl BambooEngine {
             return word;
         }
         if as_typed {
-            return self.raw_text();
+            return (self.rebuilt_word_with_digits()).unwrap_or_else(|| self.raw_text());
         }
         self.shown_as_composed()
     }
@@ -1615,7 +1633,7 @@ impl BambooEngine {
             })
     }
 
-    fn lost_a_letter_of_listed_word(&self, shown: &str) -> bool {
+    fn lost_a_letter_of_listed_word(&self, shown: &str, end: Option<char>) -> bool {
         if !self.auto_non_vn_restore || !shown.is_ascii() {
             return false;
         }
@@ -1640,7 +1658,14 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        let kept = self.keep_guard.contains(&lower) && !undoes_syllable;
+        // A password keeps every key, as does an address or a name (`barre@x`, `barre123`).
+        let undoes_common_word = !self.private_field
+            && ends_chat_word(end)
+            && !raw.ends_with(|c: char| c.is_ascii_digit())
+            && listed(KEPT_WORDS_UNDOUBLED)
+            && !self.is_own_word(&lower)
+            && !(self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&lower));
+        let kept = self.keep_guard.contains(&lower) && !undoes_syllable && !undoes_common_word;
         (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
@@ -1666,7 +1691,7 @@ impl BambooEngine {
         if self.kept.is_some() {
             return shown;
         }
-        if self.lost_a_letter_of_listed_word(&shown) {
+        if self.lost_a_letter_of_listed_word(&shown, None) {
             self.raw_text()
         } else {
             shown
@@ -1730,6 +1755,7 @@ impl BambooEngine {
         if !self.preeditor.can_process_key(key) {
             self.finish_short_word();
         }
+        self.note_change_to_rebuilt_word(key);
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1770,6 +1796,7 @@ impl BambooEngine {
             return self.appending_key_text(key, old_text).into();
         }
         let composed = self.shown_by_rules();
+        self.note_change_to_rebuilt_word(key);
         let text = if self.keys_by_context {
             self.raw_text()
         } else {
@@ -1865,7 +1892,10 @@ impl BambooEngine {
                     self.dropped_word = old_text.to_string();
                     self.tail_dropped_from = old_text.to_string();
                 }
-            } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
+            } else if self.drops_extra_keys
+                && WORD_ENDS.contains(key)
+                && !self.keeps_tail(kept, old_text)
+            {
                 self.without_stray_key = self.word_without_stray_key(kept);
                 if self.without_stray_key.is_some() {
                     self.stray_keys = after_kept;
@@ -1873,6 +1903,11 @@ impl BambooEngine {
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
+        }
+        // No rule reads its digits as the tone keys they are not.
+        if self.is_rebuilt_word_with_digits() {
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{old_text}{key}"), true);
         }
         // A digit or a symbol like @ or _ may continue a name or a handle (`tuans@`).
         let ends_sentence = " .,;:!?)]}\"'".contains(key);
@@ -1905,7 +1940,7 @@ impl BambooEngine {
             && !kept()
             && !self.keeps_misspelling(old_text)
             && !chat_word())
-            || self.lost_a_letter_of_listed_word(old_text)
+            || self.lost_a_letter_of_listed_word(old_text, Some(key))
         {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);
@@ -2087,14 +2122,14 @@ impl BambooEngine {
             }
         }
         let spelled_out = std::mem::take(&mut self.short_word_spelled_out);
-        let as_keys = typed
+        // A correction is committed as a macro is.
+        let from_keys = (typed || correction)
             && !written
             && !picked
             && !swiped
-            && !correction
             && !spelled_out
             && kept.is_none();
-        self.note_typed_word(&s, as_keys);
+        self.note_typed_word(&s, from_keys, correction);
         self.note_sentence(&s);
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
@@ -2459,6 +2494,33 @@ impl BambooEngine {
             self.update_preedit(&preedit);
             return true;
         }
+        // Without digits a word given another tone since goes the usual way, which knows that key,
+        // unless a digit gave the tone: its key would come back as text.
+        let mut left = self.get_preedit_string();
+        left.pop();
+        let changed = self.rebuilt.as_ref().is_some_and(|word| word.changed);
+        let by_digit = changed
+            && self
+                .rebuilt
+                .as_ref()
+                .is_some_and(|word| word.keys_have_digit());
+        if self.is_rebuilt_word_with_digits()
+            && (left.contains(|c: char| c.is_ascii_digit()) || !changed || by_digit)
+        {
+            let retyped = changed && !by_digit && {
+                self.drop_last_key(false);
+                self.get_processed_string(OutputOptions::FULL_TEXT) == left
+            };
+            if !retyped {
+                self.rebuild_preedit(&left);
+                if let Some(word) = self.rebuilt.as_mut().filter(|_| changed) {
+                    (word.changed, word.tone_without_key) = (true, true);
+                }
+            }
+            self.syllable_meant = true;
+            self.update_preedit(&left);
+            return true;
+        }
         // A stretched or teencode word shows a tone its last key may not have typed (`chaiiif`
         // shows chàiii), so dropping that key would take the tone along.
         let shown = self.get_preedit_string();
@@ -2640,6 +2702,7 @@ impl BambooEngine {
                     self.settle_unmarked_word(None);
                 }
                 self.finish_short_word();
+                let shown_word = self.get_preedit_string();
                 let shown = self.macro_word();
                 let word = self.typed_macro_key(&shown).unwrap_or(shown);
                 // As at a word break, no rule replaces a swiped word.
@@ -2669,6 +2732,7 @@ impl BambooEngine {
                             .and_then(|kept| self.fixed_kept_word(kept, &shown))
                             .unwrap_or(shown)
                     }
+                    _ if self.is_rebuilt_word_with_digits() => shown_word,
                     // Gõ Sen keeps the word as shown on other keys, so Preedit fixes it on Enter only.
                     _ if enter && self.kept.is_none() => self
                         .retoned_word()
@@ -2889,7 +2953,10 @@ impl BambooEngine {
         let ends = key.is_none_or(|key| WORD_ENDS.contains(key));
         let english = match key {
             // Where stray keys are not dropped, the word stays as the user saw it.
-            _ if ends => !self.drop_kept_tail || self.english_words.contains(&word),
+            _ if ends => {
+                !(self.drop_kept_tail && self.drops_extra_keys)
+                    || self.english_words.contains(&word)
+            }
             Some(key) if key.is_ascii_alphabetic() => {
                 unmarked.keys.push(key);
                 let word = format!("{word}{}", key.to_ascii_lowercase());
@@ -3514,7 +3581,9 @@ impl BambooEngine {
         if let Some(word) = self.touched_whole_word() {
             return Some(word);
         }
-        if let Some(word) = self.shorthand_word(kept) {
+        if self.drops_extra_keys
+            && let Some(word) = self.shorthand_word(kept)
+        {
             return Some(word);
         }
         let tail = (!self.repeats_last_key(kept))
@@ -3533,6 +3602,9 @@ impl BambooEngine {
             )
         {
             return Some(word);
+        }
+        if !self.drops_extra_keys {
+            return None;
         }
         if let Some(name) = tail.as_ref().filter(|_| name_follows) {
             return Some(format!("{} {name}", kept.shown));
@@ -3821,6 +3893,7 @@ impl BambooEngine {
         self.kept_before_own = None;
         self.kept = None;
         self.unmarked = None;
+        self.rebuilt = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.
@@ -3833,6 +3906,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
         self.settle_keys();
+        self.note_rebuilt_word(text);
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

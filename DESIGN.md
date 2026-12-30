@@ -64,7 +64,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Gõ chữ, Gõ nhanh, Nâng cao, Theo từng app, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
-  Sửa chữ holds Đoán dấu, Tự khôi phục từ gõ sai, Cứu dấu and Phím chốt chữ.
+  Sửa chữ holds Đoán dấu, Giữ nguyên từ không phải tiếng Việt, Tự bỏ phím thừa và thêm space, Cứu dấu and Phím chốt chữ.
   Chế độ và bảng mã holds the default mode and the output charset.
   Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
   Từ điển and Sơ đồ phím, on a page with a back button to Nâng cao.
@@ -101,7 +101,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   With Telex and VNI, each setting says about how many keys it saves and the top line gives the total for what
   is on (`core/key_savings.py`). Gõ ngắn needs a setting of another page, so with another Kiểu gõ it
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
-- Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa chữ gõ sai) and Học.
+- Gõ chữ: Kiểu gõ and Phím chuyển Anh/Việt come first, followed by Sửa lỗi gõ (Sửa lỗi trượt phím) and Học.
   Học holds Học từ chữ bạn gõ and a row that opens the Chữ đã học page, which lists what was learned.
   Gõ thử comes last. Đoán dấu is in Sửa chữ on Nâng cao.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting) of the newest version, then the tips as plain lines, then the earlier versions folded under one header. Nothing

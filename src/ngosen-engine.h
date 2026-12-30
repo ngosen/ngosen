@@ -360,9 +360,10 @@ namespace fcitx {
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
-        bool     toggleTapArmed_  = false;
-        uint64_t toggleTapTime_   = 0;
-        bool     retypeOnRelease_ = false;
+        bool     toggleTapArmed_       = false;
+        bool     toggleTapIsCtrlShift_ = false;
+        uint64_t toggleTapTime_        = 0;
+        bool     retypeOnRelease_      = false;
         // When the desktop shortcut last called, and what it was told.
         uint64_t                         shortcutCallTime_ = 0;
         std::optional<bool>              shortcutAnswer_;
@@ -561,6 +562,7 @@ namespace fcitx {
         bool       isToggleKey(const Key& key) const;
         // Handles the toggle key; returns whether the key was it.
         bool handleToggleKey(KeyEvent& keyEvent);
+        bool heldTooLong(uint64_t since) const;
         void toggleVietnamese(InputContext* ic, bool offerRetype = true);
         // Per-app switches are only read and written when the toggle key switches each app on its own.
         bool switchesEachApp() const;

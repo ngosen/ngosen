@@ -10,6 +10,31 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.4-1] — 31/12/2026
+Bỏ dấu trong thanh địa chỉ Chrome, Brave trên GNOME phần lớn hiện ngay; giữ dấu khi gõ số sau chữ vừa xoá lùi về; sửa lỗi thừa chữ trong kitty và Konsole.
+Tải ở [ngosen-1.23.4-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.4-1).
+
+### Thêm
+
+- Tắt được việc tự bỏ phím thừa và thêm space khi bấm Space, với mọi từ, như `víd` ra `ví`, ở **Nâng cao → Sửa chữ → Tự bỏ phím thừa và thêm space**. Mặc định vẫn bật. (#1777)
+
+### Sửa
+
+- Kiểu gõ Telex: gõ đúp phím dấu để bỏ dấu trong từ tiếng Anh nay ra đúng từ thường dùng. Gõ `casse` ra `case`, `bussy` ra `busy`, trước đây vẫn ra `casse`, `bussy`. (#1775)
+- **Gõ Sen** trong Sublime Text cài bằng Snap hoặc Flatpak trên GNOME: xoá lùi về chữ trước nay sửa tiếp được chữ đó, `banf b` xoá hai lần rồi gõ `s` ra `bán`. (#1779)
+- **Gõ Sen** trong kitty và Konsole trên GNOME: quay lại từ `được`, gõ nhầm `f` rồi bấm Backspace nay ra lại `được`, trước đây ra `duơcfđược`. (#1783)
+- Trong terminal và các app không báo chữ cho bộ gõ: quay lại từ bằng Backspace rồi gõ số nay giữ nguyên dấu, cả VNI và Telex. Từ `việt` gõ tiếp `2026` ra `việt2026`, trước đây ra `viêt2026`. (#1784, #1788)
+- Terminal: vừa chuyển sang cửa sổ terminal là xoá lùi về chữ trước rồi sửa dấu được ngay, kể cả khi vừa dùng Vim ở terminal khác. (#1786)
+- **Sửa lỗi trượt phím**: quay lại từ `được`, gõ nhầm `f`, bấm Space rồi Backspace, gõ `j` nay luôn ra lại `được`. Trước đây trong app như Sublime Text có lúc ra `duocfj`. (#1785)
+- **Gõ Sen** trong thanh địa chỉ Chrome, Brave trên GNOME: bỏ dấu nay phần lớn hiện ngay, trước đây lần nào chữ cũng bị thiếu một thoáng. (#1792)
+- **Chữ của tôi**: tệp chữ bị sửa tay sai cách nay được giữ nguyên và báo rõ sai ở đâu; trước đây lần thêm chữ kế tiếp xoá mất các chữ cũ. (#1787)
+- **Test một app** không còn báo sai khi chữ cuối còn gạch chân, và khi app gõ đúng thì báo lỗi không còn kèm chữ ở ô khác. (#1787)
+
+### Thay đổi
+
+- Phím chuyển `Ctrl+Shift`: giữ Ctrl rồi bấm Shift nhiều lần để chuyển Anh/Việt qua lại, không cần nhả Ctrl. (#1791)
+- Hai mục dễ nhầm trong cài đặt có tên mới: **Sửa lỗi trượt phím** (trước là Sửa chữ gõ sai) và **Giữ nguyên từ không phải tiếng Việt** (trước là Tự khôi phục từ gõ sai). Cài đặt của bạn giữ nguyên. (#1770)
+
 ## [1.23.3-1] — 29/12/2026
 Sửa tiếp được chữ trước sau khi xoá lùi trong terminal, và trong VS Code, Sublime Text trên GNOME Wayland; sửa lại được dấu khi lỡ bỏ nhầm.
 Tải ở [ngosen-1.23.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.3-1).

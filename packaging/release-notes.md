@@ -1,11 +1,11 @@
-Version 1.23.3 phát hành ngày 29/12/2026. Bản này sửa lỗi gõ tiếng Việt.
+Version 1.23.4 phát hành ngày 31/12/2026. Sửa lỗi gõ, nhất là trên GNOME và trong terminal.
 
-- **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex, nay sửa tiếp được chữ trước sau khi lỡ gõ thêm rồi xoá lùi. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11, GNOME Wayland và KDE Plasma 6 Wayland. Trên GNOME 50.0–50.3 và Ubuntu 24.04 cần bật extension. Trên KDE cần đăng nhập lại sau khi cập nhật, và máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. Trong Vim vẫn như cũ (#1754, #1760, #1763).
-- Trên GNOME Wayland, **Gõ Sen** trong Sublime Text và VS Code cũng sửa tiếp được chữ trước sau khi xoá lùi (#1746, #1749).
-- Khi tắt **Cứu dấu**, xoá lùi về chữ trước rồi gõ phím dấu nay vẫn đổi được dấu. Cảm ơn os-hoanghv đã gửi bản vá (#1766).
-- Với Telex và VNI, bấm Backspace ngay sau dấu cách để sửa dấu mà lỡ bỏ nhầm thì nay sửa lại được. Trước đây `được` có thể thành `duơcfj` (#1764, #1767).
-- Gõ mật khẩu trong GNOME Terminal trên GNOME Wayland, như khi chạy `sudo`, nay giữ nguyên phím bạn gõ (#1754).
-- Khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình. Trên GNOME Wayland có màn hình cảm ứng, chạm sang chỗ khác rồi gõ tiếp không còn sửa nhầm chữ; cần đăng nhập lại sau khi cập nhật (#1757, #1759).
+- Khi dùng **Gõ Sen** trong thanh địa chỉ Chrome và Brave trên GNOME, phần lớn chữ có dấu nay hiện ngay. Trước đây lần bỏ dấu nào cũng bị thiếu chữ trong chốc lát (#1792).
+- Trong terminal và các app không báo chữ cho bộ gõ, bấm Backspace để quay lại từ rồi gõ số nay vẫn giữ dấu. Ví dụ, quay lại `việt` rồi gõ `2026` sẽ ra `việt2026` (#1784, #1788).
+- Trên GNOME, nếu gõ nhầm dấu trong kitty hoặc Konsole, bấm Backspace không còn làm thừa chữ như `duơcfđược`. Trong Sublime Text cài bằng Snap hoặc Flatpak, nay có thể xoá lùi về chữ trước rồi sửa tiếp (#1783, #1779).
+- Với Telex, gõ đúp phím dấu trong từ tiếng Anh nay ra đúng từ thường dùng, như gõ `casse` ra `case` (#1775).
+- Với phím chuyển `Ctrl+Shift`, bạn có thể giữ Ctrl rồi bấm Shift nhiều lần để chuyển qua lại giữa tiếng Anh và tiếng Việt (#1791).
+- Bạn có thể tắt **Tự bỏ phím thừa và thêm space** trong **Nâng cao → Sửa chữ** (#1777).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,18 +41,19 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.3-1 được test bằng cách gõ tự động ở chế độ Gõ Sen, bằng Telex và VNI.
+Test version 1.23.4-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
 
 **Đúng**
 
-- Linux Mint 22 (Cinnamon, X11): GNOME Terminal, VS Code, Teams, và Sublime Text khi tắt **Sửa chữ gõ sai**.
-- Ubuntu 26.04 (GNOME, Wayland): GNOME Terminal, Ptyxis, VS Code, và ô mật khẩu trong GNOME Terminal.
-- CachyOS (KDE Plasma 6, Wayland): Konsole. Bấm chuột sang chỗ khác rồi xoá lùi cũng không sửa nhầm chữ.
+- Trong Chrome, test thanh địa chỉ và ô nhập trên trang web, giữ Ctrl rồi bấm Shift nhiều lần, bật và tắt **Tự bỏ phím thừa và thêm space**.
+- Thanh địa chỉ Brave.
+- Gõ số sau khi quay lại từ trong GNOME Terminal, với cả Telex và VNI.
+- Gõ nhầm dấu rồi bấm Backspace trong kitty và Konsole.
 
 **Lỗi còn lại**
 
-- kitty: vừa mở cửa sổ, chữ đầu tiên có thể chưa sửa tiếp được. Trên GNOME Wayland, gõ nhầm dấu rồi bấm Backspace thật nhanh có thể thừa chữ, như `duơcfđược`; version trước cũng vậy.
-- Khi bật **Sửa chữ gõ sai**, chữ bị bỏ nhầm dấu tự về như cũ lúc bấm dấu cách. Nếu xoá lùi rồi bỏ lại dấu lần nữa thì có thể ra `duocfj`. Đã gặp trong Sublime Text.
-- Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Lỗi này có từ bản trước.
+- Thanh địa chỉ Chrome và Brave trên GNOME đôi lúc thiếu chữ khoảng 0,1–0,2 giây. Có thể gặp khi gợi ý địa chỉ web hiện ngay từ chữ đầu, ngay sau khi bấm Backspace hoặc khi gõ rất nhanh.
+- Khi vừa mở cửa sổ kitty trên KDE, có thể chưa sửa tiếp được chữ đầu tiên.
+- Trong Nautilus, nếu gõ dấu khi thanh địa chỉ đang hiện gợi ý, có thể bị thừa chữ, như gõ `ar` ra `aả`. Lỗi này có từ version trước.
 
-Chưa test màn hình cảm ứng thật, Sublime Text trên GNOME Wayland với gói của version này, các distro khác và máy ARM.
+Chưa gõ thử version này trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.

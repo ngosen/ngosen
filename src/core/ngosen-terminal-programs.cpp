@@ -199,28 +199,41 @@ namespace ngosen {
         });
     }
 
+    namespace {
+        template <typename IsReadHere>
+        bool lineEditorsRead(const std::vector<TerminalRead>& recent, IsReadHere isReadHere) {
+            if (recent.empty())
+                return false;
+
+            const auto programs         = foregroundPrograms(recent);
+            bool       readByLineEditor = false;
+            for (const auto& terminal : recent) {
+                const auto found = programs.find(terminal.path);
+                if (found == programs.end())
+                    return false;
+                const auto& names = found->second;
+                // The programs inside a multiplexer have terminals of their own.
+                if (std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Multiplexers, name); }))
+                    continue;
+                if (!std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Shells, name) || contains(Agents, name); }))
+                    return false;
+                readByLineEditor = readByLineEditor || isReadHere(terminal);
+            }
+            return readByLineEditor;
+        }
+    } // namespace
+
     bool keysReachLineEditor(const std::vector<TerminalRead>& before, const std::vector<TerminalRead>& terminals, std::time_t now) {
         std::vector<TerminalRead> recent;
         std::copy_if(terminals.begin(), terminals.end(), std::back_inserter(recent), [&](const TerminalRead& terminal) { return now - terminal.readAt < RecentReadSeconds; });
-        if (recent.empty())
-            return false;
-
-        const auto programs         = foregroundPrograms(recent);
-        bool       readByLineEditor = false;
-        for (const auto& terminal : recent) {
-            const auto found = programs.find(terminal.path);
-            if (found == programs.end())
-                return false;
-            const auto& names = found->second;
-            // The programs inside a multiplexer have terminals of their own.
-            if (std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Multiplexers, name); }))
-                continue;
-            if (!std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Shells, name) || contains(Agents, name); }))
-                return false;
+        return lineEditorsRead(recent, [&](const TerminalRead& terminal) {
             const auto earlier = std::find_if(before.begin(), before.end(), [&](const TerminalRead& other) { return other.path == terminal.path; });
-            readByLineEditor   = readByLineEditor || earlier == before.end() || earlier->readAt < terminal.readAt;
-        }
-        return readByLineEditor;
+            return earlier == before.end() || earlier->readAt < terminal.readAt;
+        });
+    }
+
+    bool onlyLineEditorsRead(const std::vector<TerminalRead>& terminals) {
+        return lineEditorsRead(terminals, [](const TerminalRead& /*terminal*/) { return true; });
     }
 
 } // namespace ngosen

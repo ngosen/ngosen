@@ -1362,6 +1362,15 @@ fn own_words_learned_already_are_loaded_without_writing() {
 }
 
 #[test]
+fn a_byte_order_mark_does_not_hide_own_words() {
+    let dir = TempDir::new("mine-bom");
+    let s = store(&dir.0);
+    fs::write(mine_path(&s.path), "\u{feff}ngosen-my-words 1\nzorvek\n").unwrap();
+    s.load_mine().unwrap();
+    assert_eq!(new_words(&s), ["zorvek"]);
+}
+
+#[test]
 fn a_file_of_own_words_without_its_header_adds_nothing() {
     let dir = TempDir::new("mine-no-header");
     let s = store(&dir.0);

@@ -832,8 +832,8 @@ namespace fcitx {
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
         const auto      dir = userDataDir();
         std::error_code error;
-        // Đoán dấu is off, but fixing misspellings must leave the words the user added.
-        const bool guardsMyWords = options_.fixMisspellings && std::filesystem::exists(dir / "my-words", error);
+        // With Đoán dấu off, other rules must still leave the words the user added.
+        const bool guardsMyWords = std::filesystem::exists(dir / "my-words", error);
         if (diacritics_ || (!options_.opensDiacritics() && !guardsMyWords && !evenIfOff))
             return;
         std::filesystem::create_directories(dir, error);
@@ -1035,6 +1035,7 @@ namespace fcitx {
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
         o.preferEnglish                  = config_.preferEnglish.value();
+        o.dropExtraKeys                  = config_.dropExtraKeys.value();
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value() || hasEnglishMacro_;
         o.capitalizeMacro                = config_.capitalizeMacro.value();
@@ -1957,30 +1958,38 @@ namespace fcitx {
         return !config_.toggleKey->empty() && key.checkKeyList(*config_.toggleKey);
     }
 
+    // A long hold, such as Ctrl+Shift+click, is not a tap. fcitx5's default limit for modifier-only
+    // keys is too short for people who tap Ctrl+Shift slowly (#951); a longer one set there still counts.
+    bool NgoSenEngine::heldTooLong([[maybe_unused]] uint64_t since) const {
+#if NGOSEN_USE_MODERN_FCITX_API
+        constexpr uint64_t holdLimitUs = 1000000;
+        return now(CLOCK_MONOTONIC) - since > holdLimitUs && !instance_->globalConfig().checkModifierOnlyKeyTimeout(since);
+#else
+        return false;
+#endif
+    }
+
     bool NgoSenEngine::handleToggleKey(KeyEvent& keyEvent) {
         const Key& key = keyEvent.key();
         if (keyEvent.isRelease()) {
             if (!key.isModifier())
                 return false;
-            // Wait for the last one, or the retype's XTEST backspaces reach the app as Ctrl+BackSpace.
-            if (otherModifierHeld(key))
+            const bool otherHeld = otherModifierHeld(key);
+            // Shift switches as it comes up, so tapping it again with Ctrl still held switches back.
+            const bool isShift = key.sym() == FcitxKey_Shift_L || key.sym() == FcitxKey_Shift_R;
+            if (otherHeld && !(toggleTapArmed_ && toggleTapIsCtrlShift_ && isShift))
                 return false;
-            if (retypeOnRelease_) {
+            if (std::exchange(toggleTapArmed_, false) && !heldTooLong(toggleTapTime_)) {
+                // Wait for the last modifier, or the retype's XTEST backspaces reach the app as Ctrl+BackSpace.
+                retypeOnRelease_ = realMode == NgoSenMode::Off && otherHeld;
+                toggleVietnamese(keyEvent.inputContext(), !otherHeld);
+                return true;
+            }
+            if (retypeOnRelease_ && !otherHeld) {
                 retypeOnRelease_ = false;
                 stateFor(keyEvent.inputContext())->offerRetype();
             }
-            if (!toggleTapArmed_)
-                return false;
-            toggleTapArmed_ = false;
-#if NGOSEN_USE_MODERN_FCITX_API
-            // A long hold, such as Ctrl+Shift+click, is not a tap. fcitx5's default limit for modifier-only
-            // keys is too short for people who tap Ctrl+Shift slowly (#951); a longer one set there still counts.
-            constexpr uint64_t holdLimitUs = 1000000;
-            if (now(CLOCK_MONOTONIC) - toggleTapTime_ > holdLimitUs && !instance_->globalConfig().checkModifierOnlyKeyTimeout(toggleTapTime_))
-                return false;
-#endif
-            toggleVietnamese(keyEvent.inputContext());
-            return true;
+            return false;
         }
         if (!isToggleKey(key)) {
             toggleTapArmed_  = false;
@@ -1992,7 +2001,9 @@ namespace fcitx {
             // A held key repeats; the hold counts from the first press.
             if (!toggleTapArmed_)
                 toggleTapTime_ = now(CLOCK_MONOTONIC);
-            toggleTapArmed_ = true;
+            toggleTapArmed_       = true;
+            const KeyStates held  = (key.states() | Key::keySymToStates(key.sym())) & KeyStates{KeyState::Ctrl_Alt_Shift, KeyState::Super};
+            toggleTapIsCtrlShift_ = held == KeyStates{KeyState::Ctrl, KeyState::Shift};
             return false;
         }
         // Ctrl+Space: offer the retype once Ctrl is up too.

@@ -135,6 +135,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.
+        EngineSetDropsExtraKeys(bambooEngine_.handle(), o.dropExtraKeys ? 1 : 0);
         EngineSetPrefersEnglish(bambooEngine_.handle(), o.preferEnglish ? 1 : 0);
         EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
         const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
@@ -1240,6 +1241,16 @@ namespace ngosen {
             lockedWord_.reset();
         if (!keyEvent.isModifier())
             notePressOrRelease(keyEvent);
+        if (ngosen::key::isBackspace(keyEvent.sym())) {
+            // With Ctrl down ours would erase whole words.
+            if (keyEvent.isRelease() && !keyEvent.hasModifier())
+                sendHeldBackspaces();
+            else
+                giveUpHeldBackspaces();
+        } else if (!keyEvent.isRelease() && !keyEvent.isModifier() && !typesText(keyEvent, keyEvent.sym())) {
+            // GNOME Shell would play a shortcut kept back without its modifiers.
+            giveUpHeldBackspaces();
+        }
         if (keyEvent.isRelease() && passedLetter_ && passedLetter_->key == keyCount_ && host_->keyText(keyEvent.sym()) == passedLetter_->text)
             passedLetter_->released = true;
         // Counted first, so a replacement this key starts does not count it as a later key.
@@ -1597,6 +1608,8 @@ namespace ngosen {
     void TypingState::settleBeforeKey() {
         // A key ends a bounce, also in Off mode, where the reset waits.
         jumpedFrom_.reset();
+        if (heldBackspaces_ > 0 && cursorMayHaveMoved())
+            dropHeldBackspaces();
         // This safety valve silently clears the flag on the next key. Skip it while a wait is pending,
         // otherwise the pending commit is thrown away.
         if (!surr_wait_.pending && !overtype_.pending && !composedWait_ && current_backspace_count_ >= expected_backspaces_ && is_deleting_.load()) {
@@ -2341,6 +2354,7 @@ namespace ngosen {
         // After focus out a forwarded key may reach the window that took focus.
         if (isFocusOut) {
             keepLastWordAtFocusOut();
+            dropHeldBackspaces();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
             if (lineRepair_)

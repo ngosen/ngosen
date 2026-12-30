@@ -269,7 +269,7 @@ msgstr "Sửa lỗi hỏi, ngã"
 
 #: src/ngosen-config.h
 msgid "Fix mistyped words"
-msgstr "Sửa chữ gõ sai"
+msgstr "Sửa lỗi trượt phím"
 
 #: src/ngosen-config.h
 msgid "Expand chat abbreviations"
@@ -301,11 +301,19 @@ msgstr "Bật"
 
 #: src/ngosen-config.h:239 src/ngosen-engine.cpp:246
 msgid "Auto Restore Invalid Words"
-msgstr "Tự khôi phục từ gõ sai"
+msgstr "Giữ nguyên từ không phải tiếng Việt"
 
 #: src/ngosen-config.h
 msgid "Prefer English words with the same keys"
 msgstr "Ưu tiên từ tiếng Anh trùng phím"
+
+#: src/ngosen-config.h
+msgid "Drop extra keys and add missing spaces"
+msgstr "Tự bỏ phím thừa và thêm space"
+
+#: settings-gui/core/catalog.py
+msgid "Applies to every word when you press Space. When off, only Fix mistyped words may still drop a key, if it is on."
+msgstr "Áp dụng cho mọi từ khi bấm Space. Khi tắt, chỉ Sửa lỗi trượt phím (nếu bật) còn bỏ phím thừa."
 
 #: src/ngosen-config.h:240
 msgid "Use oà, uý (Instead Of òa, úy)"
@@ -455,7 +463,7 @@ msgstr "Ngó Sen học những chữ bạn gõ"
 
 #: src/ngosen-engine.cpp
 msgid "It keeps the words you type with marks on this computer and changes none of them, so that adding marks and fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Typing page."
-msgstr "Ngó Sen lưu những chữ có dấu bạn gõ, ngay trên máy này, và không đổi chữ nào. Nhờ vậy khi bạn bật Đoán dấu hay Sửa chữ gõ sai, Ngó Sen đoán đúng hơn. Xem những gì đã học, quên hết hoặc tắt ở trang Gõ chữ."
+msgstr "Ngó Sen lưu những chữ có dấu bạn gõ, ngay trên máy này, và không đổi chữ nào. Nhờ vậy khi bạn bật Đoán dấu hay Sửa lỗi trượt phím, Ngó Sen đoán đúng hơn. Xem những gì đã học, quên hết hoặc tắt ở trang Gõ chữ."
 
 #: src/ngosen-engine.cpp
 msgid "Words typed without marks get them. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
@@ -684,9 +692,9 @@ msgid ""
 "Words'. Use this for names, technical terms, or words not yet in the built-"
 "in dictionary."
 msgstr ""
-"Các từ trong từ điển tuỳ chỉnh sẽ được bảo vệ trong tuỳ chọn \"Tự động khôi "
-"phục với từ sai'. Sử dụng nó cho các tên, thuật ngữ kỹ thuật, hoặc các từ "
-"không có trong từ điển cơ bản."
+"Chữ trong từ điển tuỳ chỉnh không bị “Giữ nguyên từ không phải tiếng Việt” "
+"trả về như lúc gõ. Dùng cho tên riêng, thuật ngữ hoặc chữ chưa có trong từ "
+"điển sẵn có."
 
 #: settings-gui/ui/pages/dict_editor.py:92
 msgid "Search words..."
@@ -2091,7 +2099,7 @@ msgstr "Bấm dấu cách lệch một phím"
 
 #: settings-gui/core/whats_new_content.py
 msgid "With Fix mistyped words on and Telex, a space pressed one key too early or too late is put right once you type the next word: truowc sddi gives trước đi, lamfv ieecj gives làm việc. Words typed without marks, such as biet sao, stay as typed. Backspace right after puts both words back."
-msgstr "Khi bật Sửa chữ gõ sai và gõ Telex, Ngó Sen sửa dấu cách bấm sớm hoặc trễ một phím sau khi bạn gõ xong chữ sau. Gõ truowc sddi ra trước đi, gõ lamfv ieecj ra làm việc. Chữ gõ không dấu như biet sao vẫn giữ nguyên. Bấm Backspace ngay sau khi sửa để lấy lại cả hai chữ như lúc gõ."
+msgstr "Khi bật Sửa lỗi trượt phím và gõ Telex, Ngó Sen sửa dấu cách bấm sớm hoặc trễ một phím sau khi bạn gõ xong chữ sau. Gõ truowc sddi ra trước đi, gõ lamfv ieecj ra làm việc. Chữ gõ không dấu như biet sao vẫn giữ nguyên. Bấm Backspace ngay sau khi sửa để lấy lại cả hai chữ như lúc gõ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Macros with symbols"
@@ -2760,7 +2768,7 @@ msgstr "Lưu ở {} dạng văn bản thường, chỉ bạn đọc được. Gh
 
 #: settings-gui/core/learned.py
 msgid "While Đoán dấu or Fix mistyped words is on, a word you erase right after typing it and type over the same way twice, such as cvais becoming cái, can become that word from then on. Which ones is kept in {}."
-msgstr "Khi bật Đoán dấu hoặc Sửa chữ gõ sai, chữ bạn xoá ngay sau khi gõ rồi gõ lại theo cùng một cách hai lần, như cvais thành cái, thì từ đó về sau có thể thành luôn chữ ấy. Danh sách này lưu ở {}."
+msgstr "Khi bật Đoán dấu hoặc Sửa lỗi trượt phím, chữ bạn xoá ngay sau khi gõ rồi gõ lại theo cùng một cách hai lần, như cvais thành cái, thì từ đó về sau có thể thành luôn chữ ấy. Danh sách này lưu ở {}."
 
 #: settings-gui/core/learned.py
 msgid "A word Đoán dấu changed that you put back as many times as set stays as typed from then on. Which ones is kept in {}."
@@ -2796,7 +2804,7 @@ msgstr "Ngó Sen không trả lời. Thử lại nhé."
 
 #: settings-gui/core/learned.py
 msgid "While Fix mistyped words is on, a word without marks that Ngó Sen does not know, such as the name gemini, is learned once you typed it and went on typing twice, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
-msgstr "Khi bật Sửa chữ gõ sai, chữ không dấu mà Ngó Sen chưa biết, như tên riêng gemini, được học sau hai lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ tiếp lại được tính thêm. Chỉ chữ dài 2 đến 10 chữ cái, và không học trong terminal hay ô có thể là dòng lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
+msgstr "Khi bật Sửa lỗi trượt phím, chữ không dấu mà Ngó Sen chưa biết, như tên riêng gemini, được học sau hai lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ tiếp lại được tính thêm. Chỉ chữ dài 2 đến 10 chữ cái, và không học trong terminal hay ô có thể là dòng lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
 
 #: settings-gui/core/learned.py
 msgid "Words the guessing table lacks, such as the name gemini, fade, with marks or without. Once their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again. A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table, and runs of only such words, never fade."
@@ -3013,6 +3021,14 @@ msgstr "Một cụm chỉ được tối đa {} chữ."
 #: settings-gui/core/my_words.py
 msgid "Could not read your words: {}"
 msgstr "Không đọc được chữ của bạn: {}"
+
+#: settings-gui/core/my_words.py
+msgid "{} is not UTF-8 text"
+msgstr "{} không phải văn bản UTF-8"
+
+#: settings-gui/core/my_words.py
+msgid "the first line of {} must be “{}”"
+msgstr "dòng đầu của {} phải là “{}”"
 
 #: settings-gui/core/my_words.py
 msgid "Could not save your words: {}"
@@ -3456,7 +3472,7 @@ msgstr "Từ điển tuỳ chỉnh…"
 
 #: settings-gui/core/catalog.py
 msgid "Words Auto Restore leaves as you type them, such as names."
-msgstr "Chữ mà Tự khôi phục từ gõ sai để nguyên như bạn gõ, như tên riêng."
+msgstr "Chữ được “Giữ nguyên từ không phải tiếng Việt” để nguyên như bạn gõ, như tên riêng."
 
 #: settings-gui/core/catalog.py
 msgid "Custom keymap…"
@@ -3480,7 +3496,7 @@ msgstr "mọi mguoifw ra mọi người. Với Telex, chữ gõ lệch hai ba ph
 
 #: settings-gui/core/catalog.py
 msgid "This goes on while adding marks and fixing typos are off. A word you put back twice, with Backspace or Ctrl, is then typed as it was. Never in password fields."
-msgstr "Việc này vẫn chạy khi đang tắt Đoán dấu và Sửa chữ gõ sai. Chữ bạn trả về hai lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ. Không học ô mật khẩu."
+msgstr "Việc này vẫn chạy khi đang tắt Đoán dấu và Sửa lỗi trượt phím. Chữ bạn trả về hai lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ. Không học ô mật khẩu."
 
 #: settings-gui/core/catalog.py
 msgid "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps handle badly. Cứu dấu works only with Unicode."
@@ -3544,7 +3560,7 @@ msgstr "Như chung"
 
 #: settings-gui/core/per_app_page.py
 msgid "Not needed while Auto Restore Invalid Words is off."
-msgstr "Không cần khi Tự khôi phục từ gõ sai đang tắt."
+msgstr "Không cần khi “Giữ nguyên từ không phải tiếng Việt” đang tắt."
 
 #: settings-gui/core/per_app_page.py
 msgid "The switch key can still turn Vietnamese on there."
@@ -3644,7 +3660,7 @@ msgstr "Cài mới bật sẵn tiếng Việt, và phím chuyển nay đổi m�
 
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Teencode for an app on the Per app page. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
-msgstr "Bật Teencode cho một app ở trang Theo từng app. Khi đó chữ như zậy, đag, nhưg giữ dấu. Cần bật Tự khôi phục từ gõ sai."
+msgstr "Bật Teencode cho một app ở trang Theo từng app. Khi đó chữ như zậy, đag, nhưg giữ dấu. Cần bật “Giữ nguyên từ không phải tiếng Việt”."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Vim mode for an app on the Per app page: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."

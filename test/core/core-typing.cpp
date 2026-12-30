@@ -11323,6 +11323,61 @@ namespace {
         }
     }
 
+    // What comes while the edit waits for the user to let go of Backspace.
+    void testHeldBackspaceInterrupted() {
+        const auto erase = [](int holdMs, uint64_t afterUs, const std::function<bool(ngosen::test::FakeApp&, ngosen::TypingState&)>& act) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field          = makeField("ibus", false, "kitty.desktop");
+            field.relayedByShell         = true;
+            auto                   owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
+            ngosen::test::FakeApp* app   = owned.get();
+            ngosen::TypingState    state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("12345 dduowcj \bf")) {
+                app->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                loop.pump(100);
+            }
+            std::unique_ptr<ngosen::Timer> action;
+            if (act)
+                action = loop.add(ngosen::monotonicUs() + afterUs, [&](ngosen::Timer& timer) {
+                    timer.rearm(ngosen::monotonicUs() + 30000);
+                    return act(*app, state);
+                });
+            app->type(ngosen::key::BackSpace);
+            loop.pump(700);
+            g_mouse_clicked.store(false);
+            needEngineReset.store(false);
+            return app->text();
+        };
+        std::string text = erase(600, 0, nullptr);
+        check(text == "12345 duơcf", "GNOME Shell: a Backspace held on leaves the word to its repeats", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.focusNewFieldWith("untouched", 10);
+            return false;
+        });
+        check(text == "untouched", "GNOME Shell: a field focused before the release is left alone", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            needEngineReset.store(true);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            state.appReset();
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: a click before the release drops the edit", text);
+        int repeats = 0;
+        text        = erase(380, 250000, [&](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            ngosen::test::FakeKey down(ngosen::key::BackSpace, false, 0, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(down);
+            if (!down.accepted())
+                app.deleteSurrounding(-1, 1);
+            return ++repeats < 2;
+        });
+        check(text == "12345 đư", "GNOME Shell: repeats before the release shorten the word given back", text);
+    }
+
     // The app deletes one character of keys shown as typed, while the engine may compose what is left.
     void testBackspaceIntoKeysShownAsTyped() {
         ngosen::test::FakeResources resources;
@@ -11873,6 +11928,7 @@ namespace {
 
 int main() {
     testHeldBackspaceThroughGnomeShell();
+    testHeldBackspaceInterrupted();
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();

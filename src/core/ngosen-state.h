@@ -669,6 +669,7 @@ namespace ngosen {
         int                            heldBackspaces_ = 0; ///< backspaces to forward once the user lets go of Backspace
         bool                           editKeyIsHeldInShell() const;
         void                           sendHeldBackspaces();
+        void                           dropHeldBackspaces();
         void                           waitForForwardedBackspaces(int count);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;

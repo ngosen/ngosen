@@ -30,6 +30,7 @@ namespace ngosen {
     } // namespace
 
     void TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
+        dropHeldBackspaces();
         const int64_t     now    = nowMs();
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
@@ -218,11 +219,6 @@ namespace ngosen {
     void TypingState::dropWaitsAfterFocusMove() {
         if (key_report_.pending) {
             key_report_.timer.reset();
-            dropReplacementAfterFocusLoss();
-        }
-        if (heldBackspaces_ > 0) {
-            heldBackspaces_ = 0;
-            held_backspace_timer_.reset();
             dropReplacementAfterFocusLoss();
         }
         if (split_edit_.pending) {

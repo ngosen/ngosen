@@ -1241,10 +1241,8 @@ namespace ngosen {
             lockedWord_.reset();
         if (!keyEvent.isModifier())
             notePressOrRelease(keyEvent);
-        if (keyEvent.isRelease() && heldBackspaces_ > 0 && ngosen::key::isBackspace(keyEvent.sym())) {
-            held_backspace_timer_.reset();
+        if (keyEvent.isRelease() && ngosen::key::isBackspace(keyEvent.sym()))
             sendHeldBackspaces();
-        }
         if (keyEvent.isRelease() && passedLetter_ && passedLetter_->key == keyCount_ && host_->keyText(keyEvent.sym()) == passedLetter_->text)
             passedLetter_->released = true;
         // Counted first, so a replacement this key starts does not count it as a later key.
@@ -1981,8 +1979,8 @@ namespace ngosen {
         if (!is_deleting_.load(std::memory_order_acquire))
             return false;
         // A Backspace waits too: it is the user's, and would otherwise reach the app before the commit.
-        const bool betweenPaced = pacing_.active && pacing_.out == 0 && ngosen::key::isBackspace(currentSym);
-        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || betweenPaced) {
+        const bool beforeOurs = ngosen::key::isBackspace(currentSym) && (heldBackspaces_ > 0 || (pacing_.active && pacing_.out == 0));
+        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || beforeOurs) {
             if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
                 buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();
@@ -2346,6 +2344,7 @@ namespace ngosen {
         // After focus out a forwarded key may reach the window that took focus.
         if (isFocusOut) {
             keepLastWordAtFocusOut();
+            dropHeldBackspaces();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
             if (lineRepair_)

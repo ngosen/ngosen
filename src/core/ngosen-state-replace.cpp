@@ -1864,7 +1864,8 @@ namespace ngosen {
         } else if (editKeyIsHeldInShell()) {
             heldBackspaces_       = count;
             held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldEnterReleaseWaitUs, 1000, [this](ngosen::Timer&) {
-                sendHeldBackspaces();
+                // Held to erase more, so the word stays as shown for its repeats to erase.
+                dropHeldBackspaces();
                 return false;
             });
             return;
@@ -1881,11 +1882,23 @@ namespace ngosen {
     }
 
     void TypingState::sendHeldBackspaces() {
-        const int count = std::exchange(heldBackspaces_, 0);
-        if (count == 0 || !is_deleting_.load(std::memory_order_acquire))
+        if (heldBackspaces_ == 0)
             return;
+        // The cursor may be elsewhere by now.
+        if (g_mouse_clicked.load(std::memory_order_acquire)) {
+            dropHeldBackspaces();
+            return;
+        }
+        const int count = std::exchange(heldBackspaces_, 0);
         forwardBackspaces(count);
         waitForForwardedBackspaces(count);
+    }
+
+    void TypingState::dropHeldBackspaces() {
+        if (std::exchange(heldBackspaces_, 0) == 0)
+            return;
+        dropReplacementAfterFocusLoss();
+        is_deleting_.store(false, std::memory_order_release);
     }
 
     void TypingState::waitForForwardedBackspaces(int count) {

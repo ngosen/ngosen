@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Words and phrases the user adds for Đoán dấu: they never fade."""
 
+import errno
 import os
 import tempfile
 
@@ -50,11 +51,19 @@ def text(phrases):
 
 
 def read(file):
+    """The phrases of the file. An OSError when it holds something else, as writing what could be
+    read of it would lose the rest."""
     try:
-        with open(file, encoding="utf-8", errors="replace") as f:
-            return parse(f.read())
+        # Some editors put a byte order mark first.
+        with open(file, encoding="utf-8-sig") as f:
+            saved = f.read()
     except FileNotFoundError:
         return []
+    except UnicodeDecodeError as e:
+        raise OSError(errno.EINVAL, _("{} is not UTF-8 text").format(file)) from e
+    if saved.strip() and not is_file(saved):
+        raise OSError(errno.EINVAL, _("the first line of {} must be “{}”").format(file, HEADER))
+    return parse(saved)
 
 
 def write(file, phrases):

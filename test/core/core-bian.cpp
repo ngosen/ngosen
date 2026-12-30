@@ -418,7 +418,8 @@ namespace {
     }
 
     void testHintStaysAfterAppReset() {
-        const auto status = [](bool isFocusOut) {
+        const auto status = [](ngosen::Mode mode, const auto& then) {
+            realMode = mode;
             FakeResources resources;
             resources.mutableOptions().inputMethod = "BiAn";
             resources.mutableOptions().bianHints   = ngosen::BianHints::Always;
@@ -429,13 +430,24 @@ namespace {
             app->attach(&state);
             for (const char c : std::string("vvtj")) {
                 app->type(static_cast<uint32_t>(c));
-                loop.pump(60);
+                loop.pump(20);
             }
-            state.reset(isFocusOut);
-            return app->status().substr(0, app->status().find('\n'));
+            then(state, loop);
+            const std::string shown = app->status().substr(0, app->status().find('\n'));
+            realMode                = ngosen::Mode::Sen;
+            return shown;
         };
-        check(status(false), "First consonants on other keys (the rest keep their letter)", "the box outlives a reset by the app");
-        check(status(true), "", "the box leaves with focus");
+        const std::string hint     = "First consonants on other keys (the rest keep their letter)";
+        const auto        appReset = [](ngosen::TypingState& state, FakeLoop&) { state.appReset(); };
+        check(status(ngosen::Mode::Sen, appReset), hint, "the box outlives the reset after a commit");
+        check(status(ngosen::Mode::Sen,
+                     [&](ngosen::TypingState& state, FakeLoop& loop) {
+                         loop.pump(200);
+                         appReset(state, loop);
+                     }),
+              "", "a later reset takes the box");
+        check(status(ngosen::Mode::Sen, [](ngosen::TypingState& state, FakeLoop&) { state.reset(); }), "", "the toggle key takes the box");
+        check(status(ngosen::Mode::Sen, [](ngosen::TypingState& state, FakeLoop&) { state.deactivate(true); }), "", "the box leaves with focus");
     }
 
     void testDoubleSpacePeriod() {

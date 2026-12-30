@@ -374,7 +374,7 @@ namespace ngosen {
             }
         }
         host_->resetPanel();
-        keepBianBox(false);
+        keepBianBox();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
             std::string_view view = preedit.get();
@@ -2315,7 +2315,13 @@ namespace ngosen {
         const bool  keepRun      = (ownWordEnd && openKeys && *openKeys.get() == 0) || ownKeyCommit;
         const auto  keptWord     = ownKeyCommit ? oldPreBuffer_ : std::string();
         std::string offKeys      = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
+        const bool  keepsBianBox = bianBoxShown_ && ngosen::monotonicUs() - bianCommitAtUs_ < OwnEditResetUs;
         resetField(false, true, keep, keepRun);
+        if (keepsBianBox) {
+            bianBoxShown_ = true;
+            keepBianBox();
+            host_->refreshPanel();
+        }
         if (ownKeyCommit)
             oldPreBuffer_ = keptWord;
         offKeysAtReset_ = std::move(offKeys);
@@ -2442,6 +2448,7 @@ namespace ngosen {
         if (!isFocusOut && !keepOpenWord && host_->field().frontend == "wayland" && marksEachField())
             resetLetterCheckOnFieldChange();
         shouldCapitalize_ = keepCapitalize;
+        bianBoxShown_     = false;
 
         switch (mode()) {
             case ngosen::Mode::Preedit: {
@@ -2457,7 +2464,6 @@ namespace ngosen {
             }
             case ngosen::Mode::Sen: {
                 host_->resetPanel();
-                keepBianBox(isFocusOut);
                 host_->refreshPanel();
                 break;
             }

@@ -296,9 +296,9 @@ namespace ngosen {
         bianBoxText_  = text;
     }
 
-    // The panel is cleared at each key, and again when Firefox resets the field after a commit.
-    void TypingState::keepBianBox(bool isFocusOut) {
-        bianBoxShown_ = bianBoxShown_ && !isFocusOut && !g_mouse_clicked.load(std::memory_order_acquire);
+    // Puts the box back on a panel just cleared, by a key or by Firefox after a commit.
+    void TypingState::keepBianBox() {
+        bianBoxShown_ = bianBoxShown_ && !g_mouse_clicked.load(std::memory_order_acquire) && !host_->field().hidesText();
         if (bianBoxShown_)
             host_->setStatus(bianBoxText_);
     }

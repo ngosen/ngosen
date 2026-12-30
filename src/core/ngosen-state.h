@@ -1589,7 +1589,7 @@ namespace ngosen {
         void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
         bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
         void                           showBianBox(const std::string& hints);
-        void                           keepBianBox(bool isFocusOut);
+        void                           keepBianBox();
         void                           noteBianKey(const ngosen::KeyPress& keyEvent);
         void                           remindShorterWay();
         std::string                    bianKeysToPress(const std::string& keys) const;

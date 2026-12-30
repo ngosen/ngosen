@@ -403,6 +403,20 @@ fn print_reopened_with_more() {
                             "2.␣5",
                             "2␣s",
                             "f␣2",
+                            "02n⌫",
+                            "12n⌫",
+                            "x2⌫",
+                            "x20⌫⌫",
+                            "x20⌫",
+                            "f25⌫⌫",
+                            "1s⌫",
+                            "2f⌫",
+                            "s1⌫",
+                            "2n⌫⌫",
+                            "25n⌫⌫⌫",
+                            "x2⌫n",
+                            "202⌫⌫⌫",
+                            "1s⌫s",
                         ] {
                             t.reset();
                             let mut keys = ways(word, !method.starts_with("Telex")).remove(0);
@@ -748,6 +762,32 @@ fn backspace_commits_what_it_leaves_shown() {
     });
     t.reopen_committed("bồ");
     assert_eq!(typed(&mut t, "2⌫ "), "bồ ");
+}
+
+#[test]
+fn digits_used_as_tone_keys_do_not_come_back() {
+    let mut t = typing(Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    });
+    assert_eq!(reopening(&mut t, "thang1␣02n⌫ "), "thàng ");
+}
+
+#[test]
+fn a_tone_typed_on_a_reopened_word_outlives_the_digits_after_it() {
+    let mut t = telex();
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "x20⌫⌫ "), "quã ");
+}
+
+#[test]
+fn erasing_a_letter_after_a_digit_used_as_a_tone_key_keeps_that_tone() {
+    let mut t = typing(Settings {
+        input_method: "Telex + VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("việt");
+    assert_eq!(typed(&mut t, "1s⌫ "), "viết ");
 }
 
 #[test]

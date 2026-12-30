@@ -765,24 +765,14 @@ fn backspace_commits_what_it_leaves_shown() {
 }
 
 #[test]
-fn digits_used_as_tone_keys_do_not_come_back() {
-    let mut t = typing(Settings {
-        input_method: "VNI".to_string(),
-        ..Settings::default()
-    });
-    assert_eq!(reopening(&mut t, "thang1␣02n⌫ "), "thàng ");
-    t.set_macros(Some(&Macros::new([("chan", "example")], true)));
-    t.reopen_committed("chán");
-    assert_eq!(typed(&mut t, "02n⌫ "), "chàn ");
-}
-
-#[test]
 fn a_tone_typed_on_a_reopened_word_outlives_the_digits_after_it() {
     let mut t = telex();
     t.reopen_committed("quá");
     assert_eq!(typed(&mut t, "x20⌫⌫ "), "quã ");
     t.reopen_committed("quá");
     assert_eq!(typed(&mut t, "r2⌫tj "), "quạt ");
+    t.reopen_committed("mê");
+    assert_eq!(typed(&mut t, "s1⌫tfj "), "mệt ");
     t.set_macros(Some(&Macros::new([("qua", "example")], true)));
     t.reopen_committed("quá");
     assert_eq!(typed(&mut t, "f25⌫⌫ "), "quà ");
@@ -796,6 +786,14 @@ fn erasing_a_letter_after_a_digit_used_as_a_tone_key_keeps_that_tone() {
     });
     t.reopen_committed("việt");
     assert_eq!(typed(&mut t, "1s⌫ "), "viết ");
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "66⌫ "), "quá6 ");
+    let mut t = typing(Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("chán");
+    assert_eq!(typed(&mut t, "2a⌫ "), "chàn ");
 }
 
 #[test]

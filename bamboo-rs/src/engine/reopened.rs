@@ -36,6 +36,12 @@ pub(crate) struct RebuiltWord {
     pub(super) tone_without_key: bool,
 }
 
+impl RebuiltWord {
+    pub(super) fn keys_have_digit(&self) -> bool {
+        self.keys.contains(|c: char| c.is_ascii_digit())
+    }
+}
+
 /// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
 /// the next key tells whether it was a wrong tone. A digit is often text of its own, as in
 /// `Việt25`, so it counts only alone and once the word is reopened again. Punctuation never does.
@@ -82,9 +88,7 @@ impl BambooEngine {
         let more = keys.strip_prefix(&word.keys).unwrap_or_default();
         let is_digit = |c: char| c.is_ascii_digit();
         let shown = self.get_preedit_string();
-        // Two may take the tone off and give another, as 02 does to `tháng`.
-        let gave_tone = more.len() == 2 && !shown.contains(is_digit) && shown != word.shown;
-        let is_number = more.len() > 1 && more.chars().all(is_digit) && !gave_tone;
+        let is_number = more.len() > 1 && more.chars().all(is_digit);
         let digit_is_text = more.starts_with(is_digit)
             && shown.starts_with(&format!("{}{}", word.shown, &more[..1]))
             || word.shown.contains(is_digit) && shown.starts_with(&word.shown);

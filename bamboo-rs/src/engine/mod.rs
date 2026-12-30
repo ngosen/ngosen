@@ -495,6 +495,7 @@ pub struct BambooEngine {
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
     keys_guessed: bool,
+    rebuilt: Option<reopened::RebuiltWord>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -754,6 +755,7 @@ impl BambooEngine {
             last_late_tone: None,
             short_word_spelled_out: false,
             keys_guessed: false,
+            rebuilt: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -998,7 +1000,11 @@ impl BambooEngine {
 
     /// The text of the user's own macro that the word being typed is a key of.
     fn typed_macro_text(&self) -> Option<String> {
-        match self.expansion_of(&self.macro_word(), None)? {
+        let shown = self.macro_word();
+        let word = (self.typed_macro_key(&shown))
+            .filter(|_| self.is_rebuilt_word_with_digits())
+            .unwrap_or(shown);
+        match self.expansion_of(&word, None)? {
             (text, Expansion::Macro) => Some(text),
             _ => None,
         }
@@ -1179,7 +1185,11 @@ impl BambooEngine {
     /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
         let shown = self.get_preedit_string();
-        if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
+        if self.kept.is_some()
+            || self.keys_by_context
+            || shown == self.raw_text()
+            || self.is_rebuilt_word_with_digits()
+        {
             return shown;
         }
         if let Some(word) = self.short_word() {
@@ -1195,6 +1205,7 @@ impl BambooEngine {
         let typed = keys.rsplit(' ').next().unwrap_or_default();
         let counts = || {
             self.field_holds_keys
+                || self.is_rebuilt_word_with_digits() && !self.is_own_macro(word)
                 || !self.auto_non_vn_restore
                     && !self.is_own_macro(word)
                     && self.spells_no_vietnamese()
@@ -1338,7 +1349,7 @@ impl BambooEngine {
             return word;
         }
         if as_typed {
-            return self.raw_text();
+            return (self.rebuilt_word_with_digits()).unwrap_or_else(|| self.raw_text());
         }
         self.shown_as_composed()
     }
@@ -1742,6 +1753,7 @@ impl BambooEngine {
         if !self.preeditor.can_process_key(key) {
             self.finish_short_word();
         }
+        self.note_change_to_rebuilt_word(key);
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1782,6 +1794,7 @@ impl BambooEngine {
             return self.appending_key_text(key, old_text).into();
         }
         let composed = self.shown_by_rules();
+        self.note_change_to_rebuilt_word(key);
         let text = if self.keys_by_context {
             self.raw_text()
         } else {
@@ -1888,6 +1901,11 @@ impl BambooEngine {
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
+        }
+        // No rule reads its digits as the tone keys they are not.
+        if self.is_rebuilt_word_with_digits() {
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{old_text}{key}"), true);
         }
         // A digit or a symbol like @ or _ may continue a name or a handle (`tuans@`).
         let ends_sentence = " .,;:!?)]}\"'".contains(key);
@@ -2474,6 +2492,18 @@ impl BambooEngine {
             self.update_preedit(&preedit);
             return true;
         }
+        // Without its digits a word given another tone since goes the usual way, which knows that key.
+        let mut left = self.get_preedit_string();
+        left.pop();
+        if self.is_rebuilt_word_with_digits()
+            && (left.contains(|c: char| c.is_ascii_digit())
+                || !self.rebuilt.as_ref().is_some_and(|word| word.changed))
+        {
+            self.rebuild_preedit(&left);
+            self.syllable_meant = true;
+            self.update_preedit(&left);
+            return true;
+        }
         // A stretched or teencode word shows a tone its last key may not have typed (`chaiiif`
         // shows chàiii), so dropping that key would take the tone along.
         let shown = self.get_preedit_string();
@@ -2655,6 +2685,7 @@ impl BambooEngine {
                     self.settle_unmarked_word(None);
                 }
                 self.finish_short_word();
+                let shown_word = self.get_preedit_string();
                 let shown = self.macro_word();
                 let word = self.typed_macro_key(&shown).unwrap_or(shown);
                 // As at a word break, no rule replaces a swiped word.
@@ -2684,6 +2715,7 @@ impl BambooEngine {
                             .and_then(|kept| self.fixed_kept_word(kept, &shown))
                             .unwrap_or(shown)
                     }
+                    _ if self.is_rebuilt_word_with_digits() => shown_word,
                     // Gõ Sen keeps the word as shown on other keys, so Preedit fixes it on Enter only.
                     _ if enter && self.kept.is_none() => self
                         .retoned_word()
@@ -3844,6 +3876,7 @@ impl BambooEngine {
         self.kept_before_own = None;
         self.kept = None;
         self.unmarked = None;
+        self.rebuilt = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.
@@ -3856,6 +3889,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
         self.settle_keys();
+        self.note_rebuilt_word(text);
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

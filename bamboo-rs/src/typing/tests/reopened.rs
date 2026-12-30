@@ -684,6 +684,15 @@ fn digits_after_a_reopened_word_keep_its_tone_with_the_restore_on() {
 }
 
 #[test]
+fn a_macro_key_ending_in_a_digit_works_on_a_reopened_word() {
+    for keys in ["thocs␣2 ", "thoc2 "] {
+        let mut t = telex();
+        t.set_macros(Some(&Macros::new([("thoc2", "example")], true)));
+        assert_eq!(reopening(&mut t, keys), "example ", "{keys}");
+    }
+}
+
+#[test]
 fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
     let mut t = telex();
     assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");

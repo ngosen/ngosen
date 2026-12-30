@@ -96,7 +96,10 @@ namespace ngosen::test {
             keysAtLook = keysTyped;
             return {{"/dev/pts/0", 0, ++looksAtTerminals}};
         }
-        bool keysReachLineEditor(const std::vector<TerminalRead>& before) const override {
+        void watchTerminalReads(const std::vector<TerminalRead>* firstKeyTerminals) override {
+            terminalWatch += firstKeyTerminals != nullptr ? 'r' : 'c';
+        }
+        bool keysReachLineEditor(const std::vector<TerminalRead>& before) override {
             ++lineEditorQuestions;
             comparedRead = before.at(0).readAt;
             return lineEditorTakesKeys;
@@ -118,7 +121,8 @@ namespace ngosen::test {
         Recorder&   recorder() override {
             return recorder_;
         }
-        int webTerminalSaves = 0;
+        int         webTerminalSaves = 0;
+        std::string terminalWatch; ///< r for each restart of the watch, c for each time its notices are collected
 
       protected:
         void webTerminalAppsChanged() override {

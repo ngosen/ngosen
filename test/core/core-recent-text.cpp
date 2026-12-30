@@ -344,6 +344,7 @@ namespace {
             resources.seesClicks = true;
         }
         check(resources.keysAtLook == 1, "terminals are looked at before the first key", std::to_string(resources.keysAtLook));
+        check(resources.terminalWatch.rfind("rc", 0) == 0 && resources.terminalWatch.find('r', 1) == std::string::npos, "one watch from the first key on", resources.terminalWatch);
         check(resources.lineEditorQuestions == 1, "the first word can be corrected", app->text());
 
         check(!resources.looksAtAllTerminals, "only terminals in use are looked at while typing", "all");

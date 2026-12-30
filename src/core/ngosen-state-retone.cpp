@@ -325,8 +325,10 @@ namespace ngosen {
         if (keysUnedited_)
             recentWordUnsure_ = true;
         // Even when clicks are not seen yet: GNOME's extension only starts telling them at this key.
-        if (!terminalsBeforeKeys_)
+        const bool firstKey = !terminalsBeforeKeys_;
+        if (firstKey)
             terminalsBeforeKeys_ = engine_->terminalReads();
+        engine_->watchTerminalReads(firstKey ? &*terminalsBeforeKeys_ : nullptr);
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {

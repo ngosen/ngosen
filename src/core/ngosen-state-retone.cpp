@@ -318,17 +318,18 @@ namespace ngosen {
             searchesHistory_ = true; // Enter ends the search but stays among the commands.
         if (mode() != Mode::Sen)
             return;
-        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_ || afterShortcut_);
-        // It may switch to another tab or pane.
-        afterShortcut_ = keyEvent.hasModifier();
+        // A shortcut may have switched to another tab or pane.
+        const bool newTerminal = !terminalsBeforeKeys_ || afterShortcut_;
+        keysUnedited_          = engine_->terminalReadsKeysUnedited(newTerminal);
+        afterShortcut_         = keyEvent.hasModifier();
         // The prompt shown next has none of these letters.
         if (keysUnedited_)
             recentWordUnsure_ = true;
         // Even when clicks are not seen yet: GNOME's extension only starts telling them at this key.
-        const bool firstKey = !terminalsBeforeKeys_;
-        if (firstKey)
-            terminalsBeforeKeys_ = engine_->terminalReads();
-        engine_->watchTerminalReads(firstKey ? &*terminalsBeforeKeys_ : nullptr);
+        const auto terminals = newTerminal ? engine_->terminalReads() : std::vector<TerminalRead>();
+        if (!terminalsBeforeKeys_)
+            terminalsBeforeKeys_ = terminals;
+        engine_->watchTerminalReads(this, newTerminal ? &terminals : nullptr);
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
@@ -426,7 +427,7 @@ namespace ngosen {
         if (!keyChangesWord(word, sym, states))
             return {};
         // Asked last, since it looks at every process.
-        return !inOwnTerminal() || (terminalsBeforeKeys_ && engine_->keysReachLineEditor(*terminalsBeforeKeys_)) ? word : std::string();
+        return !inOwnTerminal() || (terminalsBeforeKeys_ && engine_->keysReachLineEditor(this, *terminalsBeforeKeys_)) ? word : std::string();
     }
 
     void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {

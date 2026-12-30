@@ -27,12 +27,12 @@ namespace ngosen {
         TerminalReadWatch(const TerminalReadWatch&)            = delete;
         TerminalReadWatch& operator=(const TerminalReadWatch&) = delete;
 
-        // Forgets the reads so far and watches these terminals from here on.
-        void restart(const std::vector<TerminalRead>& terminals, uint64_t nowUs);
+        // Forgets the reads so far and watches these terminals from here on, for this field alone.
+        void restart(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs);
         // Takes the notices that came since the last call as reads at `nowUs`.
         void collect(uint64_t nowUs);
-        // Those of `terminals` read lately since restart(), or nothing when some read could have gone unnoticed.
-        std::optional<std::vector<TerminalRead>> readLately(const std::vector<TerminalRead>& terminals, uint64_t nowUs);
+        // Those of `terminals` read lately since the field's restart(), or nothing when some read could have gone unnoticed.
+        std::optional<std::vector<TerminalRead>> readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs);
 
       private:
         struct Watched {
@@ -40,12 +40,13 @@ namespace ngosen {
             std::optional<uint64_t> readAtUs;
             uint64_t                unsureUntilUs = 0; ///< a read may have gone unnoticed, unless one is noticed since
         };
-        bool                   watch(const std::string& path, uint64_t unsureUntilUs);
+        void                   watch(const std::string& path, uint64_t unsureUntilUs);
 
         std::string            ownTerminal_;
         int                    fd_            = -1;
         uint64_t               lastCollectUs_ = 0;
         bool                   complete_      = false; ///< no notice was lost since restart()
+        const void*            field_         = nullptr;
         std::map<int, Watched> watched_;
     };
 

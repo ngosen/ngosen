@@ -351,6 +351,7 @@ namespace {
         app->type(static_cast<uint32_t>('t') | ngosen::test::WithCtrl);
         app->type('a');
         check(resources.looksAtAllTerminals, "all terminals are looked at after a shortcut", "recent ones");
+        check(resources.terminalWatch.back() == 'r', "reads before a shortcut tell nothing about the pane it may have switched to", resources.terminalWatch);
     }
 
     void testPasswordIsNotKept() {

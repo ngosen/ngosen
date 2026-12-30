@@ -96,10 +96,10 @@ namespace ngosen::test {
             keysAtLook = keysTyped;
             return {{"/dev/pts/0", 0, ++looksAtTerminals}};
         }
-        void watchTerminalReads(const std::vector<TerminalRead>* firstKeyTerminals) override {
-            terminalWatch += firstKeyTerminals != nullptr ? 'r' : 'c';
+        void watchTerminalReads(const TypingState* /*field*/, const std::vector<TerminalRead>* startingWith) override {
+            terminalWatch += startingWith != nullptr ? 'r' : 'c';
         }
-        bool keysReachLineEditor(const std::vector<TerminalRead>& before) override {
+        bool keysReachLineEditor(const TypingState* /*field*/, const std::vector<TerminalRead>& before) override {
             ++lineEditorQuestions;
             comparedRead = before.at(0).readAt;
             return lineEditorTakesKeys;

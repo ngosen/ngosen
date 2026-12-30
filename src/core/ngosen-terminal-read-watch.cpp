@@ -27,23 +27,26 @@ namespace ngosen {
             close(fd_);
     }
 
-    bool TerminalReadWatch::watch(const std::string& path, uint64_t unsureUntilUs) {
+    void TerminalReadWatch::watch(const std::string& path, uint64_t unsureUntilUs) {
         const int id = inotify_add_watch(fd_, path.c_str(), IN_ACCESS);
-        if (id < 0)
-            return false;
-        watched_[id] = {path, std::nullopt, unsureUntilUs};
-        return true;
+        if (id >= 0)
+            watched_[id] = {path, std::nullopt, unsureUntilUs};
     }
 
-    void TerminalReadWatch::restart(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
+    void TerminalReadWatch::restart(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
         if (fd_ < 0)
             fd_ = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
         collect(nowUs);
         // A closed terminal's number may be in use again, so each one is watched anew.
         watched_.clear();
-        complete_ = fd_ >= 0 && watch(ownTerminal_, 0);
+        field_    = field;
+        complete_ = fd_ >= 0;
+        if (!complete_)
+            return;
+        // One closed meanwhile cannot be watched, and does not matter unless readLately() is asked about it.
+        watch(ownTerminal_, 0);
         for (const auto& terminal : terminals)
-            complete_ = complete_ && watch(terminal.path, 0);
+            watch(terminal.path, 0);
     }
 
     void TerminalReadWatch::collect(uint64_t nowUs) {
@@ -71,8 +74,10 @@ namespace ngosen {
         }
     }
 
-    std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
+    std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
         collect(nowUs);
+        if (field != field_)
+            return std::nullopt;
         const auto find = [&](const std::string& path) { return std::find_if(watched_.begin(), watched_.end(), [&](const auto& watched) { return watched.second.path == path; }); };
         const auto lately = [&](const Watched& watched) { return watched.readAtUs && nowUs - *watched.readAtUs < ReadLatelyUs; };
         const auto own    = find(ownTerminal_);

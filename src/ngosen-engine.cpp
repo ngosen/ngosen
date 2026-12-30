@@ -1035,6 +1035,7 @@ namespace fcitx {
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
         o.preferEnglish                  = config_.preferEnglish.value();
+        o.dropExtraKeys                  = config_.dropExtraKeys.value();
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value() || hasEnglishMacro_;
         o.capitalizeMacro                = config_.capitalizeMacro.value();

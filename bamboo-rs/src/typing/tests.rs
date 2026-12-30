@@ -554,6 +554,32 @@ fn keep_list_lets_space_drop_an_extra_key() {
 }
 
 #[test]
+fn extra_keys_stay_when_the_user_keeps_them() {
+    let ended = |keys: &str, drops_extra_keys| {
+        let settings = Settings {
+            drops_extra_keys,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        t.key(Key::Char(' '));
+        t.take_commit()
+    };
+    for (keys, dropped, kept) in [
+        ("cos", "có ", "có "),
+        ("visd", "ví ", "víd "),
+        ("dduowcjd", "được ", "đượcd "),
+        ("coongty", "công ty ", "côngty "),
+        ("nhuwg", "nhưng ", "nhưg "),
+        ("google", "google ", "google "),
+    ] {
+        assert_eq!(ended(keys, true), dropped, "{keys}");
+        assert_eq!(ended(keys, false), kept, "{keys}");
+    }
+}
+
+#[test]
 fn reset_forgets_the_dropped_word() {
     let mut t = telex();
     typed(&mut t, "dduowcjd");

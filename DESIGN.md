@@ -64,7 +64,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   Gõ chữ, Gõ nhanh, Nâng cao, Theo từng app, Chuyển mã, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
 - Nâng cao: groups start folded. A line under the title says that search finds every setting.
-  Sửa chữ holds Đoán dấu, Giữ nguyên từ không phải tiếng Việt, Cứu dấu and Phím chốt chữ.
+  Sửa chữ holds Đoán dấu, Giữ nguyên từ không phải tiếng Việt, Tự bỏ phím thừa và thêm space, Cứu dấu and Phím chốt chữ.
   Chế độ và bảng mã holds the default mode and the output charset.
   Từ điển và sơ đồ phím has Từ điển tuỳ chỉnh… and Sơ đồ phím tuỳ chỉnh…, which open the two tabs,
   Từ điển and Sơ đồ phím, on a page with a back button to Nâng cao.

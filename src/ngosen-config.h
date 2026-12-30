@@ -365,6 +365,7 @@ namespace fcitx {
         Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
         Option<bool>       autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
         Option<bool>       preferEnglish{this, "PreferEnglish", _("Prefer English words with the same keys"), ngosen::defaultOptions.preferEnglish};
+        Option<bool>       dropExtraKeys{this, "DropExtraKeys", _("Drop extra keys and add missing spaces"), ngosen::defaultOptions.dropExtraKeys};
         HiddenOption<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
         HiddenOption<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
         OptionWithAnnotation<TrayIconSize, TrayIconSizeI18NAnnotation> trayIconSize{this, "TrayIconSize", _("Tray Icon Size"), TrayIconSize::Normal};

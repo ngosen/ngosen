@@ -112,6 +112,9 @@ AutoNonVnRestore=True
 # Prefer English words with the same keys
 PreferEnglish=False
 
+# Drop extra keys and add missing spaces
+DropExtraKeys=True
+
 ModernStyle=True
 
 FreeMarking=True

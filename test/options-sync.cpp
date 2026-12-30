@@ -39,6 +39,7 @@ namespace {
         c.setValueByPath("DateFormat", "%Y-%m-%d");
         c.setValueByPath("AutoNonVnRestore", "False");
         c.setValueByPath("PreferEnglish", "True");
+        c.setValueByPath("DropExtraKeys", "False");
         c.setValueByPath("EnableMacro", "False");
         c.setValueByPath("EnableMacroInOffMode", "True");
         c.setValueByPath("CapitalizeMacro", "False");
@@ -75,6 +76,7 @@ namespace {
         check(step + ": TimeFormat", o.timeFormat == c.timeFormat.value());
         check(step + ": DateFormat", o.dateFormat == c.dateFormat.value());
         check(step + ": AutoNonVnRestore", o.autoNonVnRestore == c.autoNonVnRestore.value());
+        check(step + ": DropExtraKeys", o.dropExtraKeys == c.dropExtraKeys.value());
         check(step + ": PreferEnglish", o.preferEnglish == c.preferEnglish.value());
         check(step + ": EnableMacro", o.enableMacro == c.enableMacro.value());
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
@@ -168,6 +170,7 @@ namespace {
         check("default TimeFormat", o.timeFormat == d.timeFormat);
         check("default DateFormat", o.dateFormat == d.dateFormat);
         check("default AutoNonVnRestore", o.autoNonVnRestore == d.autoNonVnRestore);
+        check("default DropExtraKeys", o.dropExtraKeys == d.dropExtraKeys);
         check("default PreferEnglish", o.preferEnglish == d.preferEnglish);
         check("default DdFreeStyle", o.ddFreeStyle == d.ddFreeStyle);
         check("default BackspaceRemovesTone", o.backspaceRemovesTone == d.backspaceRemovesTone);

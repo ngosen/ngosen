@@ -464,6 +464,8 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether the user wants that at all; `đượcd` then becomes được.
+    pub(crate) drops_extra_keys: bool,
     /// Whether a word with hỏi written for ngã, or ngã for hỏi, becomes the one meant.
     pub(crate) fix_misspellings: bool,
     /// Knows the words of the user's own file, which are never fixed.
@@ -737,6 +739,7 @@ impl BambooEngine {
             kept: None,
             unmarked: None,
             drop_kept_tail: false,
+            drops_extra_keys: true,
             fix_misspellings: false,
             my_words: None,
             inside_sentence: false,
@@ -1874,7 +1877,10 @@ impl BambooEngine {
                     self.dropped_word = old_text.to_string();
                     self.tail_dropped_from = old_text.to_string();
                 }
-            } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
+            } else if self.drops_extra_keys
+                && WORD_ENDS.contains(key)
+                && !self.keeps_tail(kept, old_text)
+            {
                 self.without_stray_key = self.word_without_stray_key(kept);
                 if self.without_stray_key.is_some() {
                     self.stray_keys = after_kept;
@@ -2898,7 +2904,10 @@ impl BambooEngine {
         let ends = key.is_none_or(|key| WORD_ENDS.contains(key));
         let english = match key {
             // Where stray keys are not dropped, the word stays as the user saw it.
-            _ if ends => !self.drop_kept_tail || self.english_words.contains(&word),
+            _ if ends => {
+                !(self.drop_kept_tail && self.drops_extra_keys)
+                    || self.english_words.contains(&word)
+            }
             Some(key) if key.is_ascii_alphabetic() => {
                 unmarked.keys.push(key);
                 let word = format!("{word}{}", key.to_ascii_lowercase());
@@ -3523,7 +3532,9 @@ impl BambooEngine {
         if let Some(word) = self.touched_whole_word() {
             return Some(word);
         }
-        if let Some(word) = self.shorthand_word(kept) {
+        if self.drops_extra_keys
+            && let Some(word) = self.shorthand_word(kept)
+        {
             return Some(word);
         }
         let tail = (!self.repeats_last_key(kept))
@@ -3542,6 +3553,9 @@ impl BambooEngine {
             )
         {
             return Some(word);
+        }
+        if !self.drops_extra_keys {
+            return None;
         }
         if let Some(name) = tail.as_ref().filter(|_| name_follows) {
             return Some(format!("{} {name}", kept.shown));

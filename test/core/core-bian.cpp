@@ -417,6 +417,39 @@ namespace {
         check(status("kkg kkg kkg kkg ", 60, false, 2), "", "a word is reminded of three times");
     }
 
+    void testHintStaysAfterAppReset() {
+        const auto status = [](ngosen::Mode mode, const auto& then) {
+            realMode = mode;
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.mutableOptions().bianHints   = ngosen::BianHints::Always;
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, makeField("dbus", true, "firefox"), AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("vvtj")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(20);
+            }
+            then(state, loop);
+            const std::string shown = app->status().substr(0, app->status().find('\n'));
+            realMode                = ngosen::Mode::Sen;
+            return shown;
+        };
+        const std::string hint     = "First consonants on other keys (the rest keep their letter)";
+        const auto        appReset = [](ngosen::TypingState& state, FakeLoop&) { state.appReset(); };
+        check(status(ngosen::Mode::Sen, appReset), hint, "the box outlives the reset after a commit");
+        check(status(ngosen::Mode::Sen,
+                     [&](ngosen::TypingState& state, FakeLoop& loop) {
+                         loop.pump(200);
+                         appReset(state, loop);
+                     }),
+              "", "a later reset takes the box");
+        check(status(ngosen::Mode::Sen, [](ngosen::TypingState& state, FakeLoop&) { state.reset(); }), "", "the toggle key takes the box");
+        check(status(ngosen::Mode::Sen, [](ngosen::TypingState& state, FakeLoop&) { state.deactivate(true); }), "", "the box leaves with focus");
+    }
+
     void testDoubleSpacePeriod() {
         const auto type = [](int level, const std::string& keys) {
             FakeResources resources;
@@ -539,6 +572,7 @@ int main() {
     testHiddenInput();
     testPreedit();
     testHint();
+    testHintStaysAfterAppReset();
     testBoxLeaves();
     testDoubleSpacePeriod();
     testRecentTextStaysOut();

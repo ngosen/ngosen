@@ -198,6 +198,45 @@ namespace ngosen {
         }
     } // namespace
 
+    void TypingState::noteRepeatedText(const Surrounding& now) {
+        if (host_->field().hidesText()) {
+            lastPlainReport_.reset();
+            return;
+        }
+        // The repeats stay after a selection or a change of focus, so the text on both sides of those is compared.
+        if (!now.isValid() || now.cursor() != now.anchor())
+            return;
+        const std::u32string text   = utf8::decode(now.text());
+        const size_t         cursor = std::min<size_t>(now.cursor(), text.size());
+        if (lastPlainReport_ && lastPlainReport_->text == text && lastPlainReport_->cursor == cursor)
+            return;
+        const size_t repeated = std::exchange(repeatedLetters_, 0);
+        const auto   last     = std::exchange(lastPlainReport_, PlainReport{text, cursor});
+        if (!last)
+            return;
+        const auto& [before, at] = *last;
+        const size_t added       = text.size() > before.size() ? text.size() - before.size() : 0;
+        if (added > 0 && added <= at && text == before.substr(0, at) + before.substr(at - added)) {
+            if (cursor + added == at) {
+                repeatedLetters_ = added;
+                return;
+            }
+            // The cursor going back is not always reported.
+            if (cursor == at && onlyRepeatsAfter_)
+                return;
+        }
+        if (text == before && cursor == at + repeated && !keySinceReport_ && !g_mouse_clicked.load(std::memory_order_acquire)) {
+            // Letters added behind the cursor as it goes back over the same ones and on again are no edit a person can make.
+            // Inside a line they go to its end, which looks the same when only the letter typed follows.
+            if (text.compare(cursor + repeated, repeated, text, cursor, repeated) != 0)
+                onlyRepeatsAfter_ = true;
+            return;
+        }
+        // Typing and erasing leave what follows the cursor; anything else but our own edit may have moved it.
+        if (text.substr(cursor) != before.substr(at) && unreportedCommitLength_ == 0)
+            onlyRepeatsAfter_ = false;
+    }
+
     std::string TypingState::wordErasedBackTo(uint32_t sym, uint32_t states) const {
         if (bian())
             return {};
@@ -216,7 +255,7 @@ namespace ngosen {
             return {};
         // A late report, another field or text the app added differs from the letters erased.
         const std::u32string text = utf8::decode(s.text());
-        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (s.cursor() < text.size() && isWordChar(text[s.cursor()])))
+        if (text != run.text.substr(0, s.cursor()) + run.text.substr(run.cursor) || (!onlyRepeatsAfter_ && s.cursor() < text.size() && isWordChar(text[s.cursor()])))
             return {};
         if (!std::all_of(run.text.begin() + s.cursor(), run.text.begin() + run.cursor, isErasedAlone))
             return {};
@@ -228,20 +267,21 @@ namespace ngosen {
         const std::u32string letters = text.substr(start, s.cursor() - start);
         if (!isRetonable(letters))
             return {};
-        std::string word = charsOf(s.text(), start, letters.size());
-        return keyChangesWord(word, sym, states) ? word : std::string();
+        std::string word      = charsOf(s.text(), start, letters.size());
+        const bool  toneStays = !engine_->options().retoneSelection && inRawWord(text.substr(0, start));
+        return keyChangesWord(word, sym, states, toneStays) ? word : std::string();
     }
 
     // A plain word is its own keys, so it may take any letter. One with marks could lose them if the word
     // came to be shown as typed.
-    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states) const {
+    bool TypingState::keyChangesWord(const std::string& word, uint32_t sym, uint32_t states, bool toneStays) const {
         CGoObject engine(newBambooEngine());
         setOption(engine.handle());
         EngineRebuildFromText(engine.handle(), word.c_str());
         EngineProcessKeyEvent(engine.handle(), sym, states);
         const UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
         const std::string      shown = preedit ? preedit.get() : "";
-        if (!engine_->options().retoneSelection && withoutToneMark(shown) == withoutToneMark(word))
+        if (toneStays && withoutToneMark(shown) == withoutToneMark(word))
             return false;
         const size_t length = utf8::length(word);
         if (length == word.size())
@@ -257,10 +297,42 @@ namespace ngosen {
     // A click we miss would leave us changing text elsewhere, so such a field needs a sure sign of each one.
     bool TypingState::followsRecentText() const {
         const Field field       = host_->field();
-        const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText);
+        const bool  terminal    = inOwnTerminal();
+        const bool  showsNoText = !field.surroundingText || (reportsNoTypedText(field) && !sinceFocus_.seenText) || (terminal && host_->surrounding().text().empty());
         return mode() == Mode::Sen && showsNoText && !field.password && !field.url && !selectsOverAutocompletion(field) && !isGnomeSearch(field) && !field.hidesText() &&
-            !hiddenInput_ && !field.terminal && !runsShellOnPty(field) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" && engine_->seesClicksIn(field) &&
-            !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+            !hiddenInput_ && (!terminal || (!escapedInLine_ && !keysUnedited_)) && !inEditorTerminal() && !vimOn() && outputCharset() == "Unicode" &&
+            engine_->seesClicksIn(field) && !needEngineReset.load(std::memory_order_acquire) && !g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
+    bool TypingState::inOwnTerminal() const {
+        const Field field = host_->field();
+        return field.terminal || runsShellOnPty(field);
+    }
+
+    // Before the key goes on, so that the terminal reading it can be told from the ones read earlier.
+    void TypingState::noteTerminalKey(const KeyPress& keyEvent) {
+        if (!inOwnTerminal())
+            return;
+        const bool ctrl = (keyEvent.states() & modifier::Ctrl) != 0U;
+        // Shells and AI agents can have a vi mode, where letters after Escape are commands.
+        if (keyEvent.sym() == key::Escape || (ctrl && keyEvent.sym() == key::bracketleft)) {
+            escapedInLine_   = true;
+            searchesHistory_ = false;
+        } else if (keyEvent.sym() == key::Return || keyEvent.sym() == key::KP_Enter)
+            escapedInLine_ = std::exchange(searchesHistory_, false);
+        else if (escapedInLine_ && (keyEvent.sym() == '/' || keyEvent.sym() == '?'))
+            searchesHistory_ = true; // Enter ends the search but stays among the commands.
+        if (mode() != Mode::Sen)
+            return;
+        keysUnedited_ = engine_->terminalReadsKeysUnedited(!terminalsBeforeKeys_ || afterShortcut_);
+        // It may switch to another tab or pane.
+        afterShortcut_ = keyEvent.hasModifier();
+        // The prompt shown next has none of these letters.
+        if (keysUnedited_)
+            recentWordUnsure_ = true;
+        // Even when clicks are not seen yet: GNOME's extension only starts telling them at this key.
+        if (!terminalsBeforeKeys_)
+            terminalsBeforeKeys_ = engine_->terminalReads();
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {
@@ -315,8 +387,9 @@ namespace ngosen {
         if (keyEvent.accepted())
             return false;
         // A wide caret is a selection, such as a suggested rest of the word, which this Backspace erases instead.
+        // A terminal draws a block over the next character.
         const Field field = host_->field();
-        if (field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
+        if (!inOwnTerminal() && field.caretWidth > 2 && field.caretWidth * 8 > field.caretHeight)
             return false;
         if (!wordBefore.empty()) {
             std::string shown = wordBefore;
@@ -357,7 +430,10 @@ namespace ngosen {
         if (!isRetonable(letters))
             return {};
         const std::string word = charsOf(recentText_, start, letters.size());
-        return keyChangesWord(word, sym, states) ? word : std::string();
+        if (!keyChangesWord(word, sym, states))
+            return {};
+        // Asked last, since it looks at every process.
+        return !inOwnTerminal() || (terminalsBeforeKeys_ && engine_->keysReachLineEditor(*terminalsBeforeKeys_)) ? word : std::string();
     }
 
     void TypingState::reopenWordErasedBackTo(uint32_t sym, uint32_t states) {
@@ -365,9 +441,10 @@ namespace ngosen {
         const std::string word       = fromMemory ? recentWordErasedBackTo(sym, states) : wordErasedBackTo(sym, states);
         if (word.empty())
             return;
-        // A new tone alone is offered as a retone, which Tab or Esc takes back.
+        // A new tone alone is offered as a retone, which Tab or Esc takes back. That deletes right after the key
+        // shows, which VS Code drops while it still reports the letter. With retoning off nothing offers it.
         const std::string toned = retoned(word, sym, states);
-        if (!fromMemory && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
+        if (engine_->options().retoneSelection && !fromMemory && !onlyRepeatsAfter_ && !toned.empty() && toned != word && withoutToneMark(toned) == withoutToneMark(word))
             return;
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         const UniqueCPtr<char> shown(EnginePullPreedit(bambooEngine_.handle()));

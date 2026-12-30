@@ -27,6 +27,7 @@ add_library(ngosen_core STATIC
     ngosen-strings.cpp
     ngosen-surrounding-check.cpp
     ngosen-surrounding-count.cpp
+    ngosen-terminal-programs.cpp
     ngosen-utf8.cpp
     ngosen-xtest.cpp
 )

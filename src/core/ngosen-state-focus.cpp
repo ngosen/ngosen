@@ -124,6 +124,8 @@ namespace ngosen {
         if (isFocusIn) {
             sinceFocus_.showedBackspace = false;
             backspaceRun_.reset();
+            terminalsBeforeKeys_.reset();
+            onlyRepeatsAfter_ = false;
             sinceFocus_.lastPath.clear();
             keysAtFocusIn_ = keyCount_;
             // The release of a cell's first key comes after the cell editor gets focus.
@@ -190,6 +192,9 @@ namespace ngosen {
             field_keeps_focus_on_selection_ = false;
         }
         lastDeactivateTime_ = nowMs();
+        bianHintTimer_.reset();
+        bianReminder_.clear();
+        bianBoxShown_ = false;
         if (mode() == ngosen::Mode::Preedit && !isFocusOut) {
             commitBuffer();
             // The next input method owns the panel, so a later drop must not clear it.
@@ -208,9 +213,6 @@ namespace ngosen {
         // On focus out, activate() decides once it knows whether focus only bounced.
         if (!isFocusOut)
             forgetSelection();
-        bianHintTimer_.reset();
-        bianReminder_.clear();
-        bianBoxShown_ = false;
         host_->resetPanel();
         host_->refreshPanel();
         if (mode() == ngosen::Mode::Preedit)

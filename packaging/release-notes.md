@@ -1,11 +1,11 @@
-Version 1.23.2 phát hành ngày 28/12/2026. Bản này sửa lỗi gõ tiếng Việt và gõ tắt.
+Version 1.23.3 phát hành ngày 29/12/2026. Bản này sửa lỗi gõ tiếng Việt.
 
-- Trên X11, **Gõ Sen** nay sửa tiếp được chữ trước khi lỡ gõ thêm rồi xoá lùi trong các app không cho bộ gõ đọc chữ, như Teams, VS Code và Sublime Text. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`, trước đây ra `bàns` (#1729).
-- Gõ Sen gõ đúng trong Ghostty khi Ghostty nối thẳng với fcitx5 (`GTK_IM_MODULE=fcitx`) (#1719).
-- Trên phiên X11, Gõ Sen gõ đúng dấu trong Minecraft Java. Gõ `trowif` ra `trời`, trước đây ra `trơời` (#1736).
-- Đường dẫn gõ trong thanh địa chỉ Nautilus nay giữ nguyên. Gõ `/us` ra `/us`, trước đây ra `/uú` (#1732).
-- Nếu trước đây bạn đã bật sửa chữ gõ sai cả trong terminal, bấm Backspace ngay sau khi bị sửa nay trả lại chữ đã gõ. Gõ `odc` ra `doc`, bấm Backspace ra lại `odc`. kitty và Konsole trên GNOME Wayland thì chưa có (#1717).
-- Gõ tắt: khi tắt **Tự khôi phục từ gõ sai**, từ gõ tắt có phím dấu như `tysm` nay bung ngay. Tên riêng và chữ tiếng Anh trong nội dung gõ tắt nay giữ nguyên khi bung (#1723, #1725).
+- **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex, nay sửa tiếp được chữ trước sau khi lỡ gõ thêm rồi xoá lùi. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11, GNOME Wayland và KDE Plasma 6 Wayland. Trên GNOME 50.0–50.3 và Ubuntu 24.04 cần bật extension. Trên KDE cần đăng nhập lại sau khi cập nhật, và máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. Trong Vim vẫn như cũ (#1754, #1760, #1763).
+- Trên GNOME Wayland, **Gõ Sen** trong Sublime Text và VS Code cũng sửa tiếp được chữ trước sau khi xoá lùi (#1746, #1749).
+- Khi tắt **Cứu dấu**, xoá lùi về chữ trước rồi gõ phím dấu nay vẫn đổi được dấu. Cảm ơn os-hoanghv đã gửi bản vá (#1766).
+- Với Telex và VNI, bấm Backspace ngay sau dấu cách để sửa dấu mà lỡ bỏ nhầm thì nay sửa lại được. Trước đây `được` có thể thành `duơcfj` (#1764, #1767).
+- Gõ mật khẩu trong GNOME Terminal trên GNOME Wayland, như khi chạy `sudo`, nay giữ nguyên phím bạn gõ (#1754).
+- Khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình. Trên GNOME Wayland có màn hình cảm ứng, chạm sang chỗ khác rồi gõ tiếp không còn sửa nhầm chữ; cần đăng nhập lại sau khi cập nhật (#1757, #1759).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,17 +41,18 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.2-1 được test bằng cách gõ tự động, dùng Telex ở chế độ Gõ Sen.
+Version 1.23.3-1 được test bằng cách gõ tự động ở chế độ Gõ Sen, bằng Telex và VNI.
 
 **Đúng**
 
-- Trên Linux Mint 22 (Cinnamon, X11), VS Code, Teams và Sublime Text đều sửa tiếp được chữ sau khi xoá lùi. Bấm chuột sang chỗ khác rồi xoá cũng không sửa nhầm chữ.
-- Trên Ubuntu 26.04 (GNOME, Wayland), Nautilus giữ nguyên `/us` và `/home/anh`. Chrome 159 bung đúng `tysm` khi tắt **Tự khôi phục từ gõ sai**.
-- Trong GNOME Terminal (Mint) và Ptyxis (Ubuntu), chữ vừa bị sửa trả lại đúng khi bấm Backspace.
+- Linux Mint 22 (Cinnamon, X11): GNOME Terminal, VS Code, Teams, và Sublime Text khi tắt **Sửa chữ gõ sai**.
+- Ubuntu 26.04 (GNOME, Wayland): GNOME Terminal, Ptyxis, VS Code, và ô mật khẩu trong GNOME Terminal.
+- CachyOS (KDE Plasma 6, Wayland): Konsole. Bấm chuột sang chỗ khác rồi xoá lùi cũng không sửa nhầm chữ.
 
 **Lỗi còn lại**
 
-- VS Code và Sublime Text trên GNOME Wayland vẫn chưa sửa tiếp được chữ trước sau khi xoá lùi.
-- Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Sau đó Nautilus chỉ hiện ký tự theo phím bấm cho đến khi fcitx5 chạy lại. Lỗi này có từ bản trước.
+- kitty: vừa mở cửa sổ, chữ đầu tiên có thể chưa sửa tiếp được. Trên GNOME Wayland, gõ nhầm dấu rồi bấm Backspace thật nhanh có thể thừa chữ, như `duơcfđược`; version trước cũng vậy.
+- Khi bật **Sửa chữ gõ sai**, chữ bị bỏ nhầm dấu tự về như cũ lúc bấm dấu cách. Nếu xoá lùi rồi bỏ lại dấu lần nữa thì có thể ra `duocfj`. Đã gặp trong Sublime Text.
+- Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Lỗi này có từ bản trước.
 
-Minecraft Java mới được test bằng một ô gõ chữ dùng cùng thư viện cửa sổ (GLFW), chưa test trong game thật. Ghostty mới được test trên Sway bằng bản dựng riêng của lần sửa đó, chưa test lại trên version này. Chưa test rusty-teams, KDE, màn hình cảm ứng, các distro khác và máy ARM.
+Chưa test màn hình cảm ứng thật, Sublime Text trên GNOME Wayland với gói của version này, các distro khác và máy ARM.

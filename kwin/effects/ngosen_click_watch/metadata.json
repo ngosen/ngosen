@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Ngó Sen contributors" }],
+        "Category": "Tools",
+        "Description": "Tells the Ngó Sen input method that a mouse button was pressed, so it starts a new word. Not where, nor in which app.",
+        "Description[vi]": "Báo cho bộ gõ Ngó Sen biết vừa có cú bấm chuột để bắt đầu từ mới. Không báo vị trí hay tên app.",
+        "EnabledByDefault": true,
+        "Id": "ngosen_click_watch",
+        "License": "GPL-3.0-or-later",
+        "Name": "Ngó Sen mouse clicks",
+        "Name[vi]": "Ngó Sen: cú bấm chuột",
+        "Website": "https://github.com/ngosen/ngosen"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

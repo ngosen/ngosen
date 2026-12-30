@@ -60,6 +60,7 @@ namespace {
                 s.field.surroundingText = value(detail, "surrounding") == "1";
                 s.field.preedit         = value(detail, "preedit") == "1";
                 s.field.sendsNoKeys     = value(detail, "sendsNoKeys") == "1";
+                s.field.newerKeysOnly   = value(detail, "newerKeysOnly") == "1";
                 s.field.preeditFallback = value(detail, "preeditFallback") == "1";
                 s.field.url             = value(detail, "url") == "1";
                 s.sen                   = value(detail, "mode") == "Sen";

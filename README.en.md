@@ -566,6 +566,14 @@ from a repository or a package file, log out and back in, then run once:
 gnome-extensions enable forward-keys@ngosen.github.io
 ```
 
+### KDE Wayland: mouse clicks
+
+On Plasma 6 the package includes two KWin effects that tell Ngó Sen a mouse button was pressed, not where or in
+which app. With them, after typing one word too many in a terminal you can erase back to the word before and
+still change its marks. KDE loads them at the next login. To turn this off, clear "Ngó Sen mouse clicks" in
+System Settings → Desktop Effects. The effects do not see touches or a pen, so it stays off on a computer
+with either.
+
 ### GNOME Wayland: clicking loses text being typed
 
 In Preedit mode, Chrome, Chromium and Chromium-based apps (Edge, Brave, Electron apps) running natively

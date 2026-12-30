@@ -293,6 +293,14 @@ namespace ngosen {
         host_->setStatus(text);
         host_->refreshPanel();
         bianBoxShown_ = true;
+        bianBoxText_  = text;
+    }
+
+    // Puts the box back on a panel just cleared, by a key or by Firefox after a commit.
+    void TypingState::keepBianBox() {
+        bianBoxShown_ = bianBoxShown_ && !g_mouse_clicked.load(std::memory_order_acquire) && !host_->field().hidesText();
+        if (bianBoxShown_)
+            host_->setStatus(bianBoxText_);
     }
 
     // Before the first Space, while the engine still has the key of the word.

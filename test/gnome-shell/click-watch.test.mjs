@@ -119,3 +119,12 @@ test('the watch ends when the last caller leaves', () => {
     watch.stop(IBUS);
     assert.equal(watch.read(10, 10, true, 50 * MS).interval, 0);
 });
+
+test('a touch goes to every caller still watching', () => {
+    const watch = new ClickWatch();
+    assert.deepEqual(watch.touchCallers(0), []);
+    watch.renew(FCITX, 10, 10, false, 0);
+    watch.renew(IBUS, 10, 10, false, 20 * SECOND);
+    assert.deepEqual(watch.touchCallers(29 * SECOND), [FCITX, IBUS]);
+    assert.deepEqual(watch.touchCallers(31 * SECOND), [IBUS]);
+});

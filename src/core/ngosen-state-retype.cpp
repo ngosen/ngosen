@@ -146,7 +146,7 @@ namespace ngosen {
     }
 
     bool TypingState::terminalHidesInput() const {
-        return ngosen::runsShellOnPty(host_->field()) && engine_->anyTerminalHidesInput();
+        return inOwnTerminal() && engine_->anyTerminalHidesInput();
     }
 
     // mayDropStart also accepts a field that holds only the end of typed.

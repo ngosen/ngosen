@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.2
+Version:        1.23.3
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0
@@ -77,6 +77,8 @@ rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/applications/io.github.ngosen.NgoSen.Settings.desktop
 %{_datadir}/metainfo/io.github.ngosen.NgoSen.metainfo.xml
 %{_datadir}/gnome-shell/extensions/forward-keys@ngosen.github.io/
+%{_datadir}/kwin/effects/ngosen_click_tell/
+%{_datadir}/kwin/effects/ngosen_click_watch/
 
 %{_datadir}/icons/hicolor/scalable/apps/*fcitx-ngosen*.svg
 %{_datadir}/icons/hicolor/scalable/apps/ngosen.svg
@@ -111,6 +113,15 @@ else
 fi
 
 %changelog
+* Tue Dec 29 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.3-1
+- Direct typing in terminals, at the prompt and in the chat boxes of Claude Code and Codex: a word erased back to can be changed again (#1754), on GNOME Wayland (#1760) and KDE Plasma 6 Wayland (#1763) too
+- The same works in Sublime Text (#1746) and VS Code (#1749) on GNOME Wayland
+- A tone key changes the tone of a word erased back to when changing the tone of a selected word is off (#1766, thanks to os-hoanghv)
+- Telex and VNI: after a wrong tone on a word opened again with Backspace, the right one can still be typed (#1764, #1767)
+- Passwords typed in GNOME Terminal on GNOME Wayland stay as typed (#1754)
+- On GNOME Wayland, touching another place in the text no longer lets the next keys change the wrong word (#1759)
+- The input method popup no longer stays on screen after a click right after switching (#1757), and Backspace after a corrected typo in Minecraft Java no longer erases a letter too many (#1741)
+
 * Mon Dec 28 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.2-1
 - Direct typing: a word erased back to can be changed again in apps on X11 that do not report their text, such as Teams, VS Code and Sublime Text (#1729)
 - Direct typing works in Ghostty when it connects to fcitx5 itself (#1719), and paths typed in the address bar of Nautilus stay as typed (#1732)

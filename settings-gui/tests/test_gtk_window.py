@@ -48,6 +48,7 @@ if CAN_RUN:
         macros,
         page_status,
         session_setup,
+        steam_launcher,
         system_check,
         typing_log,
         update_repo,
@@ -2179,6 +2180,9 @@ class GtkCheckPageTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         # The login setup of the machine running the tests must not add a row.
+        steam = mock.patch.object(steam_launcher, "state", return_value=steam_launcher.MISSING)
+        steam.start()
+        self.addCleanup(steam.stop)
         answers = {"starts_at_login": True, "saved_environment": {}, "has_im_config": False}
         for name, value in answers.items():
             patcher = mock.patch.object(session_setup, name, return_value=value)

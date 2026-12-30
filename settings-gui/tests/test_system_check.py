@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 # support puts the settings window on sys.path, so it has to come first.
 # isort: off
 from support import FakeDBusHandler, app  # noqa: F401
-from core import login_waits, session_setup, system_check, update_repo
+from core import login_waits, session_setup, steam_launcher, system_check, update_repo
 from core.system_check import FAIL, OK, WARN, Facts
 
 # isort: on
@@ -31,7 +31,10 @@ def facts(session, desktop, env=None, **kw):
 
 
 def quiet_session_setup(test):
-    """The login setup of the machine running the tests must not add a row."""
+    """The login setup and Steam of the machine running the tests must not add a row."""
+    steam = mock.patch.object(steam_launcher, "state", return_value=steam_launcher.MISSING)
+    steam.start()
+    test.addCleanup(steam.stop)
     answers = {"starts_at_login": True, "saved_environment": {}, "has_im_config": False}
     for name, value in answers.items():
         patcher = mock.patch.object(session_setup, name, return_value=value)
@@ -1102,6 +1105,14 @@ class CheckPageTest(unittest.TestCase):
 
     def row(self, title):
         return next(row for row in self.page.rows if row.title == title)
+
+    def test_a_failed_put_back_of_steam_says_so(self):
+        steam_launcher.state.return_value = steam_launcher.OURS
+        with mock.patch.object(steam_launcher, "take_back", return_value=False):
+            self.page._run_fixes([system_check.RESET_STEAM])
+            self.page._fixed([], {})
+        self.assertEqual(self.page.fixes.failed, {system_check.RESET_STEAM})
+        self.assertEqual(self.messages, [])
 
     def test_a_step_left_by_a_new_login_shows_as_failed(self):
         state = tempfile.mkdtemp()

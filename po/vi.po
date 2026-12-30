@@ -2659,8 +2659,8 @@ msgid "The Steam window does not type Vietnamese yet"
 msgstr "Cửa sổ Steam chưa gõ được tiếng Việt"
 
 #: settings-gui/core/system_check.py
-msgid "You have your own Steam launcher. Start Steam with this command instead: {}"
-msgstr "Máy đã có lối tắt Steam riêng của bạn. Hãy mở Steam bằng lệnh này: {}"
+msgid "You have your own Steam launcher. Quit Steam fully, then start it with this command: {}"
+msgstr "Máy đã có lối tắt Steam riêng của bạn. Hãy thoát hẳn Steam rồi mở lại bằng lệnh này: {}"
 
 #: settings-gui/core/system_check.py
 msgid "Press Set up Steam, then quit Steam fully and open it again. Games started from Steam get this setting too."

@@ -549,7 +549,9 @@ def _steam_findings(facts):
     title = _("The Steam window does not type Vietnamese yet")
     if facts.steam == steam_launcher.CUSTOM:
         # The user's own launcher stays as it is.
-        fix = _("You have your own Steam launcher. Start Steam with this command instead: {}")
+        fix = _(
+            "You have your own Steam launcher. Quit Steam fully, then start it with this command: {}"
+        )
         return [Finding(TIP, title, fix.format(f"{steam_launcher.LC_CTYPE} steam"))]
     fix = _(
         "Press Set up Steam, then quit Steam fully and open it again. Games started from Steam "

@@ -2035,7 +2035,7 @@ msgid "The Steam window does not type Vietnamese yet"
 msgstr ""
 
 #: settings-gui/core/system_check.py
-msgid "You have your own Steam launcher. Start Steam with this command instead: {}"
+msgid "You have your own Steam launcher. Quit Steam fully, then start it with this command: {}"
 msgstr ""
 
 #: settings-gui/core/system_check.py

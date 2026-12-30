@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Kiểu gõ Telex: gõ đúp phím dấu để bỏ dấu trong từ tiếng Anh nay ra đúng từ thường dùng. Gõ `casse` ra `case`, `bussy` ra `busy`, trước đây vẫn ra `casse`, `bussy`. (#1775)
 - **Gõ Sen** trong Sublime Text cài bằng Snap hoặc Flatpak trên GNOME: xoá lùi về chữ trước nay sửa tiếp được chữ đó, `banf b` xoá hai lần rồi gõ `s` ra `bán`. (#1779)
+- Terminal: vừa chuyển sang cửa sổ terminal là xoá lùi về chữ trước rồi sửa dấu được ngay, kể cả khi vừa dùng Vim ở terminal khác. (#1786)
 - **Sửa lỗi trượt phím**: quay lại từ `được`, gõ nhầm `f`, bấm Space rồi Backspace, gõ `j` nay luôn ra lại `được`. Trước đây trong app như Sublime Text có lúc ra `duocfj`. (#1785)
 - **Chữ của tôi**: tệp chữ bị sửa tay sai cách nay được giữ nguyên và báo rõ sai ở đâu; trước đây lần thêm chữ kế tiếp xoá mất các chữ cũ. (#1787)
 - **Test một app** không còn báo sai khi chữ cuối còn gạch chân, và khi app gõ đúng thì báo lỗi không còn kèm chữ ở ô khác. (#1787)

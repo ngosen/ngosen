@@ -37,4 +37,7 @@ namespace ngosen {
     // qualify, and one has to have been read since `before`, taken at the first key typed in the field.
     bool keysReachLineEditor(const std::vector<TerminalRead>& before, const std::vector<TerminalRead>& terminals, std::time_t now);
 
+    // The same, going by the terminals known to be read since that key.
+    bool onlyLineEditorsRead(const std::vector<TerminalRead>& terminals);
+
 } // namespace ngosen

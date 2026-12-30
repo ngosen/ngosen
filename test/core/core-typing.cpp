@@ -11351,14 +11351,14 @@ namespace {
                     return true;
                 });
             app->type(ngosen::key::BackSpace);
-            loop.pump(1300);
+            loop.pump(2400);
             g_mouse_clicked.store(false);
             needEngineReset.store(false);
             return app->text();
         };
-        std::string text = erase(600, 0, nullptr);
+        std::string text = erase(1500, 0, nullptr);
         check(text == "12345 được", "GNOME Shell: a slow press of Backspace without a repeat still takes the tone back", text);
-        text = erase(1200, 0, nullptr);
+        text = erase(2300, 0, nullptr);
         check(text == "12345 duơcf", "GNOME Shell: a Backspace held on leaves the word to its repeats", text);
         text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.focusNewFieldWith("untouched", 10);
@@ -11409,18 +11409,23 @@ namespace {
             return false;
         });
         check(text == "12345 duơcfM", "GNOME Shell: a capital typed before Backspace is up is kept", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            state.leaveApp();
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: another app taking over the field drops the edit", text);
         const auto moveOnly = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.moveCursor(5);
             return false;
         };
         text = erase(100, 20000, moveOnly, true);
         check(text == "12345 duơcf", "GNOME Shell: a move only the app reports drops the edit", text);
-        text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+        text = erase(2300, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.type('m');
             return false;
         });
         check(text == "12345 duơcfm", "GNOME Shell: a letter typed while Backspace is held on is kept", text);
-        text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+        text = erase(2300, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
             ngosen::test::FakeKey letter('m', false, 0, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
             state.keyEvent(letter);
             g_mouse_clicked.store(true);
@@ -11441,7 +11446,7 @@ namespace {
         const auto makeApp   = [&](int holdMs) {
             return std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
         };
-        auto                   leftOwned  = makeApp(1200);
+        auto                   leftOwned  = makeApp(2300);
         auto                   otherOwned = makeApp(12);
         ngosen::test::FakeApp* left       = leftOwned.get();
         ngosen::test::FakeApp* app        = otherOwned.get();
@@ -11462,7 +11467,7 @@ namespace {
                 loop.pump(50);
             }
             // The left edit's own wait ends while this one is on its way.
-            loop.pump(static_cast<int>((pressedAt + 990000 - ngosen::monotonicUs()) / 1000));
+            loop.pump(static_cast<int>((pressedAt + 2090000 - ngosen::monotonicUs()) / 1000));
             app->type('e');
             return false;
         });

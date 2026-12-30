@@ -669,7 +669,7 @@ namespace ngosen {
         int                            heldBackspaces_ = 0; ///< backspaces to forward once the user lets go of Backspace
         Surrounding                    heldAt_;             ///< what the app showed when they were held back
         // Longer than key repeat takes to start, which tells that Backspace is held to erase more.
-        static constexpr uint64_t      HeldBackspaceWaitUs = 1000000;
+        static constexpr uint64_t      HeldBackspaceWaitUs = 2100000;
         bool                           editKeyIsHeldInShell() const;
         bool                           cursorMayHaveMoved() const;
         void                           sendHeldBackspaces();

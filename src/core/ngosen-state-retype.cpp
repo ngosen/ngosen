@@ -69,6 +69,7 @@ namespace ngosen {
     }
 
     void TypingState::leaveApp() {
+        dropHeldBackspaces();
         forgetKeysWhileOff();
         dropRetype();
     }

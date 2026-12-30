@@ -1605,7 +1605,7 @@ namespace ngosen {
     void TypingState::settleBeforeKey() {
         // A key ends a bounce, also in Off mode, where the reset waits.
         jumpedFrom_.reset();
-        if (cursorMayHaveMoved())
+        if (heldBackspaces_ > 0 && cursorMayHaveMoved())
             dropHeldBackspaces();
         // This safety valve silently clears the flag on the next key. Skip it while a wait is pending,
         // otherwise the pending commit is thrown away.

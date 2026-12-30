@@ -1886,7 +1886,7 @@ namespace ngosen {
             return true;
         // A late report of the word itself moves the cursor by no more than the word.
         const Surrounding now = host_->surrounding();
-        return heldBackspaces_ > 0 && now.isValid() && heldAt_.isValid() &&
+        return now.isValid() && heldAt_.isValid() &&
             std::max(now.cursor(), heldAt_.cursor()) - std::min(now.cursor(), heldAt_.cursor()) > static_cast<unsigned int>(heldBackspaces_);
     }
 

@@ -300,6 +300,8 @@ pub fn default_config() -> Config {
 const ENGLISH_WORDS: &str = include_str!("english-words.txt");
 // Those whose shorter form is a word too, but one far rarer than they are (`russia`, not rusia).
 const ENGLISH_WORDS_DOUBLED: &str = include_str!("english-words-doubled.txt");
+// Rare kept words whose shorter form is an everyday one: `casse` is how people type "case".
+const KEPT_WORDS_UNDOUBLED: &str = include_str!("kept-words-undoubled.txt");
 // Those whose shorter form is a name: `Marry` is how people type "Mary", `marry` means marry.
 const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter-capitalized.txt");
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
@@ -1615,7 +1617,7 @@ impl BambooEngine {
             })
     }
 
-    fn lost_a_letter_of_listed_word(&self, shown: &str) -> bool {
+    fn lost_a_letter_of_listed_word(&self, shown: &str, end: Option<char>) -> bool {
         if !self.auto_non_vn_restore || !shown.is_ascii() {
             return false;
         }
@@ -1640,7 +1642,14 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
-        let kept = self.keep_guard.contains(&lower) && !undoes_syllable;
+        // A password keeps every key, as does an address or a name (`barre@x`, `barre123`).
+        let undoes_common_word = !self.private_field
+            && ends_chat_word(end)
+            && !raw.ends_with(|c: char| c.is_ascii_digit())
+            && listed(KEPT_WORDS_UNDOUBLED)
+            && !self.is_own_word(&lower)
+            && !(self.my_words.as_ref()).is_some_and(|mine| mine.has_own_word(&lower));
+        let kept = self.keep_guard.contains(&lower) && !undoes_syllable && !undoes_common_word;
         (listed(ENGLISH_WORDS) || listed(ENGLISH_WORDS_DOUBLED) || kept)
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
@@ -1666,7 +1675,7 @@ impl BambooEngine {
         if self.kept.is_some() {
             return shown;
         }
-        if self.lost_a_letter_of_listed_word(&shown) {
+        if self.lost_a_letter_of_listed_word(&shown, None) {
             self.raw_text()
         } else {
             shown
@@ -1905,7 +1914,7 @@ impl BambooEngine {
             && !kept()
             && !self.keeps_misspelling(old_text)
             && !chat_word())
-            || self.lost_a_letter_of_listed_word(old_text)
+            || self.lost_a_letter_of_listed_word(old_text, Some(key))
         {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);

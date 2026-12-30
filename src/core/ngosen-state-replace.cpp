@@ -866,8 +866,10 @@ namespace ngosen {
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
         // Chromium's address bar under GNOME reports nothing after our backspaces, so each wait for them runs
-        // out. It ignores a deletion only while it shows a suggestion after the cursor.
-        const bool plainAddress = isAddressBar(surrounding) && field.relayedByShell && surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
+        // out. It ignores a deletion only while it shows a suggestion after the cursor. A session where GNOME
+        // Shell names no app can drop every deletion (#816).
+        const bool noSuggestion = surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
+        const bool plainAddress = isAddressBar(surrounding) && field.relayedByShell && !ngosen::namesNoApp(field) && noSuggestion;
         if (isAddressBar(surrounding) && !plainAddress)
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits

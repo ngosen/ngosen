@@ -9185,11 +9185,13 @@ namespace {
             Plain,
             AfterBounce,
             Suggestion,
-            NotUnderGnome
+            NotUnderGnome,
+            Unnamed
         };
-        const auto usesBackspaces = [](Shown shown) {
+        const auto howReplaced = [](Shown shown) {
             realMode             = ngosen::Mode::Sen;
-            Field field          = makeField("ibus", true, "google-chrome.desktop");
+            Field field          = makeField("ibus", true, shown == Shown::Unnamed ? "gnome-shell" : "google-chrome.desktop");
+            field.appNameCurrent = shown != Shown::Unnamed;
             field.url            = true;
             field.relayedByShell = shown != Shown::NotUnderGnome;
             FakeLoop            loop;
@@ -9213,12 +9215,20 @@ namespace {
                 state.surroundingUpdated();
             }
             press(state, 'e');
-            return !host->forwarded().empty() || host->deletes().empty();
+            if (!host->forwarded().empty())
+                return std::string("backspaces");
+            const bool atOnce = host->deletes().size() == 1 && host->commits() == std::vector<std::string>{"ê"};
+            return std::string(atOnce ? "one edit at once" : "a deletion, the letter later");
         };
-        check(!usesBackspaces(Shown::Plain), "Chromium address bar under GNOME: deletes through its text", "backspaces");
-        check(!usesBackspaces(Shown::AfterBounce), "Chromium address bar under GNOME: a bounce on the way in changes nothing", "backspaces");
-        check(usesBackspaces(Shown::Suggestion), "Chromium address bar under GNOME: backspaces while a suggestion shows", "a deletion");
-        check(usesBackspaces(Shown::NotUnderGnome), "Chromium address bar elsewhere: backspaces", "a deletion");
+        const auto expect = [&](Shown shown, const std::string& want, const std::string& what) {
+            const std::string how = howReplaced(shown);
+            check(how == want, what, how);
+        };
+        expect(Shown::Plain, "one edit at once", "Chromium address bar under GNOME: the letter comes with the deletion");
+        expect(Shown::AfterBounce, "one edit at once", "Chromium address bar under GNOME: a bounce on the way in changes nothing");
+        expect(Shown::Suggestion, "backspaces", "Chromium address bar under GNOME: backspaces while a suggestion shows");
+        expect(Shown::NotUnderGnome, "backspaces", "Chromium address bar elsewhere: backspaces");
+        expect(Shown::Unnamed, "backspaces", "address bar of an app GNOME Shell does not name: backspaces");
     }
 
     // The copy can disappear when a letter goes out with the previous edit or just after it.

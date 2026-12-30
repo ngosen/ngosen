@@ -158,6 +158,14 @@ namespace {
                 check(text == want, "silent field (" + field.program + "), retoning off: " + keys, text);
             }
         retoneSelection = true;
+        // GNOME Shell names the snap and the Flatpak by their desktop files.
+        for (const std::string program : {"sublime-text_subl.desktop", "com.sublimehq.SublimeText.desktop"}) {
+            Field packaged           = makeField("ibus", false, program);
+            packaged.reportedProgram = "gnome-shell";
+            packaged.surroundingText = true;
+            const std::string text   = typeInSilentField(packaged, "banf b\b\bs ");
+            check(text == "bán ", "silent field (" + program + ")", text);
+        }
         // Each of these may have moved the cursor or changed the text, so the key is typed as is.
         const std::vector<std::pair<std::string, std::string>> forgets = {{"xin ban b\x02\b\bf", "xf ban b"},
                                                                           {"ban b\x03\b\bf", "banf"},

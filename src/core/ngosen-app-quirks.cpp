@@ -194,7 +194,9 @@ namespace ngosen {
     }
 
     bool reportsNoTypedText(const Field& field) {
-        return appName(field) == "sublime_text";
+        // GNOME names the app by its desktop file, which the snap and the Flatpak rename.
+        const std::string program = appName(field);
+        return program == "sublime_text" || program == "sublime-text_subl" || program == "com.sublimehq.SublimeText";
     }
 
     bool runsShellOnPty(const Field& field) {

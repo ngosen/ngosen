@@ -357,6 +357,7 @@ namespace {
         g_mouse_clicked.store(true);
         app->type('b');
         check(resources.terminalWatch.back() == 'r', "nor do reads before a click", resources.terminalWatch);
+        check(!resources.looksAtAllTerminals, "a terminal left alone does not matter after a click", "all");
     }
 
     void testPasswordIsNotKept() {

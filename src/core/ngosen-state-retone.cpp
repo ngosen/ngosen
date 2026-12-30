@@ -319,8 +319,9 @@ namespace ngosen {
         if (mode() != Mode::Sen)
             return;
         // A shortcut or a click may have switched to another tab or pane.
-        const bool newTerminal = !terminalsBeforeKeys_ || afterShortcut_ || g_mouse_clicked.load(std::memory_order_acquire);
-        keysUnedited_          = engine_->terminalReadsKeysUnedited(newTerminal);
+        const bool afterSwitch = !terminalsBeforeKeys_ || afterShortcut_;
+        const bool newTerminal = afterSwitch || g_mouse_clicked.load(std::memory_order_acquire);
+        keysUnedited_          = engine_->terminalReadsKeysUnedited(afterSwitch);
         afterShortcut_         = keyEvent.hasModifier();
         // The prompt shown next has none of these letters.
         if (keysUnedited_)

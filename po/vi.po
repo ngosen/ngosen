@@ -684,9 +684,9 @@ msgid ""
 "Words'. Use this for names, technical terms, or words not yet in the built-"
 "in dictionary."
 msgstr ""
-"Các từ trong từ điển tuỳ chỉnh sẽ được bảo vệ trong tuỳ chọn \"Tự động khôi "
-"phục với từ sai'. Sử dụng nó cho các tên, thuật ngữ kỹ thuật, hoặc các từ "
-"không có trong từ điển cơ bản."
+"Chữ trong từ điển tuỳ chỉnh không bị “Giữ nguyên từ không phải tiếng Việt” "
+"trả về như lúc gõ. Dùng cho tên riêng, thuật ngữ hoặc chữ chưa có trong từ "
+"điển sẵn có."
 
 #: settings-gui/ui/pages/dict_editor.py:92
 msgid "Search words..."

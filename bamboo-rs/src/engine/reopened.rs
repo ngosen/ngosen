@@ -31,6 +31,7 @@ pub(crate) struct TypedWord {
 pub(crate) struct RebuiltWord {
     shown: String,
     keys: String,
+    pub(super) changed: bool, // by a tone key typed since
 }
 
 /// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
@@ -64,6 +65,7 @@ impl BambooEngine {
         self.rebuilt = (text != keys).then(|| RebuiltWord {
             shown: text.to_string(),
             keys,
+            changed: false,
         });
     }
 
@@ -77,10 +79,15 @@ impl BambooEngine {
         let more = keys.strip_prefix(&word.keys).unwrap_or_default();
         let is_number = more.len() > 1 && more.chars().all(|c| c.is_ascii_digit());
         let shown = self.get_preedit_string();
-        let digit_is_text = more.starts_with(|c: char| c.is_ascii_digit())
-            && shown.starts_with(&format!("{}{}", word.shown, &more[..1]));
+        let is_digit = |c: char| c.is_ascii_digit();
+        let digit_is_text = more.starts_with(is_digit)
+            && shown.starts_with(&format!("{}{}", word.shown, &more[..1]))
+            || word.shown.contains(is_digit) && shown.starts_with(&word.shown);
         if !is_number && !digit_is_text && !self.is_rebuilt_word_with_digits() {
             self.note_rebuilt_word(&shown);
+            if let Some(word) = &mut self.rebuilt {
+                word.changed = true;
+            }
         }
     }
 
@@ -100,7 +107,8 @@ impl BambooEngine {
     }
 
     pub(super) fn is_rebuilt_word_with_digits(&self) -> bool {
-        self.rebuilt_word_with_digits() == Some(self.get_preedit_string())
+        self.rebuilt_word_with_digits()
+            .is_some_and(|word| word == self.get_preedit_string())
     }
 
     /// Notes the word being typed, about to be committed as `text`, for Backspace to reopen. Call

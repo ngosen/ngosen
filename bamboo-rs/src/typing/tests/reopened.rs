@@ -724,6 +724,8 @@ fn an_english_word_after_a_digit_still_shows_its_keys() {
     let mut t = telex();
     t.reopen_committed("việt");
     assert_eq!(typed(&mut t, "2book "), "việt2book ");
+    t.reopen_committed("việt");
+    assert_eq!(typed(&mut t, "25⌫book "), "việt2book ");
 }
 
 #[test]
@@ -737,6 +739,15 @@ fn backspace_commits_what_it_leaves_shown() {
     typed(&mut t, "2as⌫");
     let shown = t.preedit().to_string();
     assert_eq!(typed(&mut t, " "), format!("{shown} "));
+    let mut t = telex();
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "x2⌫ "), "quã ");
+    let mut t = typing(Settings {
+        input_method: "Telex + VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("bồ");
+    assert_eq!(typed(&mut t, "2⌫ "), "bồ ");
 }
 
 #[test]

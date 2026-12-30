@@ -2492,9 +2492,13 @@ impl BambooEngine {
             self.update_preedit(&preedit);
             return true;
         }
-        if self.is_rebuilt_word_with_digits() {
-            let mut left = self.get_preedit_string();
-            left.pop();
+        // Without its digits a word given another tone since goes the usual way, which knows that key.
+        let mut left = self.get_preedit_string();
+        left.pop();
+        if self.is_rebuilt_word_with_digits()
+            && (left.contains(|c: char| c.is_ascii_digit())
+                || !self.rebuilt.as_ref().is_some_and(|word| word.changed))
+        {
             self.rebuild_preedit(&left);
             self.syllable_meant = true;
             self.update_preedit(&left);

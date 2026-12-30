@@ -650,6 +650,133 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
 }
 
 #[test]
+fn digits_after_a_reopened_word_keep_its_tone_with_the_restore_on() {
+    for (keys, text) in [
+        ("viet65␣2026", "việt2026"),
+        ("viet65␣2026 ", "việt2026 "),
+        ("viet65␣25 ", "việt25 "),
+        ("viet65␣25.", "việt25."),
+        ("viet65␣25⌫", "việt2"),
+        ("viet65␣2⌫", "việt"),
+        ("Mot65␣2 ", "Một2 "),
+        ("d9uoc75␣24 ", "được24 "),
+        ("nguoi72␣2026 ", "người2026 "),
+        // The digit gives a tone the word can have.
+        ("ban1␣2 ", "bàn "),
+        ("viet65␣1 ", "viết "),
+        ("viet65␣2␣5 ", "việt "),
+    ] {
+        let vni = Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(reopening(&mut typing(vni), keys), text, "{keys}");
+    }
+    for (keys, text) in [
+        ("thocs␣2 ", "thóc2 "),
+        ("vieetj␣2026 ", "việt2026 "),
+        ("vieetj␣25⌫", "việt2"),
+        ("vieetj␣25⌫ ", "việt2 "),
+        ("thocs␣2␣a ", "thóc2a "),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_macro_key_ending_in_a_digit_works_on_a_reopened_word() {
+    for keys in ["thocs␣2 ", "thoc2 "] {
+        let mut t = telex();
+        t.set_macros(Some(&Macros::new([("thoc2", "example")], true)));
+        assert_eq!(reopening(&mut t, keys), "example ", "{keys}");
+    }
+}
+
+#[test]
+fn the_macro_shown_on_a_reopened_word_wins_over_its_keys() {
+    let mut t = telex();
+    let macros = [("thoc2", "keys"), ("thóc2", "shown")];
+    t.set_macros(Some(&Macros::new(macros, true)));
+    assert_eq!(reopening(&mut t, "thocs␣2 "), "shown ");
+}
+
+#[test]
+fn tab_expands_a_macro_key_typed_on_a_reopened_word() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("thoc2", "example")], true)));
+    t.reopen_committed("thóc");
+    t.key(Key::Char('2'));
+    assert!(t.engine.process_key_event(crate::engine::KEY_TAB, 0));
+    assert_eq!(t.take_commit(), "example");
+}
+
+#[test]
+fn enter_expands_the_macro_shown_on_a_reopened_word() {
+    let mut t = telex();
+    let macros = [("thoc2", "keys"), ("thóc2", "shown")];
+    t.set_macros(Some(&Macros::new(macros, true)));
+    t.reopen_committed("thóc");
+    assert_eq!(typed(&mut t, "2⏎").trim_end(), "shown");
+}
+
+#[test]
+fn an_english_word_after_a_digit_still_shows_its_keys() {
+    let mut t = telex();
+    t.reopen_committed("việt");
+    assert_eq!(typed(&mut t, "2book "), "việt2book ");
+    t.reopen_committed("việt");
+    assert_eq!(typed(&mut t, "25⌫book "), "việt2book ");
+}
+
+#[test]
+fn backspace_commits_what_it_leaves_shown() {
+    let mut t = typing(Settings {
+        input_method: "Telex + VNI".to_string(),
+        restore_non_vietnamese: false,
+        ..Settings::default()
+    });
+    t.reopen_committed("quận");
+    typed(&mut t, "2as⌫");
+    let shown = t.preedit().to_string();
+    assert_eq!(typed(&mut t, " "), format!("{shown} "));
+    let mut t = telex();
+    t.reopen_committed("quá");
+    assert_eq!(typed(&mut t, "x2⌫ "), "quã ");
+    let mut t = typing(Settings {
+        input_method: "Telex + VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("bồ");
+    assert_eq!(typed(&mut t, "2⌫ "), "bồ ");
+}
+
+#[test]
+fn a_word_reopened_with_a_digit_shows_its_own_tone() {
+    let mut t = telex();
+    t.reopen_committed("thóc");
+    t.reset();
+    t.reopen_committed("thọc2");
+    assert_eq!(t.preedit(), "thọc2");
+}
+
+#[test]
+fn a_tone_key_used_on_a_reopened_word_is_no_digit_later() {
+    let mut t = typing(Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("việt");
+    typed(&mut t, "1");
+    assert_eq!(t.preedit(), "viết");
+    typed(&mut t, "x");
+    assert_eq!(t.preedit(), "viếtx");
+    let mut t = telex();
+    t.reopen_committed("việt");
+    typed(&mut t, "s2025");
+    assert_eq!(t.preedit(), "viết2025");
+}
+
+#[test]
 fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
     let mut t = telex();
     assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");

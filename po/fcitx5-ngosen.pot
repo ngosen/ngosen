@@ -2383,6 +2383,14 @@ msgid "Could not read your words: {}"
 msgstr ""
 
 #: settings-gui/core/my_words.py
+msgid "{} is not UTF-8 text"
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "the first line of {} must be “{}”"
+msgstr ""
+
+#: settings-gui/core/my_words.py
 msgid "Could not save your words: {}"
 msgstr ""
 

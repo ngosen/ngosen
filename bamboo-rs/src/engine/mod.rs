@@ -1205,7 +1205,9 @@ impl BambooEngine {
         let typed = keys.rsplit(' ').next().unwrap_or_default();
         let counts = || {
             self.field_holds_keys
-                || self.is_rebuilt_word_with_digits() && !self.is_own_macro(word)
+                || typed.contains(|c: char| c.is_ascii_digit())
+                    && self.is_rebuilt_word_with_digits()
+                    && !self.is_own_macro(word)
                 || !self.auto_non_vn_restore
                     && !self.is_own_macro(word)
                     && self.spells_no_vietnamese()
@@ -2492,14 +2494,29 @@ impl BambooEngine {
             self.update_preedit(&preedit);
             return true;
         }
-        // Without its digits a word given another tone since goes the usual way, which knows that key.
+        // Without digits a word given another tone since goes the usual way, which knows that key,
+        // unless a digit gave the tone: its key would come back as text.
         let mut left = self.get_preedit_string();
         left.pop();
+        let changed = self.rebuilt.as_ref().is_some_and(|word| word.changed);
+        let by_digit = changed
+            && self
+                .rebuilt
+                .as_ref()
+                .is_some_and(|word| word.keys_have_digit());
         if self.is_rebuilt_word_with_digits()
-            && (left.contains(|c: char| c.is_ascii_digit())
-                || !self.rebuilt.as_ref().is_some_and(|word| word.changed))
+            && (left.contains(|c: char| c.is_ascii_digit()) || !changed || by_digit)
         {
-            self.rebuild_preedit(&left);
+            let retyped = changed && !by_digit && {
+                self.drop_last_key(false);
+                self.get_processed_string(OutputOptions::FULL_TEXT) == left
+            };
+            if !retyped {
+                self.rebuild_preedit(&left);
+                if let Some(word) = self.rebuilt.as_mut().filter(|_| changed) {
+                    (word.changed, word.tone_without_key) = (true, true);
+                }
+            }
             self.syllable_meant = true;
             self.update_preedit(&left);
             return true;

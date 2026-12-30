@@ -32,6 +32,14 @@ pub(crate) struct RebuiltWord {
     shown: String,
     keys: String,
     pub(super) changed: bool, // by a tone key typed since
+    /// Rebuilt again after such a change, so no key left gives that tone.
+    pub(super) tone_without_key: bool,
+}
+
+impl RebuiltWord {
+    pub(super) fn keys_have_digit(&self) -> bool {
+        self.keys.contains(|c: char| c.is_ascii_digit())
+    }
 }
 
 /// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
@@ -66,6 +74,7 @@ impl BambooEngine {
             shown: text.to_string(),
             keys,
             changed: false,
+            tone_without_key: false,
         });
     }
 
@@ -77,9 +86,9 @@ impl BambooEngine {
         };
         let keys = self.raw_text();
         let more = keys.strip_prefix(&word.keys).unwrap_or_default();
-        let is_number = more.len() > 1 && more.chars().all(|c| c.is_ascii_digit());
-        let shown = self.get_preedit_string();
         let is_digit = |c: char| c.is_ascii_digit();
+        let shown = self.get_preedit_string();
+        let is_number = more.len() > 1 && more.chars().all(is_digit);
         let digit_is_text = more.starts_with(is_digit)
             && shown.starts_with(&format!("{}{}", word.shown, &more[..1]))
             || word.shown.contains(is_digit) && shown.starts_with(&word.shown);
@@ -102,7 +111,10 @@ impl BambooEngine {
         let more = keys.strip_prefix(&word.keys)?;
         let is_digit = |c: char| c.is_ascii_digit();
         let digit_was_tone_key = !more.is_empty() && word.keys.contains(is_digit);
-        (word.shown.contains(is_digit) || more.starts_with(is_digit) || digit_was_tone_key)
+        (word.tone_without_key
+            || word.shown.contains(is_digit)
+            || more.starts_with(is_digit)
+            || digit_was_tone_key)
             .then(|| format!("{}{more}", word.shown))
     }
 

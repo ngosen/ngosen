@@ -318,8 +318,8 @@ namespace ngosen {
             searchesHistory_ = true; // Enter ends the search but stays among the commands.
         if (mode() != Mode::Sen)
             return;
-        // A shortcut may have switched to another tab or pane.
-        const bool newTerminal = !terminalsBeforeKeys_ || afterShortcut_;
+        // A shortcut or a click may have switched to another tab or pane.
+        const bool newTerminal = !terminalsBeforeKeys_ || afterShortcut_ || g_mouse_clicked.load(std::memory_order_acquire);
         keysUnedited_          = engine_->terminalReadsKeysUnedited(newTerminal);
         afterShortcut_         = keyEvent.hasModifier();
         // The prompt shown next has none of these letters.

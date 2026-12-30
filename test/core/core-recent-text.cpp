@@ -352,6 +352,11 @@ namespace {
         app->type('a');
         check(resources.looksAtAllTerminals, "all terminals are looked at after a shortcut", "recent ones");
         check(resources.terminalWatch.back() == 'r', "reads before a shortcut tell nothing about the pane it may have switched to", resources.terminalWatch);
+        app->type('n');
+        check(resources.terminalWatch.back() == 'c', "the watch goes on in that pane", resources.terminalWatch);
+        g_mouse_clicked.store(true);
+        app->type('b');
+        check(resources.terminalWatch.back() == 'r', "nor do reads before a click", resources.terminalWatch);
     }
 
     void testPasswordIsNotKept() {

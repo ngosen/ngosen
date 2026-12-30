@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <algorithm>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -1860,9 +1861,66 @@ namespace ngosen {
                 sendPendingXimBackspaces();
                 return false;
             });
+        } else if (editKeyIsHeldInShell()) {
+            heldAt_               = host_->surrounding();
+            heldBackspaces_       = count;
+            held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldBackspaceWaitUs, 1000, [this](ngosen::Timer&) {
+                giveUpHeldBackspaces();
+                return false;
+            });
+            return;
         } else {
             forwardBackspaces(count);
         }
+        waitForForwardedBackspaces(count);
+    }
+
+    // GNOME Shell drops a key forwarded while the user holds that key down.
+    bool TypingState::editKeyIsHeldInShell() const {
+        return ngosen::keepsLastEditPerTurn(host_->field()) && ngosen::key::isBackspace(replacement_key_.sym) &&
+            std::any_of(pressedKeys_.begin(), pressedKeys_.end(), ngosen::key::isBackspace);
+    }
+
+    bool TypingState::cursorMayHaveMoved() const {
+        if (needEngineReset.load() || g_mouse_clicked.load(std::memory_order_acquire))
+            return true;
+        // A late report of the word itself moves the cursor by no more than the word.
+        const Surrounding now = host_->surrounding();
+        return now.isValid() && heldAt_.isValid() &&
+            std::max(now.cursor(), heldAt_.cursor()) - std::min(now.cursor(), heldAt_.cursor()) > static_cast<unsigned int>(heldBackspaces_);
+    }
+
+    void TypingState::sendHeldBackspaces() {
+        if (heldBackspaces_ == 0)
+            return;
+        if (cursorMayHaveMoved()) {
+            dropHeldBackspaces();
+            return;
+        }
+        const int count = std::exchange(heldBackspaces_, 0);
+        forwardBackspaces(count);
+        waitForForwardedBackspaces(count);
+    }
+
+    void TypingState::dropHeldBackspaces() {
+        if (std::exchange(heldBackspaces_, 0) == 0)
+            return;
+        dropReplacementAfterFocusLoss();
+        is_deleting_.store(false, std::memory_order_release);
+    }
+
+    // Backspace is held to erase more, so the word stays as shown for its repeats to erase.
+    void TypingState::giveUpHeldBackspaces() {
+        if (heldBackspaces_ == 0)
+            return;
+        auto typed = cursorMayHaveMoved() ? decltype(buffered_keys_){} : std::exchange(buffered_keys_, {});
+        dropHeldBackspaces();
+        buffered_keys_ = std::move(typed);
+        if (!buffered_keys_.empty())
+            replayBufferedKeys();
+    }
+
+    void TypingState::waitForForwardedBackspaces(int count) {
         NGOSEN_INFO("Forward " + std::to_string(count) + " backspaces");
         // If the copy never showed the word, a report from before its last key looks like one after the backspaces.
         backspacesForUnseenWord_ = host_->field().frontend == "wayland_v2" && sinceFocus_.seenText && host_->surrounding().isValid() &&

@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Kiểu gõ Telex: gõ đúp phím dấu để bỏ dấu trong từ tiếng Anh nay ra đúng từ thường dùng. Gõ `casse` ra `case`, `bussy` ra `busy`, trước đây vẫn ra `casse`, `bussy`. (#1775)
 - **Gõ Sen** trong Sublime Text cài bằng Snap hoặc Flatpak trên GNOME: xoá lùi về chữ trước nay sửa tiếp được chữ đó, `banf b` xoá hai lần rồi gõ `s` ra `bán`. (#1779)
+- Terminal: vừa chuyển sang cửa sổ terminal là xoá lùi về chữ trước rồi sửa dấu được ngay, trước đây có lúc phải chờ khoảng 8 giây. Vim mở ở terminal khác cũng không còn làm chậm việc này. (#1786)
 
 ### Thay đổi
 

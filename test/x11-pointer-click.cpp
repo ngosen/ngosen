@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ngosen-xtest.h"
 #include "ngosen-pointer.h"
 
 #include <array>
@@ -194,6 +195,20 @@ namespace {
             sync();
         }
 
+        // Names the first window and focuses one two levels inside it, which has no class, as Chromium does.
+        void focusInside(const std::string& windowClass) {
+            changeProp_(conn_, 0, field_, 67, 31, 8, static_cast<uint32_t>(windowClass.size() + 1), windowClass.c_str());
+            uint32_t window = field_;
+            for (int level = 0; level < 2; ++level) {
+                const uint32_t inner = generateId_(conn_);
+                create_(conn_, 0, inner, window, 0, 0, 10, 10, 0, 1, 0, 0, nullptr);
+                map_(conn_, inner);
+                window = inner;
+            }
+            focus_(conn_, 1, window, 0);
+            sync();
+        }
+
         // Selects text in the field and answers the first request for it.
         bool select(const std::string& text) {
             setOwner_(conn_, field_, 1, 0);
@@ -321,6 +336,34 @@ namespace {
         setenv("DISPLAY", "", 1);
         return ok;
     }
+
+    bool namesTheWindowAroundTheFocus() {
+        std::string display;
+        const pid_t xvfb = startXvfb(display);
+        if (xvfb < 0) {
+            std::cerr << "Xvfb not found: skipping the window class step\n";
+            return true;
+        }
+        setenv("DISPLAY", display.c_str(), 1);
+        setenv("WAYLAND_DISPLAY", "wayland-test", 1);
+        std::string named = "steamwebhelper";
+        {
+            X11Client app;
+            if (app.open()) {
+                app.focusInside(named);
+                named = xFocusedWindowClass();
+            } else {
+                std::cerr << "libxcb not found: skipping the window class step\n";
+            }
+        }
+        kill(xvfb, SIGTERM);
+        waitpid(xvfb, nullptr, 0);
+        unsetenv("WAYLAND_DISPLAY");
+        setenv("DISPLAY", "", 1);
+        if (named != "steamwebhelper")
+            std::cerr << "Step: focus inside a named window\nExpected: steamwebhelper\nActual: " << named << '\n';
+        return named == "steamwebhelper";
+    }
 } // namespace
 
 int main() {
@@ -353,5 +396,6 @@ int main() {
     ok &= watchesXwaylandClicks();
     ok &= keepsSelection();
     ok &= keepsSelectionInActiveWindow();
+    ok &= namesTheWindowAroundTheFocus();
     return ok ? 0 : 1;
 }

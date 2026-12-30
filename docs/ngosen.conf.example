@@ -112,6 +112,9 @@ AutoNonVnRestore=True
 # Prefer English words with the same keys
 PreferEnglish=False
 
+# Drop keys typed after a finished word
+DropExtraKeys=True
+
 ModernStyle=True
 
 FreeMarking=True

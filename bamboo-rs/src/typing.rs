@@ -161,6 +161,9 @@ pub struct Settings {
     /// Keys that spell both an English word and a syllable, such as `is` and í, stay English where
     /// nothing before them tells; needs `restore_non_vietnamese`. The Linux "PreferEnglish".
     pub prefers_english: bool,
+    /// Whether `set_drop_kept_tail` may split a word or drop the keys after it (`đượcd`). The
+    /// Linux "DropExtraKeys".
+    pub drops_extra_keys: bool,
     /// The charset of the text given to the field, one of [`charset_names`]. Another name types
     /// Unicode. Other than Unicode, what reads the field's text back is off, as on Linux: the
     /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
@@ -180,6 +183,7 @@ impl Default for Settings {
             raw_after_slash: false,
             restore_non_vietnamese: true,
             prefers_english: false,
+            drops_extra_keys: true,
             output_charset: "Unicode".to_string(),
         }
     }
@@ -315,6 +319,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.short_onsets = settings.short_onsets;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     engine.prefers_english = settings.prefers_english;
+    engine.drops_extra_keys = settings.drops_extra_keys;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
         false => "Unicode".to_string(),

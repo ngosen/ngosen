@@ -613,6 +613,13 @@ pub extern "C" fn EngineSetDropKeptTail(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.drop_kept_tail = on != 0);
 }
 
+/// Whether `EngineSetDropKeptTail` may split a word or drop keys; the typo fixes it allows go on
+/// without. On until turned off.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetDropsExtraKeys(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.drops_extra_keys = on != 0);
+}
+
 /// Whether keys that spell both an English word and a syllable, such as `is` and í, stay English
 /// where nothing before them tells. Off until asked for.
 #[unsafe(no_mangle)]

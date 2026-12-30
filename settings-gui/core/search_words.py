@@ -19,6 +19,7 @@ SEARCH_WORDS = {
     ),
     "AutoNonVnRestore": (N_("Spelling"), N_("English")),
     "PreferEnglish": (N_("Spelling"),),
+    "DropExtraKeys": (N_("Spelling"),),
     "FixMisspellings": (N_("Spelling"),),
     "FixTypos": (N_("Spelling"),),
     "EnableDictionary": (N_("Spelling"),),

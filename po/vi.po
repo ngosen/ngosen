@@ -307,6 +307,14 @@ msgstr "Tự khôi phục từ gõ sai"
 msgid "Prefer English words with the same keys"
 msgstr "Ưu tiên từ tiếng Anh trùng phím"
 
+#: src/ngosen-config.h
+msgid "Drop keys typed after a finished word"
+msgstr "Bỏ phím gõ thừa sau từ"
+
+#: settings-gui/core/catalog.py
+msgid "Space also splits two words typed together. Backspace right after gives back what you typed."
+msgstr "Space cũng tách hai từ gõ dính nhau. Bấm Backspace ngay sau đó để lấy lại chữ đã gõ."
+
 #: src/ngosen-config.h:240
 msgid "Use oà, uý (Instead Of òa, úy)"
 msgstr "Bỏ dấu kiểu mới (oà, uý)"

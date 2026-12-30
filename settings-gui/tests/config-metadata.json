@@ -386,6 +386,13 @@
     {}
    ],
    [
+    "DropExtraKeys",
+    "Boolean",
+    "Drop keys typed after a finished word",
+    "True",
+    {}
+   ],
+   [
     "TrayIconSize",
     "Enum",
     "Tray Icon Size",

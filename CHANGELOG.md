@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- **Bỏ phím gõ thừa sau từ** ở **Nâng cao → Sửa chữ**: tắt thì `víd`, `côngty`, `nhưg` giữ nguyên khi bấm Space. Mặc định bật, như trước nay. (#1774)
+
 ### Sửa
 
 - Kiểu gõ Telex: gõ đúp phím dấu để bỏ dấu trong từ tiếng Anh nay ra đúng từ thường dùng. Gõ `casse` ra `case`, `bussy` ra `busy`, trước đây vẫn ra `casse`, `bussy`. (#1775)

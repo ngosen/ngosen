@@ -14,6 +14,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Kiểu gõ Telex: gõ đúp phím dấu để bỏ dấu trong từ tiếng Anh nay ra đúng từ thường dùng. Gõ `casse` ra `case`, `bussy` ra `busy`, trước đây vẫn ra `casse`, `bussy`. (#1775)
 
+### Thay đổi
+
+- Hai mục dễ nhầm trong cài đặt có tên mới: **Sửa lỗi trượt phím** (trước là Sửa chữ gõ sai) và **Giữ nguyên từ không phải tiếng Việt** (trước là Tự khôi phục từ gõ sai). Cài đặt của bạn giữ nguyên. (#1770)
+
 ## [1.23.3-1] — 29/12/2026
 Sửa tiếp được chữ trước sau khi xoá lùi trong terminal, và trong VS Code, Sublime Text trên GNOME Wayland; sửa lại được dấu khi lỡ bỏ nhầm.
 Tải ở [ngosen-1.23.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.3-1).
@@ -31,10 +35,6 @@ Tải ở [ngosen-1.23.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 - Telex và VNI, bấm Backspace ngay sau dấu cách để sửa dấu: lỡ bỏ nhầm dấu thì nay bỏ lại được. Trước đây `được` sửa thành dấu huyền rồi sửa lại dấu nặng ra `duơcfj`. (#1764, #1767)
 - **Gõ Sen** trên KDE Plasma 6 (Wayland): lỡ gõ thêm rồi xoá lùi về chữ trước thì nay sửa tiếp được trong terminal như Konsole, kitty. Cần đăng nhập lại sau khi cập nhật; máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. (#1763)
 - Xoá lùi về chữ trước rồi gõ phím dấu nay đổi được dấu cả khi tắt **Cứu dấu**: `banf b`, xoá hai lần, gõ `s` ra `bán`. Cảm ơn @os-hoanghv. (#1766)
-
-### Thay đổi
-
-- Hai mục dễ nhầm trong cài đặt có tên mới: **Sửa lỗi trượt phím** (trước là Sửa chữ gõ sai) và **Giữ nguyên từ không phải tiếng Việt** (trước là Tự khôi phục từ gõ sai). Cài đặt của bạn giữ nguyên. (#1770)
 
 ## [1.23.2-1] — 28/12/2026
 Sửa lỗi Gõ Sen trên X11 và trong Ghostty, lỗi gõ đường dẫn trong Nautilus, lỗi gõ dấu trong Minecraft Java, lỗi Backspace trong terminal và hai lỗi gõ tắt.

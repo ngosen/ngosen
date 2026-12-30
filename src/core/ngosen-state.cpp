@@ -1247,6 +1247,9 @@ namespace ngosen {
                 sendHeldBackspaces();
             else
                 giveUpHeldBackspaces();
+        } else if (!keyEvent.isRelease() && !keyEvent.isModifier() && !typesText(keyEvent, keyEvent.sym())) {
+            // GNOME Shell would play a shortcut kept back without its modifiers.
+            giveUpHeldBackspaces();
         }
         if (keyEvent.isRelease() && passedLetter_ && passedLetter_->key == keyCount_ && host_->keyText(keyEvent.sym()) == passedLetter_->text)
             passedLetter_->released = true;

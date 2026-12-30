@@ -11414,6 +11414,14 @@ namespace {
             return false;
         });
         check(text == "12345 duơcf", "GNOME Shell: another app taking over the field drops the edit", text);
+        bool passedOn = false;
+        text          = erase(100, 20000, [&passedOn](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            ngosen::test::FakeKey copy('c', false, ngosen::modifier::Ctrl, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(copy);
+            passedOn = !copy.accepted();
+            return false;
+        });
+        check(text == "12345 duơcf" && passedOn, "GNOME Shell: a shortcut before Backspace is up goes straight to the app", text);
         const auto moveOnly = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.moveCursor(5);
             return false;

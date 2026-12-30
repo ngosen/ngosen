@@ -11389,6 +11389,15 @@ namespace {
             return false;
         });
         check(text == "12345x duơcf", "GNOME Shell: a click and a key before the release drop the edit", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            const auto            time = static_cast<uint32_t>(ngosen::monotonicUs() / 1000);
+            ngosen::test::FakeKey ctrl(ngosen::key::Control_L, false, 0, time);
+            state.keyEvent(ctrl);
+            ngosen::test::FakeKey up(ngosen::key::BackSpace, true, ngosen::modifier::Ctrl, time);
+            state.keyEvent(up);
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: nothing is erased once Ctrl is down too", text);
         text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.type('m');
             return false;

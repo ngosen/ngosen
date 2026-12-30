@@ -1242,7 +1242,10 @@ namespace ngosen {
         if (!keyEvent.isModifier())
             notePressOrRelease(keyEvent);
         if (ngosen::key::isBackspace(keyEvent.sym())) {
-            if (keyEvent.isRelease())
+            // With Ctrl down ours would erase whole words.
+            if (keyEvent.isRelease() && keyEvent.hasModifier())
+                dropHeldBackspaces();
+            else if (keyEvent.isRelease())
                 sendHeldBackspaces();
             else
                 giveUpHeldBackspaces();

@@ -711,6 +711,35 @@ fn tab_expands_a_macro_key_typed_on_a_reopened_word() {
 }
 
 #[test]
+fn enter_expands_the_macro_shown_on_a_reopened_word() {
+    let mut t = telex();
+    let macros = [("thoc2", "keys"), ("thóc2", "shown")];
+    t.set_macros(Some(&Macros::new(macros, true)));
+    t.reopen_committed("thóc");
+    assert_eq!(typed(&mut t, "2⏎").trim_end(), "shown");
+}
+
+#[test]
+fn an_english_word_after_a_digit_still_shows_its_keys() {
+    let mut t = telex();
+    t.reopen_committed("việt");
+    assert_eq!(typed(&mut t, "2book "), "việt2book ");
+}
+
+#[test]
+fn backspace_commits_what_it_leaves_shown() {
+    let mut t = typing(Settings {
+        input_method: "Telex + VNI".to_string(),
+        restore_non_vietnamese: false,
+        ..Settings::default()
+    });
+    t.reopen_committed("quận");
+    typed(&mut t, "2as⌫");
+    let shown = t.preedit().to_string();
+    assert_eq!(typed(&mut t, " "), format!("{shown} "));
+}
+
+#[test]
 fn a_word_reopened_with_a_digit_shows_its_own_tone() {
     let mut t = telex();
     t.reopen_committed("thóc");

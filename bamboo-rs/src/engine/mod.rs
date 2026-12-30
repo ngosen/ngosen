@@ -1185,7 +1185,11 @@ impl BambooEngine {
     /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
         let shown = self.get_preedit_string();
-        if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
+        if self.kept.is_some()
+            || self.keys_by_context
+            || shown == self.raw_text()
+            || self.is_rebuilt_word_with_digits()
+        {
             return shown;
         }
         if let Some(word) = self.short_word() {

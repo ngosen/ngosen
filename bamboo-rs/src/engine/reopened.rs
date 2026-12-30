@@ -74,17 +74,23 @@ impl BambooEngine {
             return;
         };
         let keys = self.raw_text();
-        let is_number = (keys.strip_prefix(&word.keys))
-            .is_some_and(|more| more.len() > 1 && more.chars().all(|c| c.is_ascii_digit()));
-        if !is_number && !self.is_rebuilt_word_with_digits() {
-            self.note_rebuilt_word(&self.get_preedit_string());
+        let more = keys.strip_prefix(&word.keys).unwrap_or_default();
+        let is_number = more.len() > 1 && more.chars().all(|c| c.is_ascii_digit());
+        let shown = self.get_preedit_string();
+        let digit_is_text = more.starts_with(|c: char| c.is_ascii_digit())
+            && shown.starts_with(&format!("{}{}", word.shown, &more[..1]));
+        if !is_number && !digit_is_text && !self.is_rebuilt_word_with_digits() {
+            self.note_rebuilt_word(&shown);
         }
     }
 
     /// The word rebuilt from its letters and what follows its first digit: showing the keys
     /// instead would lose its tone.
     pub(super) fn rebuilt_word_with_digits(&self) -> Option<String> {
-        let word = self.rebuilt.as_ref().filter(|_| self.keys_guessed)?;
+        let word = self
+            .rebuilt
+            .as_ref()
+            .filter(|_| self.keys_guessed && self.auto_non_vn_restore)?;
         let keys = self.raw_text();
         let more = keys.strip_prefix(&word.keys)?;
         let is_digit = |c: char| c.is_ascii_digit();

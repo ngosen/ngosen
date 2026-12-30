@@ -67,6 +67,20 @@ impl BambooEngine {
         });
     }
 
+    /// The keys that changed the word are no text to keep after it. Digits wait for another key,
+    /// since two of them make a number.
+    pub(super) fn note_change_to_rebuilt_word(&mut self, key: char) {
+        let Some(word) = self.rebuilt.as_ref().filter(|_| !key.is_ascii_digit()) else {
+            return;
+        };
+        let keys = self.raw_text();
+        let is_number = (keys.strip_prefix(&word.keys))
+            .is_some_and(|more| more.len() > 1 && more.chars().all(|c| c.is_ascii_digit()));
+        if !is_number && !self.is_rebuilt_word_with_digits() {
+            self.note_rebuilt_word(&self.get_preedit_string());
+        }
+    }
+
     /// The word rebuilt from its letters and what follows its first digit: showing the keys
     /// instead would lose its tone.
     pub(super) fn rebuilt_word_with_digits(&self) -> Option<String> {
@@ -74,7 +88,8 @@ impl BambooEngine {
         let keys = self.raw_text();
         let more = keys.strip_prefix(&word.keys)?;
         let is_digit = |c: char| c.is_ascii_digit();
-        (word.shown.contains(is_digit) || more.starts_with(is_digit))
+        let digit_was_tone_key = !more.is_empty() && word.keys.contains(is_digit);
+        (word.shown.contains(is_digit) || more.starts_with(is_digit) || digit_was_tone_key)
             .then(|| format!("{}{more}", word.shown))
     }
 

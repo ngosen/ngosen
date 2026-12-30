@@ -1000,7 +1000,11 @@ impl BambooEngine {
 
     /// The text of the user's own macro that the word being typed is a key of.
     fn typed_macro_text(&self) -> Option<String> {
-        match self.expansion_of(&self.macro_word(), None)? {
+        let shown = self.macro_word();
+        let word = (self.typed_macro_key(&shown))
+            .filter(|_| self.is_rebuilt_word_with_digits())
+            .unwrap_or(shown);
+        match self.expansion_of(&word, None)? {
             (text, Expansion::Macro) => Some(text),
             _ => None,
         }
@@ -1197,7 +1201,7 @@ impl BambooEngine {
         let typed = keys.rsplit(' ').next().unwrap_or_default();
         let counts = || {
             self.field_holds_keys
-                || self.is_rebuilt_word_with_digits()
+                || self.is_rebuilt_word_with_digits() && !self.is_own_macro(word)
                 || !self.auto_non_vn_restore
                     && !self.is_own_macro(word)
                     && self.spells_no_vietnamese()
@@ -1745,6 +1749,7 @@ impl BambooEngine {
         if !self.preeditor.can_process_key(key) {
             self.finish_short_word();
         }
+        self.note_change_to_rebuilt_word(key);
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1785,6 +1790,7 @@ impl BambooEngine {
             return self.appending_key_text(key, old_text).into();
         }
         let composed = self.shown_by_rules();
+        self.note_change_to_rebuilt_word(key);
         let text = if self.keys_by_context {
             self.raw_text()
         } else {
@@ -2486,7 +2492,6 @@ impl BambooEngine {
             let mut left = self.get_preedit_string();
             left.pop();
             self.rebuild_preedit(&left);
-            self.note_rebuilt_word(&left);
             self.syllable_meant = true;
             self.update_preedit(&left);
             return true;
@@ -3818,7 +3823,6 @@ impl BambooEngine {
             d.reset();
         }
         self.rebuild_preedit(text);
-        self.note_rebuilt_word(text);
         self.erasing = None;
         self.erase_seen = true;
         // Text from the field was not typed over the word erased.
@@ -3864,6 +3868,7 @@ impl BambooEngine {
         self.kept_before_own = None;
         self.kept = None;
         self.unmarked = None;
+        self.rebuilt = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
             // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.
@@ -3876,6 +3881,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
         self.settle_keys();
+        self.note_rebuilt_word(text);
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

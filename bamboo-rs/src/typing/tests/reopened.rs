@@ -693,6 +693,50 @@ fn a_macro_key_ending_in_a_digit_works_on_a_reopened_word() {
 }
 
 #[test]
+fn the_macro_shown_on_a_reopened_word_wins_over_its_keys() {
+    let mut t = telex();
+    let macros = [("thoc2", "keys"), ("thóc2", "shown")];
+    t.set_macros(Some(&Macros::new(macros, true)));
+    assert_eq!(reopening(&mut t, "thocs␣2 "), "shown ");
+}
+
+#[test]
+fn tab_expands_a_macro_key_typed_on_a_reopened_word() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("thoc2", "example")], true)));
+    t.reopen_committed("thóc");
+    t.key(Key::Char('2'));
+    assert!(t.engine.process_key_event(crate::engine::KEY_TAB, 0));
+    assert_eq!(t.take_commit(), "example");
+}
+
+#[test]
+fn a_word_reopened_with_a_digit_shows_its_own_tone() {
+    let mut t = telex();
+    t.reopen_committed("thóc");
+    t.reset();
+    t.reopen_committed("thọc2");
+    assert_eq!(t.preedit(), "thọc2");
+}
+
+#[test]
+fn a_tone_key_used_on_a_reopened_word_is_no_digit_later() {
+    let mut t = typing(Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    });
+    t.reopen_committed("việt");
+    typed(&mut t, "1");
+    assert_eq!(t.preedit(), "viết");
+    typed(&mut t, "x");
+    assert_eq!(t.preedit(), "viếtx");
+    let mut t = telex();
+    t.reopen_committed("việt");
+    typed(&mut t, "s2025");
+    assert_eq!(t.preedit(), "viết2025");
+}
+
+#[test]
 fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
     let mut t = telex();
     assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");

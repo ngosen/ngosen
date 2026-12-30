@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.4-1] — 31/12/2026
+Bỏ dấu trong thanh địa chỉ Chrome, Brave trên GNOME phần lớn hiện ngay; giữ dấu khi gõ số sau chữ vừa xoá lùi về; sửa lỗi thừa chữ trong kitty và Konsole.
+Tải ở [ngosen-1.23.4-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.4-1).
+
 ### Thêm
 
 - Tắt được việc tự bỏ phím thừa và thêm space khi bấm Space, với mọi từ, như `víd` ra `ví`, ở **Nâng cao → Sửa chữ → Tự bỏ phím thừa và thêm space**. Mặc định vẫn bật. (#1777)

@@ -1,11 +1,11 @@
-Version 1.23.3 phát hành ngày 29/12/2026. Bản này sửa lỗi gõ tiếng Việt.
+Version 1.23.4 phát hành ngày 31/12/2026. Bản này sửa lỗi gõ, nhất là trên GNOME và trong terminal.
 
-- **Gõ Sen** trong terminal, ở dấu nhắc lệnh và khung chat của Claude Code, Codex, nay sửa tiếp được chữ trước sau khi lỡ gõ thêm rồi xoá lùi. Gõ `banf b`, xoá hai lần, gõ `s` ra `bán`. Có trên X11, GNOME Wayland và KDE Plasma 6 Wayland. Trên GNOME 50.0–50.3 và Ubuntu 24.04 cần bật extension. Trên KDE cần đăng nhập lại sau khi cập nhật, và máy có màn hình cảm ứng hoặc bút vẽ thì chưa có. Trong Vim vẫn như cũ (#1754, #1760, #1763).
-- Trên GNOME Wayland, **Gõ Sen** trong Sublime Text và VS Code cũng sửa tiếp được chữ trước sau khi xoá lùi (#1746, #1749).
-- Khi tắt **Cứu dấu**, xoá lùi về chữ trước rồi gõ phím dấu nay vẫn đổi được dấu. Cảm ơn os-hoanghv đã gửi bản vá (#1766).
-- Với Telex và VNI, bấm Backspace ngay sau dấu cách để sửa dấu mà lỡ bỏ nhầm thì nay sửa lại được. Trước đây `được` có thể thành `duơcfj` (#1764, #1767).
-- Gõ mật khẩu trong GNOME Terminal trên GNOME Wayland, như khi chạy `sudo`, nay giữ nguyên phím bạn gõ (#1754).
-- Khung `Ngó Sen (Telex)` không còn nằm lại trên màn hình. Trên GNOME Wayland có màn hình cảm ứng, chạm sang chỗ khác rồi gõ tiếp không còn sửa nhầm chữ; cần đăng nhập lại sau khi cập nhật (#1757, #1759).
+- **Gõ Sen** trong thanh địa chỉ Chrome, Brave trên GNOME: bỏ dấu nay phần lớn hiện ngay. Trước đây lần nào chữ cũng bị thiếu một thoáng (#1792).
+- Trong terminal và các app không báo chữ cho bộ gõ, quay lại từ bằng Backspace rồi gõ số nay giữ nguyên dấu: từ `việt` gõ tiếp `2026` ra `việt2026` (#1784, #1788).
+- Trên GNOME, gõ nhầm dấu rồi bấm Backspace trong kitty, Konsole không còn thừa chữ như `duơcfđược`. Sublime Text cài bằng Snap hoặc Flatpak nay sửa tiếp được chữ trước sau khi xoá lùi (#1783, #1779).
+- Telex: gõ đúp phím dấu trong từ tiếng Anh ra đúng từ thường dùng, như `casse` ra `case` (#1775).
+- Phím chuyển `Ctrl+Shift`: giữ Ctrl rồi bấm Shift nhiều lần để chuyển Anh/Việt qua lại (#1791).
+- Tắt được việc tự bỏ phím thừa và thêm space ở **Nâng cao → Sửa chữ → Tự bỏ phím thừa và thêm space** (#1777).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,18 +41,19 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.3-1 được test bằng cách gõ tự động ở chế độ Gõ Sen, bằng Telex và VNI.
+Version 1.23.4-1 được test bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
 
 **Đúng**
 
-- Linux Mint 22 (Cinnamon, X11): GNOME Terminal, VS Code, Teams, và Sublime Text khi tắt **Sửa chữ gõ sai**.
-- Ubuntu 26.04 (GNOME, Wayland): GNOME Terminal, Ptyxis, VS Code, và ô mật khẩu trong GNOME Terminal.
-- CachyOS (KDE Plasma 6, Wayland): Konsole. Bấm chuột sang chỗ khác rồi xoá lùi cũng không sửa nhầm chữ.
+- Chrome: thanh địa chỉ và ô nhập trong trang web, giữ Ctrl bấm Shift nhiều lần, bật và tắt **Tự bỏ phím thừa và thêm space**.
+- Brave: thanh địa chỉ.
+- GNOME Terminal: gõ số sau khi quay lại từ, bằng Telex và VNI.
+- kitty, Konsole: gõ nhầm dấu rồi bấm Backspace.
 
 **Lỗi còn lại**
 
-- kitty: vừa mở cửa sổ, chữ đầu tiên có thể chưa sửa tiếp được. Trên GNOME Wayland, gõ nhầm dấu rồi bấm Backspace thật nhanh có thể thừa chữ, như `duơcfđược`; version trước cũng vậy.
-- Khi bật **Sửa chữ gõ sai**, chữ bị bỏ nhầm dấu tự về như cũ lúc bấm dấu cách. Nếu xoá lùi rồi bỏ lại dấu lần nữa thì có thể ra `duocfj`. Đã gặp trong Sublime Text.
+- Thanh địa chỉ Chrome, Brave trên GNOME vẫn có lúc thiếu chữ khoảng 0,1–0,2 giây: khi địa chỉ web gợi ý hiện ngay từ chữ đầu, ngay sau khi bấm Backspace, hoặc khi gõ rất nhanh.
+- kitty trên KDE: vừa mở cửa sổ, chữ đầu tiên có thể chưa sửa tiếp được.
 - Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Lỗi này có từ bản trước.
 
-Chưa test màn hình cảm ứng thật, Sublime Text trên GNOME Wayland với gói của version này, các distro khác và máy ARM.
+Version này chưa gõ thử trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.

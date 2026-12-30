@@ -360,9 +360,10 @@ namespace fcitx {
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
-        bool     toggleTapArmed_  = false;
-        uint64_t toggleTapTime_   = 0;
-        bool     retypeOnRelease_ = false;
+        bool     toggleTapArmed_       = false;
+        bool     toggleTapIsCtrlShift_ = false;
+        uint64_t toggleTapTime_        = 0;
+        bool     retypeOnRelease_      = false;
         // When the desktop shortcut last called, and what it was told.
         uint64_t                         shortcutCallTime_ = 0;
         std::optional<bool>              shortcutAnswer_;

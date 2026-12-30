@@ -372,6 +372,12 @@ int main() {
     keys.send(*notes, fcitx::Key(FcitxKey_a, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
     keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, fcitx::KeyState::Alt), true);
     check(realMode.load() == beforeThree, "a key pressed before they come up cancels the switch", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, fcitx::KeyStates{fcitx::KeyState::Ctrl_Alt_Shift}), true);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == beforeThree, "Ctrl+Alt+Shift waits for Ctrl with Alt up first", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_a, ctrl), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Control_L, ctrl), true);
     engine.setConfig(preedit);
     keys.focus(*notes);
     keys.tap(*notes, "F12");

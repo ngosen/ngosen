@@ -220,6 +220,11 @@ namespace ngosen {
             key_report_.timer.reset();
             dropReplacementAfterFocusLoss();
         }
+        if (heldBackspaces_ > 0) {
+            heldBackspaces_ = 0;
+            held_backspace_timer_.reset();
+            dropReplacementAfterFocusLoss();
+        }
         if (split_edit_.pending) {
             split_edit_.pending = false;
             split_edit_.timer.reset();

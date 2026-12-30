@@ -665,6 +665,11 @@ namespace ngosen {
         void                           dropTextAfterFocusLoss();
         void                           dropReplacementText(const char* reason);
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        std::unique_ptr<ngosen::Timer> held_backspace_timer_;
+        int                            heldBackspaces_ = 0; ///< backspaces to forward once the user lets go of Backspace
+        bool                           editKeyIsHeldInShell() const;
+        void                           sendHeldBackspaces();
+        void                           waitForForwardedBackspaces(int count);
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;

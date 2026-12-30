@@ -11305,6 +11305,24 @@ namespace {
 } // namespace
 
 namespace {
+    // Backspace after a wrong tone gives the word back, which takes backspaces of ours while the user's is down.
+    void testHeldBackspaceThroughGnomeShell() {
+        ngosen::test::FakeResources resources;
+        Field                       field = makeField("ibus", false, "kitty.desktop");
+        field.relayedByShell              = true;
+        for (const int holdMs : {12, 100}) {
+            for (const auto& [typed, want] :
+                 std::vector<std::pair<std::string, std::string>>{{"dduowcj <f<", "được"}, {"dduowcj <f< nam ", "được nam "}, {"nguowif <s<", "người"}, {"dduowcj <f<<", "đượ"}}) {
+                std::vector<uint32_t> keys;
+                for (const char c : typed)
+                    keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                const ngosen::test::AppQuirks shell{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true};
+                const std::string             text = ngosen::test::typeInApp(resources, field, shell, keys, std::vector<int>(keys.size(), 100));
+                check(text == want, "GNOME Shell: " + typed + " with keys held " + std::to_string(holdMs) + " ms", text);
+            }
+        }
+    }
+
     // The app deletes one character of keys shown as typed, while the engine may compose what is left.
     void testBackspaceIntoKeysShownAsTyped() {
         ngosen::test::FakeResources resources;
@@ -11854,6 +11872,7 @@ namespace {
 }
 
 int main() {
+    testHeldBackspaceThroughGnomeShell();
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();

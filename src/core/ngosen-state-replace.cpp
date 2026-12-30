@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <algorithm>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -1860,9 +1861,34 @@ namespace ngosen {
                 sendPendingXimBackspaces();
                 return false;
             });
+        } else if (editKeyIsHeldInShell()) {
+            heldBackspaces_       = count;
+            held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldEnterReleaseWaitUs, 1000, [this](ngosen::Timer&) {
+                sendHeldBackspaces();
+                return false;
+            });
+            return;
         } else {
             forwardBackspaces(count);
         }
+        waitForForwardedBackspaces(count);
+    }
+
+    // GNOME Shell drops a key forwarded while the user holds that key down.
+    bool TypingState::editKeyIsHeldInShell() const {
+        return ngosen::keepsLastEditPerTurn(host_->field()) && ngosen::key::isBackspace(replacement_key_.sym) &&
+            std::any_of(pressedKeys_.begin(), pressedKeys_.end(), ngosen::key::isBackspace);
+    }
+
+    void TypingState::sendHeldBackspaces() {
+        const int count = std::exchange(heldBackspaces_, 0);
+        if (count == 0 || !is_deleting_.load(std::memory_order_acquire))
+            return;
+        forwardBackspaces(count);
+        waitForForwardedBackspaces(count);
+    }
+
+    void TypingState::waitForForwardedBackspaces(int count) {
         NGOSEN_INFO("Forward " + std::to_string(count) + " backspaces");
         // If the copy never showed the word, a report from before its last key looks like one after the backspaces.
         backspacesForUnseenWord_ = host_->field().frontend == "wayland_v2" && sinceFocus_.seenText && host_->surrounding().isValid() &&

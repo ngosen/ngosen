@@ -1241,6 +1241,10 @@ namespace ngosen {
             lockedWord_.reset();
         if (!keyEvent.isModifier())
             notePressOrRelease(keyEvent);
+        if (keyEvent.isRelease() && heldBackspaces_ > 0 && ngosen::key::isBackspace(keyEvent.sym())) {
+            held_backspace_timer_.reset();
+            sendHeldBackspaces();
+        }
         if (keyEvent.isRelease() && passedLetter_ && passedLetter_->key == keyCount_ && host_->keyText(keyEvent.sym()) == passedLetter_->text)
             passedLetter_->released = true;
         // Counted first, so a replacement this key starts does not count it as a later key.

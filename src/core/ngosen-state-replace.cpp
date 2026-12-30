@@ -868,9 +868,10 @@ namespace ngosen {
         // Chromium's address bar under GNOME reports nothing after our backspaces, so each wait for them runs
         // out. It ignores a deletion only while it shows a suggestion after the cursor. A session where GNOME
         // Shell names no app can drop every deletion (#816).
-        const bool noSuggestion = surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
-        const bool plainAddress = isAddressBar(surrounding) && field.relayedByShell && !ngosen::namesNoApp(field) && noSuggestion;
-        if (isAddressBar(surrounding) && !plainAddress)
+        const bool addressBar = isAddressBar(surrounding);
+        const bool plainAddress =
+            addressBar && field.relayedByShell && !ngosen::namesNoApp(field) && surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
+        if (addressBar && !plainAddress)
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.

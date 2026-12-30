@@ -11310,8 +11310,8 @@ namespace {
         Field sublime            = makeField("dbus", true, "sublime_text");
         sublime.preedit          = false;
         sublime.keyEventOrderFix = true;
-        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                 {"dduowcj \bf \bj \n", "được \n"}, {"nguowif \bs \bf \n", "người \n"}, {"vieetj \br \bj \n", "việt \n"}}) {
+        for (const auto& [keys, want] :
+             std::vector<std::pair<std::string, std::string>>{{"dduowcj \bf \bj \n", "được \n"}, {"nguowif \bs \bf \n", "người \n"}, {"vieetj \br \bj \n", "việt \n"}}) {
             bool        learned = false;
             std::string typed, all;
             for (int round = 0; round < 6; ++round) {

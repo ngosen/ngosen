@@ -159,9 +159,19 @@ int main() {
     keys.send(*gedit, fcitx::Key(FcitxKey_Control_L), false);
     keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
     keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
-    check(realMode.load() == ngosen::Mode::Off, "Ctrl+Shift waits for Ctrl to come up", modeName(realMode.load()));
+    check(realMode.load() == ngosen::Mode::Sen, "Ctrl+Shift switches as Shift comes up", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == ngosen::Mode::Off, "Shift tapped again with Ctrl held switches back", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_T, both), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_T, both), true);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == ngosen::Mode::Off, "Ctrl+Shift+T after a tap does not switch", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
     keys.send(*gedit, fcitx::Key(FcitxKey_Control_L, ctrl), true);
-    check(realMode.load() == ngosen::Mode::Sen, "Ctrl+Shift switches to Vietnamese", modeName(realMode.load()));
+    check(realMode.load() == ngosen::Mode::Sen, "Ctrl coming up does not switch again", modeName(realMode.load()));
     check(savedConfig().find("VietnameseOn=True") != std::string::npos, "the choice is saved", savedConfig());
 
     // fcitx5 leaves the default toggle key out of the file the engine saved.

@@ -1963,10 +1963,12 @@ namespace fcitx {
         if (keyEvent.isRelease()) {
             if (!key.isModifier())
                 return false;
-            // Wait for the last one, or the retype's XTEST backspaces reach the app as Ctrl+BackSpace.
-            if (otherModifierHeld(key))
+            const bool otherHeld = otherModifierHeld(key);
+            // Shift switches as it comes up, so tapping it again with Ctrl still held switches back.
+            const bool isShift = key.sym() == FcitxKey_Shift_L || key.sym() == FcitxKey_Shift_R;
+            if (otherHeld && !(toggleTapArmed_ && isShift))
                 return false;
-            if (retypeOnRelease_) {
+            if (retypeOnRelease_ && !otherHeld) {
                 retypeOnRelease_ = false;
                 stateFor(keyEvent.inputContext())->offerRetype();
             }
@@ -1980,7 +1982,9 @@ namespace fcitx {
             if (now(CLOCK_MONOTONIC) - toggleTapTime_ > holdLimitUs && !instance_->globalConfig().checkModifierOnlyKeyTimeout(toggleTapTime_))
                 return false;
 #endif
-            toggleVietnamese(keyEvent.inputContext());
+            // Wait for the last modifier, or the retype's XTEST backspaces reach the app as Ctrl+BackSpace.
+            retypeOnRelease_ = realMode == NgoSenMode::Off && otherHeld;
+            toggleVietnamese(keyEvent.inputContext(), !otherHeld);
             return true;
         }
         if (!isToggleKey(key)) {

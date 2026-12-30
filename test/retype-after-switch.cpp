@@ -198,6 +198,41 @@ int main() {
     offer = switchWithCtrlSpace();
     check(offer == "abc vieetj → abc việt", "a dropped offer is not offered with later English", offer);
 
+    // Ctrl+Shift switches as Shift comes up, with Ctrl still down.
+    fcitx::RawConfig ctrlShift;
+    ctrlShift.setValueByPath("ToggleKey/0", "Control+Shift_L");
+    ctrlShift.setValueByPath("VietnameseOn", "False");
+    engine.setConfig(ctrlShift);
+    auto draft = std::make_unique<TestInputContext>(&testInstance.instance, "kwrite");
+    draft->setCapabilityFlags(fcitx::CapabilityFlag::SurroundingText);
+    draft->focusIn();
+    fcitx::InputContextEvent draftFocus(draft.get(), fcitx::EventType::InputContextFocusIn);
+    engine.activate(entry, draftFocus);
+    if (realMode.load() != ngosen::Mode::Off)
+        pressCtrlShift(engine, entry, *draft);
+    check(realMode.load() == ngosen::Mode::Off, "the field starts in English", "Vietnamese");
+    typeInEnglish(engine, entry, *draft, "abc tieengs");
+    const fcitx::KeyStates both{fcitx::KeyState::Ctrl, fcitx::KeyState::Shift};
+    const auto             press = [&](fcitx::Key key, bool release) {
+        fcitx::KeyEvent event(draft.get(), key, release);
+        engine.keyEvent(entry, event);
+    };
+    const auto tapShift = [&] {
+        press(fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+        press(fcitx::Key(FcitxKey_Shift_L, both), true);
+    };
+    press(fcitx::Key(FcitxKey_Control_L), false);
+    tapShift();
+    check(realMode.load() != ngosen::Mode::Off, "Shift coming up switches to Vietnamese", "English");
+    check(offerShown(*draft) == "(no offer)", "Ctrl+Shift waits for Ctrl to come up before offering", offerShown(*draft));
+    tapShift();
+    press(fcitx::Key(FcitxKey_Control_L, ctrl), true);
+    check(offerShown(*draft) == "(no offer)", "a second Shift tap back to English offers nothing", offerShown(*draft));
+    press(fcitx::Key(FcitxKey_Control_L), false);
+    tapShift();
+    press(fcitx::Key(FcitxKey_Control_L, ctrl), true);
+    check(offerShown(*draft) == "abc tieengs → abc tiếng", "Ctrl+Shift offers once Ctrl is up", offerShown(*draft));
+
     // GNOME relays every app through one field and reports which app has focus.
     engine.setConfig(config);
     auto                     shared = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");

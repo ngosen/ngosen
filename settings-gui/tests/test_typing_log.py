@@ -90,6 +90,29 @@ class ParseTest(unittest.TestCase):
         test = typing_log.parse("x", HEADER)
         self.assertEqual((test.program, test.verdict), ("", UNKNOWN))
 
+    def test_last_word_still_underlined_is_right(self):
+        test = typing_log.parse(
+            "x",
+            log(
+                KATE,
+                '3.0\tpreedit\t"dấu"\n',
+                '4.0\tapp\t"Tiếng Việt có |" cursor=14 anchor=14 length=14\n',
+            ),
+        )
+        self.assertEqual(test.verdict, RIGHT)
+
+    def test_text_of_another_field_stays_out_of_a_right_result(self):
+        test = typing_log.parse(
+            "x",
+            log(
+                KATE,
+                '4.0\tapp\t"Tiếng Việt có dấu|" cursor=17 anchor=17 length=17\n',
+                '5.0\tapp\t"private note|" cursor=12 anchor=12 length=12\n',
+            ),
+        )
+        self.assertEqual(test.verdict, RIGHT)
+        self.assertNotIn("private", test.summary())
+
 
 class LatestLogTest(unittest.TestCase):
     def test_picks_the_newest_typing_log(self):

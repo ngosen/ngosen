@@ -34,7 +34,8 @@ class AppTest:
         if self.failed_presses:
             erase += f" ({self.failed_presses} key presses failed)"
         line = f"{self.program or '?'} ({self.frontend or '?'}) {flags}; erased with: {erase}"
-        if self.app_text:
+        # A right result says enough; the text around the sample may be private.
+        if self.app_text and self.verdict != RIGHT:
             line += f'; app text: "{self.app_text}"'
         return f"{line}; result: {self.verdict}"
 
@@ -71,17 +72,24 @@ def parse(path, text):
     test.surrounding = fields.get("surrounding") == "1"
     test.preedit = fields.get("preedit") == "1"
     test.mode = fields.get("mode", "")
+    underlined = ""
     for kind, detail in events[starts[-1] + 1 :]:
         if kind == "delete" or kind == "press" or (kind == "forward" and detail.endswith("down")):
             test.deletions[kind] = test.deletions.get(kind, 0) + 1
             test.failed_presses += kind == "press" and detail.endswith("failed")
+        elif kind == "preedit":
+            underlined = detail.strip('"')
+        elif kind == "commit":
+            underlined = ""
         elif kind == "app":
             match = re.match(r'"(.*)" cursor=', detail)
             # An empty field says nothing: chat apps clear it once the message is sent.
             if match and match.group(1).replace("|", "").strip():
                 test.app_text = match.group(1)
-                if SAMPLE in test.app_text.replace("|", ""):
-                    test.verdict = RIGHT
+        # An app leaves the word still underlined out of its text; it belongs at the cursor.
+        if SAMPLE in test.app_text.replace("|", underlined):
+            test.verdict = RIGHT
+            break
     if test.app_text and test.verdict != RIGHT:
         test.verdict = WRONG
     return test

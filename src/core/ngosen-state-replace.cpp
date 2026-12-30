@@ -1862,6 +1862,7 @@ namespace ngosen {
                 return false;
             });
         } else if (editKeyIsHeldInShell()) {
+            heldAt_               = host_->surrounding();
             heldBackspaces_       = count;
             held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldBackspaceWaitUs, 1000, [this](ngosen::Timer&) {
                 giveUpHeldBackspaces();
@@ -1881,7 +1882,12 @@ namespace ngosen {
     }
 
     bool TypingState::cursorMayHaveMoved() const {
-        return needEngineReset.load() || g_mouse_clicked.load(std::memory_order_acquire);
+        if (needEngineReset.load() || g_mouse_clicked.load(std::memory_order_acquire))
+            return true;
+        // A late report of the word itself moves the cursor by no more than the word.
+        const Surrounding now = host_->surrounding();
+        return heldBackspaces_ > 0 && now.isValid() && heldAt_.isValid() &&
+            std::max(now.cursor(), heldAt_.cursor()) - std::min(now.cursor(), heldAt_.cursor()) > static_cast<unsigned int>(heldBackspaces_);
     }
 
     void TypingState::sendHeldBackspaces() {

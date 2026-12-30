@@ -11325,12 +11325,14 @@ namespace {
 
     // What comes while the edit waits for the user to let go of Backspace.
     void testHeldBackspaceInterrupted() {
-        const auto erase = [](int holdMs, uint64_t afterUs, const std::function<bool(ngosen::test::FakeApp&, ngosen::TypingState&)>& act) {
+        const auto erase = [](int holdMs, uint64_t afterUs, const std::function<bool(ngosen::test::FakeApp&, ngosen::TypingState&)>& act, bool reports = false) {
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
             FakeLoop      loop;
             FakeResources resources;
-            Field         field          = makeField("ibus", false, "kitty.desktop");
+            Field         field = makeField("ibus", reports, "kitty.desktop");
+            // An address bar reports its text, yet takes backspaces.
+            field.url                    = reports;
             field.relayedByShell         = true;
             auto                   owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
             ngosen::test::FakeApp* app   = owned.get();
@@ -11398,6 +11400,21 @@ namespace {
             return false;
         });
         check(text == "12345 duơcf", "GNOME Shell: nothing is erased once Ctrl is down too", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& /*app*/, ngosen::TypingState& state) {
+            const auto            time = static_cast<uint32_t>(ngosen::monotonicUs() / 1000);
+            ngosen::test::FakeKey letter('M', false, ngosen::modifier::Shift, time);
+            state.keyEvent(letter);
+            ngosen::test::FakeKey up(ngosen::key::BackSpace, true, ngosen::modifier::Shift, time);
+            state.keyEvent(up);
+            return false;
+        });
+        check(text == "12345 duơcfM", "GNOME Shell: a capital typed before Backspace is up is kept", text);
+        const auto moveOnly = [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.moveCursor(5);
+            return false;
+        };
+        text = erase(100, 20000, moveOnly, true);
+        check(text == "12345 duơcf", "GNOME Shell: a move only the app reports drops the edit", text);
         text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.type('m');
             return false;

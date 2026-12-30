@@ -34,10 +34,11 @@ namespace ngosen {
     }
 
     void TerminalReadWatch::restart(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
-        if (fd_ < 0)
-            fd_ = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
-        collect(nowUs);
         // A closed terminal's number may be in use again, so each one is watched anew.
+        if (fd_ >= 0)
+            close(fd_);
+        fd_            = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+        lastCollectUs_ = nowUs;
         watched_.clear();
         field_    = field;
         complete_ = fd_ >= 0;

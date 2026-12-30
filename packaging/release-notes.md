@@ -1,11 +1,11 @@
-Version 1.23.4 phát hành ngày 31/12/2026. Bản này sửa lỗi gõ, nhất là trên GNOME và trong terminal.
+Version 1.23.4 phát hành ngày 31/12/2026. Sửa lỗi gõ, nhất là trên GNOME và trong terminal.
 
-- **Gõ Sen** trong thanh địa chỉ Chrome, Brave trên GNOME: bỏ dấu nay phần lớn hiện ngay. Trước đây lần nào chữ cũng bị thiếu một thoáng (#1792).
-- Trong terminal và các app không báo chữ cho bộ gõ, quay lại từ bằng Backspace rồi gõ số nay giữ nguyên dấu: từ `việt` gõ tiếp `2026` ra `việt2026` (#1784, #1788).
-- Trên GNOME, gõ nhầm dấu rồi bấm Backspace trong kitty, Konsole không còn thừa chữ như `duơcfđược`. Sublime Text cài bằng Snap hoặc Flatpak nay sửa tiếp được chữ trước sau khi xoá lùi (#1783, #1779).
-- Telex: gõ đúp phím dấu trong từ tiếng Anh ra đúng từ thường dùng, như `casse` ra `case` (#1775).
-- Phím chuyển `Ctrl+Shift`: giữ Ctrl rồi bấm Shift nhiều lần để chuyển Anh/Việt qua lại (#1791).
-- Tắt được việc tự bỏ phím thừa và thêm space ở **Nâng cao → Sửa chữ → Tự bỏ phím thừa và thêm space** (#1777).
+- Khi dùng **Gõ Sen** trong thanh địa chỉ Chrome và Brave trên GNOME, phần lớn chữ có dấu nay hiện ngay. Trước đây lần bỏ dấu nào cũng bị thiếu chữ trong chốc lát (#1792).
+- Trong terminal và các app không báo chữ cho bộ gõ, bấm Backspace để quay lại từ rồi gõ số nay vẫn giữ dấu. Ví dụ, quay lại `việt` rồi gõ `2026` sẽ ra `việt2026` (#1784, #1788).
+- Trên GNOME, nếu gõ nhầm dấu trong kitty hoặc Konsole, bấm Backspace không còn làm thừa chữ như `duơcfđược`. Trong Sublime Text cài bằng Snap hoặc Flatpak, nay có thể xoá lùi về chữ trước rồi sửa tiếp (#1783, #1779).
+- Với Telex, gõ đúp phím dấu trong từ tiếng Anh nay ra đúng từ thường dùng, như gõ `casse` ra `case` (#1775).
+- Với phím chuyển `Ctrl+Shift`, bạn có thể giữ Ctrl rồi bấm Shift nhiều lần để chuyển qua lại giữa tiếng Anh và tiếng Việt (#1791).
+- Bạn có thể tắt **Tự bỏ phím thừa và thêm space** trong **Nâng cao → Sửa chữ** (#1777).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,19 +41,19 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Version 1.23.4-1 được test bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
+Test version 1.23.4-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
 
 **Đúng**
 
-- Chrome: thanh địa chỉ và ô nhập trong trang web, giữ Ctrl bấm Shift nhiều lần, bật và tắt **Tự bỏ phím thừa và thêm space**.
-- Brave: thanh địa chỉ.
-- GNOME Terminal: gõ số sau khi quay lại từ, bằng Telex và VNI.
-- kitty, Konsole: gõ nhầm dấu rồi bấm Backspace.
+- Trong Chrome, test thanh địa chỉ và ô nhập trên trang web, giữ Ctrl rồi bấm Shift nhiều lần, bật và tắt **Tự bỏ phím thừa và thêm space**.
+- Thanh địa chỉ Brave.
+- Gõ số sau khi quay lại từ trong GNOME Terminal, với cả Telex và VNI.
+- Gõ nhầm dấu rồi bấm Backspace trong kitty và Konsole.
 
 **Lỗi còn lại**
 
-- Thanh địa chỉ Chrome, Brave trên GNOME vẫn có lúc thiếu chữ khoảng 0,1–0,2 giây: khi địa chỉ web gợi ý hiện ngay từ chữ đầu, ngay sau khi bấm Backspace, hoặc khi gõ rất nhanh.
-- kitty trên KDE: vừa mở cửa sổ, chữ đầu tiên có thể chưa sửa tiếp được.
-- Trong Nautilus, gõ dấu lúc thanh địa chỉ đang gợi ý có thể thừa chữ, như `ar` ra `aả`. Lỗi này có từ bản trước.
+- Thanh địa chỉ Chrome và Brave trên GNOME đôi lúc thiếu chữ khoảng 0,1–0,2 giây. Có thể gặp khi gợi ý địa chỉ web hiện ngay từ chữ đầu, ngay sau khi bấm Backspace hoặc khi gõ rất nhanh.
+- Khi vừa mở cửa sổ kitty trên KDE, có thể chưa sửa tiếp được chữ đầu tiên.
+- Trong Nautilus, nếu gõ dấu khi thanh địa chỉ đang hiện gợi ý, có thể bị thừa chữ, như gõ `ar` ra `aả`. Lỗi này có từ version trước.
 
-Version này chưa gõ thử trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.
+Chưa gõ thử version này trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.

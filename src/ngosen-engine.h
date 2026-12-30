@@ -561,6 +561,7 @@ namespace fcitx {
         bool       isToggleKey(const Key& key) const;
         // Handles the toggle key; returns whether the key was it.
         bool handleToggleKey(KeyEvent& keyEvent);
+        bool heldTooLong(uint64_t since) const;
         void toggleVietnamese(InputContext* ic, bool offerRetype = true);
         // Per-app switches are only read and written when the toggle key switches each app on its own.
         bool switchesEachApp() const;

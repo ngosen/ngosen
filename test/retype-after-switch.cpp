@@ -230,6 +230,12 @@ int main() {
     check(offerShown(*draft) == "(no offer)", "a second Shift tap back to English offers nothing", offerShown(*draft));
     press(fcitx::Key(FcitxKey_Control_L), false);
     tapShift();
+    press(fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    press(fcitx::Key(FcitxKey_Control_L, both), true);
+    press(fcitx::Key(FcitxKey_Shift_L, fcitx::KeyState::Shift), true);
+    check(offerShown(*draft) == "(no offer)", "switching back with Ctrl up first offers nothing", offerShown(*draft));
+    press(fcitx::Key(FcitxKey_Control_L), false);
+    tapShift();
     press(fcitx::Key(FcitxKey_Control_L, ctrl), true);
     check(offerShown(*draft) == "abc tieengs → abc tiếng", "Ctrl+Shift offers once Ctrl is up", offerShown(*draft));
 

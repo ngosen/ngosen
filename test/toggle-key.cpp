@@ -350,6 +350,23 @@ int main() {
     const std::string committed = notes->commits().empty() ? "(nothing)" : notes->commits().back();
     check(committed == "việt", "switching to English commits the word in preedit", committed);
 
+    // Only Ctrl+Shift switches before the last modifier comes up.
+    fcitx::RawConfig altShift;
+    altShift.setValueByPath("ToggleKey/0", "Alt+Shift_L");
+    engine.setConfig(altShift);
+    const auto             beforeAltShift = realMode.load();
+    const fcitx::KeyStates alt{fcitx::KeyState::Alt};
+    const fcitx::KeyStates altAndShift{fcitx::KeyState::Alt, fcitx::KeyState::Shift};
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, alt), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, altAndShift), true);
+    check(realMode.load() == beforeAltShift, "Alt+Shift waits for Alt to come up", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, alt), true);
+    check(realMode.load() != beforeAltShift, "Alt+Shift switches once Alt is up", modeName(realMode.load()));
+    engine.setConfig(preedit);
+    keys.focus(*notes);
+    keys.tap(*notes, "F12");
+
 #if NGOSEN_USE_MODERN_FCITX_API
     // A slow tap, as #951's reporter types it: longer than fcitx5's limit for modifier-only keys.
     keys.send(*notes, fcitx::Key(FcitxKey_Control_L), false);

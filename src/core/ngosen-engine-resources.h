@@ -7,7 +7,9 @@
 
 #include "ngosen-options.h"
 #include "ngosen-pty.h"
+#include "ngosen-clock.h"
 #include "ngosen-terminal-programs.h"
+#include "ngosen-terminal-read-watch.h"
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
@@ -21,6 +23,8 @@
 #include <vector>
 
 namespace ngosen {
+
+    class TypingState;
 
     struct KeymapEntry {
         std::string key;
@@ -95,9 +99,20 @@ namespace ngosen {
         virtual bool terminalReadsKeysUnedited(bool firstKey) const {
             return anyReadsKeysUnedited(terminalReads(), std::time(nullptr), firstKey);
         }
-        // Whether keys typed in a terminal can only be text, going by when each one was read before the field's first key.
-        virtual bool keysReachLineEditor(const std::vector<TerminalRead>& before) const {
-            return ngosen::keysReachLineEditor(before, terminalReads(), std::time(nullptr));
+        // Called before each key typed in a terminal goes on, with the terminals there are when it may be the first
+        // one typed in its terminal.
+        virtual void watchTerminalReads(const TypingState* field, const std::vector<TerminalRead>* startingWith) {
+            if (startingWith)
+                terminalReadWatch_.restart(field, *startingWith, monotonicUs());
+            else
+                terminalReadWatch_.collect(monotonicUs());
+        }
+        // Whether keys typed in a terminal can only be text. Goes by when each one was read before the field's
+        // first key where a read may have gone unnoticed.
+        virtual bool keysReachLineEditor(const TypingState* field, const std::vector<TerminalRead>& before) {
+            const auto terminals = terminalReads();
+            const auto read      = terminalReadWatch_.readLately(field, terminals, monotonicUs());
+            return read ? onlyLineEditorsRead(*read) : ngosen::keysReachLineEditor(before, terminals, std::time(nullptr));
         }
 
         // Whether a click in this field reaches us even when its app tells nothing.
@@ -193,6 +208,7 @@ namespace ngosen {
         };
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
         std::vector<ConversionRest>                               conversionRests_;
+        TerminalReadWatch                                         terminalReadWatch_;
     };
 
 } // namespace ngosen

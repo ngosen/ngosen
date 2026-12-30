@@ -1044,7 +1044,8 @@ pub fn mine_path(path: &Path) -> PathBuf {
 
 /// The phrases of a file of the user's own words, one per line after the header line.
 fn mine_phrases(text: &str) -> Vec<Vec<String>> {
-    let mut lines = text.lines();
+    // Some editors put a byte order mark first.
+    let mut lines = text.trim_start_matches('\u{feff}').lines();
     if lines
         .next()
         .is_none_or(|header| header.trim() != MINE_HEADER)

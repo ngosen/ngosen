@@ -3023,6 +3023,14 @@ msgid "Could not read your words: {}"
 msgstr "Không đọc được chữ của bạn: {}"
 
 #: settings-gui/core/my_words.py
+msgid "{} is not UTF-8 text"
+msgstr "{} không phải văn bản UTF-8"
+
+#: settings-gui/core/my_words.py
+msgid "the first line of {} must be “{}”"
+msgstr "dòng đầu của {} phải là “{}”"
+
+#: settings-gui/core/my_words.py
 msgid "Could not save your words: {}"
 msgstr "Không lưu được chữ của bạn: {}"
 

@@ -11343,8 +11343,10 @@ namespace {
             std::unique_ptr<ngosen::Timer> action;
             if (act)
                 action = loop.add(ngosen::monotonicUs() + afterUs, [&](ngosen::Timer& timer) {
+                    if (!act(*app, state))
+                        return false;
                     timer.rearm(ngosen::monotonicUs() + 30000);
-                    return act(*app, state);
+                    return true;
                 });
             app->type(ngosen::key::BackSpace);
             loop.pump(700);
@@ -11375,7 +11377,63 @@ namespace {
                 app.deleteSurrounding(-1, 1);
             return ++repeats < 2;
         });
-        check(text == "12345 đư", "GNOME Shell: repeats before the release shorten the word given back", text);
+        check(text == "12345 duơ", "GNOME Shell: repeats before the release erase the word as shown", text);
+        text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            needEngineReset.store(true);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            state.appReset();
+            app.type('x');
+            return false;
+        });
+        check(text == "12345x duơcf", "GNOME Shell: a click and a key before the release drop the edit", text);
+        text = erase(600, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+            app.type('m');
+            return false;
+        });
+        check(text == "12345 duơcfm", "GNOME Shell: a letter typed while Backspace is held on is kept", text);
+    }
+
+    // Both fields share the flag that says a replacement is on its way.
+    void testHeldBackspaceLeftForAnotherContext() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field  = makeField("ibus", false, "kitty.desktop");
+        field.relayedByShell = true;
+        const auto makeApp   = [&](int holdMs) {
+            return std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
+        };
+        auto                   leftOwned  = makeApp(600);
+        auto                   otherOwned = makeApp(12);
+        ngosen::test::FakeApp* left       = leftOwned.get();
+        ngosen::test::FakeApp* app        = otherOwned.get();
+        ngosen::TypingState    leftState(&resources, std::move(leftOwned));
+        ngosen::TypingState    state(&resources, std::move(otherOwned));
+        left->attach(&leftState);
+        app->attach(&state);
+        for (const char c : std::string("dduowcj \bf")) {
+            left->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        const uint64_t pressedAt = ngosen::monotonicUs();
+        const auto     leave     = loop.add(pressedAt + 20000, [&](ngosen::Timer&) {
+            leftState.deactivate(true);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const char c : std::string("tie")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(50);
+            }
+            // The left edit's own wait ends while this one is on its way.
+            loop.pump(static_cast<int>((pressedAt + 440000 - ngosen::monotonicUs()) / 1000));
+            app->type('e');
+            return false;
+        });
+        left->type(ngosen::key::BackSpace);
+        loop.pump(300);
+        check(app->text() == "tiê", "GNOME Shell: an edit left behind does not stop one in the next field", app->text());
+        check(left->text() == "duơcf", "GNOME Shell: the word left behind stays as shown", left->text());
     }
 
     // The app deletes one character of keys shown as typed, while the engine may compose what is left.
@@ -11929,6 +11987,7 @@ namespace {
 int main() {
     testHeldBackspaceThroughGnomeShell();
     testHeldBackspaceInterrupted();
+    testHeldBackspaceLeftForAnotherContext();
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
     testWordEndFixesKeptWord();

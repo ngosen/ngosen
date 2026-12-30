@@ -1241,8 +1241,12 @@ namespace ngosen {
             lockedWord_.reset();
         if (!keyEvent.isModifier())
             notePressOrRelease(keyEvent);
-        if (keyEvent.isRelease() && ngosen::key::isBackspace(keyEvent.sym()))
-            sendHeldBackspaces();
+        if (ngosen::key::isBackspace(keyEvent.sym())) {
+            if (keyEvent.isRelease())
+                sendHeldBackspaces();
+            else
+                giveUpHeldBackspaces();
+        }
         if (keyEvent.isRelease() && passedLetter_ && passedLetter_->key == keyCount_ && host_->keyText(keyEvent.sym()) == passedLetter_->text)
             passedLetter_->released = true;
         // Counted first, so a replacement this key starts does not count it as a later key.
@@ -1600,6 +1604,9 @@ namespace ngosen {
     void TypingState::settleBeforeKey() {
         // A key ends a bounce, also in Off mode, where the reset waits.
         jumpedFrom_.reset();
+        // The cursor may be elsewhere once the user lets go of Backspace.
+        if (needEngineReset.load() || g_mouse_clicked.load(std::memory_order_acquire))
+            dropHeldBackspaces();
         // This safety valve silently clears the flag on the next key. Skip it while a wait is pending,
         // otherwise the pending commit is thrown away.
         if (!surr_wait_.pending && !overtype_.pending && !composedWait_ && current_backspace_count_ >= expected_backspaces_ && is_deleting_.load()) {
@@ -1979,8 +1986,8 @@ namespace ngosen {
         if (!is_deleting_.load(std::memory_order_acquire))
             return false;
         // A Backspace waits too: it is the user's, and would otherwise reach the app before the commit.
-        const bool beforeOurs = ngosen::key::isBackspace(currentSym) && (heldBackspaces_ > 0 || (pacing_.active && pacing_.out == 0));
-        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || beforeOurs) {
+        const bool betweenPaced = pacing_.active && pacing_.out == 0 && ngosen::key::isBackspace(currentSym);
+        if (((composedWait_ || waitsForDeclaredText_) && !isOwnBackspace(currentSym)) || betweenPaced) {
             if (buffered_keys_.size() < MAX_BUFFERED_KEYS)
                 buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
             keyEvent.accept();

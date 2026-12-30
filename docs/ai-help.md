@@ -117,7 +117,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 ## Not bugs
 
-- A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
+- A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Giữ nguyên từ không phải tiếng Việt"
   (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
 - In Telex, `is`, `of`, `if` and 13 other English words that share keys with a Vietnamese syllable give the
   syllable (`í`, `ò`, `ì`), except after an English word (`he is`). Double the last key for the English word (`iss`), or turn on
@@ -125,7 +125,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - Words such as `door`, `virus`, `gas` and `test` stay English either way. For the Vietnamese word of the same keys (`víu`),
   tap `Ctrl` right after the word, or erase its last letter and type it again.
 - A common misspelling stays as written (`phaafm` gives `phầm`), so that it need not be typed again. With
-  **Sửa chữ gõ sai** on it may become the word the keys were likely meant for (`phần`).
+  **Sửa lỗi trượt phím** on it may become the word the keys were likely meant for (`phần`).
   For the keys themselves, tap `Ctrl` twice before Space in Gõ Sen mode.
 - `òa`, `úy` instead of `oà`, `uý`: no longer in the settings window; set `ModernStyle=False` in
   `~/.config/fcitx5/conf/ngosen.conf`, then run
@@ -138,7 +138,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
   it, turn on "Đoán dấu" (Add marks to words typed without them) under
   "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced). Turning it off only stops marks being added as you type:
-  the marks Cứu chữ offers for words typed without them still need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped
+  the marks Cứu chữ offers for words typed without them still need Đoán dấu, "Sửa lỗi trượt phím" (Fix mistyped
   words) or "Học từ chữ bạn gõ" (Learn from what you type) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
@@ -152,12 +152,13 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   what was learned work as before.
 - `víd` becomes `ví`, `côngty` becomes `công ty`: "Bỏ phím gõ thừa sau từ" (Drop keys typed after a finished word,
   `DropExtraKeys`) under "Nâng cao" → "Sửa chữ" is on by default. Backspace right after the space gives the word
-  back. Turn the switch off to stop it; words that are not Vietnamese still go back to the letters typed.
+  back. Turn the switch off to stop it; words that are not Vietnamese still go back to the letters typed. With
+  "Sửa lỗi trượt phím" (Fix mistyped words) on, such a key may still be fixed as a typo.
 - `chổ` becomes `chỗ`: "Sửa lỗi hỏi, ngã" (Fix mixed-up hỏi and ngã, `FixMisspellings`) under "Sửa lỗi gõ"
   (Fixing typos) on "Gõ chữ" (Typing) is on by default and fixes common spellings that are never right.
   Backspace right after the space gives the word back. A capitalized word inside a sentence and a word the
   user added to the dictionary stay. Turn the switch off to stop it.
-- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
+- `xem phmi` becomes `xem phim`: "Sửa lỗi trượt phím" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
   Turn it on under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
@@ -165,7 +166,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - Neither works in a terminal. Someone who turned on "Đoán cả trong terminal" (Guess in terminals too) in an
   earlier version keeps it; it is `GuessInTerminals` in `~/.config/fcitx5/conf/ngosen.conf`.
   "Học từ chữ bạn gõ" (Learn from what you type) under "Học" (Learning) on "Gõ chữ" works with both off too:
-  it then keeps the words typed with marks and changes none. With Đoán dấu or Sửa chữ gõ sai on, outside terminals,
+  it then keeps the words typed with marks and changes none. With Đoán dấu or Sửa lỗi trượt phím on, outside terminals,
   erasing a whole slip before Space and retyping the right word the same way twice in a row can teach the correction, for example
   `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned

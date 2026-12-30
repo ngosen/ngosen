@@ -240,11 +240,11 @@ class CheckPage:
 
     def _fixed(self, done, undos):
         self.run()
-        wait = self.fixes.settle_again(done, self.findings)
+        wait = self.fixes.settle_again(done, self.found)
         if wait:
             GLib.timeout_add(wait, self._fixed, done, undos)
             return GLib.SOURCE_REMOVE
-        text, undo = self.fixes.finish(done, undos, self.findings)
+        text, undo = self.fixes.finish(done, undos, self.found)
         self._show_steps()
         if text:
             self.notify(text, self._then_check(undo) if undo else None)

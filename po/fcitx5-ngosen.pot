@@ -2027,6 +2027,42 @@ msgid "Export…"
 msgstr ""
 
 #: settings-gui/core/system_check.py
+msgid "Steam starts ready for Vietnamese"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "The Steam window does not type Vietnamese yet"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "You have your own Steam launcher. Quit Steam fully, then start it with this command: {}"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Press Set up Steam, then quit Steam fully and open it again. Games started from Steam get this setting too."
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Set up Steam"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Put back"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Set up Steam. Quit Steam fully, then open it from the app menu."
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Put the Steam launcher back. Quit Steam fully, then open it again."
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Could not change the Steam launcher in {}."
+msgstr ""
+
+#: settings-gui/core/system_check.py
 msgid "Output charset is {charset}, not Unicode"
 msgstr ""
 

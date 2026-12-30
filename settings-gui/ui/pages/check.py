@@ -277,11 +277,11 @@ class CheckPage(QWidget):
 
     def _fixed(self, done, undos):
         self.run()
-        wait = self.fixes.settle_again(done, self.findings)
+        wait = self.fixes.settle_again(done, self.found)
         if wait:
             QTimer.singleShot(wait, lambda: self._fixed(done, undos))
             return
-        text, undo = self.fixes.finish(done, undos, self.findings)
+        text, undo = self.fixes.finish(done, undos, self.found)
         self._show_steps()
         if text:
             self.notify(text, self._then_check(undo) if undo else None)

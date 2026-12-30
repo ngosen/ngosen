@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **BiAn**: nhấp Ctrl nay chỉ trả lại từ vừa gõ, không kéo theo các chữ Việt trước nó, và gõ tiếp được từ đó. Chưa đúng từ thì nhấp thêm. (#1769)
 - **BiAn**: lỡ bấm phím dấu hoặc Space quá sớm thì bấm Backspace một lần rồi gõ tiếp: `mif`, Backspace, `hf` ra `mình`. (#1765)
 - **BiAn**: khi bật **Học từ chữ bạn gõ** (mặc định), BiAn cũng nhớ chữ tiếng Việt bạn gõ ngoài ô mật khẩu để Telex đoán dấu và gợi ý. (#1752)
+- Gõ được tiếng Việt trong cửa sổ Steam: vào trang **Kiểm tra máy**, bấm **Chỉnh Steam**, thoát hẳn Steam rồi mở lại từ menu ứng dụng. Chỉ có với Steam cài bằng gói của bản phân phối, chưa có với Flatpak và Snap. (#1782)
 
 ### Thay đổi
 

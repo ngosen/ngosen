@@ -235,6 +235,12 @@ namespace {
             return flush_(conn_) > 0;
         }
 
+        // Only the window sendTimed() would send to.
+        bool focusIsMinecraft() {
+            const uint32_t window = focusWindow();
+            return window != 0 && isMinecraft(classOf(window));
+        }
+
         // The instance part of WM_CLASS. Chromium, as in Steam, focuses an inner window that has none.
         std::string focusedClass() {
             uint32_t window = focusWindow();
@@ -425,7 +431,7 @@ bool xFocusTakesOnlyNewerKeys() {
     if (testXClass()) {
         return isMinecraft(testXClass()());
     }
-    return windowSender().available() && isMinecraft(windowSender().focusedClass());
+    return windowSender().available() && windowSender().focusIsMinecraft();
 }
 
 bool xsendTimedKey(uint8_t code, uint16_t state, bool release) {

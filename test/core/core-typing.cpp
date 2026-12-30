@@ -11349,12 +11349,14 @@ namespace {
                     return true;
                 });
             app->type(ngosen::key::BackSpace);
-            loop.pump(700);
+            loop.pump(1300);
             g_mouse_clicked.store(false);
             needEngineReset.store(false);
             return app->text();
         };
         std::string text = erase(600, 0, nullptr);
+        check(text == "12345 được", "GNOME Shell: a slow press of Backspace without a repeat still takes the tone back", text);
+        text = erase(1200, 0, nullptr);
         check(text == "12345 duơcf", "GNOME Shell: a Backspace held on leaves the word to its repeats", text);
         text = erase(100, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.focusNewFieldWith("untouched", 10);
@@ -11387,11 +11389,19 @@ namespace {
             return false;
         });
         check(text == "12345x duơcf", "GNOME Shell: a click and a key before the release drop the edit", text);
-        text = erase(600, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
+        text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState&) {
             app.type('m');
             return false;
         });
         check(text == "12345 duơcfm", "GNOME Shell: a letter typed while Backspace is held on is kept", text);
+        text = erase(1200, 20000, [](ngosen::test::FakeApp& app, ngosen::TypingState& state) {
+            ngosen::test::FakeKey letter('m', false, 0, static_cast<uint32_t>(ngosen::monotonicUs() / 1000));
+            state.keyEvent(letter);
+            g_mouse_clicked.store(true);
+            app.moveCursor(5);
+            return false;
+        });
+        check(text == "12345 duơcf", "GNOME Shell: a letter typed before a click does not follow it", text);
     }
 
     // Both fields share the flag that says a replacement is on its way.
@@ -11405,7 +11415,7 @@ namespace {
         const auto makeApp   = [&](int holdMs) {
             return std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
         };
-        auto                   leftOwned  = makeApp(600);
+        auto                   leftOwned  = makeApp(1200);
         auto                   otherOwned = makeApp(12);
         ngosen::test::FakeApp* left       = leftOwned.get();
         ngosen::test::FakeApp* app        = otherOwned.get();
@@ -11426,12 +11436,12 @@ namespace {
                 loop.pump(50);
             }
             // The left edit's own wait ends while this one is on its way.
-            loop.pump(static_cast<int>((pressedAt + 440000 - ngosen::monotonicUs()) / 1000));
+            loop.pump(static_cast<int>((pressedAt + 990000 - ngosen::monotonicUs()) / 1000));
             app->type('e');
             return false;
         });
         left->type(ngosen::key::BackSpace);
-        loop.pump(300);
+        loop.pump(500);
         check(app->text() == "tiê", "GNOME Shell: an edit left behind does not stop one in the next field", app->text());
         check(left->text() == "duơcf", "GNOME Shell: the word left behind stays as shown", left->text());
     }

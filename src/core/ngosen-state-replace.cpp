@@ -1863,7 +1863,7 @@ namespace ngosen {
             });
         } else if (editKeyIsHeldInShell()) {
             heldBackspaces_       = count;
-            held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldEnterReleaseWaitUs, 1000, [this](ngosen::Timer&) {
+            held_backspace_timer_ = host_->startTimer(ngosen::monotonicUs() + HeldBackspaceWaitUs, 1000, [this](ngosen::Timer&) {
                 giveUpHeldBackspaces();
                 return false;
             });
@@ -1880,11 +1880,14 @@ namespace ngosen {
             std::any_of(pressedKeys_.begin(), pressedKeys_.end(), ngosen::key::isBackspace);
     }
 
+    bool TypingState::cursorMayHaveMoved() const {
+        return needEngineReset.load() || g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
     void TypingState::sendHeldBackspaces() {
         if (heldBackspaces_ == 0)
             return;
-        // The cursor may be elsewhere by now.
-        if (g_mouse_clicked.load(std::memory_order_acquire)) {
+        if (cursorMayHaveMoved()) {
             dropHeldBackspaces();
             return;
         }
@@ -1904,7 +1907,7 @@ namespace ngosen {
     void TypingState::giveUpHeldBackspaces() {
         if (heldBackspaces_ == 0)
             return;
-        auto typed = std::exchange(buffered_keys_, {});
+        auto typed = cursorMayHaveMoved() ? decltype(buffered_keys_){} : std::exchange(buffered_keys_, {});
         dropHeldBackspaces();
         buffered_keys_ = std::move(typed);
         if (!buffered_keys_.empty())

@@ -667,7 +667,10 @@ namespace ngosen {
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> held_backspace_timer_;
         int                            heldBackspaces_ = 0; ///< backspaces to forward once the user lets go of Backspace
+        // Longer than key repeat takes to start, which tells that Backspace is held to erase more.
+        static constexpr uint64_t      HeldBackspaceWaitUs = 1000000;
         bool                           editKeyIsHeldInShell() const;
+        bool                           cursorMayHaveMoved() const;
         void                           sendHeldBackspaces();
         void                           dropHeldBackspaces();
         void                           giveUpHeldBackspaces();

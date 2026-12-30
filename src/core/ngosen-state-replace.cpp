@@ -865,7 +865,13 @@ namespace ngosen {
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
-        if (isAddressBar(surrounding))
+        // Chromium's address bar under GNOME reports nothing after our backspaces, so each wait for them runs
+        // out. It ignores a deletion only while it shows a suggestion after the cursor. A session where GNOME
+        // Shell names no app can drop every deletion (#816).
+        const bool addressBar = isAddressBar(surrounding);
+        const bool plainAddress =
+            addressBar && field.relayedByShell && !ngosen::namesNoApp(field) && surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
+        if (addressBar && !plainAddress)
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.
@@ -874,8 +880,9 @@ namespace ngosen {
         // Antigravity's editor drops a deletion through its text that reaches it before its own caret step back (#362).
         if (caretStepBackDue())
             fails.emplace_back("caret step back due");
-        // The backspace path waits for such a field to settle before it commits.
-        if (fieldBounces_ > 0)
+        // The backspace path waits for such a field to settle before it commits. Ctrl+L into the address bar
+        // looks like a bounce too.
+        if (fieldBounces_ > 0 && !plainAddress)
             fails.emplace_back("field refocuses after edits");
         if (pageHidesBackspaces() || cellKeepsOwnText())
             fails.emplace_back("page may keep its own text");

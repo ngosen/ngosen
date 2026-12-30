@@ -22,6 +22,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong terminal và các app không báo chữ cho bộ gõ: quay lại từ bằng Backspace rồi gõ số nay giữ nguyên dấu, cả VNI và Telex. Từ `việt` gõ tiếp `2026` ra `việt2026`, trước đây ra `viêt2026`. (#1784, #1788)
 - Terminal: vừa chuyển sang cửa sổ terminal là xoá lùi về chữ trước rồi sửa dấu được ngay, kể cả khi vừa dùng Vim ở terminal khác. (#1786)
 - **Sửa lỗi trượt phím**: quay lại từ `được`, gõ nhầm `f`, bấm Space rồi Backspace, gõ `j` nay luôn ra lại `được`. Trước đây trong app như Sublime Text có lúc ra `duocfj`. (#1785)
+- **Gõ Sen** trong thanh địa chỉ Chrome, Brave trên GNOME: sửa dấu nay hiện ngay, trước đây chữ bị thiếu một thoáng ở mỗi lần bỏ dấu. (#PRNUM)
 - **Chữ của tôi**: tệp chữ bị sửa tay sai cách nay được giữ nguyên và báo rõ sai ở đâu; trước đây lần thêm chữ kế tiếp xoá mất các chữ cũ. (#1787)
 - **Test một app** không còn báo sai khi chữ cuối còn gạch chân, và khi app gõ đúng thì báo lỗi không còn kèm chữ ở ô khác. (#1787)
 

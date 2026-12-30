@@ -9179,6 +9179,48 @@ namespace {
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
     }
 
+    // Chromium's address bar under GNOME takes deletions through its text except while it shows a suggestion.
+    void testChromiumAddressBarUnderGnome() {
+        enum class Shown {
+            Plain,
+            AfterBounce,
+            Suggestion,
+            NotUnderGnome
+        };
+        const auto usesBackspaces = [](Shown shown) {
+            realMode             = ngosen::Mode::Sen;
+            Field field          = makeField("ibus", true, "google-chrome.desktop");
+            field.url            = true;
+            field.relayedByShell = shown != Shown::NotUnderGnome;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const std::string   typed = "tie";
+            for (size_t i = 0; i < typed.size(); ++i) {
+                press(state, static_cast<uint32_t>(typed[i]));
+                host->setSurrounding(typed.substr(0, i + 1), static_cast<unsigned int>(i + 1));
+                state.surroundingUpdated();
+                if (shown == Shown::AfterBounce && i == 0) {
+                    state.deactivate(true);
+                    state.activate(ngosen::Mode::Sen, true);
+                }
+                loop.pump(100);
+            }
+            if (shown == Shown::Suggestion) {
+                host->setSurrounding("tie.lan", 3, 7);
+                state.surroundingUpdated();
+            }
+            press(state, 'e');
+            return !host->forwarded().empty() || host->deletes().empty();
+        };
+        check(!usesBackspaces(Shown::Plain), "Chromium address bar under GNOME: deletes through its text", "backspaces");
+        check(!usesBackspaces(Shown::AfterBounce), "Chromium address bar under GNOME: a bounce on the way in changes nothing", "backspaces");
+        check(usesBackspaces(Shown::Suggestion), "Chromium address bar under GNOME: backspaces while a suggestion shows", "a deletion");
+        check(usesBackspaces(Shown::NotUnderGnome), "Chromium address bar elsewhere: backspaces", "a deletion");
+    }
+
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -11330,14 +11372,15 @@ namespace {
             realtextLen.store(0);
             FakeLoop      loop;
             FakeResources resources;
-            Field         field = makeField("ibus", reports, "kitty.desktop");
-            // An address bar reports its text, yet takes backspaces.
-            field.url                    = reports;
+            // A Lark Base cell reports its text, yet takes backspaces.
+            Field field                  = makeField("ibus", reports, reports ? "google-chrome.desktop" : "kitty.desktop");
             field.relayedByShell         = true;
             auto                   owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
             ngosen::test::FakeApp* app   = owned.get();
             ngosen::TypingState    state(&resources, std::move(owned));
             app->attach(&state);
+            if (reports)
+                app->pageInserts("", "\u200b");
             for (const char c : std::string("12345 dduowcj \bf")) {
                 app->type(c == '\b' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
                 loop.pump(100);
@@ -11354,7 +11397,10 @@ namespace {
             loop.pump(2400);
             g_mouse_clicked.store(false);
             needEngineReset.store(false);
-            return app->text();
+            std::string text = app->text();
+            if (reports)
+                text.erase(text.find("\u200b"), std::string("\u200b").size());
+            return text;
         };
         std::string text = erase(1500, 0, nullptr);
         check(text == "12345 được", "GNOME Shell: a slow press of Backspace without a repeat still takes the tone back", text);
@@ -12313,6 +12359,7 @@ int main() {
     testSelectedTailGoesFirst();
     testReportRequestIsNotInput();
     testNoCopyWaitForBackspaceField();
+    testChromiumAddressBarUnderGnome();
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

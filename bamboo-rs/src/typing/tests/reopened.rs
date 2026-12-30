@@ -650,6 +650,40 @@ fn a_reopened_word_keeps_its_tone_before_digits_and_punctuation() {
 }
 
 #[test]
+fn digits_after_a_reopened_word_keep_its_tone_with_the_restore_on() {
+    for (keys, text) in [
+        ("viet65␣2026", "việt2026"),
+        ("viet65␣2026 ", "việt2026 "),
+        ("viet65␣25 ", "việt25 "),
+        ("viet65␣25.", "việt25."),
+        ("viet65␣25⌫", "việt2"),
+        ("viet65␣2⌫", "việt"),
+        ("Mot65␣2 ", "Một2 "),
+        ("d9uoc75␣24 ", "được24 "),
+        ("nguoi72␣2026 ", "người2026 "),
+        // The digit gives a tone the word can have.
+        ("ban1␣2 ", "bàn "),
+        ("viet65␣1 ", "viết "),
+        ("viet65␣2␣5 ", "việt "),
+    ] {
+        let vni = Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(reopening(&mut typing(vni), keys), text, "{keys}");
+    }
+    for (keys, text) in [
+        ("thocs␣2 ", "thóc2 "),
+        ("vieetj␣2026 ", "việt2026 "),
+        ("vieetj␣25⌫", "việt2"),
+        ("vieetj␣25⌫ ", "việt2 "),
+        ("thocs␣2␣a ", "thóc2a "),
+    ] {
+        assert_eq!(reopening(&mut telex(), keys), text, "{keys}");
+    }
+}
+
+#[test]
 fn backspace_after_space_dropped_a_late_tone_erases_a_letter() {
     let mut t = telex();
     assert_eq!(reopening(&mut t, "vieecj␣f"), "việcf");

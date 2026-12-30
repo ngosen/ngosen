@@ -26,6 +26,13 @@ pub(crate) struct TypedWord {
     syllable_meant: bool,
 }
 
+/// Text the word was rebuilt from whose keys lack its tone: `việt` gets the keys `viêt`.
+#[derive(Clone)]
+pub(crate) struct RebuiltWord {
+    shown: String,
+    keys: String,
+}
+
 /// A reopened word followed by a tone key it did not take, as f after `được`. It shows as typed, and
 /// the next key tells whether it was a wrong tone. A digit is often text of its own, as in
 /// `Việt25`, so it counts only alone and once the word is reopened again. Punctuation never does.
@@ -52,6 +59,29 @@ impl LateTone {
 }
 
 impl BambooEngine {
+    pub(super) fn note_rebuilt_word(&mut self, text: &str) {
+        let keys = self.raw_text();
+        self.rebuilt = (text != keys).then(|| RebuiltWord {
+            shown: text.to_string(),
+            keys,
+        });
+    }
+
+    /// The word rebuilt from its letters and what follows its first digit: showing the keys
+    /// instead would lose its tone.
+    pub(super) fn rebuilt_word_with_digits(&self) -> Option<String> {
+        let word = self.rebuilt.as_ref().filter(|_| self.keys_guessed)?;
+        let keys = self.raw_text();
+        let more = keys.strip_prefix(&word.keys)?;
+        let is_digit = |c: char| c.is_ascii_digit();
+        (word.shown.contains(is_digit) || more.starts_with(is_digit))
+            .then(|| format!("{}{more}", word.shown))
+    }
+
+    pub(super) fn is_rebuilt_word_with_digits(&self) -> bool {
+        self.rebuilt_word_with_digits() == Some(self.get_preedit_string())
+    }
+
     /// Notes the word being typed, about to be committed as `text`, for Backspace to reopen. Call
     /// before the commit counts as text before the next word. `as_keys` is false for text the
     /// keys do not compose, such as a macro's.

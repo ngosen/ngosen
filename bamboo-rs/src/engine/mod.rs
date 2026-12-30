@@ -495,6 +495,7 @@ pub struct BambooEngine {
     short_word_spelled_out: bool,
     /// The word was rebuilt from its letters, so its keys are a guess.
     keys_guessed: bool,
+    rebuilt: Option<reopened::RebuiltWord>,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -754,6 +755,7 @@ impl BambooEngine {
             last_late_tone: None,
             short_word_spelled_out: false,
             keys_guessed: false,
+            rebuilt: None,
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
             next_tap: None,
@@ -1338,7 +1340,7 @@ impl BambooEngine {
             return word;
         }
         if as_typed {
-            return self.raw_text();
+            return (self.rebuilt_word_with_digits()).unwrap_or_else(|| self.raw_text());
         }
         self.shown_as_composed()
     }
@@ -1888,6 +1890,11 @@ impl BambooEngine {
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
+        }
+        // No rule reads its digits as the tone keys they are not.
+        if self.is_rebuilt_word_with_digits() {
+            self.preeditor.process_key(key, Mode::English);
+            return (format!("{old_text}{key}"), true);
         }
         // A digit or a symbol like @ or _ may continue a name or a handle (`tuans@`).
         let ends_sentence = " .,;:!?)]}\"'".contains(key);
@@ -2474,6 +2481,15 @@ impl BambooEngine {
             self.update_preedit(&preedit);
             return true;
         }
+        if self.is_rebuilt_word_with_digits() {
+            let mut left = self.get_preedit_string();
+            left.pop();
+            self.rebuild_preedit(&left);
+            self.note_rebuilt_word(&left);
+            self.syllable_meant = true;
+            self.update_preedit(&left);
+            return true;
+        }
         // A stretched or teencode word shows a tone its last key may not have typed (`chaiiif`
         // shows chàiii), so dropping that key would take the tone along.
         let shown = self.get_preedit_string();
@@ -2655,6 +2671,7 @@ impl BambooEngine {
                     self.settle_unmarked_word(None);
                 }
                 self.finish_short_word();
+                let shown_word = self.get_preedit_string();
                 let shown = self.macro_word();
                 let word = self.typed_macro_key(&shown).unwrap_or(shown);
                 // As at a word break, no rule replaces a swiped word.
@@ -2684,6 +2701,7 @@ impl BambooEngine {
                             .and_then(|kept| self.fixed_kept_word(kept, &shown))
                             .unwrap_or(shown)
                     }
+                    _ if self.is_rebuilt_word_with_digits() => shown_word,
                     // Gõ Sen keeps the word as shown on other keys, so Preedit fixes it on Enter only.
                     _ if enter && self.kept.is_none() => self
                         .retoned_word()
@@ -3799,6 +3817,7 @@ impl BambooEngine {
             d.reset();
         }
         self.rebuild_preedit(text);
+        self.note_rebuilt_word(text);
         self.erasing = None;
         self.erase_seen = true;
         // Text from the field was not typed over the word erased.

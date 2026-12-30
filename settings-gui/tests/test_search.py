@@ -190,6 +190,8 @@ class SearchTest(unittest.TestCase):
             ("vni", "InputMethod"),
             ("tcvn3", "OutputCharset"),
             ("spelling", "AutoNonVnRestore"),
+            ("tự khôi phục từ gõ sai", "AutoNonVnRestore"),
+            ("sửa chữ gõ sai", "FixTypos"),
             ("preedit", "Mode"),
         ):
             with self.subTest(query=query):

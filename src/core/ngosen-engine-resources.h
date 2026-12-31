@@ -136,6 +136,7 @@ namespace ngosen {
             return typedTerminal_.maybeStillIn(terminal);
         }
         void forgetTypedTerminal() {
+            closeReadsAfterKey();
             typedTerminal_.forget();
         }
         void forgetTypedTerminalUse() {

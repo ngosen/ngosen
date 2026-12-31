@@ -696,6 +696,7 @@ namespace {
            "12 vvtj nam ",
            "ls 12 việt nam ", "a pane that is not watched");
         at("ls \x06^vvtj nam ", "ls vvtj nam ", "Ctrl before any key in a field");
+        at("ls\x0b \x06\x0b^vvtj nam ", "ls vvtj nam ", "Ctrl in a field entered right after a key");
         at("ls \x01^vvtj nam ", "ls vvtj nam ", "Ctrl right after a shortcut");
         at("ls ^vvtj \x0f"
            "cd ls ",

@@ -697,14 +697,6 @@ namespace ngosen {
         return field.url || (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(s));
     }
 
-    // Chromium's address bar under GNOME reports nothing after our backspaces, so each wait for them runs out.
-    // It ignores a deletion only while it shows a suggestion after the cursor. A session where GNOME Shell
-    // names no app can drop every deletion (#816).
-    bool TypingState::isPlainAddress(const Surrounding& s) const {
-        const Field field = host_->field();
-        return isAddressBar(s) && field.relayedByShell && !ngosen::namesNoApp(field) && s.cursor() == s.anchor() && textAfterCursor(s).empty();
-    }
-
     // A plain word after the cursor must keep the split, so the tail needs what only an address holds.
     bool TypingState::cursorIsBeforeAutofill(const Surrounding& s) {
         return textAfterCursorLooksLikeUrl(s) && s.text().find_first_of("./:", textBeforeCursor(s).size()) != std::string::npos;
@@ -873,8 +865,13 @@ namespace ngosen {
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
-        const bool plainAddress = isPlainAddress(surrounding);
-        if (isAddressBar(surrounding) && !plainAddress)
+        // Chromium's address bar under GNOME reports nothing after our backspaces, so each wait for them runs
+        // out. It ignores a deletion only while it shows a suggestion after the cursor. A session where GNOME
+        // Shell names no app can drop every deletion (#816).
+        const bool addressBar = isAddressBar(surrounding);
+        const bool plainAddress =
+            addressBar && field.relayedByShell && !ngosen::namesNoApp(field) && surrounding.cursor() == surrounding.anchor() && textAfterCursor(surrounding).empty();
+        if (addressBar && !plainAddress)
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.
@@ -1225,9 +1222,9 @@ namespace ngosen {
         if (deletesOnlyThroughSurrounding())
             return deletion.wrongBytes || deletion.behind || (deletion.match == SurroundingDeletion::Match::OldTail && reportsItsEdits()) ? CopyWait::Yes : CopyWait::No;
         // These go to backspaces whatever the copy shows, so waiting for it gains nothing.
-        const Field field        = host_->field();
-        const bool  plainAddress = isPlainAddress(surrounding);
-        if (keepsOnlyCommits() || surroundingUntrusted() || (refocusesAfterEdits() && !plainAddress) || pageHidesBackspaces() || (isAddressBar(surrounding) && !plainAddress))
+        const Field field = host_->field();
+        if (keepsOnlyCommits() || surroundingUntrusted() || refocusesAfterEdits() || pageHidesBackspaces() || field.url ||
+            (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
             return CopyWait::No;
         // Backspaces are there to fall back on, and a field that leaves checks unanswered would only
         // make every replacement late. Over IBus a backspace can reach the app ahead of the commit before

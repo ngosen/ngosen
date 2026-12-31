@@ -3690,6 +3690,9 @@ namespace {
         // The redraw after the first edit is no harmless refocus while typing.
         const std::string nextWord = ngosen::test::typeInApp(field, quirks, {'t', 'i', 'e', 'e', 'n', 'g', ' ', 'c', 'h', 'a', 'o', 'f'}, std::vector<int>(12, 100));
         check(isEndsWith(nextWord, " chào"), "redrawing editor: the word after an edit that redraws", nextWord);
+        // Nor is the redraw after a typed Backspace.
+        const std::string erased = ngosen::test::typeInApp(field, quirks, {'t', 'i', 'k', ngosen::key::BackSpace, 'e', 'e'}, std::vector<int>(6, 100));
+        check(erased == "tiê", "redrawing editor: an edit after a typed Backspace", erased);
         // Three backspaces take 30 ms and their last redraw 7 ms more; the wait gives up at 100 ms.
         check(slowest < 60, "redrawing editor: commit once the redraws are done", std::to_string(slowest) + " ms");
     }
@@ -9298,44 +9301,6 @@ namespace {
         check(app->text() == "tiê", "refocus just before an edit: the edit waits for a redraw", app->text());
     }
 
-    // Typed fast, the last letter is reported just after the key that edits it.
-    void testLateReportInChromiumAddressBar(bool comes) {
-        realMode             = ngosen::Mode::Sen;
-        Field field          = makeField("ibus", true, "google-chrome.desktop");
-        field.url            = true;
-        field.relayedByShell = true;
-        field.appNameCurrent = true;
-        FakeLoop            loop;
-        FakeResources       resources;
-        auto                owned = std::make_unique<FakeHost>(loop, field);
-        FakeHost*           host  = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        const auto          report = [&](const std::string& text) {
-            host->setSurrounding(text, static_cast<unsigned int>(text.size()));
-            state.surroundingUpdated();
-        };
-        for (const std::string text : {"t", "ti"}) {
-            press(state, static_cast<uint32_t>(text.back()));
-            report(text);
-            loop.pump(100);
-        }
-        press(state, 'e');
-        press(state, 'e');
-        if (!comes) {
-            loop.pump(60);
-            check(!host->forwarded().empty(), "Chromium address bar under GNOME: backspaces soon when no report comes", "still waiting");
-            return;
-        }
-        loop.pump(2);
-        report("tie");
-        loop.pump(5);
-        // An empty commit asks for the report.
-        std::vector<std::string> commits = host->commits();
-        commits.erase(std::remove(commits.begin(), commits.end(), ""), commits.end());
-        check(host->forwarded().empty() && host->deletes().size() == 1 && commits == std::vector<std::string>{"ê"},
-              "Chromium address bar under GNOME: waits for a report a key behind", std::to_string(host->forwarded().size()) + " backspaces, commits " + join(commits));
-    }
-
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -12487,8 +12452,6 @@ int main() {
     testChromiumAddressBarUnderGnome();
     testOneRefocusAsTypingStarts();
     testRefocusJustBeforeEdit();
-    testLateReportInChromiumAddressBar(true);
-    testLateReportInChromiumAddressBar(false);
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

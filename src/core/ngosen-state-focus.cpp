@@ -77,7 +77,7 @@ namespace ngosen {
             if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
                 ++fieldBounces_;
                 const bool afterEdit  = inWait || now - static_cast<int64_t>(editSentAtUs_ / 1000) < RedrawWaitMs;
-                bouncedWhileTypingAt_ = afterEdit || lastKeyLeftText_ || oldPreBuffer_.empty() ? 0 : keyCount_;
+                bouncedWhileTypingAt_ = afterEdit || backspaceInWord_ || lastKeyLeftText_ || oldPreBuffer_.empty() ? 0 : keyCount_;
                 if (!lastKeyLeftText_)
                     ++redrawBounces_;
             }

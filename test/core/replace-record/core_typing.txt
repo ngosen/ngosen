@@ -1718,6 +1718,7 @@ Replace: method=forwarded backspaces wait=none ended=timer after 52 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 42 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 42 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 66 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 80 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 110 ms
@@ -3217,11 +3218,10 @@ Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
-Replace: method=surrounding wait=copy ended=committed after 2 ms
-Replace: method=surrounding wait=none ended=committed after 30 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
-Replace: method=surrounding wait=copy ended=committed after 57 ms
-Replace: method=surrounding wait=none ended=committed after 30 ms
+Replace: method=surrounding wait=copy ended=committed after 35 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
 Replace: method=surrounding wait=copy ended=committed after 39 ms

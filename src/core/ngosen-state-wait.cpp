@@ -27,8 +27,6 @@ namespace ngosen {
         constexpr int LaggingReportWaitMs = 100;
         // A busy app over IBus can send its copy late, and backspaces sent instead overtake the commit (#362).
         constexpr int SlowCopyWaitMs = 700;
-        // Chromium's address bar reports a letter within a few frames or not until the next key.
-        constexpr int AddressReportWaitMs = 50;
         // Long enough for WebKitGTK, and GNOME Shell before it, to take a preedit in a turn of its own.
         constexpr uint64_t ComposedCommitTurnUs = 15000;
         // A Wayland message holds 4096 bytes with its header, and mutter keeps one commit per turn.
@@ -676,11 +674,10 @@ namespace ngosen {
         const bool  appFitted   = !ngosen::namesNoApp(field) && engine_->copyFitted(field.frontend, field.program);
         const bool  waitsLonger = (((sinceFocus_.copyFitted || appFitted) && ngosen::reportsReplacementsWithLaterKey(field)) || ngosen::appliesDeletionsEarly(field) ||
                                    ngosen::buffersTypedLetters(field)) &&
-            !sinceFocus_.longWaitRanOut && !isPlainAddress(host_->surrounding());
+            !sinceFocus_.longWaitRanOut;
         copyWaitLong_ = untilCopyFits && waitsLonger;
         // The Backspace that takes a completion away runs late in LibreOffice, like any Backspace there.
-        const int      normalMs   = isPlainAddress(host_->surrounding()) ? AddressReportWaitMs : 2 * LaggingReportWaitMs;
-        const int      copyWaitMs = waitsLonger || completion_cleared_ ? SlowCopyWaitMs : normalMs;
+        const int      copyWaitMs = waitsLonger || completion_cleared_ ? SlowCopyWaitMs : 2 * LaggingReportWaitMs;
         const uint64_t waitUs     = untilCopyFits ? static_cast<uint64_t>(copyWaitMs) * 1000ULL : KeyReportWaitUs;
         // LibreOffice lets the letters out whenever its queue runs dry, so keep asking until then.
         if (untilCopyFits && ngosen::buffersTypedLetters(field))

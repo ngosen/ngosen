@@ -1658,9 +1658,12 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
+        // The caller allows no fix at a dot in an address bar or on a command line (`barre.com`).
+        let goes_on_in_address = matches!(end, Some('.' | ':')) && !self.drop_kept_tail;
         // A password keeps every key, as does an address or a name (`barre@x`, `barre123`).
         let undoes_common_word = !self.private_field
             && ends_chat_word(end)
+            && !goes_on_in_address
             && !raw.ends_with(|c: char| c.is_ascii_digit())
             && listed(KEPT_WORDS_UNDOUBLED)
             && !self.is_own_word(&lower)

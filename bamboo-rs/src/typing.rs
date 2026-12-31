@@ -365,9 +365,15 @@ impl Typing {
             }
         }
         let took = self.engine.process_key_event(key.key_value(), 0);
-        if key == Key::Enter {
+        match key {
             // The next command does not go on from this one.
-            self.engine.shell_context.clear();
+            Key::Enter => self.engine.shell_context.clear(),
+            // The field may have lost the space before, so the next letters may go on a word.
+            Key::Backspace if !took => {
+                self.engine.shell_context.clear();
+                self.engine.glued = true;
+            }
+            _ => {}
         }
         let dropped = &self.engine.dropped_word;
         self.dropped =
@@ -942,7 +948,8 @@ impl Typing {
             return;
         }
         self.engine.forget_slip_undo();
-        // Backspace would forget a correction in the new store that the old one made.
+        // What the old store fixed or saw reopened is not the new one's to forget or learn.
+        self.engine.reopened_word = None;
         self.dropped = None;
         self.engine.expanded_correction = false;
         self.engine.in_shell = store.is_some();
@@ -955,11 +962,7 @@ impl Typing {
     /// Whether a dot or a colon goes on an address or a file name, as in an address bar or on a
     /// command line: `barre.com` then keeps the doubled key that `barre. ` drops. Off by default.
     pub fn set_dot_joins_words(&mut self, on: bool) {
-        if self.engine.dot_joins_words != on {
-            // Putting a move back restores the engine as it was, with the old setting.
-            self.engine.forget_slip_undo();
-            self.engine.dot_joins_words = on;
-        }
+        self.engine.dot_joins_words = on;
     }
 
     /// Whether words typed without marks that nothing knows count toward being learned as typed,

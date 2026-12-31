@@ -133,14 +133,76 @@ fn a_fix_is_not_taken_back_from_another_store() {
 #[test]
 fn putting_a_moved_key_back_keeps_how_a_dot_is_read() {
     let dir = TempDir::new("command-line-dot");
-    let mut t = telex();
-    t.set_store(Some(&open(&dir.learned())));
-    t.set_moving_slipped_keys(true);
-    t.set_moving_keys_at_once(true);
+    let store = open(&dir.learned());
+    let moved = || {
+        let mut t = telex();
+        t.set_store(Some(&store));
+        t.set_moving_slipped_keys(true);
+        t.set_moving_keys_at_once(true);
+        t
+    };
+    let ends = |mut t: Typing, how: &str| {
+        t.reset();
+        assert_eq!(field(&mut t, "barre"), "");
+        assert_eq!(field(&mut t, "."), "barre.", "{how}");
+    };
+    let mut t = moved();
     assert_eq!(field(&mut t, "truowc s"), "trước ");
     t.set_dot_joins_words(true);
-    t.undo_space_slip();
-    t.reset();
-    assert_eq!(field(&mut t, "barre"), "");
-    assert_eq!(field(&mut t, "."), "barre.");
+    assert!(t.undo_space_slip().is_some());
+    ends(t, "by Backspace");
+
+    let mut t = moved();
+    field(&mut t, "truowc ");
+    t.key(Key::Char('s'));
+    assert!(t.take_change().is_some());
+    t.set_dot_joins_words(true);
+    t.edit_dropped();
+    ends(t, "not shown");
+}
+
+#[test]
+fn letters_after_a_deleted_space_are_not_fixed_as_a_word() {
+    let dir = TempDir::new("command-line-erase");
+    let store = open(&dir.learned());
+    let mut t = on_command_line(&store);
+    field(&mut t, "xin ");
+    assert!(!t.key(Key::Backspace), "the field deletes the space");
+    assert_eq!(field(&mut t, "hcaof "), "hcaof ");
+    t.key(Key::Enter);
+    assert_eq!(field(&mut t, "xin hcaof "), "xin chào ", "a new line");
+}
+
+/// Types `cvais`, reopens it, lets `between` run, then types `cái` over it.
+fn type_over(t: &mut Typing, between: impl Fn(&mut Typing)) {
+    let typed = field(t, "cvais ").trim_end().to_string();
+    t.reopen_committed(&typed);
+    between(t);
+    for _ in typed.chars() {
+        t.key(Key::Backspace);
+    }
+    assert_eq!(field(t, "cais "), "cái ");
+}
+
+#[test]
+fn a_word_typed_over_counts_only_where_it_was_reopened_and_not_after_a_forget() {
+    let (a, b) = (
+        TempDir::new("command-line-over-a"),
+        TempDir::new("command-line-over-b"),
+    );
+    let (a, b) = (open(&a.learned()), open(&b.learned()));
+    let learned = |store: &Store| store.0.learning.correction("cvais").is_some();
+    for store in [&a, &b] {
+        store.set_learning(true);
+        store.0.learning.count_typed_over("cvais", "cái");
+    }
+    let mut t = on_command_line(&a);
+    type_over(&mut t, |t| t.set_command_line_fixing(Some(&b)));
+    assert!(!learned(&b), "reopened in the other store");
+
+    type_over(&mut t, |_| b.forget().unwrap());
+    type_over(&mut t, |_| {});
+    assert!(!learned(&b), "the one before the forget does not count");
+    type_over(&mut t, |_| {});
+    assert!(learned(&b));
 }

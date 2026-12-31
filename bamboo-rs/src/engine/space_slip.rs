@@ -777,6 +777,7 @@ impl BambooEngine {
         }
         let mut back = (*undo.before).clone();
         back.space_slip.off = self.space_slip.off;
+        back.take_field_settings(self);
         back.space_slip.at_once = false;
         back.process_key_event(undo.key, undo.state);
         back.space_slip.at_once = self.space_slip.at_once;
@@ -801,11 +802,27 @@ impl BambooEngine {
         self.put_slip_back()
     }
 
+    /// Takes what the front end last said of the field, which may be newer than a saved engine.
+    fn take_field_settings(&mut self, now: &BambooEngine) {
+        self.dot_joins_words = now.dot_joins_words;
+        self.in_shell = now.in_shell;
+        let same = match (&self.shell_fixing, &now.shell_fixing) {
+            (Some(old), Some(new)) => Arc::ptr_eq(old, new),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            let fixing = now.shell_fixing.clone().zip(now.shell_learning.clone());
+            self.set_shell_fixing(fixing);
+        }
+    }
+
     fn put_slip_back(&mut self) -> Option<(String, String)> {
         let undo = self.space_slip.undo.take()?;
         let mut back = (*undo.before).clone();
         // Whether keys move is the front end's to say, as it says now.
         back.space_slip.off = self.space_slip.off;
+        back.take_field_settings(self);
         back.space_slip.at_once = self.space_slip.at_once;
         if let Some(last) = back.space_slip.last.as_mut() {
             last.kept = true;

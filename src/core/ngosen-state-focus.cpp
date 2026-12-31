@@ -76,6 +76,7 @@ namespace ngosen {
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
             if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
                 ++fieldBounces_;
+                bouncedWhileTyping_ = !inWait && !lastKeyLeftText_ && !oldPreBuffer_.empty();
                 if (!lastKeyLeftText_)
                     ++redrawBounces_;
             }
@@ -291,6 +292,13 @@ namespace ngosen {
 
     bool TypingState::focusMayReturn() const {
         return lastDeactivateTime_ > 0 && nowMs() - lastDeactivateTime_ < FocusReturnMs;
+    }
+
+    // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and take edits well. A
+    // field that refocuses at every change has done so for each letter typed.
+    bool TypingState::refocusesAfterEdits() const {
+        const bool once = fieldBounces_ == 1 && bouncedWhileTyping_ && keyCount_ > sinceFocus_.keysAtFocus + 2;
+        return fieldBounces_ > 0 && !once;
     }
 
     bool TypingState::focusJustReturned() const {

@@ -302,6 +302,7 @@ namespace ngosen {
         int64_t                  deletionInterruptedAt_ = 0;     ///< when deactivate() cut an in-flight replacement (0 = none)
         int64_t                  lastBounceAt_          = 0;     ///< ms on CLOCK_MONOTONIC
         int                      fieldBounces_          = 0;     ///< bounces since focus came in
+        bool                     bouncedWhileTyping_    = false; ///< the last of those came after a letter of an open word, not our edit
         int                      redrawBounces_         = 0;     ///< those not after a key that edits no text
         int                      waitBounces_           = 0;     ///< bounces during the wait that started at bouncedInWait_
         uint64_t                 bouncedInWait_         = 0;     ///< surr_wait_.startedAt of the wait those bounces came in
@@ -381,6 +382,7 @@ namespace ngosen {
         std::string                    openWord();
         bool                           focusMayReturn() const;    ///< focus left too recently to tell a bounce from a switch
         bool                           focusJustReturned() const; ///< a refocusing field came back too recently to stay
+        bool                           refocusesAfterEdits() const;
         uint64_t                       bouncingFieldWaitUs() const;
         bool                           needsBackspaceReport() const;
         bool                           fieldStillSettling() const;
@@ -1487,6 +1489,7 @@ namespace ngosen {
         bool                                               moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit);
         bool                                               movesSpaceSlipAtOnce() const;
         bool                                               isAddressBar(const Surrounding& s) const;
+        bool                                               isPlainAddress(const Surrounding& s) const;
         bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.

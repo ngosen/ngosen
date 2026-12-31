@@ -901,6 +901,12 @@ pub extern "C" fn EngineSetInShell(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.in_shell = on != 0);
 }
 
+/// Whether a dot or a colon goes on an address or a file name instead of ending a sentence.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetDotJoinsWords(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.dot_joins_words = on != 0);
+}
+
 /// The Đoán dấu handle whose table fixes swapped or extra keys on a command line; 0 for none.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetShellFixing(engine: usize, handle: usize) {

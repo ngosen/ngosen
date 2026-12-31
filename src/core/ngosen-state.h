@@ -1499,6 +1499,8 @@ namespace ngosen {
         // the word in the field.
         void noteTextBeforeWord(const Surrounding& s);
         bool mayFixKeptWord(bool inPreedit, uint32_t sym) const;
+        bool dotJoinsWords() const;
+        void tellHowWordMayEnd(bool inPreedit, uint32_t sym);
         bool mayFixKeptWordBeforeEnter() const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);
         // Puts the engine back on the word Space fixed and returns it, empty when there is none;

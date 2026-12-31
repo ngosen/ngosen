@@ -11672,6 +11672,8 @@ namespace {
         FakeResources legacy;
         legacy.mutableOptions().outputCharset = "VNI Windows";
         const std::string vniWin              = sen(legacy, field, "dduowjcd ");
+        const std::string vniCase             = sen(legacy, field, "casse. ");
+        check(vniCase == "case. ", "sen: a doubled tone key ends a sentence in a legacy charset", vniCase);
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");

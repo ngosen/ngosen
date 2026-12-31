@@ -302,7 +302,7 @@ namespace ngosen {
         int64_t                  deletionInterruptedAt_ = 0;     ///< when deactivate() cut an in-flight replacement (0 = none)
         int64_t                  lastBounceAt_          = 0;     ///< ms on CLOCK_MONOTONIC
         int                      fieldBounces_          = 0;     ///< bounces since focus came in
-        bool                     bouncedWhileTyping_    = false; ///< the last of those came after a letter of an open word, not our edit
+        uint64_t                 bouncedWhileTypingAt_  = 0;     ///< keyCount_ at the last of those, 0 when it came after our edit or no letter
         int                      redrawBounces_         = 0;     ///< those not after a key that edits no text
         int                      waitBounces_           = 0;     ///< bounces during the wait that started at bouncedInWait_
         uint64_t                 bouncedInWait_         = 0;     ///< surr_wait_.startedAt of the wait those bounces came in

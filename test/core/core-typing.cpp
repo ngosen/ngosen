@@ -3687,6 +3687,9 @@ namespace {
         const std::string tail = " xin xin xin chào";
         check(after.size() >= tail.size() && after.compare(after.size() - tail.size(), tail.size(), tail) == 0, "redrawing editor: commit after the redraw following a pause",
               after);
+        // The redraw after the first edit is no harmless refocus while typing.
+        const std::string nextWord = ngosen::test::typeInApp(field, quirks, {'t', 'i', 'e', 'e', 'n', 'g', ' ', 'c', 'h', 'a', 'o', 'f'}, std::vector<int>(12, 100));
+        check(isEndsWith(nextWord, " chào"), "redrawing editor: the word after an edit that redraws", nextWord);
         // Three backspaces take 30 ms and their last redraw 7 ms more; the wait gives up at 100 ms.
         check(slowest < 60, "redrawing editor: commit once the redraws are done", std::to_string(slowest) + " ms");
     }
@@ -9270,8 +9273,33 @@ namespace {
         check(lateEdits(2, ngosen::key::End, "nhaý chữ việt ") == 0, "a refocus after a key that moves the cursor: backspaces", "");
     }
 
+    // A refocus just before the edit has not shown yet whether the box refocuses at every change.
+    void testRefocusJustBeforeEdit() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.keyStepMs             = 10;
+        quirks.redrawAfterEditMs     = 7;
+        quirks.redrawsOnlyOnDeletion = true;
+        auto                owned    = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+        auto*               app      = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char c : std::string("tie")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(40);
+        }
+        app->leaveFocus(5);
+        loop.pump(60);
+        app->type('e');
+        loop.pump(400);
+        check(app->text() == "tiê", "refocus just before an edit: the edit waits for a redraw", app->text());
+    }
+
     // Typed fast, the last letter is reported just after the key that edits it.
-    void testLateReportInChromiumAddressBar() {
+    void testLateReportInChromiumAddressBar(bool comes) {
         realMode             = ngosen::Mode::Sen;
         Field field          = makeField("ibus", true, "google-chrome.desktop");
         field.url            = true;
@@ -9293,6 +9321,11 @@ namespace {
         }
         press(state, 'e');
         press(state, 'e');
+        if (!comes) {
+            loop.pump(60);
+            check(!host->forwarded().empty(), "Chromium address bar under GNOME: backspaces soon when no report comes", "still waiting");
+            return;
+        }
         loop.pump(2);
         report("tie");
         loop.pump(5);
@@ -12453,7 +12486,9 @@ int main() {
     testNoCopyWaitForBackspaceField();
     testChromiumAddressBarUnderGnome();
     testOneRefocusAsTypingStarts();
-    testLateReportInChromiumAddressBar();
+    testRefocusJustBeforeEdit();
+    testLateReportInChromiumAddressBar(true);
+    testLateReportInChromiumAddressBar(false);
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

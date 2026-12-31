@@ -9353,6 +9353,30 @@ namespace {
         check(app->text() == "đi", "refocus only when emptied: a later edit that empties the box", app->text());
     }
 
+    // Lark Sheets never shows our backspaces, so an edit that only ran out of time proves nothing.
+    void testRefocusIntoSheetGnomeDoesNotName() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field       = makeField("ibus", true, "gnome-shell");
+        field.relayedByShell      = true;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('a');
+        loop.pump(20);
+        app->switchToOwnTextField(5);
+        loop.pump(200);
+        for (const char c : std::string("nhays chuwx vieetj ")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        loop.pump(800);
+        check(isEndsWith(app->text(), " chữ việt "), "refocus into a sheet: backspaces while none of them show", app->text());
+    }
+
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -10698,6 +10722,19 @@ namespace {
         ngosen::test::captureLog(false);
         check(run.text == "a tiếng ", "a shortcut that moves the caret one step back: the next word is typed", run.text);
         check(countHaving(lines, "caret step back due") == 0, "a shortcut that moves the caret is not the app stepping back", join(lines));
+    }
+
+    // The step back can come while an edit waits for a late copy, with no backspace sent yet.
+    void testStepBackDuringCopyWaitIsTheApps() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field             = makeField("ibus", true, "antigravity-ide");
+        field.relayedByShell    = true;
+        const std::string typed = "tieengs vieetj chuwx ";
+        FakeResources     resources;
+        const auto        run = ngosen::test::typeInAppTraced(resources, field, {.reportDelayMs = 40, .leavesCaretOneBack = true, .caretBackAfterMs = 70}, keysOf(typed),
+                                                              std::vector<int>(typed.size(), 100));
+        check(run.text == "tiếng việt chữ ", "a caret step back during a copy wait is the app's", run.text);
     }
 
     // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
@@ -12557,7 +12594,9 @@ int main() {
     testCaretLeftOneBackNeedsNoCopyWait();
     testCaretStepBackDueTakesBackspaces();
     testOtherStepsBackTeachNothing();
+    testStepBackDuringCopyWaitIsTheApps();
     testStepBackFromOurBackspaceTeachesNothing();
+    testRefocusIntoSheetGnomeDoesNotName();
     testCopyWaitsRunOutPerField();
     testFocusLossLogsDroppedKeys();
     testStarvedStretchKeepsCopyWait();

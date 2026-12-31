@@ -1027,7 +1027,7 @@ namespace ngosen {
         if (caretSettling) {
             // A busy app reports a Left key late, so only a step back long after one is the app's own,
             // and so is none that our own deletion explains. Facebook shows our Backspace as a step back first.
-            const bool ownDeletion     = echo || is_deleting_.load(std::memory_order_acquire);
+            const bool ownDeletion     = echo || (is_deleting_.load(std::memory_order_acquire) && !key_report_.pending);
             sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!ownDeletion && now - caretKeyAtUs_ > CaretKeyReportUs);
             caretStepBackDue_          = false;
         }

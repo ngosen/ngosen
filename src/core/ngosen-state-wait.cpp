@@ -846,6 +846,8 @@ namespace ngosen {
     constexpr uint64_t SuggestionStepUs = 100000;
     // Longer than a busy app takes to report a cursor key.
     constexpr uint64_t CaretKeyReportUs = 1000000;
+    // Longer than an editor on a busy desktop takes to step its caret back, shorter than between two typed letters.
+    constexpr uint64_t CaretStaysUs = 60000;
 
     static bool        endsNewText(const std::u32string& before, const std::u32string& after, size_t cursor) {
         if (after.size() <= before.size())
@@ -1024,7 +1026,7 @@ namespace ngosen {
         // repeat that until the next key. A busy app shows the letter itself late, so the step back can
         // come well after the key but still right after the letter.
         if (hasLastSurrounding_ && !sameText) {
-            if (!sinceFocus_.steppedBack && now - textShownAtUs_ > SuggestionStepUs) {
+            if (!sinceFocus_.steppedBack && now - textShownAtUs_ > CaretStaysUs) {
                 sinceFocus_.caretStays  = true;
                 sinceFocus_.mayStepBack = false;
             }

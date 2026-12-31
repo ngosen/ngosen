@@ -10678,7 +10678,7 @@ namespace {
         const auto type = [&](char letter, const std::string& text, unsigned int cursor) {
             press(state, static_cast<uint32_t>(letter));
             report(text, cursor);
-            loop.pump(80);
+            loop.pump(30);
         };
         type('t', "t", 1);
         type('i', "ti", 2);
@@ -10690,7 +10690,7 @@ namespace {
         report("ti", 2);
         loop.pump(20);
         report("tiê", 3);
-        loop.pump(60);
+        loop.pump(20);
         // Without a pause before the edit, one after it clears the doubt that quick typing leaves.
         if (pauseMs == 0)
             loop.pump(100);

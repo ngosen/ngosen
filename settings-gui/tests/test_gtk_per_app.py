@@ -260,6 +260,27 @@ class GtkPerAppPageTest(unittest.TestCase):
         self.assertTrue(self.focus_in(w, "vesktop"))
         self.assertEqual(fake.sub_configs, TABLES)
 
+    def test_the_tray_menu_opens_the_row_of_the_app_in_use(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        w.start_on("per-app", app="vesktop.desktop")
+        w.present()
+        self.assertTrue(settle_until(lambda: self.focus_in(w, "vesktop")))
+        self.assertTrue(w.per_app.app_rows["vesktop"].get_expanded())
+        for name in ("python3", "io.github.ngosen.NgoSen.Settings"):
+            w.start_on("per-app", False, app=name)
+        self.assertEqual(self.names(w), ["discord", "kate", "vesktop", "writer", "zalo"])
+        self.assertEqual(fake.sub_configs, TABLES)
+
+    def test_the_tray_menu_opens_the_app_over_the_list_of_open_apps(self):
+        w = self.window(FakeDBusHandler(sub_configs=tables()), show=True)
+        w.per_app.add_button.emit("clicked")
+        dialog = w.per_app.dialog
+        self.assertTrue(settle_until(lambda: _open(dialog)))
+        w.start_on("per-app", False, app="vesktop")
+        self.assertTrue(settle_until(lambda: self.focus_in(w, "vesktop")))
+        self.assertIsNone(w.per_app._offer)
+
     def test_an_empty_offer_on_gnome_opens_the_check_page(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()), show=True)
         w.per_app.list.env = {"XDG_CURRENT_DESKTOP": "GNOME"}

@@ -142,6 +142,11 @@ class AfterInstallTest(unittest.TestCase):
                 except SystemExit:
                     self.fail("the window refuses this page")
 
+    def test_the_tray_menu_names_the_app_in_use(self):
+        args = main.parse_args(["--page", "per-app", "--app=-odd name"])
+        self.assertEqual((args.page, args.app), ("per-app", "-odd name"))
+        self.assertEqual(main.parse_args([]).app, "")
+
     def test_an_old_page_name_opens_the_page_that_took_its_place(self):
         # An older Ngó Sen still running sends these from its notifications.
         self.assertEqual(main.parse_args(["--page", "guessing"]).page, "typing")

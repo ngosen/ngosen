@@ -556,6 +556,18 @@ class QtPageTest(PerAppTestCase):
         self.assertIs(QApplication.focusWidget(), row.mode.combo)
         self.assertEqual(fake.sub_configs, TABLES)
 
+    def test_the_tray_menu_opens_the_row_of_the_app_in_use(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake, show=True)
+        window.start_on("per-app", app="vesktop.desktop")
+        row = page.app_rows["vesktop"]
+        self.assertFalse(row.body.isHidden())
+        self.assertIs(QApplication.focusWidget(), row.mode.combo)
+        for name in ("python3", APP_ID):
+            window.start_on("per-app", app=name)
+        self.assertEqual(sorted(page.app_rows), ["discord", "kate", "vesktop", "writer", "zalo"])
+        self.assertEqual(fake.sub_configs, tables())
+
     def test_an_empty_offer_on_gnome_opens_the_check_page(self):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake)

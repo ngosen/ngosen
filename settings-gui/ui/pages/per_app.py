@@ -381,6 +381,11 @@ class PerAppPage(QWidget):
         if held is not None:
             self._give_focus(self.offered.get(held, self.add))
 
+    def open_app(self, app):
+        """Opens the row of the app the tray menu was opened in; one that cannot have a row is ignored."""
+        if key := per_app_page.offered_key(app):
+            self.pick(key)
+
     def pick(self, key):
         """Opens the app's row, adding it when it is new."""
         self.list.add(key)

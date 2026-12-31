@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The tray menu has six entries, the same for everyone. A choice entry names the current choice,
-// since GNOME's kimpanel shows no check marks.
+// The tray menu has seven entries, one of them only for an app with a name of its own. A choice
+// entry names the current choice, since GNOME's kimpanel shows no check marks.
 #include "ngosen-engine.h"
 #include <fstream>
 #include "ngosen-utils.h"
@@ -123,12 +123,33 @@ EnableDictionary=True
     }
     check("no menu text has a colon", colonFree);
 
-    const std::vector<std::string> all{"ngosen-vietnamese", "ngosen-input-method", "ngosen-charset", "ngosen-macro", "ngosen-save-log", "ngosen-settings"};
+    const std::vector<std::string> all{"ngosen-vietnamese", "ngosen-input-method", "ngosen-charset", "ngosen-macro", "ngosen-save-log", "ngosen-app-settings", "ngosen-settings"};
     // The settings file hides the charset, as an older version allowed.
-    check("the menu has its six entries in order", menu(context) == all);
+    check("the menu has its seven entries in order", menu(context) == all);
 
     engine.activate(entry, in);
     check("filling the menu again repeats no entry", menu(context) == all);
+
+    std::vector<std::string> unnamed = all;
+    unnamed.erase(unnamed.end() - 2);
+    for (const char* name : {"", "python3.12", "main.py", "fcitx5-ngosen-settings", "io.github.ngosen.NgoSen.Settings", "window:7"}) {
+        TestInputContext other(&testInstance.instance, name);
+        other.focusIn();
+        fcitx::InputContextEvent focus(&other, fcitx::EventType::InputContextFocusIn);
+        engine.activate(entry, focus);
+        check(std::string("no entry for the app in '") + name + "'", menu(other) == unnamed);
+    }
+
+    // GNOME may name the app only after its field got the menu.
+    TestInputContext late(&testInstance.instance, "gnome-shell", "ibus");
+    late.focusIn();
+    fcitx::InputContextEvent lateFocus(&late, fcitx::EventType::InputContextFocusIn);
+    engine.activate(entry, lateFocus);
+    check("no entry before GNOME names the app", menu(late) == unnamed);
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    check("the entry comes with the app's name", menu(late) == all);
+    engine.shellFocusedAppChanged("");
+    check("the entry goes with the app's name", menu(late) == unnamed);
 
     const auto& config = engine.config();
     check("settings that had an entry keep their values",

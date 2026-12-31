@@ -716,10 +716,13 @@ class Window(Adw.ApplicationWindow):
             [Gtk.AccessibleProperty.LABEL], [_("Steps left to fix: {}").format(count)]
         )
 
-    def start_on(self, page, opened=True, after_install=False):
+    def start_on(self, page, opened=True, after_install=False, app=""):
         """Opens on `page`, or on Check my machine when due; a launch into this window does not count."""
         if page:
             self.show_page(page)
+            row = self.per_app.open_app(app) if app and self.per_app else None
+            if row is not None:
+                _focus_when_opened(row)
         elif opened:
             self.open_check_if_due(always=after_install)
         elif after_install:
@@ -887,7 +890,7 @@ class App(Adw.Application):
         opened = window is None
         if opened:
             window = Window(self, self.dbus)
-        window.start_on(args.page, opened, args.after_install)
+        window.start_on(args.page, opened, args.after_install, args.app)
         window.present()
         return 0
 

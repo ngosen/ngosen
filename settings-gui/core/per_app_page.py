@@ -35,6 +35,12 @@ SWITCHES = {
 NOT_OFFERED = re.compile(rf"{re.escape(APP_ID)}|fcitx5-ngosen-settings|main\.py|python[\d.]*", re.I)
 
 
+def offered_key(app):
+    """The key an app's settings are listed under; empty when it cannot have its own."""
+    key = bare_name(app)
+    return "" if NOT_OFFERED.fullmatch(key) else key
+
+
 @dataclass
 class Switch:
     table: str
@@ -249,8 +255,7 @@ class PerAppList:
         except CallError:
             opened = []
         listed = {row.key for row in self.rows()}
-        keys = dict.fromkeys(bare_name(app) for app in opened)
-        keys = [key for key in keys if key and not NOT_OFFERED.fullmatch(key)]
+        keys = [key for key in dict.fromkeys(map(offered_key, opened)) if key]
         names = self._names_of({*keys, *listed})
         apps = [(key, names[key], key in listed) for key in keys]
         if not apps and "GNOME" in self.env.get("XDG_CURRENT_DESKTOP", "").split(":"):

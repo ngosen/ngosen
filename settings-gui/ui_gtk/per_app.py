@@ -288,13 +288,29 @@ class PerAppPage(SettingsPage):
         self.dialog.close()
         self.open_check()
 
-    def pick(self, key):
-        """Opens the app's row, adding it when it is new."""
+    def open_app(self, app):
+        """Opens the row of the app the tray menu was opened in and returns it for the focus.
+
+        None for an app that cannot have a row, and while closing a dialog moves the focus there."""
+        key = per_app_page.offered_key(app)
+        if not key:
+            return None
+        if self._offer is not None:
+            self.pick(key)
+            return None
+        self._open_row(key)
+        return self.app_rows.get(key)
+
+    def _open_row(self, key):
         self.list.add(key)
         self.refresh_status()
         row = self.app_rows.get(key)
         if row is not None:
             row.set_expanded(True)
+
+    def pick(self, key):
+        """Opens the app's row, adding it when it is new."""
+        self._open_row(key)
         if self.dialog is None:
             return
         # Once closed, libadwaita gives focus back to the button that opened the dialog.

@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.4
+Version:        1.23.5
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -113,6 +113,10 @@ else
 fi
 
 %changelog
+* Thu Dec 31 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.5-1
+- Telex: barre.com in an address bar and barre.txt on a command line stay as typed; 1.23.4 dropped an r (#1794)
+- Terminals on GNOME: after typing in another app such as Chrome, a word erased back to can be changed again, banf b, two BackSpaces and s give bán (#1796)
+
 * Thu Dec 31 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.4-1
 - Chrome and Brave on GNOME Wayland: tone marks in the address bar mostly show at once; letters went missing for a moment at each of them (#1792)
 - Telex: doubling a tone key to undo it in an English word gives the common word, casse gives case (#1775)

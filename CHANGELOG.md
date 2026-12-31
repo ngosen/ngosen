@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- **Gõ Sen** trong ô viết trên trang web như Facebook, Claude, mở bằng Chrome trên GNOME: bỏ dấu không còn nháy chữ liên tục, chỉ còn có thể nháy ở lần đầu trong ô. (#1798)
+
 ## [1.23.5-1] — 31/12/2026
 Giữ đúng chữ khi gõ địa chỉ như `barre.com`; xoá lùi về chữ trước trong terminal trên GNOME lại sửa tiếp được sau khi gõ ở app khác.
 Tải ở [ngosen-1.23.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.5-1).
@@ -17,7 +21,6 @@ Tải ở [ngosen-1.23.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 ### Sửa
 
 - Kiểu gõ Telex: gõ `barre.com` trong thanh địa chỉ hoặc tên tệp như `barre.txt` trong terminal nay giữ nguyên; version 1.23.4 làm mất một chữ `r`. (#1794)
-- **Gõ Sen** trong ô viết trên trang web như Facebook, Claude, mở bằng Chrome trên GNOME: bỏ dấu nay không còn nháy chữ. (#1798)
 - **Gõ Sen** trong terminal trên GNOME: vừa gõ ở app khác như Chrome rồi sang terminal, xoá lùi về chữ trước nay sửa tiếp được chữ đó, `banf b` xoá hai lần rồi gõ `s` ra `bán`, trước đây ra `bàns`. (#1796)
 
 ## [1.23.4-1] — 31/12/2026

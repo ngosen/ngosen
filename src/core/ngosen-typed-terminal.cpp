@@ -48,6 +48,10 @@ namespace ngosen {
         return !lastRead_.empty() && lastRead_.count(path) == 0;
     }
 
+    bool TypedTerminal::maybeStillIn(const std::string& path) const {
+        return lastRead_.count(path) > 0 || (lastRead_.empty() && kept_ == path);
+    }
+
     void TypedTerminal::forgetUse() {
         upToDate_ = false;
     }

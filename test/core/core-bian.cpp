@@ -587,7 +587,7 @@ namespace {
     // `^` is a quick tap of Ctrl, \x01 Ctrl+E, \x02 a click, \x03 Ctrl+C, \x04 a shortcut to a tab with an agent in it, and
     // \x06 focus leaving and coming back. Enter shows as a line break; \x05 starts an agent and \x07 ends it.
     // \x0c is a click we do not see on a pane with an agent, while another agent reads too, and \x0f a shortcut to a
-    // tab with a shell. Keys between two \x0b come at once. After \x08 the terminal is too busy to read a key soon.
+    // tab with a shell. Keys between two \x0b come at once. \x08 leaves one key unread, and after \x0e none is read.
     std::string typedAtPrompt(const std::string& keys, Prompt& prompt, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
@@ -603,6 +603,7 @@ namespace {
         app->attach(&state);
         std::string typedIn = "1";
         bool        atOnce  = false;
+        bool        busy    = false;
         for (const char c : keys) {
             switch (c) {
                 case '^': {
@@ -632,7 +633,8 @@ namespace {
                     state.activate(ngosen::Mode::Sen, true);
                     continue;
                 case '\x0b': atOnce = !atOnce; continue;
-                case '\x08': prompt.unread = true; continue;
+                case '\x08': busy = true; continue;
+                case '\x0e': prompt.unread = true; continue;
                 case '\x05': resources.programs["1"] = {1, 9, {"claude"}}; continue;
                 case '\x07': resources.programs["1"] = {1, 1, {prompt.program}}; continue;
                 case '\x01': app->type('e' | ngosen::test::WithCtrl); break;
@@ -641,7 +643,7 @@ namespace {
                 case '\n': app->type(ngosen::key::Return); break;
                 default: app->type(static_cast<uint32_t>(c)); break;
             }
-            if (!prompt.unread)
+            if (!prompt.unread && !std::exchange(busy, false))
                 resources.terminalsRead.insert(typedIn);
             resources.terminalsRead.insert(prompt.othersRead.begin(), prompt.othersRead.end());
             if (!atOnce)
@@ -690,12 +692,15 @@ namespace {
         at("ls \x0c"
            "x vvtj nam ",
            "ls x việt nam ", "a click we do not see on an agent");
+        at("ls \x0e"
+           "12 vvtj nam ",
+           "ls 12 việt nam ", "a pane that is not watched");
+        at("ls \x06^vvtj nam ", "ls vvtj nam ", "Ctrl before any key in a field");
+        at("ls \x01^vvtj nam ", "ls vvtj nam ", "Ctrl right after a shortcut");
         at("ls ^vvtj \x0f"
            "cd ls ",
            "ls việt cd ls ", "Vietnamese stays in its tab");
-        at("ls \x08"
-           "df du",
-           "ls df du", "a terminal that got busy");
+        at("ls \x08-d\nls", "ls -d\nls", "a terminal that got busy");
         at("ls \x01"
            "df",
            "ls df", "after a shortcut");

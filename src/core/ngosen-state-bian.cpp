@@ -290,7 +290,8 @@ namespace ngosen {
             return false;
         // Keys now go to another tab or pane, which a click we do not see can bring about too.
         if (engine_->lastKeyReadElsewhere(lineTerminal_))
-            shellLine_ = vietnameseLine_ = false;
+            vietnameseLine_ = false;
+        shellLine_ = shellLine_ && engine_->maybeStillIn(lineTerminal_);
         if (vietnameseLine_)
             return false;
         const bool        goesOn = shellLine_;
@@ -346,6 +347,9 @@ namespace ngosen {
         if ((words && *words.get() != 0) || keptEnglish())
             return false;
         engine_->closeReadsAfterKey();
+        // They may have led to another tab, and no key has been read there.
+        if (afterShortcut_ || g_mouse_clicked.load(std::memory_order_acquire))
+            return false;
         if (!engine_->knowsTypedTerminalUse())
             engine_->lookAtTerminalPrograms();
         if (!shellLine_ && engine_->typedTerminalUse() != TerminalUse::Shell)

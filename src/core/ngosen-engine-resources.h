@@ -132,6 +132,12 @@ namespace ngosen {
         bool lastKeyReadElsewhere(const std::string& terminal) const {
             return typedTerminal_.readElsewhere(terminal);
         }
+        bool maybeStillIn(const std::string& terminal) const {
+            return typedTerminal_.maybeStillIn(terminal);
+        }
+        void forgetTypedTerminal() {
+            typedTerminal_.forget();
+        }
         void forgetTypedTerminalUse() {
             typedTerminal_.forgetUse();
         }

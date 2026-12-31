@@ -34,6 +34,8 @@ namespace ngosen {
         std::optional<std::string> typedIn() const;
         // The last key was read, but not there.
         bool readElsewhere(const std::string& path) const;
+        // Keys still go there as far as can be told: a busy terminal may leave one unread.
+        bool maybeStillIn(const std::string& path) const;
 
         // The programs in the foreground may change with no other process group there, as in `x=$(vi)`, so the use is
         // not known until setPrograms().

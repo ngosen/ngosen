@@ -126,8 +126,9 @@ namespace ngosen {
             sinceFocus_.showedBackspace = false;
             backspaceRun_.reset();
             terminalsBeforeKeys_.reset();
-            vietnameseLine_   = false;
-            shellLine_        = false;
+            vietnameseLine_ = false;
+            shellLine_      = false;
+            engine_->forgetTypedTerminal();
             onlyRepeatsAfter_ = false;
             sinceFocus_.lastPath.clear();
             keysAtFocusIn_ = keyCount_;

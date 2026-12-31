@@ -117,6 +117,7 @@ SETTINGS_MAP = {
             "GuessDiacritics",
             "AutoNonVnRestore",
             "PreferEnglish",
+            "DropExtraKeys",
             "RetoneSelection",
             "LockWordModifier",
         ],
@@ -261,6 +262,10 @@ HINTS = {
     "ChatShorthandInTerminals": N_("For chatting in a terminal app, in Gõ Sen."),
     "AutoNonVnRestore": N_("Typing google still gives google, not gôgle."),
     "PreferEnglish": N_("is and of stay English. Off gives í and ò first."),
+    "DropExtraKeys": N_(
+        "Applies to every word when you press Space. When off, only Fix mistyped words may still"
+        " drop a key, if it is on."
+    ),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown, with no restore or macro."
     ),
@@ -380,6 +385,7 @@ EXAMPLES = {
     "GuessDiacritics": "toi di hoc → toi đi học",
     "RetoneSelection": "nhanh + s → nhánh",
     "PreferEnglish": "is → is    em is → em í",
+    "DropExtraKeys": "đượcd → được    côngty → công ty",
     "LockWordModifier": "tunx, Ctrl → tũn    virus, Ctrl → víu",
     "BiAnMendTone": "mkt␣ → một",
     "DoubleHyphenToEmDash": "a--b → a—b",
@@ -468,6 +474,7 @@ DEPENDS = {
     "BiAnHintShorter": ("BiAnHints", ("Pause", "Always")),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "PreferEnglish": ("AutoNonVnRestore", "True"),
+    "DropExtraKeys": ("AutoNonVnRestore", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),

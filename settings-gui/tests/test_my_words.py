@@ -52,6 +52,29 @@ class MyWordsTest(Folder):
         self.assertEqual(mode(self.file), 0o600)
         self.assertEqual(self.fake.ngosen_calls, ["ReloadMyWords", "ReloadMyWords"])
 
+    def test_a_file_that_cannot_be_understood_is_left_alone(self):
+        saved = (b"gemini\n", b"ngosen-my-words 2\ngemini\n", b"ngosen-my-words 1\ncaf\xe9\n")
+        for data in saved:
+            with open(self.file, "wb") as f:
+                f.write(data)
+            with self.subTest(data):
+                self.assertIsNone(self.words().phrases()[0])
+                self.assertFalse(self.words().add("zorvek")[0])
+                self.assertFalse(self.words().remove("gemini")[0])
+                with open(self.file, "rb") as f:
+                    self.assertEqual(f.read(), data)
+
+    def test_a_byte_order_mark_from_an_editor_keeps_the_words(self):
+        with open(self.file, "wb") as f:
+            f.write(b"\xef\xbb\xbfngosen-my-words 1\ngemini\n")
+        self.assertTrue(self.words().add("zorvek")[0])
+        with open(self.file, "rb") as f:
+            self.assertEqual(f.read(), b"ngosen-my-words 1\ngemini\nzorvek\n")
+
+    def test_an_empty_file_holds_no_words(self):
+        open(self.file, "w").close()
+        self.assertEqual(my_words.read(self.file), [])
+
     def test_a_phrase_must_be_short_and_not_empty(self):
         self.assertFalse(self.words().add("   ")[0])
         self.assertFalse(self.words().add("một hai ba bốn năm sáu bảy")[0])

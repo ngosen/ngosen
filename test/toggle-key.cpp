@@ -159,9 +159,19 @@ int main() {
     keys.send(*gedit, fcitx::Key(FcitxKey_Control_L), false);
     keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
     keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
-    check(realMode.load() == ngosen::Mode::Off, "Ctrl+Shift waits for Ctrl to come up", modeName(realMode.load()));
+    check(realMode.load() == ngosen::Mode::Sen, "Ctrl+Shift switches as Shift comes up", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == ngosen::Mode::Off, "Shift tapped again with Ctrl held switches back", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_T, both), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_T, both), true);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == ngosen::Mode::Off, "Ctrl+Shift+T after a tap does not switch", modeName(realMode.load()));
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, ctrl), false);
+    keys.send(*gedit, fcitx::Key(FcitxKey_Shift_L, both), true);
     keys.send(*gedit, fcitx::Key(FcitxKey_Control_L, ctrl), true);
-    check(realMode.load() == ngosen::Mode::Sen, "Ctrl+Shift switches to Vietnamese", modeName(realMode.load()));
+    check(realMode.load() == ngosen::Mode::Sen, "Ctrl coming up does not switch again", modeName(realMode.load()));
     check(savedConfig().find("VietnameseOn=True") != std::string::npos, "the choice is saved", savedConfig());
 
     // fcitx5 leaves the default toggle key out of the file the engine saved.
@@ -339,6 +349,38 @@ int main() {
     keys.tap(*notes, "F12");
     const std::string committed = notes->commits().empty() ? "(nothing)" : notes->commits().back();
     check(committed == "việt", "switching to English commits the word in preedit", committed);
+
+    // Only Ctrl+Shift switches before the last modifier comes up.
+    fcitx::RawConfig altShift;
+    altShift.setValueByPath("ToggleKey/0", "Alt+Shift_L");
+    engine.setConfig(altShift);
+    const auto             beforeAltShift = realMode.load();
+    const fcitx::KeyStates alt{fcitx::KeyState::Alt};
+    const fcitx::KeyStates altAndShift{fcitx::KeyState::Alt, fcitx::KeyState::Shift};
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, alt), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, altAndShift), true);
+    check(realMode.load() == beforeAltShift, "Alt+Shift waits for Alt to come up", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, alt), true);
+    check(realMode.load() != beforeAltShift, "Alt+Shift switches once Alt is up", modeName(realMode.load()));
+    altShift.setValueByPath("ToggleKey/0", "Control+Alt+Shift_L");
+    engine.setConfig(altShift);
+    const auto beforeThree = realMode.load();
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl_Alt_Shift}), true);
+    check(realMode.load() == beforeThree, "Ctrl+Alt+Shift waits for the other two to come up", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_a, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, fcitx::KeyState::Alt), true);
+    check(realMode.load() == beforeThree, "a key pressed before they come up cancels the switch", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{fcitx::KeyState::Ctrl, fcitx::KeyState::Alt}), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Alt_L, fcitx::KeyStates{fcitx::KeyState::Ctrl_Alt_Shift}), true);
+    keys.send(*notes, fcitx::Key(FcitxKey_Shift_L, both), true);
+    check(realMode.load() == beforeThree, "Ctrl+Alt+Shift waits for Ctrl with Alt up first", modeName(realMode.load()));
+    keys.send(*notes, fcitx::Key(FcitxKey_a, ctrl), false);
+    keys.send(*notes, fcitx::Key(FcitxKey_Control_L, ctrl), true);
+    engine.setConfig(preedit);
+    keys.focus(*notes);
+    keys.tap(*notes, "F12");
 
 #if NGOSEN_USE_MODERN_FCITX_API
     // A slow tap, as #951's reporter types it: longer than fcitx5's limit for modifier-only keys.

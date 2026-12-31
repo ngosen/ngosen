@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.3
+Version:        1.23.4
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0
@@ -113,6 +113,17 @@ else
 fi
 
 %changelog
+* Thu Dec 31 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.4-1
+- Chrome and Brave on GNOME Wayland: tone marks in the address bar mostly show at once; letters went missing for a moment at each of them (#1792)
+- Telex: doubling a tone key to undo it in an English word gives the common word, casse gives case (#1775)
+- A word erased back to keeps its tone when digits follow, việt2026, in terminals and other apps that report no text (#1784, #1788)
+- Kitty and Konsole on GNOME: Backspace after a wrong tone key no longer doubles the word (#1783)
+- A word erased back to can be changed again in Sublime Text from Snap or Flatpak on GNOME (#1779), and right after switching to a terminal (#1786)
+- A corrected typo can be given its tone again after Space and Backspace (#1785)
+- The switch key Ctrl+Shift works again and again with Ctrl held (#1791)
+- New setting to turn off dropping extra keys and adding missing spaces (#1777); two settings have clearer names (#1770)
+- A file of your own words with a mistake in it is kept as it is, and the app test no longer reports an underlined last word as wrong (#1787)
+
 * Tue Dec 29 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.3-1
 - Direct typing in terminals, at the prompt and in the chat boxes of Claude Code and Codex: a word erased back to can be changed again (#1754), on GNOME Wayland (#1760) and KDE Plasma 6 Wayland (#1763) too
 - The same works in Sublime Text (#1746) and VS Code (#1749) on GNOME Wayland

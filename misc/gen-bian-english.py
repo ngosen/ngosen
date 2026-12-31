@@ -23,6 +23,8 @@ first-capital.tsv has the words that go the other way with a first capital (`fan
 levels where that spelling is English. after-english.tsv has those that stay as typed only right after
 an English word, spelled as there. not-early.txt has those BiAn does not show
 before the key that ends them.
+rarely-english.tsv has the words whose keys are so seldom English that BiAn does not offer to change
+to it, with the levels where that is so.
 capitals.tsv has the words in capitals, with the levels where they stay as typed alone, and after
 another word in capitals.
 """
@@ -50,6 +52,8 @@ EARLY_LETTERS = 5
 MIN_PER_FLASH = 20
 # Fewer in the counts, which hold 13 million Vietnamese words, go unnoticed.
 MIN_FLASHES = 5
+# A smaller share of the uses of its keys, and offering the word is in the way more than it helps.
+MIN_OFFERED_SHARE = 0.01
 # As in `new ver`, where the text has little to count: `vẻ` comes after `có`.
 AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
 # Forum text has `thô` as often, chat has `ok` twice as often.
@@ -110,7 +114,7 @@ def main() -> None:
             listed.setdefault(word, level)
     after_english = defaultdict(str)
     first_capital, differs = defaultdict(str), defaultdict(bool)
-    not_early = set()
+    not_early, rarely_english = set(), defaultdict(str)
     capitals = defaultdict(lambda: {"alone": "", "after": ""})
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
@@ -124,6 +128,9 @@ def main() -> None:
         for word in sorted(known):
             by_default = word in kept_already or listed.get(word, 9) <= level
             both = counts.of(word, "lower", "first")
+            if sum(both) >= MIN_VIETNAMESE and both[0] < MIN_OFFERED_SHARE * sum(both):
+                if word not in AFTER_ENGLISH_BY_HAND:
+                    rarely_english[word] += str(level)
             keeps = []
             for case in ("lower", "first"):
                 of = counts.of(word, case)
@@ -182,6 +189,8 @@ def main() -> None:
     (lists / "first-capital.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(after_english.items()))
     (lists / "after-english.tsv").write_text(text, encoding="utf-8")
+    text = "".join(f"{word}\t{levels}\n" for word, levels in sorted(rarely_english.items()))
+    (lists / "rarely-english.tsv").write_text(text, encoding="utf-8")
     text = "".join(f"{word}\n" for word in sorted(not_early))
     (lists / "not-early.txt").write_text(text, encoding="utf-8")
     capitals = {word: of for word, of in capitals.items() if "counted" in of}

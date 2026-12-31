@@ -222,6 +222,21 @@ impl Rules<'_> {
             || lists.after_english.contains_key(keys)
     }
 
+    /// Whether `keys` are so seldom English that offering the word would be in the way.
+    fn is_rarely_english(&self, keys: &str) -> bool {
+        (self.english_lists().rarely_english)
+            .get(keys.to_lowercase().as_str())
+            .is_some_and(|at| at.contains(self.level()))
+    }
+
+    fn level(&self) -> char {
+        match self.spelling.level {
+            BianLevel::Full => '1',
+            BianLevel::Shortcuts => '2',
+            BianLevel::CombinedKeys | BianLevel::Phrases => '3',
+        }
+    }
+
     /// Whether more letters can make `keys` a longer English word, or they are one.
     fn starts_english(&self, keys: &str) -> bool {
         let lower = keys.to_lowercase();
@@ -234,11 +249,7 @@ impl Rules<'_> {
         let typed = keys;
         let lists = self.english_lists();
         let keys = typed.to_lowercase();
-        let level = match self.spelling.level {
-            BianLevel::Full => '1',
-            BianLevel::Shortcuts => '2',
-            BianLevel::CombinedKeys | BianLevel::Phrases => '3',
-        };
+        let level = self.level();
         if self.engine.bian_keeps_own_word(&keys) {
             return true;
         }

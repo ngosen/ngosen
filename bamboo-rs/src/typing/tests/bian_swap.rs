@@ -87,6 +87,32 @@ fn has_no_other_reading_where_there_is_no_doubt() {
 }
 
 #[test]
+fn offers_english_only_where_the_keys_often_are() {
+    let lists = Lists::new("ef\ncr\ndj\ncar\nor\nof\nedge", "");
+    let other = |level, layout, keys: &str| {
+        let settings = Settings {
+            input_method: BIAN.to_string(),
+            bian_level: level,
+            bian_layout: layout,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &lists);
+        type_into(&mut t, &mut String::new(), keys);
+        t.other_reading()
+    };
+    for layout in [BianLayout::Standard, BianLayout::ShortReach] {
+        for keys in ["ef", "cr", "dj", "or", "Cr"] {
+            assert_eq!(other(BianLevel::Shortcuts, layout, keys), None, "{keys:?}");
+        }
+        for (keys, word) in [("of", "of"), ("ver", "ver")] {
+            let offered = other(BianLevel::Shortcuts, layout, keys);
+            assert_eq!(offered.as_deref(), Some(word), "{keys:?}");
+        }
+        assert_eq!(other(BianLevel::Full, layout, "car"), None);
+    }
+}
+
+#[test]
 fn changes_and_keys_leave_the_field_and_the_engine_in_step() {
     const WORDS: &[&str] = &[
         "ios", "ver", "ko", "test", "mixed", "vvtj", "kkg", "server", "can", "fan", " ", " ", ",",

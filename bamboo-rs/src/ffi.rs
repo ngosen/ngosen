@@ -912,9 +912,9 @@ pub extern "C" fn EngineSetDotJoinsWords(engine: usize, on: u8) {
 pub extern "C" fn EngineSetShellFixing(engine: usize, handle: usize) {
     let store = handles::diacritics(handle);
     handles::with_engine(engine, |e| {
-        e.shell_learning = store.as_ref().map(|store| Arc::clone(&store.learning));
-        e.shell_fixing = store.map(|store| Arc::clone(&store.dictionary));
-        e.shell_context.clear();
+        e.set_shell_fixing(
+            store.map(|store| (Arc::clone(&store.dictionary), Arc::clone(&store.learning))),
+        );
     });
 }
 

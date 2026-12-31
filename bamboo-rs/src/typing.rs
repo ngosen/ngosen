@@ -921,6 +921,36 @@ impl Typing {
         self.store = store.cloned();
     }
 
+    /// For a shell's command line: with `store`, Space fixes a word typed with two keys swapped or
+    /// one too many when its marks were typed (`xin hcaof ` gives `xin chào `), and one typed over
+    /// the same way twice in a row, once the store learns. Chat abbreviations expand only at Space
+    /// and never when they are also commands. A fix comes in `take_commit`, and `take_back_word`
+    /// gives the keys back. None, the default, ends all of it. Pair it with `set_store(None)` and
+    /// `set_correcting(false)`, whose guesses are for text people read.
+    pub fn set_command_line_fixing(&mut self, store: Option<&Store>) {
+        let same = match (store, &self.engine.shell_fixing) {
+            (Some(new), Some(old)) => Arc::ptr_eq(&new.0.dictionary, old),
+            (None, None) => true,
+            _ => false,
+        };
+        // Setting it again must keep the words a slip is weighed after.
+        if same {
+            return;
+        }
+        self.engine.forget_slip_undo();
+        self.engine.in_shell = store.is_some();
+        self.engine.set_shell_fixing(store.map(|store| {
+            let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
+            (Arc::clone(dictionary), Arc::clone(learning))
+        }));
+    }
+
+    /// Whether a dot or a colon goes on an address or a file name, as in an address bar or on a
+    /// command line: `barre.com` then keeps the doubled key that `barre. ` drops. Off by default.
+    pub fn set_dot_joins_words(&mut self, on: bool) {
+        self.engine.dot_joins_words = on;
+    }
+
     /// Whether words typed without marks that nothing knows count toward being learned as typed,
     /// now and with any store set later; on by default. Turn it off where they are commands and
     /// file names, as in a terminal.

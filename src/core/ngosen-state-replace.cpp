@@ -1223,7 +1223,7 @@ namespace ngosen {
             return deletion.wrongBytes || deletion.behind || (deletion.match == SurroundingDeletion::Match::OldTail && reportsItsEdits()) ? CopyWait::Yes : CopyWait::No;
         // These go to backspaces whatever the copy shows, so waiting for it gains nothing.
         const Field field = host_->field();
-        if (keepsOnlyCommits() || surroundingUntrusted() || refocusesAfterEdits() || pageHidesBackspaces() || field.url ||
+        if (keepsOnlyCommits() || surroundingUntrusted() || refocusesAfterEdits() || (fieldBounces_ > 0 && cellKeepsOwnText()) || pageHidesBackspaces() || field.url ||
             (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
             return CopyWait::No;
         // Backspaces are there to fall back on, and a field that leaves checks unanswered would only

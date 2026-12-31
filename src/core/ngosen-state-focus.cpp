@@ -76,8 +76,6 @@ namespace ngosen {
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
             if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
                 ++fieldBounces_;
-                const bool afterEdit  = inWait || now - static_cast<int64_t>(editSentAtUs_ / 1000) < RedrawWaitMs;
-                bouncedWhileTypingAt_ = afterEdit || backspaceInWord_ || lastKeyLeftText_ || oldPreBuffer_.empty() ? 0 : keyCount_;
                 if (!lastKeyLeftText_)
                     ++redrawBounces_;
             }
@@ -296,10 +294,12 @@ namespace ngosen {
     }
 
     // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and take edits well. A
-    // field that refocuses at every change has done so again by the next letter.
+    // field that refocuses at every change does it again at the next edit, so one edit that went out as
+    // backspaces and settled tells them apart.
     bool TypingState::refocusesAfterEdits() const {
-        const bool once = fieldBounces_ == 1 && bouncedWhileTypingAt_ > 0 && keyCount_ > bouncedWhileTypingAt_ + 1;
-        return fieldBounces_ > 0 && !once;
+        const int64_t editAt  = static_cast<int64_t>(surr_wait_.startedAt / 1000);
+        const bool    settled = editAt > lastBounceAt_ && nowMs() - editAt > RedrawWaitMs;
+        return fieldBounces_ > 1 || (fieldBounces_ == 1 && (redrawBounces_ == 0 || !settled));
     }
 
     bool TypingState::focusJustReturned() const {

@@ -9276,8 +9276,8 @@ namespace {
         check(lateEdits(2, ngosen::key::End, "nhaý chữ việt ") == 0, "a refocus after a key that moves the cursor: backspaces", "");
     }
 
-    // A refocus just before the edit has not shown yet whether the box refocuses at every change.
-    void testRefocusJustBeforeEdit() {
+    // A refocus before the first edit does not show yet whether edits make the box refocus.
+    void testRefocusBeforeFirstEdit(size_t refocusAfter) {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop                loop;
@@ -9290,15 +9290,45 @@ namespace {
         auto*               app      = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        for (const char c : std::string("tie")) {
-            app->type(static_cast<uint32_t>(c));
+        const std::string keys = "tiee";
+        for (size_t i = 0; i < keys.size(); ++i) {
+            app->type(static_cast<uint32_t>(keys[i]));
             loop.pump(40);
+            if (i == refocusAfter) {
+                app->leaveFocus(5);
+                loop.pump(60);
+            }
         }
-        app->leaveFocus(5);
-        loop.pump(60);
-        app->type('e');
         loop.pump(400);
-        check(app->text() == "tiê", "refocus just before an edit: the edit waits for a redraw", app->text());
+        check(app->text() == "tiê", "refocus before the first edit: the edit waits for a redraw", app->text());
+    }
+
+    // A cell that keeps its own text takes backspaces only, so an edit there does not wait for a late copy.
+    void testNoCopyWaitInCellAfterOneRefocus() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.textAfterCursor        = "\u200b";
+        quirks.lagMs                  = 30;
+        quirks.backspacesShowInReport = true;
+        auto                owned     = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), quirks);
+        auto*               app       = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const std::string keys = "nhays tie";
+        for (size_t i = 0; i < keys.size(); ++i) {
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(20);
+            if (i == 0)
+                app->leaveFocus(9);
+            loop.pump(i + 1 < keys.size() ? 130 : 0);
+        }
+        const int before = app->sent().forwardedBackSpaces;
+        app->type('e');
+        loop.pump(2);
+        check(app->sent().forwardedBackSpaces > before, "cell after one refocus: backspaces at once", "waiting for the copy");
     }
 
     // The copy can disappear when a letter goes out with the previous edit or just after it.
@@ -12451,7 +12481,9 @@ int main() {
     testNoCopyWaitForBackspaceField();
     testChromiumAddressBarUnderGnome();
     testOneRefocusAsTypingStarts();
-    testRefocusJustBeforeEdit();
+    testRefocusBeforeFirstEdit(1);
+    testRefocusBeforeFirstEdit(2);
+    testNoCopyWaitInCellAfterOneRefocus();
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

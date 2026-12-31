@@ -307,6 +307,8 @@ const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
 // consonant (`parts` and pát, `ehr` and ẻh); they stay English.
 const ENGLISH_RETONE_LOOKALIKES: &str = include_str!("english-retone-lookalikes.txt");
+// Characters after which letters go on the same file name, option or address (`foo.ko`, `-ko`).
+const NAME_JOINERS: &str = "./\\-_:@=~+#$%&*^";
 // Common commands that are also chat abbreviations; a command line keeps them as typed.
 const SHELL_COMMANDS: [&str; 8] = ["dc", "sx", "vd", "cx", "ns", "tq", "ae", "vk"];
 const FINAL_CONSONANTS: [&str; 4] = ["c", "ch", "p", "t"];
@@ -620,7 +622,8 @@ pub struct BambooEngine {
     pub(crate) shell_learning: Option<Arc<Learning>>,
     /// The last words of the command line, so that a slip is weighed in its sentence.
     pub(crate) shell_context: Vec<String>,
-    /// The word being typed follows a character passed on to the app: it ends a longer token.
+    /// The word being typed ends a longer name: a digit passed on to the app, or one of
+    /// `NAME_JOINERS`, comes right before it.
     pub(crate) glued: bool,
     /// The abbreviation the last commit expanded, until a key or a change of table ends the time
     /// Backspace can take it back.
@@ -983,7 +986,7 @@ impl BambooEngine {
         }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
-            || self.in_shell && end != Some(' ')
+            || self.in_shell && (self.glued || end != Some(' '))
             || !ends_chat_word(end)
         {
             return None;
@@ -2104,7 +2107,10 @@ impl BambooEngine {
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
-        self.glued = false;
+        // An empty commit erased the word; what comes before it is still there.
+        if let Some(last) = s.chars().next_back() {
+            self.glued = NAME_JOINERS.contains(last);
+        }
         self.erase_seen = false;
         if !self.corrects
             && self.in_shell
@@ -2757,7 +2763,9 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
-            self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
+            self.glued = Self::is_valid_state(state)
+                && typed_char(key_val)
+                    .is_some_and(|c| c.is_alphanumeric() || NAME_JOINERS.contains(c));
             let after_word_or_alone = (Self::is_valid_state(state))
                 .then(|| typed_char(key_val))
                 .flatten();
@@ -3513,6 +3521,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        self.glued = false;
         self.word_before = None;
         self.forget_text_before_typed();
         self.forget_slips();

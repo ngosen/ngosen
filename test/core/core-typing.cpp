@@ -3529,6 +3529,8 @@ namespace {
             const bool sen = mode == ngosen::Mode::Sen;
             text           = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == (sen ? "không " : "ko "), "chat shorthand: in a terminal when asked to, in Sen only" + name, text);
+            text = typeGuessingInApp(konsole, mode, "ls foo.ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == "ls foo.ko ", "chat shorthand: a file name in a terminal keeps its end" + name, text);
             text = typeGuessingInApp(konsole, mode, "ko \b.", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
             // A command line takes punctuation, Enter and commands of the same name as they are.

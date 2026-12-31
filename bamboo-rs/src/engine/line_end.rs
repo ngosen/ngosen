@@ -33,11 +33,10 @@ impl LineEnd {
 
     /// `word`, or what it was changed to, is being typed again.
     pub(crate) fn reopen(&mut self, word: &str) {
-        let start = (self.0.rfind(word)).unwrap_or_else(|| {
-            let ended = self.0.trim_end_matches(|c: char| !c.is_alphanumeric());
-            ended.trim_end_matches(char::is_alphanumeric).len()
-        });
-        self.0.truncate(start);
+        let ended = (self.0).trim_end_matches(|c: char| !c.is_alphanumeric());
+        let before = (ended.strip_suffix(word))
+            .unwrap_or_else(|| ended.trim_end_matches(char::is_alphanumeric));
+        self.0.truncate(before.len());
     }
 
     /// Whether letters typed now go on the name before them.
@@ -64,6 +63,7 @@ mod tests {
             ("ls ko ", "ko", "ls "),
             ("xin chào ", "hcaof", "xin "),
             ("foo.", "foo", ""),
+            ("ls foo.ko không ", "ko", "ls foo.ko "),
             ("", "ko", ""),
         ] {
             let mut line = line(text);

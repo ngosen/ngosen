@@ -206,3 +206,63 @@ fn a_word_typed_over_counts_only_where_it_was_reopened_and_not_after_a_forget() 
     type_over(&mut t, |_| {});
     assert!(learned(&b));
 }
+
+/// Types `keys`, `⌫` for Backspace, into a field that also takes the keys passed on to it.
+fn on_the_line(t: &mut Typing, text: &mut String, keys: &str) {
+    for c in keys.chars() {
+        let key = if c == '⌫' {
+            Key::Backspace
+        } else {
+            key_of(c)
+        };
+        let took = t.key(key);
+        *text += &t.take_commit();
+        match key {
+            _ if took => {}
+            Key::Backspace => _ = text.pop(),
+            _ => text.push(c),
+        }
+    }
+}
+
+#[test]
+fn letters_after_a_path_typed_as_it_is_go_on_it() {
+    let dir = TempDir::new("command-line-path");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..2 {
+        store.0.learning.count_typed_over("cvais", "cái");
+    }
+    let settings = Settings {
+        raw_after_slash: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+    t.set_command_line_fixing(Some(&store));
+    t.set_at_word_start(true);
+    let mut text = String::new();
+    on_the_line(&mut t, &mut text, "/tmp/x ⌫");
+    assert_eq!(text, "/tmp/x");
+    on_the_line(&mut t, &mut text, "cvais ");
+    assert_ne!(text, "/tmp/xcái ");
+    on_the_line(&mut t, &mut text, "cvais ");
+    assert!(text.ends_with(" cái "), "{text:?}");
+}
+
+#[test]
+fn turning_command_line_fixing_off_forgets_the_line() {
+    let dir = TempDir::new("command-line-off");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..2 {
+        store.0.learning.count_typed_over("cvais", "cái");
+    }
+    let mut t = on_command_line(&store);
+    let mut text = String::new();
+    on_the_line(&mut t, &mut text, "foo.");
+    t.set_command_line_fixing(None);
+    on_the_line(&mut t, &mut text, "x ");
+    t.set_command_line_fixing(Some(&store));
+    on_the_line(&mut t, &mut text, "cvais ");
+    assert_eq!(text, "foo.x cái ");
+}

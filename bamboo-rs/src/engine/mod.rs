@@ -2083,6 +2083,27 @@ impl BambooEngine {
         }
     }
 
+    /// The field got the key itself.
+    pub(crate) fn note_key_passed_on(&mut self, key_val: u32, state: u32) {
+        match key_val {
+            _ if !Self::is_valid_state(state) => self.line_end.clear(),
+            KEY_SPACE => self.note_line_end(" "),
+            KEY_BACKSPACE => self.line_end.erase(),
+            _ => match typed_char(key_val) {
+                Some(c) => self.note_line_end(c.encode_utf8(&mut [0; 4])),
+                None => self.line_end.clear(),
+            },
+        }
+    }
+
+    pub(crate) fn set_in_shell(&mut self, on: bool) {
+        if self.in_shell != on {
+            // What is typed while off is not noted.
+            self.line_end.clear();
+        }
+        self.in_shell = on;
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         self.committed_macro = std::mem::take(&mut self.commits_macro);
         let typed = !self.committed_macro;
@@ -2767,14 +2788,7 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
-            match key_val {
-                _ if !Self::is_valid_state(state) => self.line_end.clear(),
-                KEY_SPACE => self.note_line_end(" "),
-                _ => match typed_char(key_val) {
-                    Some(c) => self.note_line_end(c.encode_utf8(&mut [0; 4])),
-                    None => self.line_end.clear(),
-                },
-            }
+            self.note_key_passed_on(key_val, state);
             let after_word_or_alone = (Self::is_valid_state(state))
                 .then(|| typed_char(key_val))
                 .flatten();

@@ -805,7 +805,7 @@ impl BambooEngine {
     /// Takes what the front end last said of the field, which may be newer than a saved engine.
     fn take_field_settings(&mut self, now: &BambooEngine) {
         self.dot_joins_words = now.dot_joins_words;
-        self.in_shell = now.in_shell;
+        self.set_in_shell(now.in_shell);
         let same = match (&self.shell_fixing, &now.shell_fixing) {
             (Some(old), Some(new)) => Arc::ptr_eq(old, new),
             (None, None) => true,

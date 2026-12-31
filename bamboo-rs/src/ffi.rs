@@ -898,7 +898,7 @@ pub extern "C" fn EngineSetCorrecting(engine: usize, on: u8) {
 /// Whether the field is a shell's command line, where chat abbreviations expand only at Space.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetInShell(engine: usize, on: u8) {
-    handles::with_engine(engine, |e| e.in_shell = on != 0);
+    handles::with_engine(engine, |e| e.set_in_shell(on != 0));
 }
 
 /// Whether a dot or a colon goes on an address or a file name instead of ending a sentence.

@@ -337,6 +337,7 @@ namespace ngosen {
         if (!terminalsBeforeKeys_)
             terminalsBeforeKeys_ = terminals;
         engine_->watchTerminalReads(this, newTerminal ? &terminals : nullptr);
+        followShellPrompt(keyEvent, newTerminal);
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {

@@ -11,7 +11,10 @@
 
 #include <cctype>
 #include <cstdint>
+#include <map>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ngosen::test {
@@ -104,7 +107,23 @@ namespace ngosen::test {
             comparedRead = before.at(0).readAt;
             return lineEditorTakesKeys;
         }
-        bool seesClicksIn(const Field& /*field*/) const override {
+        std::set<std::string> takeTerminalReads() override {
+            return std::exchange(terminalsRead, {});
+        }
+        std::map<std::string, Foreground> terminalPrograms() const override {
+            ++looksAtPrograms;
+            return programs;
+        }
+        int terminalForegroundGroup(int session) const override {
+            for (const auto& [path, foreground] : programs)
+                if (foreground.session == session)
+                    return foreground.group;
+            return 0;
+        }
+        std::set<std::string>             terminalsRead; ///< the test adds each terminal read
+        std::map<std::string, Foreground> programs;
+        mutable int                       looksAtPrograms = 0;
+        bool                              seesClicksIn(const Field& /*field*/) const override {
             return seesClicks;
         }
         bool                terminalHidesInput   = false;

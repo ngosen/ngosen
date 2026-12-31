@@ -3,7 +3,8 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-// The BiAn typing method: the Space it shows after a word, words opened again, and the box for learners.
+// The BiAn typing method: the Space it shows after a word, words opened again, commands at a shell prompt, and the
+// box for learners.
 #include "ngosen-app-quirks.h"
 #include "ngosen-clock.h"
 #include "ngosen-keysym.h"
@@ -248,6 +249,117 @@ namespace ngosen {
         const UniqueCPtr<char> space(EnginePullCommit(bambooEngine_.handle()));
         hideBianBox();
         NGOSEN_INFO("Next word in Telex");
+    }
+
+    // BiAn spells most commands as words (`ls` is lấy), so a prompt gets the keys as they are.
+    void TypingState::followShellPrompt(const KeyPress& keyEvent, bool mayBeAnotherTerminal) {
+        if (!bian())
+            return;
+        constexpr uint64_t LookUs = 3000;
+        constexpr uint64_t ReadUs = 50000; ///< a busy terminal still reads a key this soon
+        const uint32_t     sym    = keyEvent.sym();
+        const uint64_t     now    = monotonicUs();
+        engine_->followTypedTerminal(mayBeAnotherTerminal);
+        const bool types = typesText(keyEvent, sym) || key::isBackspace(sym);
+        // Cursor keys start no program, and looking again after each would hold up the next.
+        if (!types && (sym < key::Home || sym > key::End))
+            engine_->forgetTypedTerminalUse();
+        if (!types || mayBeAnotherTerminal)
+            shellLine_ = false;
+        const bool interrupts = (keyEvent.states() & modifier::Ctrl) != 0U && (sym == 'c' || sym == 'C');
+        if (key::isEnter(sym) || interrupts || g_mouse_clicked.load(std::memory_order_acquire))
+            vietnameseLine_ = false;
+        // Between keys; after Enter a command has started by then, or already ended.
+        bool look         = !engine_->knowsTypedTerminalUse();
+        shellPromptTimer_ = host_->startTimer(now + (look && types ? LookUs : ReadUs), 0, [this, look, closeAtUs = now + ReadUs](Timer& timer) mutable {
+            if (std::exchange(look, false))
+                engine_->lookAtTerminalPrograms();
+            if (monotonicUs() >= closeAtUs) {
+                engine_->closeReadsAfterKey();
+                return false;
+            }
+            timer.rearm(closeAtUs);
+            return true;
+        });
+    }
+
+    // The first key of a line may come before the prompt is known, and BiAn shows some as other letters.
+    bool TypingState::keepShellKey(KeyPress& keyEvent, uint32_t sym) {
+        shellReplay_ = false;
+        if (!bian() || !inOwnTerminal() || !typesText(keyEvent, sym))
+            return false;
+        // Keys now go to another tab or pane, which a click we do not see can bring about too.
+        if (engine_->lastKeyReadElsewhere(lineTerminal_))
+            vietnameseLine_ = false;
+        shellLine_ = shellLine_ && engine_->maybeStillIn(lineTerminal_);
+        if (vietnameseLine_)
+            return false;
+        const bool        goesOn = shellLine_;
+        const TerminalUse use    = engine_->typedTerminalUse();
+        shellLine_               = use == TerminalUse::Shell || (goesOn && use != TerminalUse::Agent);
+        if (!shellLine_)
+            return false;
+        if (use == TerminalUse::Shell)
+            lineTerminal_ = engine_->typedTerminal().value_or("");
+        const uintptr_t        engine = bambooEngine_.handle();
+        const UniqueCPtr<char> pulled(EnginePullRawText(engine));
+        const std::string      keys  = pulled ? pulled.get() : "";
+        const std::string      shown = oldPreBuffer_;
+        if (!shown.empty() && shown != keys) {
+            if (keys.empty() || !canSendBackspaces()) {
+                shellLine_ = false;
+                return false;
+            }
+            std::string deletedPart;
+            std::string addedPart;
+            utf8::compareAndSplitStrings(shown, keys + host_->keyText(sym), deletedPart, addedPart);
+            shellReplay_ = true;
+            // The wait for the deletion compares the field with the text it had, this key included.
+            realtextLen.fetch_add(1, std::memory_order_acq_rel);
+            performReplacement(shown, deletedPart, addedPart);
+            keyEvent.accept();
+        } else
+            keyEvent.passToApp();
+        if (!goesOn)
+            NGOSEN_INFO("Shell prompt, keep the keys as typed");
+        ResetEngine(engine);
+        oldPreBuffer_.clear();
+        lastWord_.clear();
+        hasHistory_ = false;
+        hideBianBox();
+        return true;
+    }
+
+    // Keys typed while the first one was put back as typed, up to one that may lead elsewhere.
+    bool TypingState::replaysShellKey(const KeyEntry& key) {
+        const std::string text   = host_->keyText(key.sym);
+        const bool        types  = !key.actsOnField && !text.empty() && static_cast<unsigned char>(text[0]) >= 0x20;
+        const bool        erases = key::isBackspace(key.sym);
+        shellReplay_             = shellReplay_ && (types || erases);
+        return shellReplay_ && !erases;
+    }
+
+    // Words BiAn has changed come back as typed first.
+    bool TypingState::startVietnameseAtPrompt() {
+        if (vietnameseLine_ || !tapWasQuick_ || mode() != Mode::Sen || !inOwnTerminal())
+            return false;
+        const UniqueCPtr<char> words(EnginePullBianWords(bambooEngine_.handle()));
+        if ((words && *words.get() != 0) || keptEnglish())
+            return false;
+        engine_->closeReadsAfterKey();
+        // They may have led to another tab, and no key has been read there.
+        if (afterShortcut_ || g_mouse_clicked.load(std::memory_order_acquire))
+            return false;
+        if (!engine_->knowsTypedTerminalUse())
+            engine_->lookAtTerminalPrograms();
+        if (!shellLine_ && engine_->typedTerminalUse() != TerminalUse::Shell)
+            return false;
+        if (const auto terminal = engine_->typedTerminal())
+            lineTerminal_ = *terminal;
+        vietnameseLine_ = true;
+        shellLine_      = false;
+        NGOSEN_INFO("Vietnamese at the prompt until Enter");
+        return true;
     }
 
     void TypingState::hideBianBox() {

@@ -10,6 +10,7 @@
 #include "ngosen-clock.h"
 #include "ngosen-terminal-programs.h"
 #include "ngosen-terminal-read-watch.h"
+#include "ngosen-typed-terminal.h"
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
@@ -17,6 +18,8 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -115,6 +118,56 @@ namespace ngosen {
             return read ? onlyLineEditorsRead(*read) : ngosen::keysReachLineEditor(before, terminals, std::time(nullptr));
         }
 
+        // The terminal typed in, found from the keys followTypedTerminal() is told of. Those come after
+        // watchTerminalReads() and before the key goes on.
+        TerminalUse typedTerminalUse() const {
+            return typedTerminal_.use([this](int session) { return terminalForegroundGroup(session); });
+        }
+        bool knowsTypedTerminalUse() const {
+            return typedTerminal_.knowsUse([this](int session) { return terminalForegroundGroup(session); });
+        }
+        std::optional<std::string> typedTerminal() const {
+            return typedTerminal_.typedIn();
+        }
+        bool lastKeyReadElsewhere(const std::string& terminal) const {
+            return typedTerminal_.readElsewhere(terminal);
+        }
+        bool maybeStillIn(const std::string& terminal) const {
+            return typedTerminal_.maybeStillIn(terminal);
+        }
+        void forgetTypedTerminal() {
+            closeReadsAfterKey();
+            typedTerminal_.forget();
+        }
+        void forgetTypedTerminalUse() {
+            typedTerminal_.forgetUse();
+        }
+        // Reads all of /proc, so not while a key waits.
+        void lookAtTerminalPrograms() {
+            typedTerminal_.setPrograms(terminalPrograms());
+        }
+        void followTypedTerminal(bool mayBeAnother) {
+            closeReadsAfterKey();
+            if (mayBeAnother)
+                typedTerminal_.forget();
+            takeTerminalReads();
+            readsAfterKeyOpen_ = true;
+        }
+        // Reads from here on are not taken for the last key's.
+        void closeReadsAfterKey() {
+            if (std::exchange(readsAfterKeyOpen_, false))
+                typedTerminal_.noteReads(takeTerminalReads());
+        }
+        virtual std::set<std::string> takeTerminalReads() {
+            return terminalReadWatch_.takeReads(monotonicUs());
+        }
+        virtual std::map<std::string, Foreground> terminalPrograms() const {
+            return foregroundPrograms(userTerminals());
+        }
+        virtual int terminalForegroundGroup(int session) const {
+            return foregroundGroup(session);
+        }
+
         // Whether a click in this field reaches us even when its app tells nothing.
         virtual bool seesClicksIn(const Field& /*field*/) const {
             return false;
@@ -209,6 +262,8 @@ namespace ngosen {
         std::map<std::pair<std::string, std::string>, AppHistory> apps_;
         std::vector<ConversionRest>                               conversionRests_;
         TerminalReadWatch                                         terminalReadWatch_;
+        TypedTerminal                                             typedTerminal_;
+        bool                                                      readsAfterKeyOpen_ = false;
     };
 
 } // namespace ngosen

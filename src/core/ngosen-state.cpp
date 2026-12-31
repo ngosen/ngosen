@@ -579,6 +579,8 @@ namespace ngosen {
             keyEvent.passToApp();
             return;
         }
+        if (keepShellKey(keyEvent, currentSym))
+            return;
         if (vimOn() && vimState_ != VimState::Insert && readVimKey(keyEvent, currentSym))
             return;
 

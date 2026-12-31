@@ -368,7 +368,8 @@ namespace ngosen {
         if (lockedWord_)
             return;
         if (bian()) {
-            swapBianWords();
+            if (!startVietnameseAtPrompt())
+                swapBianWords();
             return;
         }
         // A tap between words leaves the last word open to Backspace.

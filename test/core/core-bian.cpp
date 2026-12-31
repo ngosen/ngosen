@@ -63,7 +63,7 @@ namespace {
     }
 
     // `<` is Backspace, `^` a tap of Ctrl and `\n` Enter.
-    std::string typed(const App& kind, const std::string& keys, int gapMs, FakeResources& resources) {
+    std::string typed(const App& kind, const std::string& keys, int gapMs, FakeResources& resources, int tapMs = 400) {
         FakeLoop            loop;
         auto                owned = std::make_unique<FakeApp>(loop, kind.field, kind.quirks);
         FakeApp*            app   = owned.get();
@@ -75,7 +75,7 @@ namespace {
                 state.keyEvent(down);
                 FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
                 state.keyEvent(up);
-                loop.pump(400);
+                loop.pump(tapMs);
                 continue;
             }
             app->type(c == '<' ? ngosen::key::BackSpace : c == '\n' ? ngosen::key::Return : static_cast<uint32_t>(c));
@@ -138,6 +138,22 @@ namespace {
                     check(typed(kind, c.keys, gap), c.want, kind.name + ", " + std::to_string(gap) + " ms: " + c.keys);
             }
         }
+    }
+
+    // Edits there go through the text it reports, which comes a moment later.
+    void testChromiumAddressBarUnderGnome() {
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.url            = true;
+        field.relayedByShell = true;
+        field.appNameCurrent = true;
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        for (const auto& c :
+             {Case{"vvtj nam ", "việt nam "}, Case{"nam kkg<^", "nam kk"}, Case{"nam vvtj^", "nam vvtj"}, Case{"vvtj^nam ", "vvtjnam "}, Case{"kkg<<kg ", "không "}})
+            for (const int reportMs : {12, 25, 40})
+                for (const int gap : {35, 60, 100})
+                    check(typed({"address bar", field, {.reportDelayMs = reportMs}}, c.keys, gap, resources, gap), c.want,
+                          "address bar, reports after " + std::to_string(reportMs) + " ms, " + std::to_string(gap) + " ms: " + c.keys);
     }
 
     // The word before changes in the field, so these say what a field that deletes shows.
@@ -561,6 +577,7 @@ namespace {
 int main() {
     realMode = ngosen::Mode::Sen;
     testWords();
+    testChromiumAddressBarUnderGnome();
     testLevels();
     testLongText();
     testRandomKeys();

@@ -28,6 +28,7 @@ use crate::text::{
 };
 use crate::time_format::format_time;
 use letter_case::{LetterCase, capitalize_first};
+use line_end::LineEnd;
 use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
@@ -36,6 +37,7 @@ mod elongated;
 mod horn_swap;
 mod learned_lists;
 mod letter_case;
+mod line_end;
 mod misspellings;
 mod nearby;
 mod offered;
@@ -307,8 +309,6 @@ const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
 // consonant (`parts` and pát, `ehr` and ẻh); they stay English.
 const ENGLISH_RETONE_LOOKALIKES: &str = include_str!("english-retone-lookalikes.txt");
-// Characters after which letters go on the same file name, option or address (`foo.ko`, `-ko`).
-const NAME_JOINERS: &str = "./\\-_:@=~+#$%&*^";
 // Common commands that are also chat abbreviations; a command line keeps them as typed.
 const SHELL_COMMANDS: [&str; 8] = ["dc", "sx", "vd", "cx", "ns", "tq", "ae", "vk"];
 const FINAL_CONSONANTS: [&str; 4] = ["c", "ch", "p", "t"];
@@ -622,9 +622,8 @@ pub struct BambooEngine {
     pub(crate) shell_learning: Option<Arc<Learning>>,
     /// The last words of the command line, so that a slip is weighed in its sentence.
     pub(crate) shell_context: Vec<String>,
-    /// The word being typed ends a longer name: a digit passed on to the app, or one of
-    /// `NAME_JOINERS`, comes right before it.
-    pub(crate) glued: bool,
+    /// What the command line holds before the word being typed.
+    line_end: LineEnd,
     /// The abbreviation the last commit expanded, until a key or a change of table ends the time
     /// Backspace can take it back.
     unjudged: String,
@@ -822,7 +821,7 @@ impl BambooEngine {
             dot_joins_words: false,
             shell_fixing: None,
             shell_context: Vec::new(),
-            glued: false,
+            line_end: LineEnd::default(),
             shell_learning: None,
             unjudged: String::new(),
             taken_back: None,
@@ -942,7 +941,7 @@ impl BambooEngine {
             return None;
         }
         if self.taken_back.as_deref() == Some(word)
-            || self.glued
+            || self.line_end.joins()
             || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
         {
             return None;
@@ -986,7 +985,7 @@ impl BambooEngine {
         }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
-            || self.in_shell && (self.glued || end != Some(' '))
+            || self.in_shell && (self.line_end.joins() || end != Some(' '))
             || !ends_chat_word(end)
         {
             return None;
@@ -2077,6 +2076,13 @@ impl BambooEngine {
         .then_some(composed)
     }
 
+    /// The field got `text`. Only a command line needs it, and a password is never kept.
+    fn note_line_end(&mut self, text: &str) {
+        if self.in_shell && !self.private_field {
+            self.line_end.push(text);
+        }
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         self.committed_macro = std::mem::take(&mut self.commits_macro);
         let typed = !self.committed_macro;
@@ -2107,10 +2113,7 @@ impl BambooEngine {
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
-        // An empty commit erased the word; what comes before it is still there.
-        if let Some(last) = s.chars().next_back() {
-            self.glued = NAME_JOINERS.contains(last);
-        }
+        self.note_line_end(&s);
         self.erase_seen = false;
         if !self.corrects
             && self.in_shell
@@ -2445,6 +2448,7 @@ impl BambooEngine {
     fn backspace_key(&mut self) -> bool {
         if self.preedit_text.is_empty() {
             self.reopened_word = None;
+            self.line_end.erase();
             // The app deletes the end of the run, which then no longer matches the field.
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
@@ -2763,9 +2767,14 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
-            self.glued = Self::is_valid_state(state)
-                && typed_char(key_val)
-                    .is_some_and(|c| c.is_alphanumeric() || NAME_JOINERS.contains(c));
+            match key_val {
+                _ if !Self::is_valid_state(state) => self.line_end.clear(),
+                KEY_SPACE => self.note_line_end(" "),
+                _ => match typed_char(key_val) {
+                    Some(c) => self.note_line_end(c.encode_utf8(&mut [0; 4])),
+                    None => self.line_end.clear(),
+                },
+            }
             let after_word_or_alone = (Self::is_valid_state(state))
                 .then(|| typed_char(key_val))
                 .flatten();
@@ -3473,7 +3482,9 @@ impl BambooEngine {
             self.may_start_sentence,
             self.quote_open,
         );
+        let line_end = std::mem::take(&mut self.line_end);
         self.reset();
+        self.line_end = line_end;
         (
             self.inside_sentence,
             self.erased_words,
@@ -3521,7 +3532,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
-        self.glued = false;
+        self.line_end.clear();
         self.word_before = None;
         self.forget_text_before_typed();
         self.forget_slips();
@@ -3865,6 +3876,9 @@ impl BambooEngine {
             && let Some(d) = self.diacritics_mut()
         {
             d.reset();
+        }
+        if self.preedit_text.is_empty() {
+            self.line_end.reopen(text);
         }
         self.rebuild_preedit(text);
         self.erasing = None;

@@ -1443,7 +1443,7 @@ namespace ngosen {
         // app's text less one character, if the field can take that edit.
         bool backspaceIntoKeysShownAsTyped(std::optional<std::string>& edited, std::string& deletedPart, std::string& addedPart);
         // Backspace from after lastWord_ into it: the engine takes up what is left of that word.
-        void reopenLastWord();
+        bool reopenLastWord();
         // A key's press can reach the app before the input method has the field (a sheet opening a cell
         // editor, the first key after Alt+Tab): we get only its release, and the word starts from that letter.
         void takeLetterFieldOpenedWith(const ngosen::KeyPress& keyEvent);

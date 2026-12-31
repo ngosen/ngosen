@@ -369,10 +369,7 @@ impl Typing {
             // The next command does not go on from this one.
             Key::Enter => self.engine.shell_context.clear(),
             // The field may have lost the space before, so the next letters may go on a word.
-            Key::Backspace if !took => {
-                self.engine.shell_context.clear();
-                self.engine.glued = true;
-            }
+            Key::Backspace if !took => self.engine.shell_context.clear(),
             _ => {}
         }
         let dropped = &self.engine.dropped_word;

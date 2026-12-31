@@ -689,7 +689,8 @@ impl Typing {
     }
 
     /// Lets the box offer English words where it would be empty; off by default. They come for keys
-    /// that compose no Vietnamese word, which the field shows as typed (`goog`).
+    /// that compose no Vietnamese word, which the field shows as typed (`goog`). With [`BIAN`], whose
+    /// keys nearly always compose something, they come where no Vietnamese word is offered.
     pub fn set_offering_english(&mut self, on: bool) {
         self.engine.forget_slip_undo();
         self.engine.set_offering_english(on);

@@ -35,6 +35,7 @@ Comment: The geometry follows the swipe decoder of VietTelex
 Files: misc/check-word-endings.py
        misc/count-english.py
        misc/english-words-written.txt*
+       misc/gen-bian-english-offers.py
        misc/gen-bian-english.py
        misc/train-bian-english.py
        misc/gen-english-common.py

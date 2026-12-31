@@ -667,6 +667,10 @@ impl Typing {
             self.english &= !self.keys.is_empty();
         } else if self.space != Space::None {
             self.space = Space::None;
+            // A picked English word goes on once the Space it came with is gone.
+            if let Some(last) = self.ended.last_mut() {
+                last.joined |= last.english && last.after.is_empty();
+            }
         } else {
             self.erase_ended();
         }

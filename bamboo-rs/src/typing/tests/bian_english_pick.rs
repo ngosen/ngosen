@@ -77,6 +77,20 @@ fn offers_english_where_no_vietnamese_word_goes_on() {
 }
 
 #[test]
+fn offers_nothing_without_a_store() {
+    let settings = Settings {
+        input_method: BIAN.to_string(),
+        bian_offers_words: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &Lists::new("", ""));
+    t.set_suggesting(true);
+    t.set_offering_english(true);
+    type_into(&mut t, &mut String::new(), "gam");
+    assert!(t.suggestions().is_empty());
+}
+
+#[test]
 fn a_picked_english_word_goes_on_as_a_typed_one() {
     let dir = TempDir::new("bian-english-pick");
     let store = open(&dir.learned());
@@ -90,6 +104,7 @@ fn a_picked_english_word_goes_on_as_a_typed_one() {
         ("<<", "việt versio"),
         ("<<n ", "việt version "),
         ("<s ", "việt versions "),
+        ("<io ", "việt versionio "),
         ("< vvtj", "việt version việt "),
         ("test ", "việt version test "),
     ] {

@@ -316,7 +316,8 @@ impl BambooEngine {
 
     /// English words for the open keys, where Vietnamese ones have no place.
     fn bian_english_suggestions(&mut self) -> Vec<String> {
-        if !(self.offers_english && self.suggesting && self.bian_offers_words) {
+        let offers = self.suggesting && self.bian_offers_words && self.bian_words.is_some();
+        if !(self.offers_english && offers) {
             return Vec::new();
         }
         let Some(keys) = self.bian_open().and_then(Typing::english_place) else {

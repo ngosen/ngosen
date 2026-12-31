@@ -3212,6 +3212,10 @@ Replace: method=forwarded backspaces wait=copy ended=event after 115 ms
 Replace: method=forwarded backspaces wait=none ended=event after 90 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 135 ms
 Replace: method=forwarded backspaces wait=copy ended=event after 105 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=forwarded backspaces wait=none ended=event after 47 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=none ended=event after 50 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=event after 16 ms
 Replace: method=forwarded backspaces wait=none ended=event after 16 ms

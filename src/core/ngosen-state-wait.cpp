@@ -847,6 +847,13 @@ namespace ngosen {
     // Longer than a busy app takes to report a cursor key.
     constexpr uint64_t CaretKeyReportUs = 1000000;
 
+    static bool        endsNewText(const std::u32string& before, const std::u32string& after, size_t cursor) {
+        if (after.size() <= before.size())
+            return false;
+        const auto same = static_cast<size_t>(std::mismatch(before.begin(), before.end(), after.begin()).first - before.begin());
+        return cursor == same + after.size() - before.size();
+    }
+
     // Our own edits only touch the text before the cursor, even while their report is still on the way.
     bool TypingState::textAfterCursorChanged(const Surrounding& s) const {
         const std::u32string before = ngosen::utf8::decode(lastSurroundingText_);
@@ -1021,8 +1028,9 @@ namespace ngosen {
                 sinceFocus_.caretStays  = true;
                 sinceFocus_.mayStepBack = false;
             }
-            // A letter gone is only half of an edit, so the caret staying there tells nothing.
-            sinceFocus_.steppedBack = current.size() < previous.size();
+            // Only a caret right behind new text can show that it stays: a letter gone is half of an edit, and a
+            // busy app can report the letter and the step together.
+            sinceFocus_.steppedBack = !endsNewText(previous, current, s.cursor());
             textShownAtUs_          = now;
             caretSteppedBack_       = false;
             caretStepBackDue_       = sinceFocus_.stepsCaretBack || sinceFocus_.mayStepBack;

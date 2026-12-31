@@ -10605,16 +10605,16 @@ namespace {
     }
 
     // Backspaces that land late leave time for the app's own step back.
-    void testStepBackBeforeLateBackspacesIsTheApps(const ngosen::test::AppQuirks& quirks, int gapMs) {
+    void testStepBackBeforeLateBackspacesIsTheApps(const ngosen::test::AppQuirks& quirks, int gapMs, const std::string& typed = "nhays chuwx vieetj ",
+                                                   const std::string& want = "nháy chữ việt ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
-        Field field             = makeField("ibus", true, "google-chrome.desktop");
-        field.relayedByShell    = true;
-        field.appNameCurrent    = true;
-        const std::string typed = "nhays chuwx vieetj ";
-        FakeResources     resources;
-        const auto        run = ngosen::test::typeInAppTraced(resources, field, quirks, keysOf(typed), std::vector<int>(typed.size(), gapMs));
-        check(run.text == "nháy chữ việt ", "a caret step back before late backspaces land is the app's", run.text);
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell = true;
+        field.appNameCurrent = true;
+        FakeResources resources;
+        const auto    run = ngosen::test::typeInAppTraced(resources, field, quirks, keysOf(typed), std::vector<int>(typed.size(), gapMs));
+        check(run.text == want, "a caret step back before late backspaces land is the app's", run.text);
     }
 
     // The same step back once the letter is gone comes from the app, and it drops a deletion through the text then.
@@ -12508,6 +12508,8 @@ int main() {
     testStepBackAfterBackspacesShowedIsTheApps();
     testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 25, .backspaceLagMs = 70, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 20);
     testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .lagMs = 60, .backspaceLagMs = 20, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 40);
+    // The letter and the step back can come in one report.
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .backspaceLagMs = 45, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 160, "tiee ddaay", "tiee đây");
     testStepBackAfterShownBackspaceTeaches();
     testStepBackFromOurBackspaceTeachesNothing(40);
     testStepBackFromOurBackspaceTeachesNothing(0);

@@ -1847,6 +1847,8 @@ namespace ngosen {
         current_backspace_count_ = 0;
         pending_commit_string_.clear();
         logReplaceEnd("committed");
+        // A timer can send this too, with no key after it to end the edit.
+        is_deleting_.store(false, std::memory_order_release);
         replayBufferedKeys(std::move(out));
     }
 

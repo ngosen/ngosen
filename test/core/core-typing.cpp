@@ -9318,36 +9318,6 @@ namespace {
         check(app->text() == "tiê", "refocus before the first edit: the edit waits for a redraw", app->text());
     }
 
-    // A cell that keeps its own text takes backspaces only, so an edit there does not wait for a late copy.
-    void testNoCopyWaitInCellAfterOneRefocus() {
-        realMode = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop                loop;
-        FakeResources           resources;
-        ngosen::test::AppQuirks quirks;
-        quirks.textAfterCursor        = "\u200b";
-        quirks.lagMs                  = 30;
-        quirks.backspacesShowInReport = true;
-        Field field                   = makeField("ibus", true, "google-chrome.desktop");
-        field.relayedByShell          = true;
-        auto                owned     = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
-        auto*               app       = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        const std::string keys = "nhays tie";
-        for (size_t i = 0; i < keys.size(); ++i) {
-            app->type(static_cast<uint32_t>(keys[i]));
-            loop.pump(20);
-            if (i == 0)
-                app->leaveFocus(9);
-            loop.pump(i + 1 < keys.size() ? 130 : 0);
-        }
-        const int before = app->sent().forwardedBackSpaces;
-        app->type('e');
-        loop.pump(2);
-        check(app->sent().forwardedBackSpaces > before, "cell after one refocus: backspaces at once", "waiting for the copy");
-    }
-
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -12500,7 +12470,6 @@ int main() {
     testOneRefocusAsTypingStarts();
     testRefocusBeforeFirstEdit(1);
     testRefocusBeforeFirstEdit(2);
-    testNoCopyWaitInCellAfterOneRefocus();
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

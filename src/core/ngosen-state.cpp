@@ -331,7 +331,7 @@ namespace ngosen {
         }
         // The word is still in the preedit, so Enter commits the fix with nothing to delete.
         if (ngosen::key::endsWord(currentSym) || ngosen::key::isEnter(currentSym))
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
+            tellHowWordMayEnd(true, currentSym);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
@@ -610,7 +610,7 @@ namespace ngosen {
             reopenWordErasedBackTo(currentSym, keyEvent.states());
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
+            tellHowWordMayEnd(false, currentSym);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
         if (startsWord)
@@ -1043,12 +1043,21 @@ namespace ngosen {
         EngineNoteTextBefore(bambooEngine_.handle(), before.substr(before.size() - std::min(before.size(), EnoughBytes)).c_str());
     }
 
+    // On a command line or in an address bar a dot or a colon goes on a file name or an address.
+    bool TypingState::dotJoinsWords() const {
+        return isCommandLine() || inEditorTerminal() || inAddressBar();
+    }
+
+    void TypingState::tellHowWordMayEnd(bool inPreedit, uint32_t sym) {
+        EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(inPreedit, sym) ? 1 : 0);
+        EngineSetDotJoinsWords(bambooEngine_.handle(), dotJoinsWords() ? 1 : 0);
+    }
+
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
         if (outputCharset() != "Unicode" || host_->field().password)
             return false;
         const bool space = sym == ngosen::key::space;
-        // On a command line or in an address bar a dot or a colon goes on a file name or an address.
-        if (!space && (isCommandLine() || inEditorTerminal() || inAddressBar()))
+        if (!space && dotJoinsWords())
             return false;
         if (!inPreedit)
             return canSendBackspaces();

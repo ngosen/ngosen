@@ -612,6 +612,8 @@ pub struct BambooEngine {
     /// Whether the field is a shell's command line: chat abbreviations expand only at Space there,
     /// and never those that are also commands.
     pub(crate) in_shell: bool,
+    /// In an address bar or on a command line, a dot or a colon goes on (`barre.com`).
+    pub(crate) dot_joins_words: bool,
     /// The dictionary that fixes slips of the keys on a command line; `None` leaves them.
     pub(crate) shell_fixing: Option<Arc<Mutex<timsen::Dictionary>>>,
     /// What the user taught, for learning and using words typed over on a command line.
@@ -814,6 +816,7 @@ impl BambooEngine {
             word_before: None,
             corrects: false,
             in_shell: false,
+            dot_joins_words: false,
             shell_fixing: None,
             shell_context: Vec::new(),
             glued: false,
@@ -1658,9 +1661,11 @@ impl BambooEngine {
             && lower.starts_with(&shown)
             && syllable_in_use(&shown)
             && !self.own_words.contains(&lower);
+        let goes_on_in_address = matches!(end, Some('.' | ':')) && self.dot_joins_words;
         // A password keeps every key, as does an address or a name (`barre@x`, `barre123`).
         let undoes_common_word = !self.private_field
             && ends_chat_word(end)
+            && !goes_on_in_address
             && !raw.ends_with(|c: char| c.is_ascii_digit())
             && listed(KEPT_WORDS_UNDOUBLED)
             && !self.is_own_word(&lower)

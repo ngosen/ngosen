@@ -9244,12 +9244,13 @@ namespace {
     // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and never on an edit,
     // while TikTok's refocuses at every change and drops a commit sent before that.
     void testOneRefocusAsTypingStarts() {
-        const auto lateEdits = [](size_t refocusAfter, uint32_t before, const std::string& want, bool gnome = true, const ngosen::test::AppQuirks& quirks = {}, int gapMs = 100) {
+        const auto lateEdits = [](size_t refocusAfter, uint32_t before, const std::string& want, bool gnome = true, const ngosen::test::AppQuirks& quirks = {}, int gapMs = 100,
+                                  const char* gnomeApp = "google-chrome.desktop") {
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
             FakeLoop      loop;
             FakeResources resources;
-            Field         field       = makeField(gnome ? "ibus" : "wayland", true, gnome ? "google-chrome.desktop" : "chrome");
+            Field         field       = makeField(gnome ? "ibus" : "wayland", true, gnome ? gnomeApp : "chrome");
             field.relayedByShell      = gnome;
             auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
             auto*               app   = owned.get();
@@ -9287,6 +9288,11 @@ namespace {
         // Backspaces that work do not show that an app off GNOME takes whole deletions (Lark).
         const int offGnome = lateEdits(2, 0, "nháy chữ việt ", false);
         check(offGnome == 0, "one refocus off GNOME: backspaces", std::to_string(offGnome));
+        // Such marks show an editor that keeps its own text (Lark Base), named by GNOME Shell or not.
+        for (const char* mark : {"\u200b", "\ufeff"}) {
+            const int marked = lateEdits(2, 0, std::string("nháy chữ việt ") + mark, true, {.textAfterCursor = mark}, 100, "gnome-shell");
+            check(marked == 0, "one refocus in a box with a placeholder: backspaces", std::to_string(marked));
+        }
     }
 
     // A refocus before the first edit does not show yet whether edits make the box refocus.

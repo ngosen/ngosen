@@ -883,7 +883,7 @@ namespace ngosen {
             fails.emplace_back("caret step back due");
         // The backspace path waits for such a field to settle before it commits. Ctrl+L into the address bar
         // looks like a bounce too.
-        if (fieldBounces_ > 0 && !plainAddress && (refocusesAfterEdits() || !copyIsNewest))
+        if (fieldBounces_ > 0 && !plainAddress && (refocusesAfterEdits() || !copyIsNewest || holdsPlaceholder(surrounding)))
             fails.emplace_back("field refocuses after edits");
         if (pageHidesBackspaces() || cellKeepsOwnText())
             fails.emplace_back("page may keep its own text");
@@ -1252,6 +1252,11 @@ namespace ngosen {
 
     // Lark Base's cells keep a U+200B in the text and their own copy, which takes backspaces but no
     // deletion through the text, even though the browser's report shows the backspaces.
+    // Web editors that keep their own text put one of these in an empty line or cell.
+    bool TypingState::holdsPlaceholder(const Surrounding& s) {
+        return s.isValid() && (s.text().find("\u200b") != std::string::npos || s.text().find("\ufeff") != std::string::npos);
+    }
+
     bool TypingState::cellKeepsOwnText() const {
         return ngosen::pageMayKeepOwnText(host_->field()) && host_->surrounding().text().find("\u200b") != std::string::npos;
     }

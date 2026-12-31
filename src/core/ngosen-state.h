@@ -1116,6 +1116,7 @@ namespace ngosen {
         bool surroundingUntrusted() const;
         // A page that may keep its own text, before any report showed our backspaces taking effect.
         bool                            pageHidesBackspaces() const;
+        static bool                     holdsPlaceholder(const Surrounding& s);
         bool                            cellKeepsOwnText() const;
         bool                            marksFieldOnly() const;
         bool                            keepsDropForSharedName() const;

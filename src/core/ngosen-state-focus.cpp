@@ -299,7 +299,8 @@ namespace ngosen {
     bool TypingState::refocusesAfterEdits() const {
         const int64_t editAt  = static_cast<int64_t>(surr_wait_.startedAt / 1000);
         const bool    settled = editAt > lastBounceAt_ && nowMs() - editAt > RedrawWaitMs;
-        return fieldBounces_ > 1 || (fieldBounces_ == 1 && (redrawBounces_ == 0 || !settled));
+        const bool    once    = fieldBounces_ == 1 && redrawBounces_ == 1 && settled && ngosen::keepsLastEditPerTurn(host_->field());
+        return fieldBounces_ > 0 && !once;
     }
 
     bool TypingState::focusJustReturned() const {

@@ -3665,7 +3665,8 @@ namespace {
     // TikTok's comment box in Chrome under GNOME applies our backspaces late and loses a commit that
     // arrives before the redraw they cause (#175).
     void testCommitAfterEditorRedraw() {
-        Field                   field = makeField("ibus", true);
+        Field field          = makeField("ibus", true);
+        field.relayedByShell = true;
         ngosen::test::AppQuirks quirks;
         quirks.keyStepMs         = 6;
         quirks.redrawAfterEditMs = 7;
@@ -9243,12 +9244,14 @@ namespace {
     // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and never on an edit,
     // while TikTok's refocuses at every change and drops a commit sent before that.
     void testOneRefocusAsTypingStarts() {
-        const auto lateEdits = [](size_t refocusAfter, uint32_t before, const std::string& want) {
+        const auto lateEdits = [](size_t refocusAfter, uint32_t before, const std::string& want, bool gnome = true, const ngosen::test::AppQuirks& quirks = {}, int gapMs = 100) {
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), ngosen::test::AppQuirks{});
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field       = makeField(gnome ? "ibus" : "wayland", true, gnome ? "google-chrome.desktop" : "chrome");
+            field.relayedByShell      = gnome;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
             auto*               app   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
@@ -9261,7 +9264,7 @@ namespace {
                         app->type(before);
                     app->leaveFocus(9);
                 }
-                loop.pump(80);
+                loop.pump(gapMs - 20);
             }
             loop.pump(300);
             check(app->text() == want, "one refocus while typing: text", app->text());
@@ -9274,6 +9277,16 @@ namespace {
         }
         // End closes the word, so the tone goes on what comes after it.
         check(lateEdits(2, ngosen::key::End, "nhaý chữ việt ") == 0, "a refocus after a key that moves the cursor: backspaces", "");
+        // A copy this late still shows the word before the last edit.
+        lateEdits(0, 0, "nháy chữ việt ", true, {.lagMs = 160}, 120);
+        // The horn goes out as backspaces to see whether edits bring another refocus, and the tone 100 ms later is too
+        // soon to tell.
+        const int allEdits = lateEdits(100, 0, "nháy chữ việt ");
+        const int fewer    = lateEdits(6, 0, "nháy chữ việt ");
+        check(fewer == allEdits - 2, "one refocus while typing: backspaces until an edit settles", std::to_string(fewer) + " of " + std::to_string(allEdits));
+        // Backspaces that work do not show that an app off GNOME takes whole deletions (Lark).
+        const int offGnome = lateEdits(2, 0, "nháy chữ việt ", false);
+        check(offGnome == 0, "one refocus off GNOME: backspaces", std::to_string(offGnome));
     }
 
     // A refocus before the first edit does not show yet whether edits make the box refocus.
@@ -9286,7 +9299,9 @@ namespace {
         quirks.keyStepMs             = 10;
         quirks.redrawAfterEditMs     = 7;
         quirks.redrawsOnlyOnDeletion = true;
-        auto                owned    = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+        Field field                  = makeField("ibus", true);
+        field.relayedByShell         = true;
+        auto                owned    = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app      = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
@@ -9313,7 +9328,9 @@ namespace {
         quirks.textAfterCursor        = "\u200b";
         quirks.lagMs                  = 30;
         quirks.backspacesShowInReport = true;
-        auto                owned     = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), quirks);
+        Field field                   = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell          = true;
+        auto                owned     = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app       = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);

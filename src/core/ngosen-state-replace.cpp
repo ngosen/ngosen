@@ -882,7 +882,7 @@ namespace ngosen {
             fails.emplace_back("caret step back due");
         // The backspace path waits for such a field to settle before it commits. Ctrl+L into the address bar
         // looks like a bounce too.
-        if (refocusesAfterEdits() && !plainAddress)
+        if (fieldBounces_ > 0 && !plainAddress && (refocusesAfterEdits() || !copyIsNewest))
             fails.emplace_back("field refocuses after edits");
         if (pageHidesBackspaces() || cellKeepsOwnText())
             fails.emplace_back("page may keep its own text");

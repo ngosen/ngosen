@@ -103,6 +103,17 @@ fn a_word_cut_in_two_comes_back_whole() {
 }
 
 #[test]
+fn a_short_word_comes_back_without_the_one_before() {
+    check(&[
+        ("ldkjck^", "lệch ck", true),
+        ("ldkjck^ nam ", "lệch ck nam ", false),
+        ("vvtjok^", "việt ok", true),
+        ("cosb^", "có b", true),
+        ("ldkjck^^", "lệch cô", false),
+    ]);
+}
+
+#[test]
 fn a_tap_after_a_vietnamese_word_is_for_the_next() {
     check(&[
         ("cos^", "có ", true),

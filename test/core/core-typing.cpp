@@ -9288,9 +9288,9 @@ namespace {
         // Backspaces that work do not show that an app off GNOME takes whole deletions (Lark).
         const int offGnome = lateEdits(2, 0, "nháy chữ việt ", false);
         check(offGnome == 0, "one refocus off GNOME: backspaces", std::to_string(offGnome));
-        // Such marks show an editor that keeps its own text (Lark Base), named by GNOME Shell or not.
+        // Such marks show an editor that keeps its own text (Lark Base).
         for (const char* mark : {"\u200b", "\ufeff"}) {
-            const int marked = lateEdits(2, 0, std::string("nháy chữ việt ") + mark, true, {.textAfterCursor = mark}, 100, "gnome-shell");
+            const int marked = lateEdits(2, 0, std::string("nháy chữ việt ") + mark, true, {.textAfterCursor = mark});
             check(marked == 0, "one refocus in a box with a placeholder: backspaces", std::to_string(marked));
         }
     }
@@ -9354,12 +9354,12 @@ namespace {
     }
 
     // Lark Sheets never shows our backspaces, so an edit that only ran out of time proves nothing.
-    void testRefocusIntoSheetGnomeDoesNotName() {
+    void testRefocusIntoSheet(const char* program) {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
-        Field         field       = makeField("ibus", true, "gnome-shell");
+        Field         field       = makeField("ibus", true, program);
         field.relayedByShell      = true;
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
         auto*               app   = owned.get();
@@ -10735,6 +10735,19 @@ namespace {
         const auto        run = ngosen::test::typeInAppTraced(resources, field, {.reportDelayMs = 40, .leavesCaretOneBack = true, .caretBackAfterMs = 70}, keysOf(typed),
                                                               std::vector<int>(typed.size(), 100));
         check(run.text == "tiếng việt chữ ", "a caret step back during a copy wait is the app's", run.text);
+    }
+
+    // Once our backspaces have shown, a step back before their commit is the app's.
+    void testStepBackAfterBackspacesShowedIsTheApps() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field             = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell    = true;
+        const std::string typed = "a tieengs ";
+        FakeResources     resources;
+        const auto        run =
+            ngosen::test::typeInAppTraced(resources, field, {.lagMs = 15, .leavesCaretOneBack = true, .caretBackAfterMs = 70}, keysOf(typed), std::vector<int>(typed.size(), 31));
+        check(run.text == "a tiếng ", "a caret step back after our backspaces showed is the app's", run.text);
     }
 
     // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
@@ -12595,8 +12608,10 @@ int main() {
     testCaretStepBackDueTakesBackspaces();
     testOtherStepsBackTeachNothing();
     testStepBackDuringCopyWaitIsTheApps();
+    testStepBackAfterBackspacesShowedIsTheApps();
     testStepBackFromOurBackspaceTeachesNothing();
-    testRefocusIntoSheetGnomeDoesNotName();
+    testRefocusIntoSheet("gnome-shell");
+    testRefocusIntoSheet("sheet-app.desktop");
     testCopyWaitsRunOutPerField();
     testFocusLossLogsDroppedKeys();
     testStarvedStretchKeepsCopyWait();

@@ -104,7 +104,7 @@ Qt version on KDE Plasma:
   "Kiểu gõ" (Input method) or from the tray menu, or set it for one app on "Theo từng app" (Per app). Macros,
   short typing, word guessing, tone fixing and typo correction do not work with BiAn yet.
 - Tray menu: switch Vietnamese on or off, pick Telex, VNI or BiAn and the charset, turn macros on or off, save the
-  typing log, or open the settings.
+  typing log, open the settings of the app in use, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
   "Theo từng app" (Per app), "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
   and "Giới thiệu" (About). "Gõ BiAn" (BiAn typing) joins them while BiAn is in use.

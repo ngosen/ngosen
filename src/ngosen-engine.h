@@ -339,6 +339,7 @@ namespace fcitx {
 
         std::unique_ptr<SimpleAction>               macroAction_;
         std::unique_ptr<SimpleAction>               vietnameseAction_;
+        std::unique_ptr<SimpleAction>               appSettingsAction_;
         std::unique_ptr<SimpleAction>               settingsAction_;
         std::unique_ptr<SimpleAction>               saveLogAction_;
         ngosen::Recorder                            recorder_;
@@ -490,6 +491,7 @@ namespace fcitx {
          * @brief Puts the menu entries the user chose into the tray menu of ic.
          */
         void fillStatusArea(InputContext* ic);
+        void showAppSettingsEntry(InputContext* ic, const std::string& appName);
         void updateVietnameseAction(InputContext* ic);
 
         /**

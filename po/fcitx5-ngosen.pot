@@ -304,6 +304,10 @@ msgstr ""
 msgid "Auto Non-VN Restore"
 msgstr ""
 
+#: src/ngosen-engine.cpp
+msgid "Settings for this app…"
+msgstr ""
+
 #: src/ngosen-engine.cpp:252
 msgid "Settings"
 msgstr ""
@@ -3059,7 +3063,7 @@ msgid "Most apps expect Unicode. With another charset, terminals and web pages c
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
+msgid "The tray menu always shows the same entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

@@ -369,6 +369,15 @@ namespace fcitx {
             return !isStartsWith(appName, "ctx_") && !isStartsWith(appName, "window:") && utf8::validate(appName);
         }
 
+        // Whether the Per app page can list the app. Every Python app is python3 to some toolkits, so settings
+        // under that name would reach other apps.
+        bool canHaveOwnSettings(const std::string& appName) {
+            const bool isSettingsWindow = appName == "fcitx5-ngosen-settings" || stripDesktopSuffix(appName) == "io.github.ngosen.NgoSen.Settings";
+            if (appName.empty() || !usableNextSession(appName) || isSettingsWindow || appName == "main.py")
+                return false;
+            return !isStartsWith(appName, "python") || appName.find_first_not_of("0123456789.", 6) != std::string::npos;
+        }
+
         // What the settings window is not shown, so a list it writes back must not drop it either.
         bool keptFromWindow(const std::string& appName) {
             return isStartsWith(appName, "ctx_") || !utf8::validate(appName);
@@ -498,6 +507,18 @@ namespace fcitx {
         }));
         uiManager.registerAction("ngosen-vietnamese", vietnameseAction_.get());
 
+        appSettingsAction_ = std::make_unique<SimpleAction>();
+        appSettingsAction_->setShortText(_("Settings for this app…"));
+        appSettingsAction_->setIcon("configure");
+        connections_.emplace_back(appSettingsAction_->connect<SimpleAction::Activated>([this](InputContext* ic) {
+            std::vector<std::string> command{NGOSEN_SETTINGS_PATH, "--page", "per-app"};
+            // One argument, so a name starting with "-" is not read as an option.
+            if (ic != nullptr)
+                command.push_back("--app=" + getProgramName(ic));
+            startProcess(command);
+        }));
+        uiManager.registerAction("ngosen-app-settings", appSettingsAction_.get());
+
         settingsAction_ = std::make_unique<SimpleAction>();
         settingsAction_->setShortText(_("Settings"));
         settingsAction_->setIcon("configure");
@@ -553,7 +574,8 @@ namespace fcitx {
         loadWebTerminalApps();
         teencodeAppsPath_ = configDir + "/ngosen-teencode-apps.conf";
         loadTeencodeApps();
-        menuEntries_ = {vietnameseAction_.get(), inputMethodAction_.get(), charsetAction_.get(), macroAction_.get(), saveLogAction_.get(), settingsAction_.get()};
+        menuEntries_ = {vietnameseAction_.get(), inputMethodAction_.get(), charsetAction_.get(), macroAction_.get(),
+                        saveLogAction_.get(),    appSettingsAction_.get(), settingsAction_.get()};
     }
 
     void NgoSenEngine::initToggleAction(std::unique_ptr<SimpleAction>& action, Option<bool>& option, const std::string& actionId, const std::string& iconName,
@@ -1120,6 +1142,7 @@ namespace fcitx {
         updateInputMethodAction(activeContext_);
         updateCharsetAction(activeContext_);
         updateAction(nullptr, macroAction_, config_.enableMacro, _("Macro"));
+        appSettingsAction_->setShortText(_("Settings for this app…"));
         settingsAction_->setShortText(_("Settings"));
         saveLogAction_->setShortText(_("Save typing log"));
         if (!factory_.registered())
@@ -1223,6 +1246,7 @@ namespace fcitx {
             return;
         updateInputMethodAction(ic);
         updateCharsetAction(ic);
+        showAppSettingsEntry(ic, appName);
         ic->updateUserInterface(UserInterfaceComponent::StatusArea);
     }
 
@@ -1678,9 +1702,19 @@ namespace fcitx {
         updateVietnameseAction(nullptr);
         auto& statusArea = ic->statusArea();
         statusArea.clearGroup(StatusGroup::InputMethod);
+        const bool appListed = canHaveOwnSettings(getProgramName(ic));
         for (auto* action : menuEntries_)
-            statusArea.addAction(StatusGroup::InputMethod, action);
+            if (appListed || action != appSettingsAction_.get())
+                statusArea.addAction(StatusGroup::InputMethod, action);
         ic->updateUserInterface(UserInterfaceComponent::StatusArea);
+    }
+
+    // The app may be named only after its field got the menu.
+    void NgoSenEngine::showAppSettingsEntry(InputContext* ic, const std::string& appName) {
+        const auto shown = ic->statusArea().actions(StatusGroup::InputMethod);
+        const auto has   = [&shown](Action* action) { return std::find(shown.begin(), shown.end(), action) != shown.end(); };
+        if (has(settingsAction_.get()) && has(appSettingsAction_.get()) != canHaveOwnSettings(appName))
+            fillStatusArea(ic);
     }
 
     void NgoSenEngine::loadAppRules() {

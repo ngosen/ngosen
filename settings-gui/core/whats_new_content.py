@@ -154,7 +154,7 @@ FEATURES = [
         "version": "1.20",
         "title": N_("Fixed tray and ` menus"),
         "how": N_(
-            "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for"
+            "The tray menu always shows the same entries. The ` menu has fixed keys: 1, q and e for"
             " the typing modes, then t, v and l for the extras turned on for the app."
         ),
         "example": "",

@@ -53,6 +53,7 @@ int main() {
     engine.activate(entry, in);
 
     check("the menu is Vietnamese by default", label(context, "ngosen-settings") == "Cài đặt" && label(context, "ngosen-charset") == "Bảng mã (Unicode)");
+    check("the entry for the app is Vietnamese by default", label(context, "ngosen-app-settings") == "Chỉnh riêng cho app này…");
     const auto hint = [&] { return ngosen::FcitxHost(&context, &testInstance.instance).translate("Tab or Esc: put back what was typed"); };
     check("the Cứu chữ hint is Vietnamese by default", hint() == "Cứu chữ: Tab hoặc Esc để trả lại chữ đã gõ");
 
@@ -60,6 +61,7 @@ int main() {
     english.setValueByPath("UiLanguage", "English");
     engine.setConfig(english);
     check("picking English changes the menu at once", label(context, "ngosen-settings") == "Settings" && label(context, "ngosen-input-method") == "Input Method (Telex)");
+    check("picking English changes the entry for the app", label(context, "ngosen-app-settings") == "Settings for this app…");
     check("picking English changes the hint", hint() == "Tab or Esc: put back what was typed");
 
     const bool macro = label(context, "ngosen-macro").find("✔") == 0;

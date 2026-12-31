@@ -342,10 +342,12 @@ class NgoSenSettingsWindow(QMainWindow):
     def show_tips(self):
         self.show_page("whats-new").show_tips()
 
-    def start_on(self, page, after_install=False):
+    def start_on(self, page, after_install=False, app=""):
         """Opens on `page`, or on Check my machine when that is due; only the latter counts an open."""
         if page:
-            self.show_page(page)
+            shown = self.show_page(page)
+            if app and page == "per-app":
+                shown.open_app(app)
         else:
             # After the window shows, so the check does not hold it back.
             QTimer.singleShot(0, lambda: self.open_check_if_due(always=after_install))

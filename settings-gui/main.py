@@ -113,7 +113,7 @@ def run_qt():
     window = NgoSenSettingsWindow()
     # A window still alive at interpreter exit is deleted by PyQt6's own cleanup, which crashes on 6.11.
     window.setAttribute(Qt.WA_DeleteOnClose)
-    window.start_on(args.page, args.after_install)
+    window.start_on(args.page, args.after_install, args.app)
     window.show()
 
     try:

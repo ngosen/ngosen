@@ -429,6 +429,10 @@ msgstr "Bảng mã"
 msgid "Auto Non-VN Restore"
 msgstr "Tự động khôi phục với từ không phải tiếng Việt"
 
+#: src/ngosen-engine.cpp
+msgid "Settings for this app…"
+msgstr "Chỉnh riêng cho app này…"
+
 #: src/ngosen-engine.cpp:252
 msgid "Settings"
 msgstr "Cài đặt"
@@ -3675,8 +3679,8 @@ msgid "Most apps expect Unicode. With another charset, terminals and web pages c
 msgstr "Hầu hết app cần Unicode. Với bảng mã khác, terminal và trang web có thể hiện dấu lạc hoặc mất chữ. Chỉ giữ bảng mã này cho văn bản hay app cũ cần nó; còn lại hãy chọn Unicode ở Nâng cao › Chế độ và bảng mã."
 
 #: settings-gui/core/whats_new_content.py
-msgid "The tray menu always shows the same six entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
-msgstr "Menu khay luôn có cùng 6 mục. Trong menu `, các phím 1, q và e dùng để chọn chế độ gõ, còn t, v và l dành cho các mục bật thêm của app."
+msgid "The tray menu always shows the same entries. The ` menu has fixed keys: 1, q and e for the typing modes, then t, v and l for the extras turned on for the app."
+msgstr "Menu khay luôn có các mục như nhau. Trong menu `, các phím 1, q và e dùng để chọn chế độ gõ, còn t, v và l dành cho các mục bật thêm của app."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Settings for each app"

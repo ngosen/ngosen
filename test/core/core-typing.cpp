@@ -10700,6 +10700,47 @@ namespace {
         check(countHaving(lines, "caret step back due") == 0, "a shortcut that moves the caret is not the app stepping back", join(lines));
     }
 
+    // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
+    // letter gone.
+    void testStepBackFromOurBackspaceTeachesNothing() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell = true;
+        field.appNameCurrent = true;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<FakeHost>(loop, field);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        const auto          report = [&](const std::string& text, unsigned int cursor) {
+            loop.pump(8);
+            host->setSurrounding(text + "\n\n", cursor);
+            state.surroundingUpdated();
+        };
+        const auto type = [&](char letter, const std::string& text, unsigned int cursor) {
+            press(state, static_cast<uint32_t>(letter));
+            report(text, cursor);
+            loop.pump(80);
+        };
+        type('t', "t", 1);
+        type('i', "ti", 2);
+        type('e', "tie", 3);
+        press(state, 'e');
+        const size_t probes = host->forwarded().size();
+        report("tie", 2);
+        report("ti", 2);
+        loop.pump(20);
+        report("tiê", 3);
+        loop.pump(60);
+        type('n', "tiên", 4);
+        type('g', "tiêng", 5);
+        press(state, 's');
+        check(probes > 0, "a web box takes backspaces for its first edit", std::to_string(probes));
+        check(host->forwarded().size() == probes && host->deletes().size() == 1, "the caret moving back over our backspace is not the app stepping back",
+              std::to_string(host->forwarded().size() - probes) + " more backspaces");
+    }
+
     // A field whose copy never catches up stops waiting after two waits in a row run out, until focus moves on.
     void testCopyWaitsRunOutPerField() {
         realMode = ngosen::Mode::Sen;
@@ -12516,6 +12557,7 @@ int main() {
     testCaretLeftOneBackNeedsNoCopyWait();
     testCaretStepBackDueTakesBackspaces();
     testOtherStepsBackTeachNothing();
+    testStepBackFromOurBackspaceTeachesNothing();
     testCopyWaitsRunOutPerField();
     testFocusLossLogsDroppedKeys();
     testStarvedStretchKeepsCopyWait();

@@ -1026,8 +1026,9 @@ namespace ngosen {
         caretSteppedBack_ = caretSettling;
         if (caretSettling) {
             // A busy app reports a Left key late, so only a step back long after one is the app's own,
-            // and so is none that our own deletion explains.
-            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!echo && now - caretKeyAtUs_ > CaretKeyReportUs);
+            // and so is none that our own deletion explains. Facebook shows our Backspace as a step back first.
+            const bool ownDeletion     = echo || is_deleting_.load(std::memory_order_acquire);
+            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!ownDeletion && now - caretKeyAtUs_ > CaretKeyReportUs);
             caretStepBackDue_          = false;
         }
         // A spreadsheet reports a click on another cell only as that cell's text with the cursor at its start.

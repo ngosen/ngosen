@@ -9318,6 +9318,35 @@ namespace {
         check(app->text() == "tiê", "refocus before the first edit: the edit waits for a redraw", app->text());
     }
 
+    // A box that refocuses only when an edit empties it can settle after every other edit.
+    void testRefocusOnlyWhenEmptied() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.refocusWhenEmptiedMs = 13;
+        Field field                 = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell        = true;
+        field.appNameCurrent        = true;
+        auto                owned   = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app     = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto type = [&](const std::string& keys) {
+            for (const char c : keys) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+        };
+        type("dd tiee");
+        app->type('a' | ngosen::test::WithCtrl);
+        loop.pump(120);
+        type("ddi");
+        loop.pump(300);
+        check(app->text() == "đi", "refocus only when emptied: a later edit that empties the box", app->text());
+    }
+
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -12470,6 +12499,7 @@ int main() {
     testOneRefocusAsTypingStarts();
     testRefocusBeforeFirstEdit(1);
     testRefocusBeforeFirstEdit(2);
+    testRefocusOnlyWhenEmptied();
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

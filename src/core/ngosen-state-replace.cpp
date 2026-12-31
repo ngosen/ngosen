@@ -875,7 +875,8 @@ namespace ngosen {
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.
-        if (ngosen::dropsCommitsWithoutFocus(field) && !ngosen::keepsFocusWhenEmptied(field) && surrounding.isValid() && !showsTextAfterDeleting(surrounding, chars))
+        const bool mayLeaveWhenEmptied = (ngosen::dropsCommitsWithoutFocus(field) && !ngosen::keepsFocusWhenEmptied(field)) || (fieldBounces_ > 0 && !plainAddress);
+        if (mayLeaveWhenEmptied && surrounding.isValid() && !showsTextAfterDeleting(surrounding, chars))
             fails.emplace_back("deletion empties the field");
         // Antigravity's editor drops a deletion through its text that reaches it before its own caret step back (#362).
         if (caretStepBackDue())

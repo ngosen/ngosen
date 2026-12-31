@@ -1021,7 +1021,8 @@ namespace ngosen {
                 sinceFocus_.caretStays  = true;
                 sinceFocus_.mayStepBack = false;
             }
-            sinceFocus_.steppedBack = false;
+            // A letter gone is only half of an edit, so the caret staying there tells nothing.
+            sinceFocus_.steppedBack = current.size() < previous.size();
             textShownAtUs_          = now;
             caretSteppedBack_       = false;
             caretStepBackDue_       = sinceFocus_.stepsCaretBack || sinceFocus_.mayStepBack;
@@ -1034,7 +1035,7 @@ namespace ngosen {
             // and so is none that our own deletion explains.
             const bool own = !echo && now - caretKeyAtUs_ > CaretKeyReportUs;
             // Facebook shows our Backspace as a step back first, but leaves the caret alone after typed letters.
-            const bool maybeBackspace  = surr_wait_.pending;
+            const bool maybeBackspace  = surr_wait_.pending && !surr_wait_.deletionShown;
             sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (own && !maybeBackspace);
             sinceFocus_.mayStepBack    = sinceFocus_.mayStepBack || (own && maybeBackspace && !sinceFocus_.caretStays);
             sinceFocus_.steppedBack    = true;

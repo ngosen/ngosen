@@ -10605,7 +10605,7 @@ namespace {
     }
 
     // Backspaces that land late leave time for the app's own step back.
-    void testStepBackBeforeLateBackspacesIsTheApps() {
+    void testStepBackBeforeLateBackspacesIsTheApps(const ngosen::test::AppQuirks& quirks, int gapMs) {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         Field field             = makeField("ibus", true, "google-chrome.desktop");
@@ -10613,9 +10613,48 @@ namespace {
         field.appNameCurrent    = true;
         const std::string typed = "nhays chuwx vieetj ";
         FakeResources     resources;
-        const auto        run = ngosen::test::typeInAppTraced(resources, field, {.reportDelayMs = 25, .backspaceLagMs = 70, .leavesCaretOneBack = true, .caretBackAfterMs = 37},
-                                                              keysOf(typed), std::vector<int>(typed.size(), 20));
+        const auto        run = ngosen::test::typeInAppTraced(resources, field, quirks, keysOf(typed), std::vector<int>(typed.size(), gapMs));
         check(run.text == "nháy chữ việt ", "a caret step back before late backspaces land is the app's", run.text);
+    }
+
+    // The same step back once the letter is gone comes from the app, and it drops a deletion through the text then.
+    void testStepBackAfterShownBackspaceTeaches() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell = true;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<FakeHost>(loop, field);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        const auto          report = [&](const std::string& text, unsigned int cursor) {
+            loop.pump(8);
+            host->setSurrounding(text + "\n\n", cursor);
+            state.surroundingUpdated();
+        };
+        const auto type = [&](char letter, const std::string& text, unsigned int cursor) {
+            press(state, static_cast<uint32_t>(letter));
+            report(text, cursor);
+            loop.pump(80);
+        };
+        type('t', "t", 1);
+        type('i', "ti", 2);
+        loop.pump(40);
+        type('e', "tie", 3);
+        press(state, 'e');
+        const size_t probes = host->forwarded().size();
+        report("ti", 2);
+        // The commit still waits its shortest time, as GNOME has not named the app for long.
+        host->setSurrounding("ti\n\n", 1);
+        state.surroundingUpdated();
+        loop.pump(20);
+        report("tiê", 3);
+        loop.pump(60);
+        type('n', "tiên", 4);
+        type('g', "tiêng", 5);
+        press(state, 's');
+        check(host->forwarded().size() > probes && host->deletes().empty(), "a step back after the letter is gone is the app's", std::to_string(host->deletes().size()));
     }
 
     // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
@@ -12467,7 +12506,9 @@ int main() {
     testChromiumAddressBarUnderGnome();
     testStepBackDuringCopyWaitIsTheApps();
     testStepBackAfterBackspacesShowedIsTheApps();
-    testStepBackBeforeLateBackspacesIsTheApps();
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 25, .backspaceLagMs = 70, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 20);
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .lagMs = 60, .backspaceLagMs = 20, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 40);
+    testStepBackAfterShownBackspaceTeaches();
     testStepBackFromOurBackspaceTeachesNothing(40);
     testStepBackFromOurBackspaceTeachesNothing(0);
     testMissingReportAfterReplay();

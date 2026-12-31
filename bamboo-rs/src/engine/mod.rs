@@ -941,7 +941,7 @@ impl BambooEngine {
             return None;
         }
         if self.taken_back.as_deref() == Some(word)
-            || self.line_end.joins()
+            || self.line_end.may_join()
             || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
         {
             return None;
@@ -2089,8 +2089,12 @@ impl BambooEngine {
             _ if !Self::is_valid_state(state) => self.line_end.clear(),
             KEY_SPACE => self.note_line_end(" "),
             KEY_BACKSPACE => self.line_end.erase(),
+            // Shift and the like type nothing by themselves.
+            0xfe00..=0xfeff | 0xffe1..=0xffee => {}
             _ => match typed_char(key_val) {
                 Some(c) => self.note_line_end(c.encode_utf8(&mut [0; 4])),
+                // Another alphabet's key: any letter joins alike.
+                None if key_val < 0xff00 => self.note_line_end("x"),
                 None => self.line_end.clear(),
             },
         }
@@ -3478,6 +3482,13 @@ impl BambooEngine {
         self.unmarked = None;
     }
 
+    /// `reset` where the cursor has not moved but the words before no longer lead to the next.
+    pub(crate) fn reset_in_line(&mut self) {
+        let line_end = std::mem::take(&mut self.line_end);
+        self.reset();
+        self.line_end = line_end;
+    }
+
     /// `reset` for a front end that cannot show a change to the word just committed. The word still
     /// comes before the next one.
     pub fn reset_after_word(&mut self) {
@@ -3496,9 +3507,7 @@ impl BambooEngine {
             self.may_start_sentence,
             self.quote_open,
         );
-        let line_end = std::mem::take(&mut self.line_end);
-        self.reset();
-        self.line_end = line_end;
+        self.reset_in_line();
         (
             self.inside_sentence,
             self.erased_words,

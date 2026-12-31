@@ -356,7 +356,7 @@ impl Typing {
             Some(step) => {
                 if matches!(step, Step::Start) {
                     // The words before no longer lead to the next one.
-                    self.engine.reset();
+                    self.engine.reset_in_line();
                 }
                 self.engine.note_key_passed_on(key.key_value(), 0);
                 self.engine.next_tap = None;

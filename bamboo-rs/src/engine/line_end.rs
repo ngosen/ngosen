@@ -12,37 +12,54 @@ const LONGEST: usize = 64;
 
 /// What the field holds before the word being typed, as far back as is known; empty when nothing is.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct LineEnd(String);
+pub(crate) struct LineEnd {
+    text: String,
+    /// Backspace went past what is known, so the character now before the cursor may be any.
+    erased_past: bool,
+}
 
 impl LineEnd {
     pub(crate) fn push(&mut self, text: &str) {
-        self.0.push_str(text);
-        if let Some(extra) = self.0.chars().count().checked_sub(LONGEST) {
-            self.0 = self.0.chars().skip(extra).collect();
+        if text.is_empty() {
+            return;
+        }
+        self.erased_past = false;
+        self.text.push_str(text);
+        if let Some(extra) = self.text.chars().count().checked_sub(LONGEST) {
+            self.text = self.text.chars().skip(extra).collect();
         }
     }
 
     /// Backspace took the last character.
     pub(crate) fn erase(&mut self) {
-        self.0.pop();
+        self.text.pop();
+        self.erased_past = self.text.is_empty();
     }
 
     pub(crate) fn clear(&mut self) {
-        self.0.clear();
+        *self = LineEnd::default();
     }
 
     /// `word`, or what it was changed to, is being typed again.
     pub(crate) fn reopen(&mut self, word: &str) {
-        let ended = (self.0).trim_end_matches(|c: char| !c.is_alphanumeric());
+        if word.is_empty() {
+            return;
+        }
+        let ended = (self.text).trim_end_matches(|c: char| !c.is_alphanumeric());
         let before = (ended.strip_suffix(word))
             .unwrap_or_else(|| ended.trim_end_matches(char::is_alphanumeric));
-        self.0.truncate(before.len());
+        self.text.truncate(before.len());
     }
 
     /// Whether letters typed now go on the name before them.
     pub(crate) fn joins(&self) -> bool {
-        (self.0.chars().next_back())
+        (self.text.chars().next_back())
             .is_some_and(|c| c.is_alphanumeric() || NAME_JOINERS.contains(c))
+    }
+
+    /// Whether they may, as after a Backspace into text typed elsewhere.
+    pub(crate) fn may_join(&self) -> bool {
+        self.erased_past || self.joins()
     }
 }
 
@@ -65,16 +82,17 @@ mod tests {
             ("foo.", "foo", ""),
             ("ls foo.ko không ", "ko", "ls foo.ko "),
             ("", "ko", ""),
+            ("foo ", "", "foo "),
         ] {
             let mut line = line(text);
             line.reopen(word);
-            assert_eq!(line.0, left, "{text:?}");
+            assert_eq!(line.text, left, "{text:?}");
         }
     }
 
     #[test]
     fn only_the_end_of_a_long_line_is_kept() {
         let line = line(&"đ".repeat(LONGEST + 9));
-        assert_eq!(line.0.chars().count(), LONGEST);
+        assert_eq!(line.text.chars().count(), LONGEST);
     }
 }

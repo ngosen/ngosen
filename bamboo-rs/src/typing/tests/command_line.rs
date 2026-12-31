@@ -225,38 +225,48 @@ fn on_the_line(t: &mut Typing, text: &mut String, keys: &str) {
     }
 }
 
-#[test]
-fn letters_after_a_path_typed_as_it_is_go_on_it() {
-    let dir = TempDir::new("command-line-path");
+/// A store that turns `cvais` into `cái`.
+fn taught(dir: &TempDir) -> Store {
     let store = open(&dir.learned());
     store.set_learning(true);
     for _ in 0..2 {
         store.0.learning.count_typed_over("cvais", "cái");
     }
+    store
+}
+
+#[test]
+fn letters_that_go_on_a_name_are_not_corrected() {
+    let dir = TempDir::new("command-line-path");
+    let store = taught(&dir);
     let settings = Settings {
         raw_after_slash: true,
         ..Settings::default()
     };
-    let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
-    t.set_command_line_fixing(Some(&store));
-    t.set_at_word_start(true);
-    let mut text = String::new();
-    on_the_line(&mut t, &mut text, "/tmp/x ⌫");
-    assert_eq!(text, "/tmp/x");
-    on_the_line(&mut t, &mut text, "cvais ");
-    assert_ne!(text, "/tmp/xcái ");
-    on_the_line(&mut t, &mut text, "cvais ");
-    assert!(text.ends_with(" cái "), "{text:?}");
+    for (before, keys, joined) in [
+        ("", "/tmp/x ⌫", "/tmp/x"),
+        ("", "ls ./ ⌫⌫", "ls ."),
+        ("", "α", "α"),
+        ("/tmp/x ", "⌫", "/tmp/x"),
+    ] {
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        t.set_command_line_fixing(Some(&store));
+        t.set_at_word_start(true);
+        // `before` was pasted, so only the field knows it.
+        let mut text = before.to_string();
+        on_the_line(&mut t, &mut text, keys);
+        assert_eq!(text, joined);
+        on_the_line(&mut t, &mut text, "cvais ");
+        assert!(!text.contains('á'), "{keys:?} gave {text:?}");
+        on_the_line(&mut t, &mut text, "cvais ");
+        assert!(text.ends_with(" cái "), "a word of its own: {text:?}");
+    }
 }
 
 #[test]
 fn turning_command_line_fixing_off_forgets_the_line() {
     let dir = TempDir::new("command-line-off");
-    let store = open(&dir.learned());
-    store.set_learning(true);
-    for _ in 0..2 {
-        store.0.learning.count_typed_over("cvais", "cái");
-    }
+    let store = taught(&dir);
     let mut t = on_command_line(&store);
     let mut text = String::new();
     on_the_line(&mut t, &mut text, "foo.");
@@ -265,4 +275,20 @@ fn turning_command_line_fixing_off_forgets_the_line() {
     t.set_command_line_fixing(Some(&store));
     on_the_line(&mut t, &mut text, "cvais ");
     assert_eq!(text, "foo.x cái ");
+}
+
+#[test]
+fn an_abbreviation_after_a_dot_left_of_an_erased_path_stays() {
+    let dir = TempDir::new("command-line-dot-left");
+    let store = open(&dir.learned());
+    let settings = Settings {
+        raw_after_slash: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+    t.set_command_line_fixing(Some(&store));
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    let mut text = String::new();
+    on_the_line(&mut t, &mut text, "ls ./ ⌫⌫ko ko ");
+    assert_eq!(text, "ls .ko không ");
 }

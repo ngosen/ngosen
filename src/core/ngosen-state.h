@@ -1225,6 +1225,9 @@ namespace ngosen {
             bool        autofillMarked  = false;   ///< filled in text after the cursor without a key
             bool        untrusted       = false;   ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack  = false;   ///< reported the caret one step back right after a change
+            bool        mayStepBack     = false;   ///< did so while our backspace could explain it
+            bool        steppedBack     = true;    ///< did so since the last change, or has shown no change yet
+            bool        caretStays      = false;   ///< left the caret alone after a change
             std::string lastPath;                  ///< how its last replacement deleted
             bool        checkAnswered     = false; ///< a check came out correct
             bool        copyFitted        = false; ///< a copy wait ended on a copy that fits

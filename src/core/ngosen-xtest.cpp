@@ -108,6 +108,15 @@ namespace {
         uint32_t length;
         uint32_t focus;
     };
+    // The children follow it.
+    struct XcbTreeReply {
+        uint8_t  responseType;
+        uint8_t  pad;
+        uint16_t sequence;
+        uint32_t length;
+        uint32_t root;
+        uint32_t parent;
+    };
     struct XcbKeyEvent {
         uint8_t  responseType;
         uint8_t  detail;
@@ -137,12 +146,16 @@ namespace {
     using FocusReplyFn    = XcbFocusReply* (*)(XcbConnection*, XcbVoidCookie, XcbGenericError**);
     using SendEventFn     = XcbVoidCookie (*)(XcbConnection*, uint8_t, uint32_t, uint32_t, const char*);
     using GetPropertyFn   = XcbVoidCookie (*)(XcbConnection*, uint8_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+    using QueryTreeFn     = XcbVoidCookie (*)(XcbConnection*, uint32_t);
+    using TreeReplyFn     = XcbTreeReply* (*)(XcbConnection*, XcbVoidCookie, XcbGenericError**);
     using PropReplyFn     = void* (*)(XcbConnection*, XcbVoidCookie, XcbGenericError**);
     using PropValueFn     = void* (*)(const void*);
     using PropLengthFn    = int (*)(const void*);
 
-    constexpr uint32_t WmClassAtom = 67;
-    constexpr uint32_t StringAtom  = 31;
+    // Toolkits nest the focused window only a few levels deep.
+    constexpr int      MaxWindowDepth = 8;
+    constexpr uint32_t WmClassAtom    = 67;
+    constexpr uint32_t StringAtom     = 31;
 
     constexpr uint32_t KeyPressMask   = 1;
     constexpr uint32_t KeyReleaseMask = 2;
@@ -175,6 +188,8 @@ namespace {
             focusReply_    = reinterpret_cast<FocusReplyFn>(dlsym(xcb, "xcb_get_input_focus_reply"));
             sendEvent_     = reinterpret_cast<SendEventFn>(dlsym(xcb, "xcb_send_event"));
             getProperty_   = reinterpret_cast<GetPropertyFn>(dlsym(xcb, "xcb_get_property"));
+            queryTree_     = reinterpret_cast<QueryTreeFn>(dlsym(xcb, "xcb_query_tree"));
+            treeReply_     = reinterpret_cast<TreeReplyFn>(dlsym(xcb, "xcb_query_tree_reply"));
             propReply_     = reinterpret_cast<PropReplyFn>(dlsym(xcb, "xcb_get_property_reply"));
             propValue_     = reinterpret_cast<PropValueFn>(dlsym(xcb, "xcb_get_property_value"));
             propLength_    = reinterpret_cast<PropLengthFn>(dlsym(xcb, "xcb_get_property_value_length"));
@@ -220,10 +235,22 @@ namespace {
             return flush_(conn_) > 0;
         }
 
-        // The instance part of WM_CLASS.
-        std::string focusedClass() {
+        // Only the window sendTimed() would send to.
+        bool focusIsMinecraft() {
             const uint32_t window = focusWindow();
-            return window == 0 ? std::string() : classOf(window);
+            return window != 0 && isMinecraft(classOf(window));
+        }
+
+        // The instance part of WM_CLASS. Chromium, as in Steam, focuses an inner window that has none.
+        std::string focusedClass() {
+            uint32_t window = focusWindow();
+            for (int depth = 0; window != 0 && depth < MaxWindowDepth; ++depth) {
+                std::string name = classOf(window);
+                if (!name.empty())
+                    return name;
+                window = parentOf(window);
+            }
+            return {};
         }
 
       private:
@@ -240,6 +267,18 @@ namespace {
             const std::string name  = size > 0 ? std::string(value, strnlen(value, static_cast<size_t>(size))) : std::string();
             std::free(reply);
             return name;
+        }
+
+        // 0 for a top-level window.
+        uint32_t parentOf(uint32_t window) const {
+            if (queryTree_ == nullptr || treeReply_ == nullptr)
+                return 0;
+            XcbTreeReply* reply = treeReply_(conn_, queryTree_(conn_, window), nullptr);
+            if (reply == nullptr)
+                return 0;
+            const uint32_t parent = reply->parent == reply->root ? 0 : reply->parent;
+            std::free(reply);
+            return parent;
         }
 
         uint32_t focusWindow() {
@@ -302,6 +341,8 @@ namespace {
         FocusReplyFn    focusReply_    = nullptr;
         SendEventFn     sendEvent_     = nullptr;
         GetPropertyFn   getProperty_   = nullptr;
+        QueryTreeFn     queryTree_     = nullptr;
+        TreeReplyFn     treeReply_     = nullptr;
         PropReplyFn     propReply_     = nullptr;
         PropValueFn     propValue_     = nullptr;
         PropLengthFn    propLength_    = nullptr;
@@ -390,7 +431,7 @@ bool xFocusTakesOnlyNewerKeys() {
     if (testXClass()) {
         return isMinecraft(testXClass()());
     }
-    return windowSender().available() && isMinecraft(windowSender().focusedClass());
+    return windowSender().available() && windowSender().focusIsMinecraft();
 }
 
 bool xsendTimedKey(uint8_t code, uint16_t state, bool release) {

@@ -28,7 +28,7 @@ bool xsendAvailable();
 bool xsendKeys(int count);
 void setXSendSenderForTest(std::function<bool(int)> sender);
 
-// Under Xwayland: the WM_CLASS instance of the focused X window, or "" when there is none.
+// Under Xwayland: the WM_CLASS instance of the focused X window or the nearest window around it, or "".
 std::string xFocusedWindowClass();
 void        setXFocusedClassForTest(std::function<std::string()> source);
 

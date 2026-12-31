@@ -38,6 +38,7 @@ namespace ngosen {
         std::string dateFormat                     = "%d/%m/%Y";
         bool        autoNonVnRestore               = true;
         bool        preferEnglish                  = false;
+        bool        dropExtraKeys                  = true;
         bool        ddFreeStyle                    = true; // users get no choice, tests pin one
         bool        backspaceRemovesTone           = false;
         bool        enableMacro                    = true;

@@ -83,7 +83,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Chọn khi nào gõ tắt bung:** Ở trang **Gõ nhanh**, mỗi từ gõ tắt có mục **Dùng khi** với ba lựa chọn: **Cả hai**, **Gõ tiếng Việt**, **Gõ tiếng Anh**. Đặt `usa` → `United States` thành **Gõ tiếng Anh** để chỉ bung khi tắt tiếng Việt bằng phím đổi Anh/Việt; chữ viết tắt chat có sẵn trùng phím vẫn bung khi gõ tiếng Việt.
 - **Kiểu gõ BiAn (Linux):** Gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới (`vvtj` → `việt`): xem [bài học từ đầu](https://ngosen.github.io/bian/). Chọn BiAn ở **Gõ chữ → Kiểu gõ** hoặc menu khay, hoặc đặt riêng ở trang **Theo từng app**. Gõ tắt, **Gõ ngắn**, **Đoán dấu**, **Cứu dấu** và sửa lỗi gõ chưa chạy với BiAn. BiAn giữ nguyên các từ tiếng Anh hay gặp khi bấm Space; nếu ra nhầm thì chạm Ctrl ngay sau đó để đổi.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
-- **Sửa chữ gõ sai (tắt sẵn khi cài mới, bật ở Gõ chữ → Sửa lỗi gõ):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
+- **Sửa lỗi trượt phím (tắt sẵn khi cài mới, bật ở Gõ chữ → Sửa lỗi gõ):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
 - **Đoán dấu (tắt sẵn):** Bật trong **Nâng cao → Sửa chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
 - **Trang "Kiểm tra máy":** Tự rà soát lỗi thiết lập của desktop và có nút sửa nhanh từng lỗi.
 
@@ -94,7 +94,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát cách viết hơn (bật sẵn, tắt được ở **Gõ chữ → Học**). **Không gửi bất kỳ dữ liệu nào đi đâu.**
 
-- **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, và (khi bật **Sửa chữ gõ sai**) tên riêng/từ không dấu Ngó Sen chưa biết (hoặc chữ hiếm gặp không ghép thành một âm tiết, như `phuongnam`) mà bạn gõ rồi để yên 2 lần, chỉ chữ dài 2–10 chữ cái a–z. Không học gõ tắt.
+- **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, và (khi bật **Sửa lỗi trượt phím**) tên riêng/từ không dấu Ngó Sen chưa biết (hoặc chữ hiếm gặp không ghép thành một âm tiết, như `phuongnam`) mà bạn gõ rồi để yên 2 lần, chỉ chữ dài 2–10 chữ cái a–z. Không học gõ tắt.
 - **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn đã bật **Đoán cả trong terminal** ở version trước). Riêng chữ bạn gõ đè để sửa thì vẫn được học trong terminal khi bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở trang **Gõ nhanh**.
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.

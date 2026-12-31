@@ -30,6 +30,7 @@ namespace ngosen {
     } // namespace
 
     void TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
+        dropHeldBackspaces();
         const int64_t     now    = nowMs();
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
@@ -155,6 +156,7 @@ namespace ngosen {
     }
 
     void TypingState::deactivate(bool isFocusOut) {
+        dropHeldBackspaces();
         lockedWord_.reset();
         slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field

@@ -158,6 +158,14 @@ namespace {
                 check(text == want, "silent field (" + field.program + "), retoning off: " + keys, text);
             }
         retoneSelection = true;
+        // GNOME Shell names the snap and the Flatpak by their desktop files.
+        for (const std::string program : {"sublime-text_subl.desktop", "com.sublimehq.SublimeText.desktop"}) {
+            Field packaged           = makeField("ibus", false, program);
+            packaged.reportedProgram = "gnome-shell";
+            packaged.surroundingText = true;
+            const std::string text   = typeInSilentField(packaged, "banf b\b\bs ");
+            check(text == "bán ", "silent field (" + program + ")", text);
+        }
         // Each of these may have moved the cursor or changed the text, so the key is typed as is.
         const std::vector<std::pair<std::string, std::string>> forgets = {{"xin ban b\x02\b\bf", "xf ban b"},
                                                                           {"ban b\x03\b\bf", "banf"},
@@ -336,12 +344,20 @@ namespace {
             resources.seesClicks = true;
         }
         check(resources.keysAtLook == 1, "terminals are looked at before the first key", std::to_string(resources.keysAtLook));
+        check(resources.terminalWatch.rfind("rc", 0) == 0 && resources.terminalWatch.find('r', 1) == std::string::npos, "one watch from the first key on", resources.terminalWatch);
         check(resources.lineEditorQuestions == 1, "the first word can be corrected", app->text());
 
         check(!resources.looksAtAllTerminals, "only terminals in use are looked at while typing", "all");
         app->type(static_cast<uint32_t>('t') | ngosen::test::WithCtrl);
         app->type('a');
         check(resources.looksAtAllTerminals, "all terminals are looked at after a shortcut", "recent ones");
+        check(resources.terminalWatch.back() == 'r', "reads before a shortcut tell nothing about the pane it may have switched to", resources.terminalWatch);
+        app->type('n');
+        check(resources.terminalWatch.back() == 'c', "the watch goes on in that pane", resources.terminalWatch);
+        g_mouse_clicked.store(true);
+        app->type('b');
+        check(resources.terminalWatch.back() == 'r', "nor do reads before a click", resources.terminalWatch);
+        check(!resources.looksAtAllTerminals, "a terminal left alone does not matter after a click", "all");
     }
 
     void testPasswordIsNotKept() {

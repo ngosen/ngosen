@@ -286,6 +286,105 @@ fn print_syllable_counts() {
     }
 }
 
+// Prints the words in NGOSEN_WORDS that Space would shorten if they were not kept, for
+// misc/gen-english-over-syllables.py.
+#[test]
+#[ignore = "generator input, not a check"]
+fn print_shortened_kept_words() {
+    let lists = Lists::new(ENGLISH, "");
+    let path = std::env::var("NGOSEN_WORDS").unwrap();
+    for word in std::fs::read_to_string(path).unwrap().lines() {
+        println!("SHORTENED\t{word}\t{}", composed(&lists, word));
+    }
+}
+
+#[test]
+fn a_doubled_tone_key_gives_the_common_word_over_a_rare_kept_one() {
+    let list = include_str!("../engine/kept-words-undoubled.txt");
+    let words: Vec<&str> = list.lines().collect();
+    assert!(words.is_sorted_by(|a, b| a < b), "sorted, no duplicates");
+    let lists = Lists::new(ENGLISH, KEEP);
+    let spaced = |lists: &Lists, keys: &str| {
+        typed(
+            &mut Typing::new(&Settings::default(), lists),
+            &format!("{keys} "),
+        )
+    };
+    for word in words {
+        let shown = spaced(&lists, word);
+        assert_eq!(
+            shown.trim_end().len() + 1,
+            word.len(),
+            "{word} gave {shown}"
+        );
+        let own = lists.with_kept_words(word);
+        assert_eq!(spaced(&own, word), format!("{word} "), "added by the user");
+    }
+    for (keys, text) in [
+        ("casse", "case "),
+        ("Casse", "Case "),
+        ("bussy", "busy "),
+        ("causse", "cause "),
+        ("losser", "loser "),
+        ("ressort", "resort "),
+        // The shorter word is rare too, or none.
+        ("exxon", "exxon "),
+        ("parrakeet", "parrakeet "),
+        ("purr", "purr "),
+        ("xxii", "xxii "),
+        ("advisee", "advisee "),
+        ("password", "password "),
+        ("classes", "classes "),
+    ] {
+        assert_eq!(spaced(&lists, keys), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_rare_word_the_user_added_or_a_private_field_keeps_a_doubled_tone_key() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let mut private = Typing::new(&Settings::default(), &lists);
+    private.set_private();
+    assert_eq!(typed(&mut private, "casse "), "casse ");
+
+    let spelling = lists.with_dictionary_edits("barre", "");
+    let mut t = Typing::new(&Settings::default(), &spelling);
+    assert_eq!(typed(&mut t, "barre "), "barre ", "spelling list");
+
+    let dir = store::TempDir::new("doubled-own-word");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nbarre\n").unwrap();
+    let mine = store::open(&dir.learned());
+    mine.load_mine().unwrap();
+    let mut t = Typing::new(&Settings::default(), &lists);
+    t.set_store(Some(&mine));
+    assert_eq!(typed(&mut t, "barre "), "barre ", "Chữ của tôi");
+    assert_eq!(typed(&mut t, "casse "), "case ", "not added");
+}
+
+#[test]
+fn an_address_or_a_name_keeps_a_doubled_tone_key() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    for keys in ["barre@example", "barre_x", "barre/x", "barre123"] {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{keys} "));
+    }
+    let mut t = Typing::new(&Settings::default(), &lists);
+    assert_eq!(typed(&mut t, "barre, "), "bare, ");
+
+    for (mark, joins, text) in [
+        ('.', true, "barre."),
+        (':', true, "barre:"),
+        ('.', false, "bare."),
+        (':', false, "bare:"),
+    ] {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let word = typed(&mut t, "barre");
+        t.engine.dot_joins_words = joins;
+        let end = typed(&mut t, &mark.to_string());
+        assert_eq!(word + &end, text, "joins: {joins}");
+    }
+}
+
 // Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for
 // misc/gen-english-over-syllables.py.
 #[test]
@@ -465,6 +564,32 @@ fn keep_list_lets_space_drop_an_extra_key() {
     t.set_drop_kept_tail(true);
     t.key(Key::Char(' '));
     assert_eq!(t.take_commit(), "dduowcjd ");
+}
+
+#[test]
+fn extra_keys_stay_when_the_user_keeps_them() {
+    let ended = |keys: &str, drops_extra_keys| {
+        let settings = Settings {
+            drops_extra_keys,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        t.key(Key::Char(' '));
+        t.take_commit()
+    };
+    for (keys, dropped, kept) in [
+        ("cos", "có ", "có "),
+        ("visd", "ví ", "víd "),
+        ("dduowcjd", "được ", "đượcd "),
+        ("coongty", "công ty ", "côngty "),
+        ("nhuwg", "nhưng ", "nhưg "),
+        ("google", "google ", "google "),
+    ] {
+        assert_eq!(ended(keys, true), dropped, "{keys}");
+        assert_eq!(ended(keys, false), kept, "{keys}");
+    }
 }
 
 #[test]

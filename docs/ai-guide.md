@@ -78,7 +78,7 @@ closes it; any other key closes it and is typed. "Phím tắt menu chế độ g
 
 `t`, `v` and `l` are hidden on a new install. To use one, turn it on for the app on "Theo từng app" (Per app)
 in the settings window. They stay shown for people who upgraded, and an item already on in an app
-always shows there so it can be turned off. The `t` item also needs "Tự khôi phục từ gõ sai" (Auto restore
+always shows there so it can be turned off. The `t` item also needs "Giữ nguyên từ không phải tiếng Việt" (Auto restore
 invalid words) on.
 
 - In English mode `` ` `` types the character. In an app set to "Tắt", the switch key opens this menu while
@@ -93,23 +93,25 @@ invalid words) on.
 
 ## Fixing words while typing
 
-- **Tự khôi phục từ gõ sai** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
+- **Giữ nguyên từ không phải tiếng Việt** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
   keys typed, so `windows` stays `windows`. A common misspelling keeps its marks: `phaafm` gives
-  `phầm`, unless **Sửa chữ gõ sai** is on and reads it as a slip.
+  `phầm`, unless **Sửa lỗi trượt phím** is on and reads it as a slip.
   To keep an English word that is also valid Telex, type its tone key twice: `thiss` gives `this`.
   **Ưu tiên từ tiếng Anh trùng phím** (Prefer English words with the same keys), off by default, keeps `is`, `of` and
   `if` in English without that. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
 - **Phím chốt chữ** ("Phím chốt chữ: nhấp Ctrl", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
-  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
+  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Giữ nguyên từ không phải tiếng Việt" always
   keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
-  gives back the word as it showed before Space (`đượcd`, `côngty`).
+  gives back the word as it showed before Space (`đượcd`, `côngty`). Turning off "Tự bỏ phím thừa và thêm
+  space" (Drop extra keys and add missing spaces) under "Nâng cao" → "Sửa chữ" (Advanced → Fixing words) stops both,
+  for every word.
 - **Sửa lỗi hỏi, ngã** (Fix mixed-up hỏi and ngã), on by default, turns `chổ` into `chỗ` and `cũa` into
   `của` when the word ends. Backspace right after the space gives back what was typed. It covers about 140
   common misspellings, and leaves alone a capitalized word inside a sentence, password fields and words the
   user added to the dictionary.
-- **Sửa chữ gõ sai** (Fix mistyped words) under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing) leaves
+- **Sửa lỗi trượt phím** (Fix mistyped words) under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing) leaves
   correctly typed English words in its list, such as `scar`, `bite` and `going` alone. It is only on or off
   and fixes at its strongest: a slip with an extra neighboring key, such as `chweir` for `chửi`, and with
   Telex a word two or three keys off, such as `rhyws` for `thứ`. Now and then it changes a right word, such as `env` to `ven`.
@@ -200,13 +202,13 @@ the settings pages of the Qt window and in the window menu of the GTK one. Sao l
 what Đoán dấu learned, unticked by default; Khôi phục merges such words in, and Undo does not take them out.
 Khôi phục also takes a backup made by Ngó Sen for Windows: settings, macros, "Chữ của tôi" and learned words;
 a setting never changed on Windows stays as it is here, except automatic capitals, which turn off, and
-chat abbreviations and Sửa chữ gõ sai, which turn on as they are on Windows.
+chat abbreviations and Sửa lỗi trượt phím, which turn on as they are on Windows.
 "Chữ đã học" (Learned words), opened from "Học" (Learning) on "Gõ chữ", saves and adds learned words on their own, forgets one new word at a time, and
 keeps "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,
 and what is saved for each app (mode, switch choice, Teencode, Vim mode, LaTeX symbols); suggest "Sao lưu…" first. It can be undone right after.
 "Tìm cài đặt" (Search settings) finds every setting by name, including those on pages opened from
-"Nâng cao". The longer hints for Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ and Bảng mã open with
+"Nâng cao". The longer hints for Đoán dấu, Sửa lỗi trượt phím, Học từ chữ bạn gõ and Bảng mã open with
 "Tìm hiểu thêm" (Learn more). A change can be undone from the "Hoàn tác" button on the message that confirms it.
 
 "Giao diện" (Appearance) on "Nâng cao" sets what the tray shows ("Khay hiện": "Biểu tượng màu", "V / E",

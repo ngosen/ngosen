@@ -436,6 +436,13 @@
     {}
    ],
    [
+    "DropExtraKeys",
+    "Boolean",
+    "Drop extra keys and add missing spaces",
+    "True",
+    {}
+   ],
+   [
     "TrayIconSize",
     "Enum",
     "Tray Icon Size",

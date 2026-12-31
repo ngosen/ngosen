@@ -96,3 +96,51 @@ fn a_private_command_line_fixes_nothing() {
     t.set_command_line_fixing(Some(&store));
     assert_eq!(field(&mut t, "xin hcaof "), "xin hcaof ");
 }
+
+#[test]
+fn a_new_command_line_starts_with_no_words_before() {
+    let dir = TempDir::new("command-line-enter");
+    let store = open(&dir.learned());
+    let mut t = on_command_line(&store);
+    assert_eq!(field(&mut t, "hcaof "), "hcaof ", "nothing before");
+    t.reset();
+    field(&mut t, "xin ");
+    t.key(Key::Enter);
+    assert_eq!(field(&mut t, "hcaof "), "hcaof ");
+}
+
+#[test]
+fn a_fix_is_not_taken_back_from_another_store() {
+    let (a, b) = (
+        TempDir::new("command-line-a"),
+        TempDir::new("command-line-b"),
+    );
+    let (a, b) = (open(&a.learned()), open(&b.learned()));
+    for store in [&a, &b] {
+        store.set_learning(true);
+        for _ in 0..2 {
+            store.0.learning.count_typed_over("cvais", "cái");
+        }
+    }
+    let mut t = on_command_line(&a);
+    assert_eq!(field(&mut t, "cvais "), "cái ");
+    t.set_command_line_fixing(Some(&b));
+    assert_eq!(t.take_back_word(), None);
+    t.reopen_committed("cvais");
+    assert!(b.0.learning.correction("cvais").is_some());
+}
+
+#[test]
+fn putting_a_moved_key_back_keeps_how_a_dot_is_read() {
+    let dir = TempDir::new("command-line-dot");
+    let mut t = telex();
+    t.set_store(Some(&open(&dir.learned())));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    assert_eq!(field(&mut t, "truowc s"), "trước ");
+    t.set_dot_joins_words(true);
+    t.undo_space_slip();
+    t.reset();
+    assert_eq!(field(&mut t, "barre"), "");
+    assert_eq!(field(&mut t, "."), "barre.");
+}

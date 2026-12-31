@@ -592,7 +592,7 @@ pub struct BambooEngine {
     /// The chat abbreviation the last key expanded with a space, as typed.
     expanded_from: String,
     /// Whether that expansion was a correction learned from words typed over.
-    expanded_correction: bool,
+    pub(crate) expanded_correction: bool,
     /// A word Backspace reopened, until the next word is committed in its place.
     reopened_word: Option<String>,
     /// Đoán dấu's learning epoch when `reopened_word` was set: a forget since then counts nothing.

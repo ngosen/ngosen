@@ -105,26 +105,28 @@ pub(super) fn looks_foreign(codes: &[&str], layout: BianLayout) -> bool {
 }
 
 /// Where in `codes` a word that is not Vietnamese may start, with its points, the likeliest first.
-fn ranked_starts(codes: &[&str], layout: BianLayout) -> Vec<(i32, usize)> {
+/// `short`: the points of a last code with too few letters to tell.
+fn ranked_starts(codes: &[&str], layout: BianLayout, short: i32) -> Vec<(i32, usize)> {
     let points = |first: usize| points(codes, first, layout);
     // Where all of them look Vietnamese, the last word is the one meant.
     let last = codes.len().saturating_sub(1);
     let mut starts: Vec<(i32, usize)> = (0..last)
         .filter_map(|first| Some((points(first)?, first)))
-        .chain((last < codes.len()).then(|| (points(last).unwrap_or(0).max(0), last)))
+        .chain((last < codes.len()).then(|| (points(last).unwrap_or(short).max(0), last)))
         .collect();
     starts.sort_by_key(|(points, first)| (-points, *first));
     starts
 }
 
 pub(super) fn likely_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
-    let starts = ranked_starts(codes, layout).into_iter();
+    let starts = ranked_starts(codes, layout, 0).into_iter();
     starts.map(|(_, first)| first).collect()
 }
 
 /// The first of `likely_starts` and those nearly as likely.
 pub(super) fn close_starts(codes: &[&str], layout: BianLayout) -> Vec<usize> {
-    let starts = ranked_starts(codes, layout);
+    // The words before a short one like `ck` stay, unless they look foreign with it.
+    let starts = ranked_starts(codes, layout, FOREIGN_POINTS);
     let least = starts.first().map_or(0, |(best, _)| best - CLOSE_POINTS);
     let close = starts.into_iter().take_while(|(points, _)| *points > least);
     close.map(|(_, first)| first).collect()

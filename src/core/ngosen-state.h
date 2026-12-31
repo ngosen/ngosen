@@ -1607,6 +1607,14 @@ namespace ngosen {
         void                           remindShorterWay();
         std::string                    bianKeysToPress(const std::string& keys) const;
         std::string                    bianHintText() const;
+        void                           followShellPrompt(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        bool                           keepShellKey(ngosen::KeyPress& keyEvent, uint32_t sym);
+        bool                           startVietnameseAtPrompt();
+        std::unique_ptr<ngosen::Timer> shellPromptTimer_;
+        bool                           replaysShellKey(uint32_t sym, const std::string& text);
+        bool                           shellLine_      = false; ///< Keys go on as typed until one that is not text
+        bool                           shellReplay_    = false; ///< So do those waiting for a replacement
+        bool                           vietnameseLine_ = false; ///< Ctrl asked for Vietnamese at the prompt, until Enter
         std::unique_ptr<ngosen::Timer> bianHintTimer_;
         bool                           bianBoxShown_ = false;
         std::string                    bianBoxText_;

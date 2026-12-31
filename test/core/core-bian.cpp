@@ -572,6 +572,131 @@ namespace {
         }
         realMode = ngosen::Mode::Sen;
     }
+
+    // What the terminal typed in runs, and what else is going on around it.
+    struct Prompt {
+        std::string           program = "bash";
+        std::set<std::string> othersRead; ///< other terminals read with every key
+        int                   level    = 3;
+        bool                  unread   = false; ///< the terminal does not read what is typed
+        std::string           frontend = "dbus";
+        std::string           app      = "gnome-terminal-server";
+        int                   looks    = 0; ///< set: how often the programs were looked at
+    };
+
+    // `^` is a quick tap of Ctrl, \x01 Ctrl+E, \x02 a click, \x03 Ctrl+C, \x04 a shortcut to a tab with an agent in it, and
+    // \x06 focus leaving and coming back. Enter shows as a line break; \x05 starts an agent and \x07 ends it.
+    // Keys between two \x0b come at once. After \x08 the terminal is too busy to read a key soon.
+    std::string typedAtPrompt(const std::string& keys, Prompt& prompt, int gapMs = 80) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        resources.mutableOptions().bianLevel   = prompt.level;
+        resources.seesClicks                   = true;
+        resources.programs                     = {{"1", {1, 1, {prompt.program}}}, {"2", {2, 2, {"claude"}}}, {"mux", {3, 3, {"tmux"}}}};
+        Field terminal                         = makeField(prompt.frontend, prompt.frontend == "wayland", prompt.app);
+        terminal.keyEventOrderFix              = true;
+        auto                owned              = std::make_unique<FakeApp>(loop, terminal, AppQuirks{.reportsEmptyText = terminal.surroundingText, .showsEnter = true});
+        FakeApp*            app                = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        std::string typedIn = "1";
+        bool        atOnce  = false;
+        for (const char c : keys) {
+            switch (c) {
+                case '^': {
+                    FakeKey down(ngosen::key::Control_L);
+                    state.keyEvent(down);
+                    loop.pump(20);
+                    FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                    state.keyEvent(up);
+                    loop.pump(gapMs);
+                    continue;
+                }
+                case '\x02': g_mouse_clicked.store(true); continue;
+                case '\x04':
+                    app->type('t' | ngosen::test::WithCtrl);
+                    typedIn = "2";
+                    break;
+                case '\x06':
+                    state.reset(true);
+                    state.activate(ngosen::Mode::Sen, true);
+                    continue;
+                case '\x0b': atOnce = !atOnce; continue;
+                case '\x08': prompt.unread = true; continue;
+                case '\x05': resources.programs["1"] = {1, 9, {"claude"}}; continue;
+                case '\x07': resources.programs["1"] = {1, 1, {prompt.program}}; continue;
+                case '\x01': app->type('e' | ngosen::test::WithCtrl); break;
+                case '\x03': app->type('c' | ngosen::test::WithCtrl); break;
+                case '<': app->type(ngosen::key::BackSpace); break;
+                case '\n': app->type(ngosen::key::Return); break;
+                default: app->type(static_cast<uint32_t>(c)); break;
+            }
+            if (!prompt.unread)
+                resources.terminalsRead.insert(typedIn);
+            resources.terminalsRead.insert(prompt.othersRead.begin(), prompt.othersRead.end());
+            if (!atOnce)
+                loop.pump(gapMs);
+        }
+        loop.pump(600);
+        g_mouse_clicked.store(false);
+        prompt.looks = resources.looksAtPrograms;
+        return app->text();
+    }
+
+    void testShellPrompt() {
+        const auto at = [](const std::string& keys, const std::string& want, const std::string& what, Prompt prompt = {}, int gapMs = 80) {
+            check(typedAtPrompt(keys, prompt, gapMs), want, "shell prompt, " + what + ": " + keys);
+        };
+        for (const int gap : {45, 80, 250})
+            at("ls -la\ncd /tmp\nssh df du\nmkdir rg tar\n", "ls -la\ncd /tmp\nssh df du\nmkdir rg tar\n", "commands", {}, gap);
+        at("lss<\nls", "ls\nls", "Backspace");
+        // The first key after focus shows as đ, ch, kh or ư before the terminal is known.
+        for (const int gap : {15, 45, 80, 250})
+            for (const char* line : {"df -h du\ndu", "apt list\nls", "kill ls\nls", "w ls\nls", "D du\nls", "docker ps\nls"})
+                at(line, line, "first line, " + std::to_string(gap) + " ms", {}, gap);
+        // The rest is typed while the first letter is being put back.
+        at("a\x0b"
+           "pd\x0b\nls",
+           "apd\nls", "typed fast");
+        at("ls \x08"
+           "df du",
+           "ls df du", "a terminal that got busy");
+        at("ls \x01"
+           "df",
+           "ls df", "after a shortcut");
+        at("ls\n\x05vvtj nam\n\x07ls du", "ls\nviệt nam\nls du", "an agent started and ended");
+        at("cd\x03"
+           "cd ",
+           "cdcd ", "after Ctrl+C");
+        at("ls", "ls", "in a multiplexer", {.othersRead = {"mux"}});
+        at("ls", "ls", "Konsole over Wayland", {.frontend = "wayland", .app = "konsole"});
+        for (int level = 1; level <= 4; ++level)
+            for (char a = 'a'; a <= 'z'; ++a) {
+                std::string keys;
+                for (const char b : {'a', 'f', 'j', 's', 'w'})
+                    keys += std::string{a, b} + "\n";
+                at(keys, keys, "two letters at level " + std::to_string(level), {.level = level});
+            }
+
+        at("vvtj nam ", "việt nam ", "the chat box of an agent", {.program = "claude"});
+        at("vvtj nam ", "việt nam ", "another program", {.program = "vim"});
+        at("vvtj nam ", "việt nam ", "a shell script", {.program = "bash script"});
+        at("vvtj nam ", "việt nam ", "a terminal nothing reads", {.unread = true});
+        at("vvtj nam ", "việt nam ", "others read with every key", {.othersRead = {"2"}});
+        at("ls \x04vvtj nam ", "ls việt nam ", "moving to an agent in another tab");
+
+        at("git commit ^vvtj nam\nls", "git commit việt nam\nls", "Ctrl gives Vietnamese until Enter");
+        at("ls^\x03ls", "lsls", "Ctrl+C ends the Vietnamese");
+        at("ls ^\x02ls", "ls ls", "a click ends the Vietnamese");
+        at("ls ^\x06ls", "ls ls", "leaving ends the Vietnamese");
+        at("ls\n^vvtj ", "ls\nviệt ", "Ctrl before the first key of a line");
+        at("ls ^vvtj^", "ls vvtj", "Ctrl after a Vietnamese word gives it back");
+
+        Prompt prompt;
+        typedAtPrompt("ls -la /tmp src docs", prompt);
+        check(std::to_string(prompt.looks), "1", "programs looked at once a line");
+    }
 } // namespace
 
 int main() {
@@ -594,6 +719,7 @@ int main() {
     testDoubleSpacePeriod();
     testRecentTextStaysOut();
     testPathAfterUnseenSlash();
+    testShellPrompt();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";
     return failures == 0 ? 0 : 1;

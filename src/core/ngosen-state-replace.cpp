@@ -2268,6 +2268,10 @@ namespace ngosen {
         }
 
         lastWord_.clear();
+        if (replaysShellKey(sym, keyUtf8)) {
+            out += keyUtf8;
+            return false;
+        }
         openCutBianWord(sym);
         if (ngosen::key::endsWord(sym))
             tellHowWordMayEnd(false, sym);

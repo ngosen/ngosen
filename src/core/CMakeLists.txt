@@ -29,6 +29,7 @@ add_library(ngosen_core STATIC
     ngosen-surrounding-count.cpp
     ngosen-terminal-programs.cpp
     ngosen-terminal-read-watch.cpp
+    ngosen-typed-terminal.cpp
     ngosen-utf8.cpp
     ngosen-xtest.cpp
 )

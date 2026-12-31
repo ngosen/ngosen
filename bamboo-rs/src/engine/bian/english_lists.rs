@@ -10,6 +10,9 @@ use std::sync::LazyLock;
 use super::layout::BianLayout;
 use super::shortcuts::BianLevel;
 
+/// Words Vietnamese text mixes in, the most used first.
+const OFFERS: &str = include_str!("english-offers.txt");
+
 type Words<T> = HashMap<&'static str, T>;
 
 pub(super) struct EnglishLists {
@@ -91,4 +94,9 @@ fn level_of(level: &str) -> BianLevel {
         "2" => BianLevel::Shortcuts,
         _ => BianLevel::CombinedKeys,
     }
+}
+
+/// The words that begin with `keys`, lowercase, and go on, the most used first.
+pub(crate) fn offers(keys: &str) -> impl Iterator<Item = &'static str> {
+    (OFFERS.lines()).filter(move |word| word.len() > keys.len() && word.starts_with(keys))
 }

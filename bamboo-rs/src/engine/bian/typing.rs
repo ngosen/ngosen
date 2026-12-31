@@ -889,6 +889,35 @@ impl Typing {
         Step::commit(text)
     }
 
+    /// The open keys, where a longer English word may take their place: they are to stay as typed,
+    /// or are too many to go on as a Vietnamese word from the box.
+    pub(crate) fn english_place(&self) -> Option<&str> {
+        let kept = self.english || self.as_typed;
+        let whole = self.reopened.is_none() && self.early.is_none() && !self.telex;
+        let inside = self.space == Space::None
+            && (self.ended.last()).is_some_and(|word| word.after.is_empty() || self.after_digit());
+        let letters = self.keys.bytes().all(|b| b.is_ascii_alphabetic());
+        let enough = !self.keys.is_empty() && (kept || self.keys.len() > KEYS_WORTH_A_TAP);
+        (whole && !inside && letters && enough).then_some(self.keys.as_str())
+    }
+
+    /// Puts the English `word` in place of the open keys and shows the Space after it.
+    pub(crate) fn pick_english(&mut self, word: &str) -> Step {
+        self.kept_english = None;
+        self.other = None;
+        self.tapped = None;
+        self.space_in_field = false;
+        let text = format!("{}{word}", self.lead());
+        self.keep_ended(Ended {
+            english: true,
+            joined: false,
+            ..Ended::new(word.to_owned(), word.to_owned(), false, text.clone())
+        });
+        self.space = Space::Shown;
+        self.forget_old_words();
+        Step::commit(text)
+    }
+
     fn keep_ended(&mut self, word: Ended) {
         self.ended.push(word);
         self.keys.clear();

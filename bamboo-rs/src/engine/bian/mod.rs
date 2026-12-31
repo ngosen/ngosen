@@ -14,7 +14,7 @@ use layout::BianLayout;
 use shortcuts::{BianLevel, shortcut};
 use typing::TONE_KEYS;
 
-mod english_lists;
+pub(crate) mod english_lists;
 pub(crate) mod hints;
 pub(crate) mod layout;
 pub(crate) mod shortcuts;

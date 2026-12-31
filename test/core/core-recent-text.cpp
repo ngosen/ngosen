@@ -274,6 +274,37 @@ namespace {
         check(text == "bàn" && lineEditorQuestions == 0, "not a terminal: Escape and programs do not matter", text);
     }
 
+    // GNOME Shell types into every app through one context, so what the last app reported is still known in a terminal.
+    void testTerminalAfterAppThatReportsText() {
+        const Field chrome = makeField("ibus", true, "google-chrome");
+        Field       kitty  = makeField("ibus", false, "kitty");
+        kitty.terminal     = true;
+        for (const int keyMs : {50, 150}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.seesClicks          = true;
+            resources.lineEditorTakesKeys = true;
+            auto                owned     = std::make_unique<FakeApp>(loop, chrome, AppQuirks{});
+            FakeApp*            app       = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const auto type = [&](const std::string& keys) {
+                for (const char key : keys) {
+                    app->type(key == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(key));
+                    loop.pump(keyMs);
+                }
+                loop.pump(300);
+            };
+            type("vieetj ");
+            app->switchToApp(kitty, AppQuirks{.erasesOnDel = true}, 100);
+            loop.pump(200);
+            type("banf b\b\bs ");
+            check(isEndsWith(app->text(), "bán "), "terminal after an app that reports text, a key every " + std::to_string(keyMs) + " ms", app->text());
+        }
+    }
+
     void testHiddenInputIsNotKept() {
         realMode = ngosen::Mode::Sen;
         // Known as a terminal only by what it declares.
@@ -434,6 +465,7 @@ namespace {
 int main() {
     testWordErasedBackToInSilentField();
     testTerminal();
+    testTerminalAfterAppThatReportsText();
     testHiddenInputIsNotKept();
     testUneditedKeysAreNotKept();
     testTerminalsAreLookedAtBeforeClicksAreSeen();

@@ -1,11 +1,7 @@
-Version 1.23.4 phát hành ngày 31/12/2026. Sửa lỗi gõ, nhất là trên GNOME và trong terminal.
+Version 1.23.5 phát hành ngày 31/12/2026, sửa hai lỗi gõ.
 
-- Khi dùng **Gõ Sen** trong thanh địa chỉ Chrome và Brave trên GNOME, phần lớn chữ có dấu nay hiện ngay. Trước đây lần bỏ dấu nào cũng bị thiếu chữ trong chốc lát (#1792).
-- Trong terminal và các app không báo chữ cho bộ gõ, bấm Backspace để quay lại từ rồi gõ số nay vẫn giữ dấu. Ví dụ, quay lại `việt` rồi gõ `2026` sẽ ra `việt2026` (#1784, #1788).
-- Trên GNOME, nếu gõ nhầm dấu trong kitty hoặc Konsole, bấm Backspace không còn làm thừa chữ như `duơcfđược`. Trong Sublime Text cài bằng Snap hoặc Flatpak, nay có thể xoá lùi về chữ trước rồi sửa tiếp (#1783, #1779).
-- Với Telex, gõ đúp phím dấu trong từ tiếng Anh nay ra đúng từ thường dùng, như gõ `casse` ra `case` (#1775).
-- Với phím chuyển `Ctrl+Shift`, bạn có thể giữ Ctrl rồi bấm Shift nhiều lần để chuyển qua lại giữa tiếng Anh và tiếng Việt (#1791).
-- Bạn có thể tắt **Tự bỏ phím thừa và thêm space** trong **Nâng cao → Sửa chữ** (#1777).
+- Với Telex, gõ `barre.com` trong thanh địa chỉ hoặc tên tệp như `barre.txt` trong terminal nay giữ nguyên cả hai chữ `r`. Bản 1.23.4 làm mất một chữ `r` (#1794).
+- Với **Gõ Sen** trên GNOME, sau khi gõ trong app khác như Chrome rồi sang terminal, bạn có thể xoá lùi về chữ trước để sửa tiếp. Gõ `banf b`, xoá hai lần rồi gõ `s` nay ra `bán` (trước đây ra `bàns`) (#1796).
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -41,19 +37,17 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Test version 1.23.4-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
+Test gói 1.23.5-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
 
 **Đúng**
 
-- Trong Chrome, test thanh địa chỉ và ô nhập trên trang web, giữ Ctrl rồi bấm Shift nhiều lần, bật và tắt **Tự bỏ phím thừa và thêm space**.
-- Thanh địa chỉ Brave.
-- Gõ số sau khi quay lại từ trong GNOME Terminal, với cả Telex và VNI.
-- Gõ nhầm dấu rồi bấm Backspace trong kitty và Konsole.
+- Trong Chrome, gõ `barre.com` ở thanh địa chỉ, gõ câu tiếng Việt ở thanh địa chỉ và ô nhập trên trang, giữ Ctrl rồi bấm Shift nhiều lần. Sau khi gõ trong Chrome, chuyển sang Ptyxis, GNOME Terminal hoặc kitty rồi xoá lùi về chữ trước để sửa dấu. Trong GNOME Terminal, gõ `barre.txt` và gõ số sau khi quay lại từ. Trong kitty và Konsole, gõ nhầm dấu rồi bấm Backspace.
 
 **Lỗi còn lại**
 
+- Trên GNOME, nếu vừa gõ ở app khác rồi sang kitty và gõ rất nhanh (khoảng 16 phím mỗi giây), xoá lùi về chữ trước để sửa dấu vẫn có thể ra `bàns`. Gõ ở nhịp thường (khoảng 11 phím mỗi giây) thì ra đúng.
 - Thanh địa chỉ Chrome và Brave trên GNOME đôi lúc thiếu chữ khoảng 0,1–0,2 giây. Có thể gặp khi gợi ý địa chỉ web hiện ngay từ chữ đầu, ngay sau khi bấm Backspace hoặc khi gõ rất nhanh.
 - Khi vừa mở cửa sổ kitty trên KDE, có thể chưa sửa tiếp được chữ đầu tiên.
 - Trong Nautilus, nếu gõ dấu khi thanh địa chỉ đang hiện gợi ý, có thể bị thừa chữ, như gõ `ar` ra `aả`. Lỗi này có từ version trước.
 
-Chưa gõ thử version này trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.
+Chưa gõ thử version này trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM. Cũng chưa gõ thử trong Brave với version này.

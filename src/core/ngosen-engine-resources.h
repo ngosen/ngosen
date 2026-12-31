@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_set>
@@ -124,6 +125,12 @@ namespace ngosen {
         }
         bool knowsTypedTerminalUse() const {
             return typedTerminal_.knowsUse([this](int session) { return terminalForegroundGroup(session); });
+        }
+        std::optional<std::string> typedTerminal() const {
+            return typedTerminal_.typedIn();
+        }
+        bool lastKeyReadElsewhere(const std::string& terminal) const {
+            return typedTerminal_.readElsewhere(terminal);
         }
         void forgetTypedTerminalUse() {
             typedTerminal_.forgetUse();

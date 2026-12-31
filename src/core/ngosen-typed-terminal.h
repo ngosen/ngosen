@@ -29,7 +29,11 @@ namespace ngosen {
         // The next key may go to another terminal.
         void forget();
         // The terminals read soon after a key; once for each key.
-        void noteReads(const std::set<std::string>& paths);
+        void                       noteReads(const std::set<std::string>& paths);
+
+        std::optional<std::string> typedIn() const;
+        // The last key was read, but not there.
+        bool readElsewhere(const std::string& path) const;
 
         // The programs in the foreground may change with no other process group there, as in `x=$(vi)`, so the use is
         // not known until setPrograms().
@@ -45,7 +49,6 @@ namespace ngosen {
             int                        session = 0;
             std::map<int, TerminalUse> useOf; ///< by process group: the session's own, back after each command, and the last one
         };
-        std::optional<std::string>  typedIn() const;
         std::optional<TerminalUse>  useNow(const GroupOf& groupOf) const;
 
         std::optional<std::string>  kept_;

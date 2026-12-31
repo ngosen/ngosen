@@ -586,18 +586,19 @@ namespace {
 
     // `^` is a quick tap of Ctrl, \x01 Ctrl+E, \x02 a click, \x03 Ctrl+C, \x04 a shortcut to a tab with an agent in it, and
     // \x06 focus leaving and coming back. Enter shows as a line break; \x05 starts an agent and \x07 ends it.
-    // Keys between two \x0b come at once. After \x08 the terminal is too busy to read a key soon.
+    // \x0c is a click we do not see on a pane with an agent, while another agent reads too, and \x0f a shortcut to a
+    // tab with a shell. Keys between two \x0b come at once. After \x08 the terminal is too busy to read a key soon.
     std::string typedAtPrompt(const std::string& keys, Prompt& prompt, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().inputMethod = "BiAn";
         resources.mutableOptions().bianLevel   = prompt.level;
         resources.seesClicks                   = true;
-        resources.programs                     = {{"1", {1, 1, {prompt.program}}}, {"2", {2, 2, {"claude"}}}, {"mux", {3, 3, {"tmux"}}}};
-        Field terminal                         = makeField(prompt.frontend, prompt.frontend == "wayland", prompt.app);
-        terminal.keyEventOrderFix              = true;
-        auto                owned              = std::make_unique<FakeApp>(loop, terminal, AppQuirks{.reportsEmptyText = terminal.surroundingText, .showsEnter = true});
-        FakeApp*            app                = owned.get();
+        resources.programs        = {{"1", {1, 1, {prompt.program}}}, {"2", {2, 2, {"claude"}}}, {"3", {4, 4, {"claude"}}}, {"4", {5, 5, {"bash"}}}, {"mux", {3, 3, {"tmux"}}}};
+        Field terminal            = makeField(prompt.frontend, prompt.frontend == "wayland", prompt.app);
+        terminal.keyEventOrderFix = true;
+        auto                owned = std::make_unique<FakeApp>(loop, terminal, AppQuirks{.reportsEmptyText = terminal.surroundingText, .showsEnter = true});
+        FakeApp*            app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         std::string typedIn = "1";
@@ -618,6 +619,14 @@ namespace {
                     app->type('t' | ngosen::test::WithCtrl);
                     typedIn = "2";
                     break;
+                case '\x0f':
+                    app->type('t' | ngosen::test::WithCtrl);
+                    typedIn = "4";
+                    break;
+                case '\x0c':
+                    typedIn           = "2";
+                    prompt.othersRead = {"3"};
+                    continue;
                 case '\x06':
                     state.reset(true);
                     state.activate(ngosen::Mode::Sen, true);
@@ -644,6 +653,24 @@ namespace {
         return app->text();
     }
 
+    void testReadsOfNextField() {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().inputMethod = "BiAn";
+        resources.programs                     = {{"1", {1, 1, {"bash"}}}, {"2", {2, 2, {"claude"}}}};
+        auto                owned              = std::make_unique<FakeApp>(loop, makeField("dbus", false, "gnome-terminal-server"), AppQuirks{});
+        FakeApp*            app                = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('n');
+        state.deactivate(true);
+        // As the next field does at its first key.
+        resources.followTypedTerminal(true);
+        resources.terminalsRead = {"1"};
+        loop.pump(100);
+        check(resources.typedTerminal().value_or("none"), "none", "a field left closes the reads of the next one");
+    }
+
     void testShellPrompt() {
         const auto at = [](const std::string& keys, const std::string& want, const std::string& what, Prompt prompt = {}, int gapMs = 80) {
             check(typedAtPrompt(keys, prompt, gapMs), want, "shell prompt, " + what + ": " + keys);
@@ -659,6 +686,13 @@ namespace {
         at("a\x0b"
            "pd\x0b\nls",
            "apd\nls", "typed fast");
+        at("a\x0bp\x04vvtj \x0bnam ", "apviệt nam ", "a shortcut while the first letter is put back");
+        at("ls \x0c"
+           "x vvtj nam ",
+           "ls x việt nam ", "a click we do not see on an agent");
+        at("ls ^vvtj \x0f"
+           "cd ls ",
+           "ls việt cd ls ", "Vietnamese stays in its tab");
         at("ls \x08"
            "df du",
            "ls df du", "a terminal that got busy");
@@ -719,6 +753,7 @@ int main() {
     testDoubleSpacePeriod();
     testRecentTextStaysOut();
     testPathAfterUnseenSlash();
+    testReadsOfNextField();
     testShellPrompt();
     if (failures == 0)
         std::cout << "All BiAn tests passed\n";

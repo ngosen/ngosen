@@ -261,7 +261,8 @@ namespace ngosen {
         const uint64_t     now    = monotonicUs();
         engine_->followTypedTerminal(mayBeAnotherTerminal);
         const bool types = typesText(keyEvent, sym) || key::isBackspace(sym);
-        if (!types)
+        // Cursor keys start no program, and looking again after each would hold up the next.
+        if (!types && (sym < key::Home || sym > key::End))
             engine_->forgetTypedTerminalUse();
         if (!types || mayBeAnotherTerminal)
             shellLine_ = false;
@@ -285,13 +286,20 @@ namespace ngosen {
     // The first key of a line may come before the prompt is known, and BiAn shows some as other letters.
     bool TypingState::keepShellKey(KeyPress& keyEvent, uint32_t sym) {
         shellReplay_ = false;
-        if (!bian() || vietnameseLine_ || !inOwnTerminal() || !typesText(keyEvent, sym))
+        if (!bian() || !inOwnTerminal() || !typesText(keyEvent, sym))
+            return false;
+        // Keys now go to another tab or pane, which a click we do not see can bring about too.
+        if (engine_->lastKeyReadElsewhere(lineTerminal_))
+            shellLine_ = vietnameseLine_ = false;
+        if (vietnameseLine_)
             return false;
         const bool        goesOn = shellLine_;
         const TerminalUse use    = engine_->typedTerminalUse();
         shellLine_               = use == TerminalUse::Shell || (goesOn && use != TerminalUse::Agent);
         if (!shellLine_)
             return false;
+        if (use == TerminalUse::Shell)
+            lineTerminal_ = engine_->typedTerminal().value_or("");
         const uintptr_t        engine = bambooEngine_.handle();
         const UniqueCPtr<char> pulled(EnginePullRawText(engine));
         const std::string      keys  = pulled ? pulled.get() : "";
@@ -321,10 +329,13 @@ namespace ngosen {
         return true;
     }
 
-    // Keys typed while the first one was put back as typed.
-    bool TypingState::replaysShellKey(uint32_t sym, const std::string& text) {
-        shellReplay_ = shellReplay_ && (key::isBackspace(sym) || (!text.empty() && static_cast<unsigned char>(text[0]) >= 0x20));
-        return shellReplay_ && !key::isBackspace(sym);
+    // Keys typed while the first one was put back as typed, up to one that may lead elsewhere.
+    bool TypingState::replaysShellKey(const KeyEntry& key) {
+        const std::string text   = host_->keyText(key.sym);
+        const bool        types  = !key.actsOnField && !text.empty() && static_cast<unsigned char>(text[0]) >= 0x20;
+        const bool        erases = key::isBackspace(key.sym);
+        shellReplay_             = shellReplay_ && (types || erases);
+        return shellReplay_ && !erases;
     }
 
     // Words BiAn has changed come back as typed first.
@@ -339,6 +350,8 @@ namespace ngosen {
             engine_->lookAtTerminalPrograms();
         if (!shellLine_ && engine_->typedTerminalUse() != TerminalUse::Shell)
             return false;
+        if (const auto terminal = engine_->typedTerminal())
+            lineTerminal_ = *terminal;
         vietnameseLine_ = true;
         shellLine_      = false;
         NGOSEN_INFO("Vietnamese at the prompt until Enter");

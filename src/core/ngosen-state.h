@@ -1611,8 +1611,9 @@ namespace ngosen {
         bool                           keepShellKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool                           startVietnameseAtPrompt();
         std::unique_ptr<ngosen::Timer> shellPromptTimer_;
-        bool                           replaysShellKey(uint32_t sym, const std::string& text);
-        bool                           shellLine_      = false; ///< Keys go on as typed until one that is not text
+        bool                           replaysShellKey(const KeyEntry& key);
+        bool                           shellLine_ = false;      ///< Keys go on as typed until one that is not text
+        std::string                    lineTerminal_;           ///< Where shellLine_ or vietnameseLine_ is
         bool                           shellReplay_    = false; ///< So do those waiting for a replacement
         bool                           vietnameseLine_ = false; ///< Ctrl asked for Vietnamese at the prompt, until Enter
         std::unique_ptr<ngosen::Timer> bianHintTimer_;

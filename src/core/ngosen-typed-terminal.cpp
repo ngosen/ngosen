@@ -44,6 +44,10 @@ namespace ngosen {
         return lastRead_.size() == 1 ? std::make_optional(*lastRead_.begin()) : std::nullopt;
     }
 
+    bool TypedTerminal::readElsewhere(const std::string& path) const {
+        return !lastRead_.empty() && lastRead_.count(path) == 0;
+    }
+
     void TypedTerminal::forgetUse() {
         upToDate_ = false;
     }

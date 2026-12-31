@@ -160,6 +160,7 @@ namespace ngosen {
     void TypingState::deactivate(bool isFocusOut) {
         dropHeldBackspaces();
         lockedWord_.reset();
+        shellPromptTimer_.reset();        // the next field's keys are not this one's
         slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;

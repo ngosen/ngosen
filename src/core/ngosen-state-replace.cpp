@@ -2162,6 +2162,7 @@ namespace ngosen {
 
     bool TypingState::replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
         backspaceBeforeKey_ = false;
+        const bool shellKey = replaysShellKey(keys[i]);
         if (keys[i].actsOnField)
             return holdReplayedFieldKey(keys, i, out);
         auto        sym     = keys[i].sym;
@@ -2268,7 +2269,7 @@ namespace ngosen {
         }
 
         lastWord_.clear();
-        if (replaysShellKey(sym, keyUtf8)) {
+        if (shellKey) {
             out += keyUtf8;
             return false;
         }

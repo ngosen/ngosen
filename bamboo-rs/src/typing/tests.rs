@@ -379,7 +379,7 @@ fn an_address_or_a_name_keeps_a_doubled_tone_key() {
     ] {
         let mut t = Typing::new(&Settings::default(), &lists);
         let word = typed(&mut t, "barre");
-        t.engine.dot_joins_words = joins;
+        t.set_dot_joins_words(joins);
         let end = typed(&mut t, &mark.to_string());
         assert_eq!(word + &end, text, "joins: {joins}");
     }
@@ -1178,6 +1178,7 @@ mod peek {
 
 mod chat_slip;
 mod choices;
+mod command_line;
 mod corrections;
 mod english_offers;
 mod expand;

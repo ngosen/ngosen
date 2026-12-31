@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
 
-use super::{BambooEngine, offered};
+use super::{BambooEngine, Learning, offered};
 use crate::spelling::VietnameseSpelling;
 use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
@@ -658,6 +658,15 @@ impl BambooEngine {
         let text = std::mem::take(&mut self.commit_text);
         let word = text.trim_end();
         (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
+    }
+
+    /// The table and what the user taught that fix words on a command line; None stops it.
+    pub(crate) fn set_shell_fixing(
+        &mut self,
+        with: Option<(Arc<Mutex<timsen::Dictionary>>, Arc<Learning>)>,
+    ) {
+        (self.shell_fixing, self.shell_learning) = with.unzip();
+        self.shell_context.clear();
     }
 
     /// The word keys typed in the wrong order or one key too many made of `shown`, on a command

@@ -592,9 +592,9 @@ pub struct BambooEngine {
     /// The chat abbreviation the last key expanded with a space, as typed.
     expanded_from: String,
     /// Whether that expansion was a correction learned from words typed over.
-    expanded_correction: bool,
+    pub(crate) expanded_correction: bool,
     /// A word Backspace reopened, until the next word is committed in its place.
-    reopened_word: Option<String>,
+    pub(crate) reopened_word: Option<String>,
     /// Đoán dấu's learning epoch when `reopened_word` was set: a forget since then counts nothing.
     reopened_since: u64,
     /// The word as its keys showed it when Backspace first went into it, until it is erased.
@@ -2111,6 +2111,7 @@ impl BambooEngine {
             && !self.private_field
             && !by_erase
             && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
+            && learning.allows(self.reopened_since)
         {
             // A command typed over is no slip to learn, and only a Vietnamese word has marks.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -3816,7 +3817,11 @@ impl BambooEngine {
 
     /// Typing next replaces `word`, which then counts toward correcting it.
     fn reopen_word(&mut self, word: String) {
-        self.reopened_since = (self.diacritics.as_ref()).map_or(0, |d| d.learning_epoch());
+        self.reopened_since = match (&self.shell_learning, &self.diacritics) {
+            (Some(learning), _) if !self.corrects => learning.epoch(),
+            (_, Some(d)) => d.learning_epoch(),
+            _ => 0,
+        };
         self.reopened_word = Some(word);
         self.erased_word = None;
     }

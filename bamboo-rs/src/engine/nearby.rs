@@ -685,6 +685,7 @@ impl BambooEngine {
             || super::SHELL_COMMANDS.contains(&lower.as_str())
             // Replaying keys other than letters commits part of them early, which the fix would drop.
             || keys.len() > LONGEST
+            || keys.starts_with(|c: char| c.is_ascii_digit())
             || !(keys.bytes()).all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() && self.is_vni())
         {
             return None;

@@ -314,6 +314,8 @@ fn keys_swapped_in_vni_are_fixed_and_names_with_digits_stay() {
         ("cat box3 ", "cat box3 "),
         ("cat mid1 ", "cat mid1 "),
         ("cat mpi1 ", "cat mpi1 "),
+        // A digit first is no mark: moved, it would make du lịch.
+        ("du 5lich ", "du 5lich "),
     ] {
         assert_eq!(field(&mut start(), keys), text, "{keys}");
     }

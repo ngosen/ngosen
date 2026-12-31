@@ -680,7 +680,7 @@ impl BambooEngine {
         if self.private_field
             || self.output_charset != "Unicode"
             || self.taken_back.as_deref() == Some(shown)
-            || self.glued
+            || self.line_end.may_join()
             || !self.may_be_corrected(shown)
             || super::SHELL_COMMANDS.contains(&lower.as_str())
             // Replaying keys other than letters commits part of them early, which the fix would drop.

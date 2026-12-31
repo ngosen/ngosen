@@ -356,8 +356,9 @@ impl Typing {
             Some(step) => {
                 if matches!(step, Step::Start) {
                     // The words before no longer lead to the next one.
-                    self.engine.reset();
+                    self.engine.reset_in_line();
                 }
+                self.engine.note_key_passed_on(key.key_value(), 0);
                 self.engine.next_tap = None;
                 self.engine.dropped_word.clear();
                 self.dropped = None;
@@ -369,10 +370,7 @@ impl Typing {
             // The next command does not go on from this one.
             Key::Enter => self.engine.shell_context.clear(),
             // The field may have lost the space before, so the next letters may go on a word.
-            Key::Backspace if !took => {
-                self.engine.shell_context.clear();
-                self.engine.glued = true;
-            }
+            Key::Backspace if !took => self.engine.shell_context.clear(),
             _ => {}
         }
         let dropped = &self.engine.dropped_word;
@@ -952,7 +950,7 @@ impl Typing {
         self.engine.reopened_word = None;
         self.dropped = None;
         self.engine.expanded_correction = false;
-        self.engine.in_shell = store.is_some();
+        self.engine.set_in_shell(store.is_some());
         self.engine.set_shell_fixing(store.map(|store| {
             let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
             (Arc::clone(dictionary), Arc::clone(learning))

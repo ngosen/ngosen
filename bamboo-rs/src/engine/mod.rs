@@ -28,6 +28,7 @@ use crate::text::{
 };
 use crate::time_format::format_time;
 use letter_case::{LetterCase, capitalize_first};
+use line_end::LineEnd;
 use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
@@ -36,6 +37,7 @@ mod elongated;
 mod horn_swap;
 mod learned_lists;
 mod letter_case;
+mod line_end;
 mod misspellings;
 mod nearby;
 mod offered;
@@ -620,8 +622,8 @@ pub struct BambooEngine {
     pub(crate) shell_learning: Option<Arc<Learning>>,
     /// The last words of the command line, so that a slip is weighed in its sentence.
     pub(crate) shell_context: Vec<String>,
-    /// The word being typed follows a character passed on to the app: it ends a longer token.
-    pub(crate) glued: bool,
+    /// What the command line holds before the word being typed.
+    line_end: LineEnd,
     /// The abbreviation the last commit expanded, until a key or a change of table ends the time
     /// Backspace can take it back.
     unjudged: String,
@@ -819,7 +821,7 @@ impl BambooEngine {
             dot_joins_words: false,
             shell_fixing: None,
             shell_context: Vec::new(),
-            glued: false,
+            line_end: LineEnd::default(),
             shell_learning: None,
             unjudged: String::new(),
             taken_back: None,
@@ -939,7 +941,7 @@ impl BambooEngine {
             return None;
         }
         if self.taken_back.as_deref() == Some(word)
-            || self.glued
+            || self.line_end.may_join()
             || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
         {
             return None;
@@ -983,7 +985,7 @@ impl BambooEngine {
         }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
-            || self.in_shell && end != Some(' ')
+            || self.in_shell && (self.line_end.joins() || end != Some(' '))
             || !ends_chat_word(end)
         {
             return None;
@@ -2074,6 +2076,38 @@ impl BambooEngine {
         .then_some(composed)
     }
 
+    /// The field got `text`. Only a command line needs it, and a password is never kept.
+    fn note_line_end(&mut self, text: &str) {
+        if self.in_shell && !self.private_field {
+            self.line_end.push(text);
+        }
+    }
+
+    /// The field got the key itself.
+    pub(crate) fn note_key_passed_on(&mut self, key_val: u32, state: u32) {
+        match key_val {
+            _ if !Self::is_valid_state(state) => self.line_end.clear(),
+            KEY_SPACE => self.note_line_end(" "),
+            KEY_BACKSPACE => self.line_end.erase(),
+            // Shift and the like type nothing by themselves.
+            0xfe00..=0xfeff | 0xffe1..=0xffee => {}
+            _ => match typed_char(key_val) {
+                Some(c) => self.note_line_end(c.encode_utf8(&mut [0; 4])),
+                // Another alphabet's key: any letter joins alike.
+                None if key_val < 0xff00 => self.note_line_end("x"),
+                None => self.line_end.clear(),
+            },
+        }
+    }
+
+    pub(crate) fn set_in_shell(&mut self, on: bool) {
+        if self.in_shell != on {
+            // What is typed while off is not noted.
+            self.line_end.clear();
+        }
+        self.in_shell = on;
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         self.committed_macro = std::mem::take(&mut self.commits_macro);
         let typed = !self.committed_macro;
@@ -2104,7 +2138,7 @@ impl BambooEngine {
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
-        self.glued = false;
+        self.note_line_end(&s);
         self.erase_seen = false;
         if !self.corrects
             && self.in_shell
@@ -2439,6 +2473,7 @@ impl BambooEngine {
     fn backspace_key(&mut self) -> bool {
         if self.preedit_text.is_empty() {
             self.reopened_word = None;
+            self.line_end.erase();
             // The app deletes the end of the run, which then no longer matches the field.
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
@@ -2757,7 +2792,7 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
-            self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
+            self.note_key_passed_on(key_val, state);
             let after_word_or_alone = (Self::is_valid_state(state))
                 .then(|| typed_char(key_val))
                 .flatten();
@@ -3447,6 +3482,13 @@ impl BambooEngine {
         self.unmarked = None;
     }
 
+    /// `reset` where the cursor has not moved but the words before no longer lead to the next.
+    pub(crate) fn reset_in_line(&mut self) {
+        let line_end = std::mem::take(&mut self.line_end);
+        self.reset();
+        self.line_end = line_end;
+    }
+
     /// `reset` for a front end that cannot show a change to the word just committed. The word still
     /// comes before the next one.
     pub fn reset_after_word(&mut self) {
@@ -3465,7 +3507,7 @@ impl BambooEngine {
             self.may_start_sentence,
             self.quote_open,
         );
-        self.reset();
+        self.reset_in_line();
         (
             self.inside_sentence,
             self.erased_words,
@@ -3513,6 +3555,7 @@ impl BambooEngine {
         self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        self.line_end.clear();
         self.word_before = None;
         self.forget_text_before_typed();
         self.forget_slips();
@@ -3856,6 +3899,9 @@ impl BambooEngine {
             && let Some(d) = self.diacritics_mut()
         {
             d.reset();
+        }
+        if self.preedit_text.is_empty() {
+            self.line_end.reopen(text);
         }
         self.rebuild_preedit(text);
         self.erasing = None;

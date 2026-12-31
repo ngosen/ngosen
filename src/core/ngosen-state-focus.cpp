@@ -293,18 +293,6 @@ namespace ngosen {
         return lastDeactivateTime_ > 0 && nowMs() - lastDeactivateTime_ < FocusReturnMs;
     }
 
-    // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and take edits well. A
-    // field that refocuses at every change does it again at the next edit, so one edit whose
-    // backspaces showed and settled tells them apart.
-    bool TypingState::refocusesAfterEdits() const {
-        const Field   field   = host_->field();
-        const int64_t editAt  = static_cast<int64_t>(surr_wait_.startedAt / 1000);
-        const bool    settled = sinceFocus_.showedBackspace && editAt > lastBounceAt_ && nowMs() - editAt > RedrawWaitMs;
-        const bool    named   = field.relayedByShell && !ngosen::namesNoApp(field);
-        const bool    once    = fieldBounces_ == 1 && redrawBounces_ == 1 && settled && named;
-        return fieldBounces_ > 0 && !once;
-    }
-
     bool TypingState::focusJustReturned() const {
         return fieldBounces_ > 0 && lastBounceAt_ > 0 && nowMs() - lastBounceAt_ < FocusSettleMs;
     }

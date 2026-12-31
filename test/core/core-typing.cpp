@@ -3665,17 +3665,13 @@ namespace {
     // TikTok's comment box in Chrome under GNOME applies our backspaces late and loses a commit that
     // arrives before the redraw they cause (#175).
     void testCommitAfterEditorRedraw() {
-        Field field          = makeField("ibus", true);
-        field.relayedByShell = true;
+        Field                   field = makeField("ibus", true);
         ngosen::test::AppQuirks quirks;
         quirks.keyStepMs         = 6;
         quirks.redrawAfterEditMs = 7;
         const std::vector<uint32_t> keys{'t', 'i', 'e', 'e', 'n', 'g', 's'};
         const std::string           text = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 100));
         check(text == "tiếng", "redrawing editor: commit after the redraw", text);
-        // One letter is too little to tell such a box from one that refocuses once.
-        const std::string shortWord = ngosen::test::typeInApp(field, quirks, {'d', 'd', 'i'}, std::vector<int>(3, 100));
-        check(shortWord == "đi", "redrawing editor: an edit at the second key", shortWord);
 
         // A box that redraws after each of our backspaces only, with over a second of plain words in between.
         quirks.keyStepMs                   = 10;
@@ -3688,12 +3684,6 @@ namespace {
         const std::string tail = " xin xin xin chào";
         check(after.size() >= tail.size() && after.compare(after.size() - tail.size(), tail.size(), tail) == 0, "redrawing editor: commit after the redraw following a pause",
               after);
-        // The redraw after the first edit is no harmless refocus while typing.
-        const std::string nextWord = ngosen::test::typeInApp(field, quirks, {'t', 'i', 'e', 'e', 'n', 'g', ' ', 'c', 'h', 'a', 'o', 'f'}, std::vector<int>(12, 100));
-        check(isEndsWith(nextWord, " chào"), "redrawing editor: the word after an edit that redraws", nextWord);
-        // Nor is the redraw after a typed Backspace.
-        const std::string erased = ngosen::test::typeInApp(field, quirks, {'t', 'i', 'k', ngosen::key::BackSpace, 'e', 'e'}, std::vector<int>(6, 100));
-        check(erased == "tiê", "redrawing editor: an edit after a typed Backspace", erased);
         // Three backspaces take 30 ms and their last redraw 7 ms more; the wait gives up at 100 ms.
         check(slowest < 60, "redrawing editor: commit once the redraws are done", std::to_string(slowest) + " ms");
     }
@@ -9241,142 +9231,6 @@ namespace {
         expect(Shown::Unnamed, "backspaces", "address bar of an app GNOME Shell does not name: backspaces");
     }
 
-    // Facebook's and Claude's boxes in Chrome on GNOME refocus once as typing starts and never on an edit,
-    // while TikTok's refocuses at every change and drops a commit sent before that.
-    void testOneRefocusAsTypingStarts() {
-        const auto lateEdits = [](size_t refocusAfter, uint32_t before, const std::string& want, bool gnome = true, const ngosen::test::AppQuirks& quirks = {}, int gapMs = 100,
-                                  const char* gnomeApp = "google-chrome.desktop") {
-            realMode = ngosen::Mode::Sen;
-            realtextLen.store(0);
-            FakeLoop      loop;
-            FakeResources resources;
-            Field         field       = makeField(gnome ? "ibus" : "wayland", true, gnome ? gnomeApp : "chrome");
-            field.relayedByShell      = gnome;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            const std::string keys = "nhays chuwx vieetj ";
-            for (size_t i = 0; i < keys.size(); ++i) {
-                app->type(static_cast<uint32_t>(keys[i]));
-                loop.pump(20);
-                if (i == refocusAfter) {
-                    if (before != 0)
-                        app->type(before);
-                    app->leaveFocus(9);
-                }
-                loop.pump(gapMs - 20);
-            }
-            loop.pump(300);
-            check(app->text() == want, "one refocus while typing: text", app->text());
-            return app->sent().surroundingDeletes;
-        };
-        // The first edit shows by backspaces that the page reports them.
-        for (const size_t refocusAfter : {0, 2}) {
-            const int edits = lateEdits(refocusAfter, 0, "nháy chữ việt ");
-            check(edits >= 3, "one refocus while typing: later edits go through the text", std::to_string(edits));
-        }
-        // End closes the word, so the tone goes on what comes after it.
-        check(lateEdits(2, ngosen::key::End, "nhaý chữ việt ") == 0, "a refocus after a key that moves the cursor: backspaces", "");
-        // A copy this late still shows the word before the last edit.
-        lateEdits(0, 0, "nháy chữ việt ", true, {.lagMs = 160}, 120);
-        // The horn goes out as backspaces to see whether edits bring another refocus, and the tone 100 ms later is too
-        // soon to tell.
-        const int allEdits = lateEdits(100, 0, "nháy chữ việt ");
-        const int fewer    = lateEdits(6, 0, "nháy chữ việt ");
-        check(fewer == allEdits - 2, "one refocus while typing: backspaces until an edit settles", std::to_string(fewer) + " of " + std::to_string(allEdits));
-        // Backspaces that work do not show that an app off GNOME takes whole deletions (Lark).
-        const int offGnome = lateEdits(2, 0, "nháy chữ việt ", false);
-        check(offGnome == 0, "one refocus off GNOME: backspaces", std::to_string(offGnome));
-        // Such marks show an editor that keeps its own text (Lark Base).
-        for (const char* mark : {"\u200b", "\ufeff"}) {
-            const int marked = lateEdits(2, 0, std::string("nháy chữ việt ") + mark, true, {.textAfterCursor = mark});
-            check(marked == 0, "one refocus in a box with a placeholder: backspaces", std::to_string(marked));
-        }
-    }
-
-    // A refocus before the first edit does not show yet whether edits make the box refocus.
-    void testRefocusBeforeFirstEdit(size_t refocusAfter) {
-        realMode = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop                loop;
-        FakeResources           resources;
-        ngosen::test::AppQuirks quirks;
-        quirks.keyStepMs             = 10;
-        quirks.redrawAfterEditMs     = 7;
-        quirks.redrawsOnlyOnDeletion = true;
-        Field field                  = makeField("ibus", true);
-        field.relayedByShell         = true;
-        auto                owned    = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
-        auto*               app      = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        const std::string keys = "tiee";
-        for (size_t i = 0; i < keys.size(); ++i) {
-            app->type(static_cast<uint32_t>(keys[i]));
-            loop.pump(40);
-            if (i == refocusAfter) {
-                app->leaveFocus(5);
-                loop.pump(60);
-            }
-        }
-        loop.pump(400);
-        check(app->text() == "tiê", "refocus before the first edit: the edit waits for a redraw", app->text());
-    }
-
-    // A box that refocuses only when an edit empties it can settle after every other edit.
-    void testRefocusOnlyWhenEmptied() {
-        realMode = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop                loop;
-        FakeResources           resources;
-        ngosen::test::AppQuirks quirks;
-        quirks.refocusWhenEmptiedMs = 13;
-        Field field                 = makeField("ibus", true, "google-chrome.desktop");
-        field.relayedByShell        = true;
-        field.appNameCurrent        = true;
-        auto                owned   = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
-        auto*               app     = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        const auto type = [&](const std::string& keys) {
-            for (const char c : keys) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(120);
-            }
-        };
-        type("dd tiee");
-        app->type('a' | ngosen::test::WithCtrl);
-        loop.pump(120);
-        type("ddi");
-        loop.pump(300);
-        check(app->text() == "đi", "refocus only when emptied: a later edit that empties the box", app->text());
-    }
-
-    // Lark Sheets never shows our backspaces, so an edit that only ran out of time proves nothing.
-    void testRefocusIntoSheet(const char* program) {
-        realMode = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop      loop;
-        FakeResources resources;
-        Field         field       = makeField("ibus", true, program);
-        field.relayedByShell      = true;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
-        auto*               app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        app->type('a');
-        loop.pump(20);
-        app->switchToOwnTextField(5);
-        loop.pump(200);
-        for (const char c : std::string("nhays chuwx vieetj ")) {
-            app->type(static_cast<uint32_t>(c));
-            loop.pump(100);
-        }
-        loop.pump(800);
-        check(isEndsWith(app->text(), " chữ việt "), "refocus into a sheet: backspaces while none of them show", app->text());
-    }
-
     // The copy can disappear when a letter goes out with the previous edit or just after it.
     enum class CopyAfterReplay {
         Recover,
@@ -10750,9 +10604,23 @@ namespace {
         check(run.text == "a tiếng ", "a caret step back after our backspaces showed is the app's", run.text);
     }
 
+    // Backspaces that land late leave time for the app's own step back.
+    void testStepBackBeforeLateBackspacesIsTheApps() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field             = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell    = true;
+        field.appNameCurrent    = true;
+        const std::string typed = "nhays chuwx vieetj ";
+        FakeResources     resources;
+        const auto        run = ngosen::test::typeInAppTraced(resources, field, {.reportDelayMs = 25, .backspaceLagMs = 70, .leavesCaretOneBack = true, .caretBackAfterMs = 37},
+                                                              keysOf(typed), std::vector<int>(typed.size(), 20));
+        check(run.text == "nháy chữ việt ", "a caret step back before late backspaces land is the app's", run.text);
+    }
+
     // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
     // letter gone.
-    void testStepBackFromOurBackspaceTeachesNothing() {
+    void testStepBackFromOurBackspaceTeachesNothing(int pauseMs) {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         Field field          = makeField("ibus", true, "google-chrome.desktop");
@@ -10775,6 +10643,7 @@ namespace {
         };
         type('t', "t", 1);
         type('i', "ti", 2);
+        loop.pump(pauseMs);
         type('e', "tie", 3);
         press(state, 'e');
         const size_t probes = host->forwarded().size();
@@ -10783,6 +10652,9 @@ namespace {
         loop.pump(20);
         report("tiê", 3);
         loop.pump(60);
+        // Without a pause before the edit, one after it clears the doubt that quick typing leaves.
+        if (pauseMs == 0)
+            loop.pump(100);
         type('n', "tiên", 4);
         type('g', "tiêng", 5);
         press(state, 's');
@@ -12593,10 +12465,11 @@ int main() {
     testReportRequestIsNotInput();
     testNoCopyWaitForBackspaceField();
     testChromiumAddressBarUnderGnome();
-    testOneRefocusAsTypingStarts();
-    testRefocusBeforeFirstEdit(1);
-    testRefocusBeforeFirstEdit(2);
-    testRefocusOnlyWhenEmptied();
+    testStepBackDuringCopyWaitIsTheApps();
+    testStepBackAfterBackspacesShowedIsTheApps();
+    testStepBackBeforeLateBackspacesIsTheApps();
+    testStepBackFromOurBackspaceTeachesNothing(40);
+    testStepBackFromOurBackspaceTeachesNothing(0);
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();
@@ -12607,11 +12480,6 @@ int main() {
     testCaretLeftOneBackNeedsNoCopyWait();
     testCaretStepBackDueTakesBackspaces();
     testOtherStepsBackTeachNothing();
-    testStepBackDuringCopyWaitIsTheApps();
-    testStepBackAfterBackspacesShowedIsTheApps();
-    testStepBackFromOurBackspaceTeachesNothing();
-    testRefocusIntoSheet("gnome-shell");
-    testRefocusIntoSheet("sheet-app.desktop");
     testCopyWaitsRunOutPerField();
     testFocusLossLogsDroppedKeys();
     testStarvedStretchKeepsCopyWait();

@@ -1017,18 +1017,27 @@ namespace ngosen {
         // repeat that until the next key. A busy app shows the letter itself late, so the step back can
         // come well after the key but still right after the letter.
         if (hasLastSurrounding_ && !sameText) {
-            textShownAtUs_    = now;
-            caretSteppedBack_ = false;
-            caretStepBackDue_ = sinceFocus_.stepsCaretBack;
+            if (!sinceFocus_.steppedBack && now - textShownAtUs_ > SuggestionStepUs) {
+                sinceFocus_.caretStays  = true;
+                sinceFocus_.mayStepBack = false;
+            }
+            sinceFocus_.steppedBack = false;
+            textShownAtUs_          = now;
+            caretSteppedBack_       = false;
+            caretStepBackDue_       = sinceFocus_.stepsCaretBack || sinceFocus_.mayStepBack;
         }
         const bool caretSettling = jumped && s.cursor() == s.anchor() && s.cursor() + 1 == lastSurroundingCursor_ &&
             (sinceInputUs < SuggestionStepUs || now - textShownAtUs_ < SuggestionStepUs || caretSteppedBack_);
         caretSteppedBack_ = caretSettling;
         if (caretSettling) {
             // A busy app reports a Left key late, so only a step back long after one is the app's own,
-            // and so is none that our own deletion explains. Facebook shows our Backspace as a step back first.
-            const bool ownDeletion     = echo || (surr_wait_.pending && !surr_wait_.deletionShown);
-            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!ownDeletion && now - caretKeyAtUs_ > CaretKeyReportUs);
+            // and so is none that our own deletion explains.
+            const bool own = !echo && now - caretKeyAtUs_ > CaretKeyReportUs;
+            // Facebook shows our Backspace as a step back first, but leaves the caret alone after typed letters.
+            const bool maybeBackspace  = surr_wait_.pending;
+            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (own && !maybeBackspace);
+            sinceFocus_.mayStepBack    = sinceFocus_.mayStepBack || (own && maybeBackspace && !sinceFocus_.caretStays);
+            sinceFocus_.steppedBack    = true;
             caretStepBackDue_          = false;
         }
         // A spreadsheet reports a click on another cell only as that cell's text with the cursor at its start.

@@ -381,7 +381,6 @@ namespace ngosen {
         std::string                    openWord();
         bool                           focusMayReturn() const;    ///< focus left too recently to tell a bounce from a switch
         bool                           focusJustReturned() const; ///< a refocusing field came back too recently to stay
-        bool                           refocusesAfterEdits() const;
         uint64_t                       bouncingFieldWaitUs() const;
         bool                           needsBackspaceReport() const;
         bool                           fieldStillSettling() const;
@@ -1116,7 +1115,6 @@ namespace ngosen {
         bool surroundingUntrusted() const;
         // A page that may keep its own text, before any report showed our backspaces taking effect.
         bool                            pageHidesBackspaces() const;
-        static bool                     holdsPlaceholder(const Surrounding& s);
         bool                            cellKeepsOwnText() const;
         bool                            marksFieldOnly() const;
         bool                            keepsDropForSharedName() const;
@@ -1227,6 +1225,9 @@ namespace ngosen {
             bool        autofillMarked  = false;   ///< filled in text after the cursor without a key
             bool        untrusted       = false;   ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack  = false;   ///< reported the caret one step back right after a change
+            bool        mayStepBack     = false;   ///< did so while our backspace could explain it
+            bool        steppedBack     = true;    ///< did so since the last change, or has shown no change yet
+            bool        caretStays      = false;   ///< left the caret alone after a change
             std::string lastPath;                  ///< how its last replacement deleted
             bool        checkAnswered     = false; ///< a check came out correct
             bool        copyFitted        = false; ///< a copy wait ended on a copy that fits

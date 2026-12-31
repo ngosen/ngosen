@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- **Gõ Sen** trong ô viết trên trang web như Facebook, Claude, mở bằng Chrome trên GNOME: bỏ dấu không còn nháy chữ liên tục, chỉ còn có thể nháy ở lần đầu trong ô. (#1798)
+- **Gõ Sen** trong ô viết trên trang web như Facebook, mở bằng Chrome trên GNOME: bỏ dấu không còn nháy chữ liên tục, chỉ còn có thể nháy ở lần đầu trong ô. (#1798)
 
 ## [1.23.5-1] — 31/12/2026
 Giữ đúng chữ khi gõ địa chỉ như `barre.com`; xoá lùi về chữ trước trong terminal trên GNOME lại sửa tiếp được sau khi gõ ở app khác.

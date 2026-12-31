@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Kiểu gõ Telex: gõ `barre.com` trong thanh địa chỉ hoặc tên tệp như `barre.txt` trong terminal nay giữ nguyên; version 1.23.4 làm mất một chữ `r`. (#1794)
+
 ## [1.23.4-1] — 31/12/2026
 Bỏ dấu trong thanh địa chỉ Chrome, Brave trên GNOME phần lớn hiện ngay; giữ dấu khi gõ số sau chữ vừa xoá lùi về; sửa lỗi thừa chữ trong kitty và Konsole.
 Tải ở [ngosen-1.23.4-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.4-1).

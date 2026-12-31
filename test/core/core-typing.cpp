@@ -11672,6 +11672,8 @@ namespace {
         FakeResources legacy;
         legacy.mutableOptions().outputCharset = "VNI Windows";
         const std::string vniWin              = sen(legacy, field, "dduowjcd ");
+        const std::string vniCase             = sen(legacy, field, "casse. ");
+        check(vniCase == "case. ", "sen: a doubled tone key ends a sentence in a legacy charset", vniCase);
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");
@@ -11685,6 +11687,14 @@ namespace {
         addressBar.url         = true;
         const std::string host = sen(resources, addressBar, "dduowjcd.vn");
         check(host == "đượcd.vn", "sen: a dot in an address bar goes on a host name", host);
+        for (const auto& [where, keys, want] : std::vector<std::tuple<const Field*, std::string, std::string>>{{&addressBar, "barre.com", "barre.com"},
+                                                                                                               {&addressBar, "barre:80", "barre:80"},
+                                                                                                               {&addressBar, "barre ", "bare "},
+                                                                                                               {&konsole, "cat barre.txt", "cat barre.txt"},
+                                                                                                               {&field, "casse. ", "case. "}}) {
+            const std::string text = sen(resources, *where, keys);
+            check(text == want, "sen: a doubled tone key, " + keys + " gives " + want, text);
+        }
         const std::string vscode =
             ngosen::test::typeInApp(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true},
                                     std::vector<uint32_t>({'l', 'a', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', '.', 't', 'x', 't'}), std::vector<int>(16, 50));

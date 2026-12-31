@@ -370,6 +370,19 @@ fn an_address_or_a_name_keeps_a_doubled_tone_key() {
     }
     let mut t = Typing::new(&Settings::default(), &lists);
     assert_eq!(typed(&mut t, "barre, "), "bare, ");
+
+    for (mark, joins, text) in [
+        ('.', true, "barre."),
+        (':', true, "barre:"),
+        ('.', false, "bare."),
+        (':', false, "bare:"),
+    ] {
+        let mut t = Typing::new(&Settings::default(), &lists);
+        let word = typed(&mut t, "barre");
+        t.engine.dot_joins_words = joins;
+        let end = typed(&mut t, &mark.to_string());
+        assert_eq!(word + &end, text, "joins: {joins}");
+    }
 }
 
 // Prints the words in NGOSEN_WORDS that stay as typed until teencode mode is on, for

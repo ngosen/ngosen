@@ -2264,7 +2264,7 @@ namespace ngosen {
 
         lastWord_.clear();
         if (ngosen::key::endsWord(sym))
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
+            tellHowWordMayEnd(false, sym);
         else if (sent == ngosen::EditKey::Return)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;

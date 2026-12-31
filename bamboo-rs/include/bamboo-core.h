@@ -116,6 +116,7 @@ extern void      EngineSetDiacritics(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetPrivate(uintptr_t engine, uint8_t on);
 extern void      EngineSetCorrecting(uintptr_t engine, uint8_t on);
 extern void      EngineSetInShell(uintptr_t engine, uint8_t on);
+extern void      EngineSetDotJoinsWords(uintptr_t engine, uint8_t on);
 extern void      EngineSetShellFixing(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetWholeRun(uintptr_t engine, uint8_t on);
 extern void      EngineEndWord(uintptr_t engine);

@@ -853,7 +853,7 @@ namespace ngosen {
         if (after.size() <= before.size())
             return false;
         const auto same = static_cast<size_t>(std::mismatch(before.begin(), before.end(), after.begin()).first - before.begin());
-        return cursor == same + after.size() - before.size();
+        return cursor == same + after.size() - before.size() && after.substr(cursor) == before.substr(same);
     }
 
     // Our own edits only touch the text before the cursor, even while their report is still on the way.

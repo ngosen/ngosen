@@ -10606,10 +10606,10 @@ namespace {
 
     // Backspaces that land late leave time for the app's own step back.
     void testStepBackBeforeLateBackspacesIsTheApps(const ngosen::test::AppQuirks& quirks, int gapMs, const std::string& typed = "nhays chuwx vieetj ",
-                                                   const std::string& want = "nháy chữ việt ") {
+                                                   const std::string& want = "nháy chữ việt ", const char* program = "google-chrome.desktop") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
-        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        Field field          = makeField("ibus", true, program);
         field.relayedByShell = true;
         field.appNameCurrent = true;
         FakeResources resources;
@@ -12510,6 +12510,9 @@ int main() {
     testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .lagMs = 60, .backspaceLagMs = 20, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 40);
     // The letter and the step back can come in one report.
     testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .backspaceLagMs = 45, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 160, "tiee ddaay", "tiee đây");
+    // So can the end of one edit, the next letter and its step back.
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 120, .lagMs = 60, .backspaceLagMs = 45, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 85,
+                                              "nhays chuwx vieetj ", "nháy chữ việt ", "antigravity-ide");
     testStepBackAfterShownBackspaceTeaches();
     testStepBackFromOurBackspaceTeachesNothing(40);
     testStepBackFromOurBackspaceTeachesNothing(0);

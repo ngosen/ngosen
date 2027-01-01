@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.23.6-1] — 01/01/2027
-Bỏ dấu trên Facebook mở bằng Chrome trong GNOME không còn nháy liên tục; tắt được tiếng Việt riêng cho một chương trình trong terminal.
+Khi bỏ dấu trên Facebook bằng Chrome trên GNOME, chữ không còn nháy liên tục. Bạn có thể tắt tiếng Việt riêng cho từng chương trình trong terminal.
 Tải ở [ngosen-1.23.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.6-1).
 
 ### Thêm

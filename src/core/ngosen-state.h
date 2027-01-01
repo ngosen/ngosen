@@ -983,6 +983,7 @@ namespace ngosen {
         bool leftShownWord(const Surrounding& s) const;
         bool fieldEmptiedItself(const Surrounding& s);
         bool reportTrailsFirstWord(const Surrounding& s) const;
+        bool repeatsReportInWord(const Surrounding& s) const;
         void forwardBackspaces(int count);
         // True when a replacement can delete text: through backspaces the frontend forwards or XTEST presses, or, where
         // the app takes no keys, through its surrounding text or a DEL in a terminal.

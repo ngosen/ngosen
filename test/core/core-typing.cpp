@@ -4103,7 +4103,7 @@ namespace {
         // the release comes once the edit has settled, before after is typed.
         // settleMs is the pause after the last key of before, gapMs the one before it.
         const auto runIn = [&](const Field& in, const ngosen::test::AppQuirks& quirks, const std::string& before, char stray, int nth, const std::string& after, bool releaseLast,
-                               int settleMs = 150, int gapMs = 150, int strayDelayMs = 2) {
+                               int settleMs = 150, int gapMs = 150, int strayDelayMs = 2, bool bouncesAgain = false) {
             FakeResources resources;
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
@@ -4118,6 +4118,10 @@ namespace {
                 if (last)
                     app->typeAfterEdit(std::string(1, stray), nth, strayDelayMs);
                 loop.pump(last ? settleMs : i + 2 == before.size() ? gapMs : 150);
+            }
+            if (bouncesAgain) {
+                app->leaveFocus(3);
+                loop.pump(40);
             }
             if (!releaseLast) {
                 app->releaseKey(static_cast<uint32_t>(stray));
@@ -4149,6 +4153,7 @@ namespace {
         check(plain.backspaces == 1, "stray key: a letter that changes nothing sends no edit", std::to_string(plain.backspaces));
         // The next key comes while the edit still waits and before the stray key's release.
         expect("next key before the release", runIn(field, bouncing, "nguow", 'i', 2, "f ", true, 60), "người ");
+        expect("focus bounces again before the next key", runIn(field, bouncing, "tiee", 'n', 1, "gs ", true, 150, 150, 2, true), "tiếng ");
         // The letter shows before our commit goes out, and the next key comes before its release.
         ngosen::test::AppQuirks atChange = bouncing;
         atChange.reportsTextAtChange     = true;
@@ -6237,10 +6242,19 @@ namespace {
             bool                     keepsWord;
         };
         const std::vector<BounceReports> cases = {
-            {"firefox, report one letter short", "firefox", "", {"ti"}, true},     {"firefox, report still empty", "firefox", "", {""}, true},
-            {"firefox, report catching up", "firefox", "t", {"ti"}, true},         {"firefox, empty report then another field's text", "firefox", "", {"", "xin chao"}, false},
-            {"firefox, another field's text", "firefox", "", {"xin chao"}, false}, {"firefox, whole word reported, then an empty field", "firefox", "tie", {""}, false},
+            {"firefox, report one letter short", "firefox", "", {"ti"}, true},
+            {"firefox, report still empty", "firefox", "", {""}, true},
+            {"firefox, report catching up", "firefox", "t", {"ti"}, true},
+            {"firefox, empty report then another field's text", "firefox", "", {"", "xin chao"}, false},
+            {"firefox, another field's text", "firefox", "", {"xin chao"}, false},
+            {"firefox, whole word reported, then an empty field", "firefox", "tie", {""}, false},
             {"other app, report still empty", "gedit", "", {""}, false},
+            // A Draft.js box that redraws after each key repeats its last report before the next letter shows.
+            {"chrome, last report repeated", "google-chrome", "ti", {"ti"}, true},
+            {"chrome, last report repeated twice", "google-chrome", "ti", {"ti", "ti"}, true},
+            {"chrome, last report repeated, then another field's text", "google-chrome", "ti", {"ti", "xin chao"}, false},
+            {"chrome, another field one letter short", "google-chrome", "ti", {"xin ti"}, false},
+            {"chrome, word reported, then an empty field", "google-chrome", "ti", {""}, false},
         };
         for (const auto& c : cases) {
             realMode = ngosen::Mode::Sen;

@@ -939,12 +939,28 @@ namespace ngosen {
         return isEndsWith(before, oldPreBuffer_) && !isEndsWith(now, oldPreBuffer_) && !isStartsWith(now, before) && !isStartsWith(before, now);
     }
 
+    // A page that redraws its editor after each key repeats its last report, before the next letter shows or
+    // with a letter it took while focus was away. Another field would rarely hold the same text and cursor.
+    bool TypingState::repeatsReportInWord(const Surrounding& s) const {
+        if (!hasLastSurrounding_ || s.cursor() != s.anchor() || s.cursor() != lastSurroundingCursor_ || s.text() != lastSurroundingText_)
+            return false;
+        if (strayStillShown())
+            return true;
+        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
+        const std::u32string before = ngosen::utf8::decode(s.text()).substr(0, s.cursor());
+        for (size_t shown = std::min(word.size(), before.size()); shown > 0; --shown) {
+            if (before.compare(before.size() - shown, shown, word, 0, shown) == 0)
+                return true;
+        }
+        return false;
+    }
+
     // A quick switch to another field on the same context comes back like a bounce. The first settled
     // report after it tells which: the same field still has the word before the cursor.
     bool TypingState::lostWordAfterBounce(const Surrounding& s, bool settling) {
         if (!checkWordAfterBounce_ || is_deleting_.load(std::memory_order_acquire) || deferred_commit_.pending || unreportedCommitLength_ > 0)
             return false;
-        if (reportTrailsFirstWord(s))
+        if (reportTrailsFirstWord(s) || repeatsReportInWord(s))
             return false;
         checkWordAfterBounce_ = false;
         if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor())

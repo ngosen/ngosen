@@ -75,7 +75,10 @@ namespace ngosen {
             if (field.frontend != "ibus")
                 return false;
             const std::string name = appName(field);
-            return name == "org.gnome.Ptyxis" || name == "org.gnome.Console" || name == "org.gnome.Terminal" || name == "org.kde.konsole" || name == "kitty";
+            if (name == "org.gnome.Ptyxis" || name == "org.gnome.Console" || name == "org.gnome.Terminal")
+                return true;
+            // Konsole's Find box has the same app id but reports its text.
+            return !field.surroundingText && (name == "org.kde.konsole" || name == "kitty");
         }
 
         // Electron editors whose integrated terminal runs xterm.js without setting the terminal flag.

@@ -5723,6 +5723,8 @@ namespace {
             const std::string relayed = commitsForTiee(app, taken, "ibus");
             check(relayed == "['<DEL>ê']", std::string("terminal relayed by GNOME Shell, ") + app + ": one commit erases e and types ê", relayed);
         }
+        check(ngosen::takesDoubleHyphenLiterally(makeField("ibus", false, "org.kde.konsole.desktop")), "Konsole relayed by GNOME Shell keeps -- as typed", "false");
+        check(!ngosen::takesDoubleHyphenLiterally(makeField("ibus", true, "org.kde.konsole.desktop")), "Konsole's Find box is no terminal", "true");
         const std::string relayedAlacritty = commitsForTiee("Alacritty.desktop", taken, "ibus");
         check(!has(relayedAlacritty, "<DEL>"), "Alacritty relayed by GNOME Shell pastes commits: never gets DEL", relayedAlacritty);
         const std::string relayedEditor = commitsForTiee("org.gnome.TextEditor.desktop", taken, "ibus");

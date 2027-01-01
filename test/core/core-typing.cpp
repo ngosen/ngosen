@@ -5788,6 +5788,42 @@ namespace {
         }
     }
 
+    // Firefox can show the deletion, then the commit with the cursor still before it, then the cursor after it.
+    void testCursorFollowingTheCommitKeepsTheWord() {
+        realMode              = ngosen::Mode::Sen;
+        Field field           = makeField("ibus", true, "firefox_firefox.desktop");
+        field.reportedProgram = "gnome-shell";
+        field.relayedByShell  = true;
+        field.appNameCurrent  = true;
+        for (const bool clicks : {false, true}) {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const auto          report = [&](const std::string& text, unsigned int cursor) {
+                host->setSurrounding(text, cursor);
+                state.surroundingUpdated();
+            };
+            report("xin ", 4);
+            press(state, static_cast<uint32_t>('d'));
+            report("xin d", 5);
+            press(state, static_cast<uint32_t>('a'));
+            report("xin da", 6);
+            press(state, static_cast<uint32_t>('a'));
+            loop.pump(40);
+            report("xin d", 5);
+            report("xin dâ", 5);
+            report("xin dâ", clicks ? 1 : 6);
+            press(state, static_cast<uint32_t>('u'));
+            report(clicks ? "xuin dâ" : "xin dâu", clicks ? 2 : 7);
+            press(state, static_cast<uint32_t>('s'));
+            loop.pump(60);
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\tcommit\t\"ấu\"") != clicks, clicks ? "a click right after an edit still leaves the word" : "the cursor following the commit is no click", log);
+        }
+    }
+
     // Only Firefox keeps its cursor past an edit; elsewhere a report like that means the user moved it.
     void testCursorPastOnlyErasesInFirefox() {
         realMode = ngosen::Mode::Sen;
@@ -12566,6 +12602,7 @@ int main() {
     testPacedKeysStopAtFocusLoss();
     testKeysDuringWineReplacement();
     testCursorAheadOfTextIsNotADroppedDeletion();
+    testCursorFollowingTheCommitKeepsTheWord();
     testCursorPastOnlyErasesInFirefox();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();

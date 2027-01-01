@@ -868,7 +868,8 @@ namespace ngosen {
     // it. Gives the cursor after the deletion.
     std::optional<size_t> TypingState::ownDeletionCursor(const Surrounding& s) const {
         // A key since then may be the user's own BackSpace, which reports the same shape.
-        if (unreportedDeleteLength_ == 0 || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() || lastSurroundingCursor_ < unreportedDeleteLength_)
+        if ((unreportedDeleteLength_ == 0 && unreportedCommitLength_ == 0) || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() ||
+            lastSurroundingCursor_ < unreportedDeleteLength_)
             return std::nullopt;
         // CKEditor in Firefox shows the deletion with the cursor still past our commit.
         const bool   pastCommit = unreportedCommitLength_ > 0 && s.cursor() == lastSurroundingCursor_ + unreportedCommitLength_;
@@ -882,7 +883,7 @@ namespace ngosen {
         const std::u32string rest = before.substr(lastSurroundingCursor_);
         if (rest == now.substr(at))
             return at;
-        // Firefox may show the commit at once, the cursor still before it.
+        // Firefox may show the commit, at once or after the deletion, with the cursor still before it.
         const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
         const size_t         length = unreportedCommitLength_;
         if (s.cursor() != at || length == 0 || length > word.size() || now.compare(at, std::u32string::npos, word.substr(word.size() - length) + rest) != 0)

@@ -61,6 +61,7 @@ extern char*     EnginePullBianCutWord(uintptr_t engine);
 extern char*     EnginePullBianTail(uintptr_t engine);
 extern char*     EnginePullBianShorterWay(uintptr_t engine);
 extern char*     EnginePullBianHints(uintptr_t engine);
+extern uint8_t   EngineBianKeepsLastWord(uintptr_t engine);
 extern char*     EnginePullBianTap(uintptr_t engine);
 extern void      EngineBianTelexWord(uintptr_t engine);
 extern void      EngineSetOption(uintptr_t engine, FcitxBambooEngineOption* option);

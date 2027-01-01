@@ -118,8 +118,10 @@ namespace {
                               {"vvtjnam ", "việt nam "},
                               {"kkg<<kg ", "không "},
                               {"vvtj, kkg. ", "việt, không. "},
-                              {"vvtj^", "vvtj"},
-                              {"vvtj^^", "việt "},
+                              {"vvtj^", "việt "},
+                              {"vvtj^Kroong nam ", "việt Krông nam "},
+                              {"vvtj^^", "vvtj"},
+                              {"vvtj^^^", "việt "},
                               {"vvtj", "việt "},
                               {"vvtj<,", "việt,"},
                               {"vvtj (kkg)", "việt (không)"},
@@ -141,7 +143,7 @@ namespace {
             for (const auto& c : cases) {
                 // The words are in the field already, and nothing there can take them back.
                 const std::string keys = c.keys;
-                if (kind.name == "nothing deletes" && (keys == "vvtj^" || keys == "test^ "))
+                if (kind.name == "nothing deletes" && (keys.find("vvtj^^") != std::string_view::npos || keys == "test^ "))
                     continue;
                 for (const int gap : {15, 60, 200})
                     check(typed(kind, c.keys, gap), c.want, kind.name + ", " + std::to_string(gap) + " ms: " + c.keys);
@@ -158,7 +160,7 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().inputMethod = "BiAn";
         for (const auto& c :
-             {Case{"vvtj nam ", "việt nam "}, Case{"nam kkg<^", "nam kk"}, Case{"nam vvtj^", "nam vvtj"}, Case{"vvtj^nam ", "vvtjnam "}, Case{"kkg<<kg ", "không "}})
+             {Case{"vvtj nam ", "việt nam "}, Case{"nam kkg<^", "nam kk"}, Case{"nam vvtj^^", "nam vvtj"}, Case{"vvtj^^nam ", "vvtjnam "}, Case{"kkg<<kg ", "không "}})
             for (const int reportMs : {12, 25, 40})
                 for (const int gap : {35, 60, 100})
                     check(typed({"address bar", field, {.reportDelayMs = reportMs}}, c.keys, gap, resources, gap), c.want,
@@ -187,7 +189,8 @@ namespace {
                                               {4, {"dj;", "đơn giản "}},
                                               {4, {"nam dj;,", "nam đơn giản,"}},
                                               {4, {"kkg;", "không;"}},
-                                              {4, {"dj;^", "dj;"}},
+                                              {4, {"dj;^", "đơn giản "}},
+                                              {4, {"dj;^^", "dj;"}},
                                               {4, {"dj;<<", "dj"}}};
         for (const auto& kind : apps()) {
             if (kind.name == "nothing deletes")
@@ -359,8 +362,8 @@ namespace {
                               {"kkg uesugi^ ", "không uesugi "},
                               {"cosmiftest^ nam ", "có mì test nam "},
                               {"cosmifUesugi^ nam ", "có mì Uesugi nam "},
-                              {"kkg cosvvtj^", "không có vvtj"},
-                              {"cosvvtj^^", "có việt "},
+                              {"kkg cosvvtj^^", "không có vvtj"},
+                              {"cosvvtj^^^", "có việt "},
                               {"cosmifuesugi^", "có mì uesugi"},
                               {"cosmifuesugi^^", "có mì tré trơi"},
                               {"cosmifuesugi^^^ nam ", "có mifuesugi nam "},
@@ -561,6 +564,8 @@ namespace {
         const Field       app    = makeField("wayland", true);
         const std::string uesugi = "As typed: \x02uesugi\x03";
         check(status("^", app), "Telex: next word", "a tap before a word");
+        check(status("vvtj^", app), "Telex: next word", "a tap after a Vietnamese word");
+        check(status("vvtj^^", app), "As typed: \x02vvtj\x03", "one more gives it back");
         check(status("^vie", app), "Telex: this word", "in the word a tap put in Telex");
         check(status("^vieejt ", app), "", "the word in Telex ended");
         check(status("^vieejt,", app), "", "the word in Telex ended by a mark");
@@ -847,7 +852,7 @@ namespace {
         at("ls ^\x02ls", "ls ls", "a click ends the Vietnamese");
         at("ls ^\x06ls", "ls ls", "leaving ends the Vietnamese");
         at("ls\n^vvtj ", "ls\nviệt ", "Ctrl before the first key of a line");
-        at("ls ^vvtj^", "ls vvtj", "Ctrl after a Vietnamese word gives it back");
+        at("ls ^vvtj^^", "ls vvtj", "Ctrl twice after a Vietnamese word gives it back");
 
         for (const auto& [waitMs, want] : std::vector<std::pair<int, std::string>>{{600, "Vietnamese until Enter"}, {2500, ""}}) {
             Prompt tapped{.waitMs = waitMs};

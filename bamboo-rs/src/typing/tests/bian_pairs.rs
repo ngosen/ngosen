@@ -42,3 +42,17 @@ fn the_more_used_of_a_pair_and_an_english_word_wins() {
     }
     assert_eq!(type_at(BianLevel::Full, "verdi "), "vẻ đi ");
 }
+
+#[test]
+fn a_tap_after_a_pair_is_for_the_next_word_unless_the_english_is_likely() {
+    let lists = Lists::new(include_str!("../../../../data/english-common.txt"), "");
+    let settings = Settings {
+        input_method: BIAN.to_string(),
+        bian_level: BianLevel::Shortcuts,
+        ..Settings::default()
+    };
+    for (keys, want) in [("banjos^", "bạn thấy "), ("draws^", "draws")] {
+        let mut t = Typing::new(&settings, &lists);
+        assert_eq!(after(&mut t, keys), want, "{keys:?}");
+    }
+}

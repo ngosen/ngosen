@@ -93,14 +93,29 @@ impl Typing {
         done
     }
 
+    /// Whether a tap is for the next word, the last one being ended and most likely Vietnamese.
+    pub(crate) fn keeps_last_word(&self, rules: Rules) -> bool {
+        self.keys.is_empty()
+            && self.early.is_none()
+            && self.space == Space::Shown
+            && !self.codes().is_empty()
+            && !self.last_looks_foreign(rules)
+    }
+
     /// Whether the words a tone key ended are more likely one that is not Vietnamese. An everyday
     /// word is what it is, whatever its own keys look like: `max` is mostly mã.
     fn last_looks_foreign(&self, rules: Rules) -> bool {
         let codes = self.codes();
         let everyday = self.ended.last().is_some_and(Ended::is_everyday);
         let starts = codes.len() - usize::from(everyday && !codes.is_empty());
-        self.known_starts(rules).any(|first| first < starts)
-            || unlisted::looks_foreign(&codes, starts, self.layout)
+        let mut known = (self.known_starts(rules))
+            .filter(|&first| first < starts)
+            .peekable();
+        // The counts of a known word say more than the look of its letters.
+        if known.peek().is_some() {
+            return known.any(|first| !rules.is_rarely_english(&codes[first..].concat()));
+        }
+        unlisted::looks_foreign(&codes, starts, self.layout)
     }
 
     /// Where in `codes` the last word may start, more than one where that is in doubt.

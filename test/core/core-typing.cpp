@@ -10090,6 +10090,13 @@ namespace {
         const auto    lateRun = ngosen::test::typeInAppTraced(lateResources, forwarding, late, lateKeys, std::vector<int>(lateKeys.size(), 40));
         check(lateRun.text == "ngứaa chào", "a slow page in Firefox: the tone waits for the letter before it", lateRun.text);
 
+        ngosen::test::AppQuirks sameLetter = late;
+        sameLetter.textAfterCursor         = "ư chào";
+        const auto    sameLetterKeys       = keysOf("nguwx");
+        FakeResources sameLetterResources;
+        const auto    sameLetterRun = ngosen::test::typeInAppTraced(sameLetterResources, forwarding, sameLetter, sameLetterKeys, {150, 150, 150, 40, 500});
+        check(sameLetterRun.text == "ngữư chào", "the same letter after the cursor in Firefox: the tone waits for the commit", sameLetterRun.text);
+
         // A cursor as far past as the whole commit is no sign when the commit is longer than the deletion.
         ngosen::test::AppQuirks longer = reports;
         longer.textAfterCursor         = "oán chào";

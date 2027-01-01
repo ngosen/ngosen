@@ -6314,6 +6314,75 @@ namespace {
         }
     }
 
+    // Reports that come in turn after a bounce, each before the key next to it, when the word is "tie".
+    void testDoubtfulWordSettles() {
+        struct Step {
+            const char* report;
+            int         afterKeyMs; // from the key before
+            const char* keys;
+        };
+        struct Case {
+            const char*       name;
+            std::vector<Step> steps;
+            bool              keepsWord;
+        };
+        const std::vector<Case> cases{
+            {"short, short again right after a key, then another field's text", {{"ti", 40, "n"}, {"ti", 5, ""}, {"xin chao ", 60, ""}}, false},
+            {"short, short again right after a key, then the whole word", {{"ti", 40, "n"}, {"ti", 5, ""}, {"tien", 60, ""}}, true},
+        };
+        for (const auto& c : cases) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "google-chrome"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("", 0);
+            for (const char* shown : {"t", "ti"}) {
+                press(state, static_cast<uint32_t>(shown[std::string(shown).size() - 1]));
+                host->setSurrounding(shown, static_cast<unsigned int>(std::string(shown).size()));
+                state.surroundingUpdated();
+                loop.pump(40);
+            }
+            press(state, static_cast<uint32_t>('e'));
+            state.deactivate(true);
+            loop.pump(3);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const auto& step : c.steps) {
+                loop.pump(step.afterKeyMs);
+                host->setSurrounding(step.report, static_cast<unsigned int>(std::string(step.report).size()));
+                state.surroundingUpdated();
+                for (const char* k = step.keys; *k != 0; ++k)
+                    press(state, static_cast<uint32_t>(*k));
+            }
+            check(press(state, static_cast<uint32_t>('s')) == c.keepsWord, std::string("doubtful word: ") + c.name, c.keepsWord ? "s went to the app" : "s changed the old word");
+        }
+        // The page shows a letter it took, then takes it back.
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome"), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char c : std::string("tiee")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        app->leaveFocus(3);
+        app->freeze("tiên", 4);
+        loop.pump(40);
+        app->unfreeze();
+        state.surroundingUpdated();
+        loop.pump(40);
+        for (const char c : std::string("ngs ")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        check(app->text() == "tiếng ", "doubtful word: a letter shown once and gone", app->text());
+    }
+
     struct ShortReport {
         std::string before;             // typed first
         std::string shown;              // what the page reports after the last of those letters and a bounce
@@ -12857,6 +12926,7 @@ int main() {
     testFocusBounce();
     testReportsBehindAfterBounce();
     testShortReportAfterBounce();
+    testDoubtfulWordSettles();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();
     testClickAfterTypingIsNotSuggestion();

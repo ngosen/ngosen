@@ -971,8 +971,12 @@ namespace ngosen {
             wordAwaitsStray_ = true;
             return false;
         }
+        // So soon after a key a report settles no doubt.
+        if (settling && reportShortOfWord_)
+            return false;
         reportShortOfWord_    = false;
         checkWordAfterBounce_ = false;
+        wordAwaitsStray_      = false;
         if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor() || isEndsWith(textBeforeCursor(s), oldPreBuffer_))
             return false;
         reportShortOfWord_ = checkWordAfterBounce_ = reportShortOfWord(s);

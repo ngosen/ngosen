@@ -1541,6 +1541,11 @@ namespace ngosen {
             return true;
         const uint64_t lastPressAtUs = lastInputAtUs_;
         lastInputAtUs_               = ngosen::monotonicUs();
+        // A page can take focus so soon after Enter in the address bar that it looks like a bounce.
+        if (const bool url = host_->field().url; std::exchange(typedInUrl_, url) != url) {
+            fieldBounces_  = 0;
+            redrawBounces_ = 0;
+        }
         // An app may send a key we let through back to us: XIM clients as is, gnome-text-editor at once
         // and marked as repeated; let it through rather than count it twice. Some frontends stamp a held
         // key's repeats with its first second. Our XTEST backspaces share one time, and XIM marks them repeats.

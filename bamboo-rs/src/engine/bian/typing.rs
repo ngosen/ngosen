@@ -366,6 +366,8 @@ pub(crate) struct Typing {
     pub(crate) telex: bool,
     /// The words last forgotten, until they are learned, and whether nothing can change them.
     parted: Option<(Vec<Ended>, bool)>,
+    /// The keys of the words given back in them, until they are remembered.
+    parted_given_back: Vec<String>,
     pub(crate) layout: BianLayout,
 }
 
@@ -402,6 +404,7 @@ impl Typing {
         }
         *self = Self {
             parted: self.parted.take(),
+            parted_given_back: std::mem::take(&mut self.parted_given_back),
             layout: self.layout,
             ..Self::default()
         };

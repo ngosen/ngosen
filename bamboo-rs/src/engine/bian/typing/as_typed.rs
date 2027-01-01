@@ -19,7 +19,7 @@ pub(super) enum Tap {
 /// A word that is as typed again.
 #[derive(Clone)]
 pub(super) struct GivenBack {
-    before: Typing,
+    pub(super) before: Typing,
     /// What `before` had in the field for it.
     text: String,
     /// Other places it may start at, for the next taps.

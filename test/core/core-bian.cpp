@@ -66,7 +66,7 @@ namespace {
     }
 
     // `<` is Backspace, `^` a tap of Ctrl and `\n` Enter.
-    std::string typed(const App& kind, const std::string& keys, int gapMs, FakeResources& resources, int tapMs = 400) {
+    std::string typed(const App& kind, const std::string& keys, int gapMs, FakeResources& resources, int tapMs = 400, bool leaves = false) {
         FakeLoop            loop;
         auto                owned = std::make_unique<FakeApp>(loop, kind.field, kind.quirks);
         FakeApp*            app   = owned.get();
@@ -85,6 +85,12 @@ namespace {
             loop.pump(gapMs);
         }
         loop.pump(600);
+        // The last word is let go only once the focus comes back after more than a moment.
+        if (leaves) {
+            state.deactivate(true);
+            loop.pump(1000);
+            state.activate(ngosen::Mode::Sen, true);
+        }
         // The Space still open is underlined where nothing deletes.
         return app->text() + (app->underlined() == " " ? " " : "");
     }
@@ -396,6 +402,22 @@ namespace {
                                    {"uesugi ", "tré trơi "}};
             for (const auto& c : fields)
                 check(typed(kind, c.keys, 60, resources), c.want, kind.name + ", remembering: " + c.keys);
+            std::filesystem::remove_all(folder);
+        }
+    }
+
+    // The last word of a field counts too once the focus left it for a while.
+    void testRemembersLastWord() {
+        const auto folder = std::filesystem::temp_directory_path() / ("ngosen-core-bian-" + std::to_string(getpid()));
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            std::filesystem::create_directories(folder);
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.learnDiacriticsInto((folder / "learned").string());
+            typed(kind, "uesugi^ ", 60, resources, 400, true);
+            check(typed(kind, "uesugi ", 60, resources), "uesugi ", kind.name + ", after leaving the field");
             std::filesystem::remove_all(folder);
         }
     }
@@ -791,6 +813,7 @@ int main() {
     testEnglish();
     testKeptEnglish();
     testRemembersGivenBack();
+    testRemembersLastWord();
     testLearnsWords();
     testAnotherField();
     testEnter();

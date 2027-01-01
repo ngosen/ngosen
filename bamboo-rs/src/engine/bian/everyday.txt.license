@@ -1,0 +1,8 @@
+everyday.txt lists the words with a tone that the forum and technology pages of FineWeb-2 use at least
+five times in a million words: misc/gen-bian-everyday.py picks them. It holds no running text.
+
+Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
+https://github.com/ngosen/ngosen
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: CC-BY-SA-4.0

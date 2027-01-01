@@ -4,7 +4,7 @@
 
 //! A tap that keeps one word as typed: the one just typed, or the next one.
 
-use super::{Rules, Space, Step, Typing, text_of, unlisted};
+use super::{Ended, Rules, Space, Step, Typing, text_of, unlisted};
 
 /// What the last tap did, which the next one takes back before it tries the other.
 #[derive(Clone)]
@@ -82,9 +82,14 @@ impl Typing {
         done
     }
 
+    /// Whether the words a tone key ended are more likely one that is not Vietnamese. An everyday
+    /// word is what it is, whatever its own keys look like: `max` is mostly mã.
     fn last_looks_foreign(&self, rules: Rules) -> bool {
-        self.known_starts(rules).next().is_some()
-            || unlisted::looks_foreign(&self.codes(), self.layout)
+        let codes = self.codes();
+        let everyday = self.ended.last().is_some_and(Ended::is_everyday);
+        let starts = codes.len() - usize::from(everyday && !codes.is_empty());
+        self.known_starts(rules).any(|first| first < starts)
+            || unlisted::looks_foreign(&codes, starts, self.layout)
     }
 
     /// Where in `codes` the last word may start, more than one where that is in doubt.

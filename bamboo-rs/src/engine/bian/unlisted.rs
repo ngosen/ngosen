@@ -99,9 +99,10 @@ fn points(codes: &[&str], first: usize, layout: BianLayout) -> Option<i32> {
     Some(score(codes, layout)? + LETTER_POINTS * letters + bonus)
 }
 
-/// Whether the end of `codes` is more likely a word that is not Vietnamese.
-pub(super) fn looks_foreign(codes: &[&str], layout: BianLayout) -> bool {
-    (0..codes.len()).any(|first| points(codes, first, layout) > Some(FOREIGN_POINTS))
+/// Whether the end of `codes`, from one of the first `starts` on, is more likely a word that is not
+/// Vietnamese.
+pub(super) fn looks_foreign(codes: &[&str], starts: usize, layout: BianLayout) -> bool {
+    (0..starts).any(|first| points(codes, first, layout) > Some(FOREIGN_POINTS))
 }
 
 /// Where in `codes` a word that is not Vietnamese may start, with its points, the likeliest first.

@@ -89,11 +89,6 @@ namespace {
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": ShortFinals", o.shortFinals == c.shortFinals.value());
         check(step + ": ShortOnsets", o.shortOnsets == c.shortOnsets.value());
-        check(step + ": BiAnLevel", o.bianLevel == c.bianLevel.value());
-        check(step + ": BiAnHints", static_cast<int>(o.bianHints) == static_cast<int>(c.bianHints.value()));
-        check(step + ": BiAnHintShorter", o.bianHintShorter == c.bianHintShorter.value());
-        check(step + ": BiAnMendTone", o.bianMendTone == c.bianMendTone.value());
-        check(step + ": BiAnWriteY", o.bianWriteY == c.bianWriteY.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": FixMisspellings", o.fixMisspellings == c.fixMisspellings.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
@@ -191,11 +186,6 @@ namespace {
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default ShortFinals", o.shortFinals == d.shortFinals);
         check("default ShortOnsets", o.shortOnsets == d.shortOnsets);
-        check("default BiAnLevel", o.bianLevel == d.bianLevel);
-        check("default BiAnHints", o.bianHints == d.bianHints);
-        check("default BiAnHintShorter", o.bianHintShorter == d.bianHintShorter);
-        check("default BiAnMendTone", o.bianMendTone == d.bianMendTone);
-        check("default BiAnWriteY", o.bianWriteY == d.bianWriteY);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
         check("default FixMisspellings", o.fixMisspellings == d.fixMisspellings);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
@@ -281,7 +271,7 @@ int main() {
     }
 
     auto* methodMenu = ui.lookupAction("ngosen-input-method");
-    check("input method menu exists", methodMenu != nullptr && methodMenu->menu() != nullptr && methodMenu->menu()->actions().size() == 3);
+    check("input method menu exists", methodMenu != nullptr && methodMenu->menu() != nullptr && methodMenu->menu()->actions().size() == 2);
     auto* telex = dynamic_cast<fcitx::SimpleAction*>(ui.lookupAction("ngosen-input-method-Telex"));
     auto* vni   = dynamic_cast<fcitx::SimpleAction*>(ui.lookupAction("ngosen-input-method-VNI"));
     check("input method menu lists Telex and VNI", telex != nullptr && vni != nullptr);

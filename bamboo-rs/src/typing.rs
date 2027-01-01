@@ -24,26 +24,12 @@ mod raw_word;
 mod store;
 pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
-pub use crate::engine::bian::hints::{EndKey, KeyHints, NextKey, PhraseHint};
-pub use crate::engine::bian::layout::BianLayout;
-pub use crate::engine::bian::shortcuts::BianLevel;
-pub use crate::engine::bian::typing::ShorterWay;
 pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
 pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
-
-/// The name of the BiAn method for `Settings::input_method`: one key each for the onset, the vowels
-/// and the final of a syllable, then Space or a tone key (`vvtj` is việt). It is not in
-/// [`INPUT_METHODS`]: a program offers it once it handles the open Space below.
-///
-/// A tone key commits the word and leaves the Space after it open: `preedit` is then `" "`, or
-/// `" "` and the next word, and a comma or the like takes its place. Guesses, suggestions, swipes
-/// and `raw_after_slash` do nothing with this method; macros and abbreviations expand only in a
-/// word typed in Telex. `rebuild` drops the word being typed, as no text tells its keys.
-pub const BIAN: &str = "BiAn";
 
 /// The charsets [`convert_text`] takes, as the C interface's `GetCharsetNames` lists them:
 /// "Unicode" first, the rest by name.
@@ -182,19 +168,6 @@ pub struct Settings {
     /// Unicode. Other than Unicode, what reads the field's text back is off, as on Linux: the
     /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
     pub output_charset: String,
-    /// With [`BIAN`], ends a code that is no word as the word it most likely lacks the tone key of
-    /// (`mkt` as một).
-    pub bian_adds_missing_tone: bool,
-    /// With [`BIAN`], types lý, mỹ and the like with the keys of lí and mĩ, and the reverse.
-    pub bian_writes_y: bool,
-    /// With [`BIAN`], which shorter ways to type are on.
-    pub bian_level: BianLevel,
-    /// With [`BIAN`], which keys type the vowels.
-    pub bian_layout: BianLayout,
-    /// With [`BIAN`], offers words while `set_suggesting` is on: those likely to come next, and
-    /// after one or two keys those they may go on to, less the ones a single key ends. Backspace
-    /// after a pick is then as after a typed word: `reopen_committed` opens the picked one.
-    pub bian_offers_words: bool,
 }
 
 impl Default for Settings {
@@ -212,11 +185,6 @@ impl Default for Settings {
             prefers_english: false,
             drops_extra_keys: true,
             output_charset: "Unicode".to_string(),
-            bian_adds_missing_tone: true,
-            bian_writes_y: false,
-            bian_level: BianLevel::default(),
-            bian_layout: BianLayout::default(),
-            bian_offers_words: false,
         }
     }
 }
@@ -338,19 +306,11 @@ pub struct Peek {
 }
 
 fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
-    let dictionary = Arc::clone(&lists.dictionary);
-    let macros = Arc::new(MacroTable::new(std::iter::empty()));
-    let mut engine = if settings.input_method == BIAN {
-        BambooEngine::new_bian(dictionary, macros)
-    } else {
-        let method = input_method_by_name(&settings.input_method);
-        BambooEngine::new(method, dictionary, macros)
-    };
-    engine.bian_adds_missing_tone = settings.bian_adds_missing_tone;
-    engine.bian_writes_y = settings.bian_writes_y;
-    engine.bian_level = settings.bian_level;
-    engine.bian_layout = settings.bian_layout;
-    engine.bian_offers_words = settings.bian_offers_words;
+    let mut engine = BambooEngine::new(
+        input_method_by_name(&settings.input_method),
+        Arc::clone(&lists.dictionary),
+        Arc::new(MacroTable::new(std::iter::empty())),
+    );
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.own_words = Arc::clone(&lists.own);
@@ -383,8 +343,7 @@ impl Typing {
             shorthand: None,
             dropped: None,
             counting_plain: true,
-            raw_word: (settings.raw_after_slash && settings.input_method != BIAN)
-                .then(RawWord::new),
+            raw_word: settings.raw_after_slash.then(RawWord::new),
             raw_before_swipe: None,
         }
     }
@@ -451,28 +410,20 @@ impl Typing {
         }
     }
 
-    /// Whether `key` would go to the app as typed, inside a word that starts with `/`.
-    fn leaves_to_app(&self, key: Key) -> bool {
-        self.raw_word
-            .is_some_and(|mut raw| !matches!(raw.step(key), Step::Type))
-    }
-
     /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
     /// the words that grow from the word it would make, after the words before; Space by the word
     /// it ends, as the field would get it. Only the scores of one call compare. Another key that
     /// ends the word, or that the engine leaves to the field, scores 0. With `learned` false, as in
     /// a field that asks for no personalized learning, and always in a private field, only the
     /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
-    /// abbreviation in place of the word: no key is likelier then. In BiAn also all 0 before a
-    /// word's first key.
+    /// abbreviation in place of the word: no key is likelier then.
+    /// Whether `key` would go to the app as typed, inside a word that starts with `/`.
+    fn leaves_to_app(&self, key: Key) -> bool {
+        self.raw_word
+            .is_some_and(|mut raw| !matches!(raw.step(key), Step::Type))
+    }
+
     pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
-        let chars = keys.iter().map(|key| match key {
-            Key::Char(c) => *c,
-            _ => '\0',
-        });
-        if let Some(weights) = (self.engine).rank_bian_keys(&chars.collect::<Vec<_>>(), learned) {
-            return weights;
-        }
         let Some(d) = &self.engine.diacritics else {
             return vec![0.0; keys.len()];
         };
@@ -559,78 +510,9 @@ impl Typing {
     }
 
     /// The word the keys compose (`tiếng`), with its marks even while the preedit shows the keys;
-    /// empty when the spelling rules reject it. With [`BIAN`], the word as shown.
+    /// empty when the spelling rules reject it.
     pub fn composed_text(&self) -> String {
         self.engine.composed_text()
-    }
-
-    /// With [`BIAN`], the keys that can follow, for a box that helps someone learning it; None in
-    /// another method, in a word typed in Telex and in an English word opened again.
-    pub fn key_hints(&self) -> Option<KeyHints> {
-        self.engine.bian_hints()
-    }
-
-    /// With [`BIAN`], for Backspace once the Space after a word is gone: the text the word or phrase
-    /// left in the field. If the field ends with it, give it to `reopen_committed`; replace it with
-    /// `preedit`, then type the Backspace.
-    pub fn last_ended(&self) -> Option<String> {
-        self.engine.bian_last_ended()
-    }
-
-    /// With [`BIAN`], a shorter way the level set has for the word the last key ended, to show the
-    /// user; None once the next word starts.
-    pub fn shorter_way(&self) -> Option<ShorterWay> {
-        self.engine.bian_shorter_way()
-    }
-
-    /// With [`BIAN`], the keys of the last words that are most likely one word of another language,
-    /// and what the field shows for them: replace the text with the keys to give that word back.
-    /// Call `reset` after doing so. A word opened again counts as typed by its full code.
-    pub fn joined_words(&self) -> Option<(String, String)> {
-        self.engine.bian_words().into_iter().next()
-    }
-
-    /// With [`BIAN`], what the last key kept as English and the Vietnamese its keys type, as
-    /// `(shown, vietnamese)`: if the field ends with the first, a button can put the second there
-    /// instead. Call `reset` after doing so.
-    pub fn kept_english(&self) -> Option<(String, String)> {
-        self.engine.bian_kept_english()
-    }
-
-    /// With [`BIAN`], what the word just ended is in the other language, for a button: `kho` for
-    /// `ko`, or `ver` for `vẻ`. None once the next key comes.
-    pub fn other_reading(&self) -> Option<String> {
-        self.engine.bian_other_reading()
-    }
-
-    /// Changes that word to `other_reading`: apply `take_change` and show `preedit`, as after a
-    /// key, and go on typing. A second call changes it back. False when there is nothing to change.
-    pub fn swap_reading(&mut self) -> bool {
-        self.engine.swap_bian_reading()
-    }
-
-    /// With [`BIAN`], one tap of a key that keeps a word as typed. The word being typed, or one just
-    /// ended with no Space typed after it, goes back to its keys and is the open word again (`tré
-    /// trơi` to `uesugi`). Where the last word looks Vietnamese and is ended, or there is none, the
-    /// next word stays as typed instead. A tap right after undoes that, and one more does the other.
-    /// Where the last word starts is sometimes in doubt: the next taps then try the other places
-    /// before they undo it.
-    ///
-    /// Read `take_commit` and `take_change` and show `preedit`, as after a key. If the change cannot
-    /// be applied, a second call undoes it.
-    pub fn tap_as_typed(&mut self) {
-        self.engine.tap_as_typed();
-    }
-
-    /// Whether the next word, or the open one, stays as typed. It ends with that word or `reset`.
-    pub fn as_typed(&self) -> bool {
-        self.engine.bian_as_typed()
-    }
-
-    /// With [`BIAN`], types the next word in Telex, for a name or loan BiAn has no keys for. An
-    /// open word or Space is committed: read `take_commit` before the next key.
-    pub fn type_telex_word(&mut self) {
-        self.engine.type_telex_word();
     }
 
     /// The text the last key finished, which takes the place of the word shown; empty when none.
@@ -689,9 +571,7 @@ impl Typing {
     }
 
     /// Lets the box offer English words where it would be empty; off by default. They come for keys
-    /// that compose no Vietnamese word, which the field shows as typed (`goog`). With [`BIAN`], whose
-    /// keys nearly always compose something, they come where no Vietnamese word is offered and
-    /// [`Typing::key_hints`] has no key that ends one.
+    /// that compose no Vietnamese word, which the field shows as typed (`goog`).
     pub fn set_offering_english(&mut self, on: bool) {
         self.engine.forget_slip_undo();
         self.engine.set_offering_english(on);
@@ -720,17 +600,6 @@ impl Typing {
         if picked {
             self.dropped = None;
             // The Space the pick added starts a word.
-            self.set_at_word_start(true);
-        }
-        picked
-    }
-
-    /// With [`BIAN`], `pick` with the word in the case the front end shows it, as with Shift on, so
-    /// that Backspace opens what the field has. False when `text` differs in more than case.
-    pub fn pick_as(&mut self, i: usize, text: &str) -> bool {
-        let picked = self.engine.pick_as(i, text);
-        if picked {
-            self.dropped = None;
             self.set_at_word_start(true);
         }
         picked
@@ -874,10 +743,6 @@ impl Typing {
     /// with it first, as taking an abbreviation back counts toward keeping it as typed.
     pub fn take_back_shown(&self) -> Option<&str> {
         self.reads_field()?;
-        // The keys of a Telex word cannot open again among BiAn ones.
-        if self.engine.types_bian() {
-            return None;
-        }
         // The change was made for the field as the commit left it.
         if self.engine.has_field_change() {
             return None;
@@ -897,7 +762,7 @@ impl Typing {
     /// such as `undo_fix` before `key`. When the cursor, selection or text changes any other way,
     /// call `reset`, as this does with a word still being typed.
     pub fn end_word(&mut self) {
-        if self.engine.preedit_text.is_empty() || self.engine.types_bian() {
+        if self.engine.preedit_text.is_empty() {
             self.engine.end_word();
         } else {
             self.reset();
@@ -953,7 +818,6 @@ impl Typing {
 
     /// Takes back the word the last commit ended with, without the Space or punctuation after it,
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
-    /// With [`BIAN`] it is empty unless `word` ended last, with the Space after it taken back since.
     pub fn reopen_committed(&mut self, word: &str) {
         if !self.reads(word) {
             return self.reset();

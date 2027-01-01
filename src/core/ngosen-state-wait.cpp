@@ -177,7 +177,7 @@ namespace ngosen {
                          }
                          if (!sendBackspaceKeys(count)) {
                              pacing_.active = false;
-                             dropFailedDeletion(true);
+                             finishReplacement("backspaces not sent", true);
                              return false;
                          }
                          pacing_.out    = count;
@@ -202,19 +202,6 @@ namespace ngosen {
     void TypingState::dropTextAfterFocusLoss() {
         NGOSEN_INFO("Timer: input context lost focus, dropping text");
         dropReplacementText("focus lost, text dropped");
-    }
-
-    // The old text is still in the field, so the new text would come out twice.
-    void TypingState::dropFailedDeletion(bool fromTimer) {
-        if (!bian()) {
-            finishReplacement("backspaces not sent", fromTimer);
-            return;
-        }
-        deletionFailed_ = true;
-        dropBackspaceCheck();
-        dropReplacementText("backspaces not sent, text dropped");
-        is_deleting_.store(false);
-        replayBufferedKeys();
     }
 
     void TypingState::dropReplacementText(const char* reason) {
@@ -1089,8 +1076,6 @@ namespace ngosen {
         if (keysInNewCell && !is_deleting_.load(std::memory_order_acquire)) {
             NGOSEN_INFO("Keys went to another cell, starting a new word");
             clearAllBuffers();
-            if (bian())
-                return;
             EngineRebuildFromText(bambooEngine_.handle(), keysInNewCell->c_str());
             oldPreBuffer_ = *keysInNewCell;
             return;
@@ -1136,12 +1121,8 @@ namespace ngosen {
         if (EngineProcessKeyEvent(bambooEngine_.handle(), key.sym, key.state) == 0U)
             return;
         ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
-        // The field holds the key as typed, where BiAn may show more.
-        if (bian())
-            oldPreBuffer_ = host_->keyText(key.sym);
-        else
-            oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
-        hasHistory_ = true;
+        oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
+        hasHistory_   = true;
     }
 
     void TypingState::noteCommit(const std::string& text) {
@@ -1178,7 +1159,6 @@ namespace ngosen {
         }
         flushComposedCommit();
         ++commitCount_;
-        bianCommitAtUs_ = ngosen::monotonicUs();
         countCommit(text);
         // A field that rewrites what we commit never shows it; keep only the latest commits.
         if (mode() == ngosen::Mode::Sen && ngosen::appliesEarlyKeysFirst(host_->field()))

@@ -20,15 +20,9 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
 - `data/diacritics.timsen`, counted by [Tim Sen](https://github.com/ngosen/timsen), and what is picked
   by its counts: `english-after-english.txt`, `english-over-syllables.txt`, `english-sure.txt` and
   `names-over-syllables.txt` in `bamboo-rs/src/engine`
-- `bamboo-rs/src/engine/bian`: the counts of Tim Sen ordered `next-keys.tsv` and picked
-  `missing-tones.txt`, the English words, `vietnamese-first.tsv`,
-  `rarely-english.tsv`, `first-capital.tsv`, `after-english.tsv` and `capitals.tsv`; `unlisted-english.weights` was learnt from its forum and
-  technology pages; `shortcuts.tsv` and `phrases.tsv` were picked by hand from
-  counts in its forum and dialogue pages
 - `misc/capital-shares.tsv`, from Tim Sen too
 - `data/diacritics.names`: the counts decided which names to keep and how to spell them
 - `bamboo-rs/src/engine/english-suggestions.txt`, ordered by its forum pages
-- `bamboo-rs/src/engine/bian/english-offers.txt`, picked and ordered by its forum and technology pages
 - `data/dictionaries/vietnamese.cm.dict` and `vietnamese.cm.sources.tsv`, where "web" marks a count
   in FineWeb-2
 - `data/chat-shorthand.tsv`, `data/chat-words.txt`, `data/kept-misspellings.txt`,

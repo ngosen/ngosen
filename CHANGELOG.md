@@ -12,12 +12,6 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Kiểu gõ mới **BiAn** trên Linux: gõ ít hơn Telex khoảng một phần ba số phím, nhưng phải học cách gõ mới. Chọn ở **Gõ chữ → Kiểu gõ**; Telex vẫn là mặc định. (#1724, #1726, #1727, #1728)
-- **BiAn**: tự giữ nguyên từ tiếng Anh, tên riêng, từ lạ ngoài danh sách và chữ viết tắt như `ko`, còn `ddk` ra `đk`; từ tiếng Anh dài hiện đúng ngay khi gõ xong, chưa cần bấm Space. Chạm Ctrl ngay sau đó để đổi sang chữ Việt. (#1735, #1737, #1738, #1739, #1743, #1744, #1745)
-- **BiAn**: nhấp Ctrl nay chỉ trả lại từ vừa gõ, không kéo theo các chữ Việt trước nó, và gõ tiếp được từ đó. Chưa đúng từ thì nhấp thêm. (#1769, #1799)
-- **BiAn**: lỡ bấm phím dấu hoặc Space quá sớm thì bấm Backspace một lần rồi gõ tiếp: `mif`, Backspace, `hf` ra `mình`. (#1765)
-- **BiAn**: khi bật **Học từ chữ bạn gõ** (mặc định), BiAn cũng nhớ chữ tiếng Việt bạn gõ ngoài ô mật khẩu để Telex đoán dấu và gợi ý. (#1752)
-- **BiAn**: ở dấu nhắc lệnh của terminal, gõ `ls` nay ra nguyên `ls` (trước đây ra “lấy”); chat với AI trong terminal vẫn ra tiếng Việt. Muốn gõ tiếng Việt ở dấu nhắc thì chạm Ctrl, có tác dụng tới khi bấm Enter. (#1807)
 - Gõ được tiếng Việt trong cửa sổ Steam: vào trang **Kiểm tra máy**, bấm **Chỉnh Steam**, thoát hẳn Steam rồi mở lại từ menu ứng dụng. Chỉ có với Steam cài bằng gói của bản phân phối, chưa có với Flatpak và Snap. (#1782)
 - Menu khay có mục **Chỉnh riêng cho app này…**: mở thẳng trang **Theo từng app** ở app đang gõ, khỏi phải tìm trong danh sách. Mục này ẩn khi Ngó Sen chưa biết tên app. (#1802)
 

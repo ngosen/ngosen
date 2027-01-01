@@ -129,7 +129,7 @@ install(DIRECTORY gnome-shell/forward-keys@ngosen.github.io DESTINATION ${CMAKE_
 install(DIRECTORY kwin/effects/ngosen_click_watch kwin/effects/ngosen_click_tell DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/effects)
 
 # The engine holds these word lists itself, so only their notices are installed.
-file(GLOB NGOSEN_BUILT_IN_LIST_LICENSES CONFIGURE_DEPENDS bamboo-rs/src/engine/*.license bamboo-rs/src/engine/bian/*.license)
+file(GLOB NGOSEN_BUILT_IN_LIST_LICENSES CONFIGURE_DEPENDS bamboo-rs/src/engine/*.license)
 list(APPEND NGOSEN_BUILT_IN_LIST_LICENSES
         data/chat-words.txt.license
         data/kept-misspellings.txt.license

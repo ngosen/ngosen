@@ -46,12 +46,6 @@ const SPELLINGS: [(&str, &str); 19] = [
     ("tỷ", "tỉ"),
 ];
 
-/// Whether `a` and `b` are two spellings of one word, of which the box offers one.
-pub(super) fn are_twins(a: &str, b: &str) -> bool {
-    let pair = |(y, i): &(&str, &str)| (*y, *i) == (a, b) || (*y, *i) == (b, a);
-    SPELLINGS.iter().any(pair)
-}
-
 /// A finished word typed hides longer words this many times rarer: the least that hid no word
 /// meant on forum and chat text, and still hides `nhâng` after `nhân`.
 const RARE_FLOOR: f64 = 1000.0;

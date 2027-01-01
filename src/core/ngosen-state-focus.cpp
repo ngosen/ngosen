@@ -67,7 +67,6 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
-            bianFieldUnsure_      = isFocusIn;
             checkWordAfterBounce_ = !oldPreBuffer_.empty();
             wordAtBounce_         = oldPreBuffer_;
             // Tab can move to a field that never redraws after deletion.
@@ -126,9 +125,6 @@ namespace ngosen {
             sinceFocus_.showedBackspace = false;
             backspaceRun_.reset();
             terminalsBeforeKeys_.reset();
-            vietnameseLine_ = false;
-            shellLine_      = false;
-            engine_->forgetTypedTerminal();
             onlyRepeatsAfter_ = false;
             sinceFocus_.lastPath.clear();
             keysAtFocusIn_ = keyCount_;
@@ -161,7 +157,6 @@ namespace ngosen {
     void TypingState::deactivate(bool isFocusOut) {
         dropHeldBackspaces();
         lockedWord_.reset();
-        shellPromptTimer_.reset();        // the next field's keys are not this one's
         slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
@@ -198,9 +193,6 @@ namespace ngosen {
             field_keeps_focus_on_selection_ = false;
         }
         lastDeactivateTime_ = nowMs();
-        bianHintTimer_.reset();
-        bianReminder_.clear();
-        bianBoxShown_ = false;
         if (mode() == ngosen::Mode::Preedit && !isFocusOut) {
             commitBuffer();
             // The next input method owns the panel, so a later drop must not clear it.

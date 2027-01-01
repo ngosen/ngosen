@@ -9,11 +9,11 @@ import html
 import os
 
 from core.catalog import (
-    CHOICE_NAMES,
     CONVERT_CHARSETS,
     DEPENDS,
     GROUPS_WITH_NAME_LINE,
     HINTS,
+    LANGUAGE_NAMES,
     LEARNED_LINK,
     LEARNING_GROUP,
     LOOK_GROUP,
@@ -32,12 +32,8 @@ from core.catalog import (
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     TYPING_EXAMPLES,
-    VALUE_HINTS,
     VNI_HINTS,
-    WEB_LINKS,
     SettingsCategory,
-    bian_url,
-    choice_name,
     group_size,
     offered_values,
     on_off_label,
@@ -50,8 +46,8 @@ from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned
 from core.settings_model import SettingsModel
 from i18n import _
-from qtpy.QtCore import QSize, Qt, QTimer, QUrl
-from qtpy.QtGui import QDesktopServices, QGuiApplication, QIcon
+from qtpy.QtCore import QSize, Qt, QTimer
+from qtpy.QtGui import QGuiApplication, QIcon
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
     QButtonGroup,
@@ -338,12 +334,9 @@ class DynamicSettingsPage(QWidget):
         self._follow_toggle_key = lambda: None
         self._retone_note = None
         self._running_line = None
-        self._bian_note = None
-        self._bian_button = None
         self._convert_box = None
         self._learned = None
         self._lifted_savings_note = None
-        self._bian_note_lifted = False
         self._page_link_notes = {}
         self._following = False
         # Rows of each folded group by its header, and which groups the user opened.
@@ -439,9 +432,6 @@ class DynamicSettingsPage(QWidget):
             self._follow_toggle_key = lambda: None
             self._retone_note = None
             self._running_line = None
-            if not self._bian_note_lifted:
-                self._bian_note = None
-            self._bian_button = None
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
@@ -495,8 +485,6 @@ class DynamicSettingsPage(QWidget):
                 note.setObjectName("OlderFcitxNote")
                 note.searchable = False
                 self.container_layout.addWidget(note)
-            if self.category != SettingsCategory.BIAN:
-                self._render_bian_note()
 
             form_widget = QWidget()
             self.form = QFormLayout(form_widget)
@@ -512,7 +500,6 @@ class DynamicSettingsPage(QWidget):
                 group_label = _(group) + ":"
                 name_line = None
                 shown = [k for k in keys if k in self.all_metadata]
-                links = WEB_LINKS.get(group, [])
                 if folded:
                     size = len(shown) + len(PAGE_LINKS.get(group, []))
                     header = GroupHeader(_(group), group_size(size))
@@ -526,7 +513,7 @@ class DynamicSettingsPage(QWidget):
                     name_line = self._heading(_(group))
                     self.form.addRow(name_line)
                     group_label = None
-                elif group in GROUPS_WITH_NAME_LINE and (shown or links):
+                elif group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
                     beside = QWidget()
                     if group == SHORT_TYPING_GROUP:
@@ -551,16 +538,14 @@ class DynamicSettingsPage(QWidget):
                     elif k in ON_OFF_ENUMS:
                         self._render_on_off(item, group_label)
                         group_label = ""
-                    elif "Enum" in item[4] or k in CHOICE_NAMES:
+                    elif "Enum" in item[4]:
                         self._render_combobox(item)
                     elif item[1] == "Boolean":
                         self._render_checkbox(item, group_label)
                         group_label = ""
-                if name_line and shown:
+                if name_line:
                     # Search opens the group at its first setting.
                     name_line.setBuddy(self._controls.get(shown[0]))
-                for link in links:
-                    self._render_web_link(*link)
                 for page, label, hint in PAGE_LINKS.get(group, []):
                     self._render_page_link(page, label, hint)
                 if group == LOOK_GROUP:
@@ -579,9 +564,6 @@ class DynamicSettingsPage(QWidget):
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)
                 self.form.addRow(_("Convert here:"), self._convert_box)
-
-            if self.category == SettingsCategory.BIAN:
-                self._render_bian_note()
 
             self._apply_locks()
             # Measured again once the new rows are shown, which Qt does on the next event loop pass.
@@ -625,39 +607,6 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(note)
         self._page_link_notes[page] = note
         self.form.addRow("", field)
-
-    def _render_web_link(self, label, hint, place):
-        button = QPushButton(QIcon.fromTheme("internet-services"), _(label))
-        button.clicked.connect(
-            lambda: QDesktopServices.openUrl(
-                QUrl(bian_url(place, self.model.value_of("BiAnLevel")))
-            )
-        )
-        field = with_hint_below(button, _(hint))[0] if hint else button
-        button.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-        button.search_text = _(label).rstrip("…")
-        self.form.addRow("", field)
-
-    def _render_bian_note(self):
-        """What BiAn does not use on this page, or on its own page what it needs."""
-        if not self._bian_note_lifted:
-            self.container_layout.addWidget(self._new_bian_note())
-        self._show_bian_note(self.model)
-
-    def _new_bian_note(self):
-        self._bian_note = HintLabel("")
-        self._bian_note.setObjectName("BianNote")
-        self._bian_note.searchable = False
-        self._bian_note.hide()
-        return self._bian_note
-
-    def _show_bian_note(self, model):
-        if self._bian_note is None:
-            return
-        own = self.category == SettingsCategory.BIAN
-        text = page_status.bian_notes(model) if own else page_status.bian_line(model, self.category)
-        self._bian_note.setText(text)
-        self._bian_note.setVisible(bool(text))
 
     def _render_learned_link(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -824,7 +773,7 @@ class DynamicSettingsPage(QWidget):
         layout = wrapper.layout()
         if example is not None:
             self._examples[key] = example
-        if key in VALUE_HINTS or (key in VNI_HINTS and key not in key_savings.KEYS):
+        if key in VNI_HINTS and key not in key_savings.KEYS:
             self._method_hints[key] = hint
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint
@@ -885,7 +834,7 @@ class DynamicSettingsPage(QWidget):
         # So can automatic capitals, from fcitx5's own config window.
         capitals = ("AutoCapitalizeAfterPunctuation", "CapitalizeStartOfText")
         follows = follows or any(key in self._controls for key in capitals)
-        notes = (self._custom_hint, self._retone_note, self._running_line, self._bian_note)
+        notes = (self._custom_hint, self._retone_note, self._running_line)
         if all(note is None for note in notes) and not follows:
             return
         model = page_status.read(self.dbus)
@@ -900,7 +849,6 @@ class DynamicSettingsPage(QWidget):
         if self._running_line is not None:
             self._running_line.setText(running)
         self._show_savings()
-        self._show_bian_note(model)
         for label, line in (
             (self._custom_hint, lambda: page_status.custom_without_keys_line(model, self.dbus)),
             (self._retone_note, lambda: page_status.retone_line(model)),
@@ -917,11 +865,6 @@ class DynamicSettingsPage(QWidget):
             self._lifted_savings_note = self._savings_note or HintLabel("")
             self._lifted_savings_note.setVisible(self._savings_note is not None)
         return self._lifted_savings_note
-
-    def lift_bian_note(self):
-        """Hands over the note about BiAn, as it is about the page's own settings too."""
-        self._bian_note_lifted = True
-        return self._bian_note or self._new_bian_note()
 
     def _show_savings(self):
         for key, hint in self._method_hints.items():
@@ -1079,7 +1022,8 @@ class DynamicSettingsPage(QWidget):
         combo.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._controls[key] = combo
         for rb_text in offered_values(key, annotations.get("Enum", {}), val):
-            combo.addItem(choice_name(key, rb_text), rb_text)
+            shown = LANGUAGE_NAMES.get(rb_text, rb_text) if key == "UiLanguage" else _(rb_text)
+            combo.addItem(shown, rb_text)
 
         idx = combo.findData(val)
         if idx >= 0:
@@ -1101,10 +1045,6 @@ class DynamicSettingsPage(QWidget):
         example.setObjectName("TypingExample")
         example.setFont(brand.sized_font(16))
         layout.addWidget(example)
-        self._bian_button = QPushButton(_("Open the BiAn page"))
-        self._bian_button.page_name = "bian"
-        self._bian_button.clicked.connect(lambda: self._open_page and self._open_page("bian"))
-        layout.addWidget(self._bian_button, 0, Qt.AlignLeft)
         # Custom takes its keys only from the Keymap tab, so without one it types no marks.
         self._custom_hint = HintLabel("")
         self._custom_hint.setObjectName("CustomKeymapHint")
@@ -1117,7 +1057,6 @@ class DynamicSettingsPage(QWidget):
             text = TYPING_EXAMPLES.get(combo.currentData(), "")
             example.setText(text)
             example.setVisible(bool(text))
-            self._bian_button.setVisible(combo.currentData() == "BiAn")
 
         combo.currentIndexChanged.connect(lambda _index: show_example())
         show_example()
@@ -1307,7 +1246,7 @@ class DynamicSettingsPage(QWidget):
             self._show_mode()
         if key in ("InputMethod", "OutputCharset", "RetoneSelection"):
             self.refresh_status()
-        if key in key_savings.KEYS or key in VALUE_HINTS:
+        if key in key_savings.KEYS:
             self._show_savings()
         if key in TRAY_KEYS:
             self._update_tray_preview()

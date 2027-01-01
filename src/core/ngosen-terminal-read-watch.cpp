@@ -40,7 +40,6 @@ namespace ngosen {
         fd_            = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
         lastCollectUs_ = nowUs;
         watched_.clear();
-        readSinceTaken_.clear();
         field_    = field;
         complete_ = fd_ >= 0;
         if (!complete_)
@@ -70,18 +69,10 @@ namespace ngosen {
                 Watched& terminal = found->second;
                 if ((event.mask & IN_IGNORED) != 0U)
                     watched_.erase(found);
-                else if ((event.mask & IN_ACCESS) != 0U) {
-                    readSinceTaken_.insert(terminal.path);
+                else if ((event.mask & IN_ACCESS) != 0U)
                     terminal = {terminal.path, afterPause ? std::nullopt : std::make_optional(nowUs), afterPause ? nowUs + UnsureUs : 0};
-                }
             }
         }
-    }
-
-    std::set<std::string> TerminalReadWatch::takeReads(uint64_t nowUs) {
-        collect(nowUs);
-        auto read = std::exchange(readSinceTaken_, {});
-        return complete_ ? read : std::set<std::string>();
     }
 
     std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {

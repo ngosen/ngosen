@@ -31,7 +31,6 @@ from ui.pages.dynamic_settings import (
     SettingsCategory,
 )
 
-from core import catalog as catalog_module
 from core import global_shortcut, key_savings, page_status
 
 
@@ -511,7 +510,7 @@ class HintTest(unittest.TestCase):
                 for key in keys:
                     if key in self.NO_HINT:
                         continue
-                    hint = page_status.hint(page.model, key) or EXAMPLES[key]
+                    hint = HINTS.get(key) or EXAMPLES[key]
                     if key in key_savings.KEYS:
                         # These hints also say how many keys the setting saves.
                         hint = page_status.hint_with_saving(page.model, key)
@@ -578,11 +577,6 @@ class HintTest(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(key, HINTS)
                 self.assertTrue(catalog.get(text), text)
-
-    def test_languages_keep_their_own_names(self):
-        with mock.patch.object(catalog_module, "_", side_effect=lambda text: f"<{text}>"):
-            self.assertEqual(catalog_module.choice_name("UiLanguage", "English"), "English")
-            self.assertEqual(catalog_module.choice_name("BiAnHints", "Off"), "<Never>")
 
     def test_every_mode_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

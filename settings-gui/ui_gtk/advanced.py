@@ -7,6 +7,7 @@ import os
 
 from core.catalog import (
     HINTS,
+    LANGUAGE_NAMES,
     LOOK_GROUP,
     PAGE_LINKS,
     TRAY_IMAGE_BUTTONS,
@@ -46,6 +47,10 @@ class AdvancedPage(SettingsPage):
         Adw.StyleManager.get_default().connect("notify::dark", lambda *_a: self.update_preview())
         self.update_preview()
         self.refresh_status()
+
+    def _shown(self, key, value):
+        # Each language is named in itself, so it can be found whichever one the window is in.
+        return LANGUAGE_NAMES.get(value, value) if key == "UiLanguage" else _(value)
 
     def _rows_for(self, item):
         if item[0] == "SettingsToolkit":

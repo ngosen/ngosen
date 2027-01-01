@@ -1,9 +1,0 @@
-missing-tones.txt lists codes with the tone key people mean when they leave it out: without it the
-code is no word, and one tone makes nearly all of its uses, counted in data/diacritics.timsen.
-
-Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
-https://github.com/ngosen/ngosen
-
-SPDX-FileCopyrightText: Wikipedia contributors
-SPDX-FileCopyrightText: 2026 Ngó Sen contributors
-SPDX-License-Identifier: CC-BY-SA-4.0

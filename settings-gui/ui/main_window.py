@@ -8,7 +8,6 @@ Main window assembling all configuration tabs with a modern layout.
 import os
 from datetime import datetime
 
-from core.brand import BIAN_ICON
 from core.catalog import SUBPAGES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
@@ -36,14 +35,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import (
-    backup,
-    check_reminder,
-    defaults,
-    macro_templates,
-    page_status,
-    settings_snapshot,
-)
+from core import backup, check_reminder, defaults, macro_templates, settings_snapshot
 from ui import brand, search
 from ui.components import without_auto_capitals
 from ui.confirm import confirm
@@ -254,8 +246,6 @@ class NgoSenSettingsWindow(QMainWindow):
             return
         target, page, key = found
         self.search_field.clear()
-        if self._opens_input_method_instead(page):
-            return
         # Showing the page first lets it catch up with fcitx5, which can hide the target.
         self._select(page)
         self.reveal((self._control_to_open(page, key) if key else None) or target, page)
@@ -286,8 +276,6 @@ class NgoSenSettingsWindow(QMainWindow):
         for page in self._pages:
             control = getattr(page, "control_for", lambda _key: None)(key)
             if control is not None:
-                if self._opens_input_method_instead(page):
-                    return True
                 self._select(page)
                 self.reveal(self._control_to_open(page, key), page)
                 return True
@@ -301,36 +289,8 @@ class NgoSenSettingsWindow(QMainWindow):
         # A locked control takes no focus, so the user lands on what unlocks it.
         return page.control_for(locked_by(key, page.value_of) or key)
 
-    def _show_bian_entry(self):
-        """The BiAn page is in the sidebar while anything types BiAn; returns whether it is."""
-        row, _index = self._page_names["bian"]
-        model = page_status.read(self.dbus_handler)
-        if model is None:
-            # fcitx5 is restarting and says nothing about the input method.
-            return not self.sidebar.item(row).isHidden()
-        used = page_status.types_bian(model)
-        self.sidebar.item(row).setHidden(not used)
-        if not used and self.sidebar.currentRow() == row:
-            self.show_page("typing")
-        return used
-
-    def _opens_input_method_instead(self, page):
-        """Leads to the input method for a setting of the BiAn page while that page is hidden."""
-        row, _index = self._page_names["bian"]
-        if self._page_rows.get(page) != row or self._show_bian_entry():
-            return False
-        self.open_setting("InputMethod")
-        return True
-
     def show_page(self, name):
         """Shows the page registered under `name` and returns it."""
-        if name == "bian":
-            # The page shows once BiAn is saved, which waits for a pause after choosing it.
-            if self._save_timer.isActive():
-                self.save_pending()
-            if not self._show_bian_entry():
-                self.open_setting("InputMethod")
-                return self.content_stack.currentWidget()
         row, index = self._page_names[name]
         self.sidebar.setCurrentRow(row)
         widget = self.content_stack.currentWidget()
@@ -413,11 +373,6 @@ class NgoSenSettingsWindow(QMainWindow):
                 open_page=self.show_page,
             )
 
-        def create_bian():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.BIAN)
-
         def create_quick():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
             from ui.pages.macro_editor import MacroEditorPage
@@ -494,17 +449,6 @@ class NgoSenSettingsWindow(QMainWindow):
             return WhatsNewPage(self.open_setting, self.show_page)
 
         self._add_page(_("Typing"), "input-keyboard", (None, create_typing), names=["typing"])
-        self._add_page(
-            _("BiAn typing"),
-            None,
-            (None, create_bian),
-            names=["bian"],
-        )
-        entry = self.sidebar.item(self._page_names["bian"][0])
-        brand.follow_theme(
-            self.sidebar,
-            lambda sidebar: entry.setIcon(brand.symbolic_icon(BIAN_ICON, sidebar.palette())),
-        )
         self._add_page(
             _("Quick typing"),
             ("media-seek-forward", "media-seek-forward-symbolic"),
@@ -644,7 +588,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self.update_reset_button_state()
 
     def _refresh_statuses(self):
-        self._show_bian_entry()
         for page in self._pages:
             if hasattr(page, "read_again") and page.read_again():
                 continue

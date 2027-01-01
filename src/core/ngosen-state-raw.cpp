@@ -79,11 +79,7 @@ namespace ngosen {
         const std::string word = keysInEngine();
         slashWord_             = true;
         slashWordLen_          = static_cast<int>(utf8::length(word)) + 1;
-        // BiAn keeps its open word through a reset between words.
-        if (bian())
-            ResetEngine(bambooEngine_.handle());
-        else
-            EngineResetBetweenWords(bambooEngine_.handle());
+        EngineResetBetweenWords(bambooEngine_.handle());
         oldPreBuffer_.clear();
         hasHistory_ = false;
         if (mode() != Mode::Preedit || word.empty())

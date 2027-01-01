@@ -28,9 +28,6 @@ impl BambooEngine {
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();
-        if let Some(words) = &mut self.bian_words {
-            words.set_offering(on && self.bian_offers_words);
-        }
         if let Some(d) = self.diacritics_mut() {
             d.set_suggesting(on);
         }
@@ -65,10 +62,6 @@ impl BambooEngine {
     /// With English words on, a box left empty gets listed ones. A word kept as English over a
     /// syllable offers that syllable first, and a syllable shown over an English word that word.
     pub fn suggestions(&mut self) -> Vec<String> {
-        if self.bian_open().is_some() {
-            self.suggested = self.bian_suggestions();
-            return self.suggested.clone();
-        }
         // Read before the lists are made, so a forget in between makes them stale.
         let forgets = self.diacritics.as_ref().map_or(0, |d| d.forgets());
         let other = (self.syllable_kept_as_english()).or_else(|| self.english_under_syllable());
@@ -224,16 +217,6 @@ impl BambooEngine {
         self.expands_macros() && self.macro_table.get(&self.macro_word()).is_some()
     }
 
-    /// `pick` with the word written as `text`, which may differ from it only in case. BiAn only.
-    pub fn pick_as(&mut self, i: usize, text: &str) -> bool {
-        let same = (self.suggested.get(i)).is_some_and(|w| w.to_lowercase() == text.to_lowercase());
-        if !same || self.bian_open().is_none() {
-            return false;
-        }
-        self.suggested.clear();
-        self.pick_bian(text)
-    }
-
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
     /// never guessed, and learned with its run as a word typed with marks is. The front end pulls
     /// the commit as after a key. False when there is no such word.
@@ -241,10 +224,6 @@ impl BambooEngine {
         let Some(word) = self.suggested.get(i).cloned() else {
             return false;
         };
-        if self.bian_open().is_some() {
-            self.suggested.clear();
-            return self.pick_bian(&word);
-        }
         let (typed, _) = self.word_in_full();
         // A syllable the dictionary lacks shows its keys, and shows them again when taken back.
         let keys_shown = (self.preedit_text != typed).then(|| self.preedit_text.clone());

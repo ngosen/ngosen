@@ -71,7 +71,6 @@ namespace ngosen {
     }
 
     void TypingState::setEngine() {
-        hideBianBox();
         own_ = ownWanted_;
         bambooEngine_.reset();
         bambooEngine_.reset(newBambooEngine());
@@ -128,7 +127,7 @@ namespace ngosen {
             privateField_ = true;
         }
         syncShortTyping();
-        const uintptr_t wanted = mode() == ngosen::Mode::Off || !guessesHere() || bian() ? 0 : engine_->diacritics();
+        const uintptr_t wanted = mode() == ngosen::Mode::Off || !guessesHere() ? 0 : engine_->diacritics();
         if (wanted != diacritics_) {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
             diacritics_ = wanted;
@@ -139,7 +138,7 @@ namespace ngosen {
         EngineSetDropsExtraKeys(bambooEngine_.handle(), o.dropExtraKeys ? 1 : 0);
         EngineSetPrefersEnglish(bambooEngine_.handle(), o.preferEnglish ? 1 : 0);
         EngineSetFixMisspellings(bambooEngine_.handle(), o.fixMisspellings ? 1 : 0, engine_->ownWords());
-        const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere() && !bian();
+        const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
         EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
             return;
@@ -287,8 +286,6 @@ namespace ngosen {
         };
 
         EngineSetOption(engine, &option);
-        const auto& o = engine_->options();
-        EngineSetBian(engine, static_cast<uint8_t>(std::clamp(o.bianLevel, 1, 4)), o.bianMendTone ? 1 : 0, o.bianWriteY ? 1 : 0);
     }
 
     void TypingState::handlePreeditMode(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -320,7 +317,7 @@ namespace ngosen {
             wordStartReport_ = beforeKey;
         if (startsWord)
             noteTextBeforeWord(beforeKey);
-        if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone && !bian()) {
+        if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
             const std::string        untoned = withoutToneMark(shown);
@@ -357,7 +354,7 @@ namespace ngosen {
                     host_->refreshPreedit();
                     repair = lineRepairFor(pulled.get());
                 }
-                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter, currentSym);
+                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
                 const bool        repairs   = repair && committed == pulled.get();
                 if (repairs)
                     startLineRepair(std::move(*repair));
@@ -375,7 +372,6 @@ namespace ngosen {
             }
         }
         host_->resetPanel();
-        keepBianBox();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
             std::string_view view = preedit.get();
@@ -561,7 +557,7 @@ namespace ngosen {
 
     void TypingState::dropLetterForBackspace() {
         hasHistory_ = true;
-        if (oldPreBuffer_.empty() && !lastWord_.empty() && !bian())
+        if (oldPreBuffer_.empty() && !lastWord_.empty())
             reopenLastWord();
         else
             EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::BackSpace, 0);
@@ -570,17 +566,10 @@ namespace ngosen {
     }
 
     void TypingState::handleSenMode(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        // The field kept the old text, which the engine no longer knows.
-        if (std::exchange(deletionFailed_, false) && bian()) {
-            ResetEngine(bambooEngine_.handle());
-            oldPreBuffer_.clear();
-        }
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
             keyEvent.passToApp();
             return;
         }
-        if (keepShellKey(keyEvent, currentSym))
-            return;
         if (vimOn() && vimState_ != VimState::Insert && readVimKey(keyEvent, currentSym))
             return;
 
@@ -590,7 +579,7 @@ namespace ngosen {
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
                 if (undoSpaceSlipInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
-                    replaceKeysShownAsTyped(keyEvent) || reopenBianWord(keyEvent))
+                    replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -619,7 +608,6 @@ namespace ngosen {
             takeLetterTypedWhileAway();
         if (oldPreBuffer_.empty() && canSendBackspaces())
             reopenWordErasedBackTo(currentSym, keyEvent.states());
-        openCutBianWord(currentSym);
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
             tellHowWordMayEnd(false, currentSym);
@@ -677,7 +665,7 @@ namespace ngosen {
 
     bool TypingState::backspaceIntoKeysShownAsTyped(std::optional<std::string>& edited, std::string& deletedPart, std::string& addedPart) {
         const uintptr_t engine = bambooEngine_.handle();
-        if (oldPreBuffer_.empty() || (EngineShownAsTyped(engine) == 0U && !bian()))
+        if (oldPreBuffer_.empty() || EngineShownAsTyped(engine) == 0U)
             return false;
         ngosen::UniqueCPtr<char> shown(EnginePullPreedit(engine));
         if (!shown || oldPreBuffer_ != shown.get())
@@ -694,11 +682,6 @@ namespace ngosen {
             return true;
         }
         // The field cannot take the edit, so the engine follows what the app shows.
-        if (preedit != appText && bian()) {
-            ResetEngine(engine);
-            oldPreBuffer_.clear();
-            return true;
-        }
         if (preedit != appText)
             EngineRebuildFromText(engine, appText.c_str());
         oldPreBuffer_ = appText;
@@ -707,7 +690,7 @@ namespace ngosen {
 
     bool TypingState::removeToneMark(ngosen::KeyPress& keyEvent) {
         const std::string untoned = withoutToneMark(oldPreBuffer_);
-        if (bian() || untoned == oldPreBuffer_ || !canSendBackspaces() || cursorStaysPast())
+        if (untoned == oldPreBuffer_ || !canSendBackspaces() || cursorStaysPast())
             return false;
 
         std::string deletedPart;
@@ -778,10 +761,6 @@ namespace ngosen {
     }
 
     void TypingState::takeLetterFieldOpenedWith(const ngosen::KeyPress& keyEvent) {
-        if (bian()) {
-            unseenPress_.reset();
-            return;
-        }
         const Field    field     = host_->field();
         const uint64_t keysSince = keyCount_ - unseenPress_->second;
         // AG Grid reports the letter only with the change the next key makes.
@@ -865,10 +844,6 @@ namespace ngosen {
     // Firefox can get both the press and the release of the first key after Alt+Tab before focus-in. The
     // field then holds one letter more, at the cursor it had when it lost focus.
     void TypingState::takeLetterTypedWhileAway() {
-        if (bian()) {
-            leftFields_.clear();
-            return;
-        }
         const Field field = host_->field();
         const auto  was   = std::find_if(leftFields_.begin(), leftFields_.end(), [&](const LeftField& f) { return f.program == field.program; });
         // A key we saw while focus was away was not missed, though a late report may not show it yet.
@@ -896,8 +871,6 @@ namespace ngosen {
     void TypingState::takeLetterCellShows() {
         const auto move = std::move(cellMove_);
         cellMove_.reset();
-        if (bian())
-            return;
         const Field field = host_->field();
         if (keyCount_ != move->first + 1 || !oldPreBuffer_.empty() || field.url || field.password)
             return;
@@ -928,8 +901,6 @@ namespace ngosen {
         std::string committed = std::move(lastWord_);
         std::string dropped   = std::move(droppedWord_);
         lastWord_.clear();
-        if (bian())
-            return false;
         droppedWord_.clear();
         // Taking the word back deletes text, so the app must show it right before the cursor with nothing
         // selected. A late report is fine: a click resets the field, which forgets the word.
@@ -983,9 +954,8 @@ namespace ngosen {
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
-        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_, currentSym);
-        const std::string        shownNext = shownAfterCommit();
-        const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit) + shownNext;
+        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
+        const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit);
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
         ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
         std::string              deletedPart;
@@ -1028,7 +998,7 @@ namespace ngosen {
         hasHistory_ = false;
         // The word is in the field; the run Đoán dấu guesses goes on.
         EngineEndWord(bambooEngine_.handle());
-        oldPreBuffer_ = shownNext;
+        oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
         textBeforeWord_ = std::move(textBefore);
@@ -1276,8 +1246,6 @@ namespace ngosen {
         // A press reaches the app after anything sent before it; a release types nothing.
         if (!keyEvent.isRelease() && !keepsOnlyCommits())
             flushComposedCommit();
-        if (!keyEvent.isRelease() && !isOwnBackspace(keyEvent.sym()))
-            beforeBianKey(keyEvent);
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && !isOwnBackspace(keyEvent.sym()))
             lockedWord_.reset();
         if (!keyEvent.isModifier())
@@ -1341,8 +1309,6 @@ namespace ngosen {
             notePassedLetter(keyEvent, commitsBefore);
         if (typedKey)
             scheduleSlipSearch();
-        if (typedKey && !isOwnBackspace(keyEvent.sym()))
-            noteBianKey(keyEvent);
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;
@@ -1410,9 +1376,7 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        // BiAn changes letters on most words, so a field nothing can delete in would keep half of each.
-        const bool keepsHalves = bian() && field.preedit && !canSendBackspaces();
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !keepsHalves)
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -1422,7 +1386,7 @@ namespace ngosen {
                 return;
         }
         std::string why;
-        bool        toPreedit = keepsHalves || (sendsNoKeys && !canSendBackspaces());
+        bool        toPreedit = sendsNoKeys && !canSendBackspaces();
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();
@@ -2063,14 +2027,13 @@ namespace ngosen {
         if (engine_->options().doubleSpaceToPeriod) {
             bool isSpaceKey = (currentSym == ngosen::key::space || currentSym == ngosen::key::KP_Space);
             if (isSpaceKey && !keyEvent.hasModifier()) {
-                if (isPrevSpace_ && !secondSpaceIsWord_) {
+                if (isPrevSpace_) {
                     keyEvent.accept();
                     handleDoubleSpaceReplacement();
                     isPrevSpace_ = false;
                     return true;
                 }
-                secondSpaceIsWord_ = !isPrevSpace_ && secondSpaceTypesWord();
-                isPrevSpace_       = true;
+                isPrevSpace_ = true;
             } else {
                 isPrevSpace_ = false;
             }
@@ -2334,20 +2297,9 @@ namespace ngosen {
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
-        // A BiAn key often commits more than its own letter, and Firefox resets after that too.
-        const bool  ownKeyCommit = bian() && mode() == ngosen::Mode::Sen && ngosen::monotonicUs() - bianCommitAtUs_ < OwnEditResetUs;
-        const bool  keepRun      = (ownWordEnd && openKeys && *openKeys.get() == 0) || ownKeyCommit;
-        const auto  keptWord     = ownKeyCommit ? oldPreBuffer_ : std::string();
-        std::string offKeys      = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
-        const bool  keepsBianBox = bianBoxShown_ && ownKeyCommit;
+        const bool  keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
+        std::string offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
-        if (keepsBianBox) {
-            bianBoxShown_ = true;
-            keepBianBox();
-            host_->refreshPanel();
-        }
-        if (ownKeyCommit)
-            oldPreBuffer_ = keptWord;
         offKeysAtReset_ = std::move(offKeys);
         lockedWord_     = std::move(locked);
         if (ownCommit) {
@@ -2408,7 +2360,6 @@ namespace ngosen {
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();
-        deletionFailed_ = false;
         // After focus out a forwarded key may reach the window that took focus.
         if (isFocusOut) {
             keepLastWordAtFocusOut();
@@ -2473,7 +2424,6 @@ namespace ngosen {
         if (!isFocusOut && !keepOpenWord && host_->field().frontend == "wayland" && marksEachField())
             resetLetterCheckOnFieldChange();
         shouldCapitalize_ = keepCapitalize;
-        bianBoxShown_     = false;
 
         switch (mode()) {
             case ngosen::Mode::Preedit: {

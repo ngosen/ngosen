@@ -111,8 +111,6 @@ namespace ngosen {
          * @param isFocusOut If true, indicates the reset is due to a focus-out event, which may trigger committing the preedit text.
          */
         void reset(bool isFocusOut = false);
-        // Takes the box for BiAn learners off the panel, for the mode menu or another input method.
-        void hideBianBox();
         // reset() for an app that commits the preedit by itself on a reset or focus out, as IBus clients
         // do with IBUS_ENGINE_PREEDIT_COMMIT: the word is dropped instead of committed a second time.
         void resetAfterAppCommit(bool isFocusOut);
@@ -264,7 +262,6 @@ namespace ngosen {
         bool                                     afterShortcut_    = false;    ///< the last key was a shortcut
         std::optional<std::vector<TerminalRead>> terminalsBeforeKeys_;         ///< When the user's terminals were read, before the first key since focus came in
         std::string                              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
-        bool                                     deletionFailed_      = false; ///< The field still holds the word from before the last replacement
         bool                                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         std::optional<std::string>               textBeforeWord_;              ///< What the field showed before lastWord_, if it showed the word as typed
         uint64_t                                 lastWordAtUs_ = 0;            ///< When lastWord_ was committed
@@ -288,7 +285,6 @@ namespace ngosen {
         std::string              symbolRunShown_; ///< words the run's symbols ended, as committed
         std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
-        bool                     secondSpaceIsWord_     = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
         bool                     afterBackspace_        = false;
@@ -332,10 +328,8 @@ namespace ngosen {
         struct LockedWord {
             std::string keys;
             std::string composed;
-            bool        showsComposed = false;
-            uint64_t    editedAtUs    = 0; ///< when the lock or the last swap went to the app
-            /// Keys and text of the other words BiAn may give back, each tried once the last is taken back.
-            std::vector<std::pair<std::string, std::string>> others;
+            bool        showsComposed;
+            uint64_t    editedAtUs = 0; ///< when the lock or the last swap went to the app
         };
         std::optional<LockedWord>      lockedWord_; ///< the word just locked, which another tap swaps between its two forms
         std::unique_ptr<ngosen::Timer> lock_swap_timer_;
@@ -669,7 +663,6 @@ namespace ngosen {
         void                           noteKeyReturn();
         void                           stopPacingAfterClick();
         void                           dropTextAfterFocusLoss();
-        void                           dropFailedDeletion(bool fromTimer);
         void                           dropReplacementText(const char* reason);
         bool                           queueTypedKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         std::unique_ptr<ngosen::Timer> held_backspace_timer_;
@@ -1475,7 +1468,7 @@ namespace ngosen {
             std::string text;   ///< what replaces before and the commit
         };
         // The changes Đoán dấu made at this key, when the field still shows before and wordInField after it.
-        std::optional<GuessedCommit> takeGuess(const std::string& commit, const std::string& wordInField, uint32_t sym);
+        std::optional<GuessedCommit> takeGuess(const std::string& commit, const std::string& wordInField);
         bool                         fieldShowsGuessed(const std::string& before, const std::string& wordInField) const;
         bool                         followsLetterInField(const std::string& typed) const;
         bool                         guessesHere() const;
@@ -1497,7 +1490,7 @@ namespace ngosen {
         bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
-        std::string commitGuessInPreedit(const std::string& text, bool keyTaken, uint32_t sym);
+        std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
         // The engine finished a word: send what differs from the text already typed.
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook);
         // The field reports no text where the word stood, as after a click on another cell.
@@ -1583,51 +1576,7 @@ namespace ngosen {
         void commitComposedPreedit(const std::string& composed);
         void swapLockedWord();
         void swapLockedWordSoon();
-
-        // BiAn (ngosen-state-bian.cpp).
-        bool                           bian() const;
-        std::string                    shownAfterCommit() const; ///< The Space BiAn shows after a word, which the next key may still take the place of
-        bool                           bianWordsInField(const std::string& words) const;
-        std::string                    openBianWordAgain(std::string& deletedPart, std::string& addedPart);
-        bool                           reopenBianWord(ngosen::KeyPress& keyEvent);
-        void                           openCutBianWord(uint32_t sym);
-        void                           forgetBianWordsOfOtherField();
-        std::optional<LockedWord>      keptEnglish() const;
-        void                           swapBianWords();
-        void                           goOnAsTyped(const std::string& keys);
-        void                           noteBianSwap(LockedWord& word);
-        void                           swapBianWordsOnceTyped();
-        void                           typeTelexWord();
-        bool                           secondSpaceTypesWord() const;
-        void                           beforeBianKey(const ngosen::KeyPress& keyEvent);
-        bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
-        void                           showBianBox(const std::string& hints);
-        void                           keepBianBox();
-        void                           noteBianKey(const ngosen::KeyPress& keyEvent);
-        void                           remindShorterWay();
-        std::string                    bianKeysToPress(const std::string& keys) const;
-        std::string                    bianHintText() const;
-        void                           followShellPrompt(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
-        bool                           keepShellKey(ngosen::KeyPress& keyEvent, uint32_t sym);
-        bool                           startVietnameseAtPrompt();
-        std::unique_ptr<ngosen::Timer> shellPromptTimer_;
-        bool                           replaysShellKey(const KeyEntry& key);
-        bool                           shellLine_ = false;      ///< Keys go on as typed until one that is not text
-        std::string                    lineTerminal_;           ///< Where shellLine_ or vietnameseLine_ is
-        bool                           shellReplay_    = false; ///< So do those waiting for a replacement
-        bool                           vietnameseLine_ = false; ///< Ctrl asked for Vietnamese at the prompt, until Enter
-        std::unique_ptr<ngosen::Timer> bianHintTimer_;
-        bool                           bianBoxShown_ = false;
-        std::string                    bianBoxText_;
-        std::string                    bianReminder_;              ///< The shorter way of the last word, until the next one ends
-        std::map<std::string, int>     bianReminded_;              ///< How often each shorter way was shown
-        bool                           bianKeysOpen_      = false; ///< A word was open after the last key
-        bool                           bianBackspaceHeld_ = false;
-        uint64_t                       bianBackspaceAtUs_ = 0;
-        uint64_t                       bianKeyAtUs_       = 0;
-        bool                           bianFieldUnsure_   = false; // focus came back, maybe to another field
-        uint64_t                       bianCommitAtUs_    = 0;     ///< When text was last committed
-        void                           runDueLockSwap();
+        void runDueLockSwap();
         // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.
         void revertChangedWordsSoon();
         void revertChangedWords();

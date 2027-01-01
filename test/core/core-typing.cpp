@@ -4181,6 +4181,29 @@ namespace {
         ngosen::test::AppQuirks dropping = bouncing;
         dropping.dropsCommitNumber       = 1;
         expect("stray key after a lost commit", runIn(field, dropping, "nguoiw", 'f', 3, " ", false), "ngf ");
+        // The page takes the letter while focus is away, so the first report after the bounce is the first to show it.
+        {
+            FakeResources resources;
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const auto typeText = [&](const std::string& typed) {
+                for (const char c : typed) {
+                    app->type(static_cast<uint32_t>(c));
+                    loop.pump(150);
+                }
+            };
+            typeText("tiee");
+            app->leaveFocus(3);
+            app->pageTakesKeyUnreported('n', "n");
+            loop.pump(60);
+            typeText("gs ");
+            check(app->text() == "tiếng ", "stray key: taken while focus is away", app->text());
+        }
         // A release that is not a stray key still opens the next cell with its letter.
         {
             FakeResources resources;

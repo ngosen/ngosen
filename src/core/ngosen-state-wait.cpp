@@ -964,6 +964,7 @@ namespace ngosen {
         if (!checkWordAfterBounce_ || is_deleting_.load(std::memory_order_acquire) || deferred_commit_.pending || unreportedCommitLength_ > 0)
             return false;
         // A page can take a letter while focus is away; the next key joins it to the word.
+        noteStrayReport();
         if (reportTrailsFirstWord(s) || strayStillShown())
             return false;
         reportShortOfWord_ = !oldPreBuffer_.empty() && reportShortOfWord(s);

@@ -324,6 +324,13 @@ impl BambooEngine {
             return Vec::new();
         };
         let keys = keys.to_owned();
+        // A client shows the words the tone keys end in the same place.
+        if self
+            .bian_hints()
+            .is_some_and(|hints| !hints.ends.is_empty())
+        {
+            return Vec::new();
+        }
         let lower = keys.to_lowercase();
         let offered = english_lists::offers(&lower)
             .take(SUGGESTIONS)

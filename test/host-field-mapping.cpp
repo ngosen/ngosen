@@ -93,6 +93,9 @@ namespace {
         check("an app on its own IBus connection still gets keys", sendsKeys("chromium", "ibus", &drops));
         check("fcitx5's own GTK module still gets keys", sendsKeys("gnome-shell", "dbus", &drops));
         check("without a host flag apps get keys", sendsKeys("gnome-shell", "ibus", nullptr));
+        TestInputContext named(&testInstance.instance, "org.mozilla.firefox.desktop", "ibus");
+        check("an app fcitx5 names for a dropping GNOME Shell is sent no keys",
+              ngosen::FcitxHost(&named, &testInstance.instance, &drops, nullptr, nullptr, true).field().sendsNoKeys);
         drops = false;
         check("a GNOME Shell that keeps keys gets them", sendsKeys("gnome-shell", "ibus", &drops));
     }

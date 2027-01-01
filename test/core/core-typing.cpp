@@ -9935,6 +9935,13 @@ namespace {
             check(countHaving(joinedLines, "method=forwarded backspaces wait=copy") == 0, name + ": no wait for a copy that stays wrong", join(joinedLines));
         }
 
+        FakeResources markResources;
+        markResources.mutableOptions().backspaceRemovesTone = true;
+        reports.locksOn                                     = false;
+        const std::vector<uint32_t> markKeys                = {'l', 'a', 's', ngosen::key::BackSpace, ' '};
+        const auto                  markRun                 = ngosen::test::typeInAppTraced(markResources, forwarding, reports, markKeys, std::vector<int>(markKeys.size(), 150));
+        check(markRun.text == "la chào", "text after the cursor in Firefox that takes backspaces: Backspace removes the tone mark", markRun.text);
+
         // Other apps take the two in one turn, so the word shows no gap.
         ngosen::test::AppQuirks chromium = firefox;
         chromium.cursorStaysPastEdit     = false;

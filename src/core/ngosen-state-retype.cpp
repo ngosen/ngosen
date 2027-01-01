@@ -237,7 +237,7 @@ namespace ngosen {
 
     bool TypingState::replaceRetyped(const std::string& from, const std::string& to) {
         // A deletion would start from that cursor, so the word stays as the app shows it.
-        if (cursorStaysPast()) {
+        if (cursorPastBlocksEdit()) {
             NGOSEN_INFO("Leave the word as it is" + loggedField(host_->field()) + ": the app's cursor is past its last commit");
             return false;
         }

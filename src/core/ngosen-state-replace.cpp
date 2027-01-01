@@ -925,8 +925,12 @@ namespace ngosen {
     }
 
     // A deletion would start from that cursor, and only a key moves it.
+    bool TypingState::cursorPastBlocksEdit() const {
+        return cursorStaysPast() && !backspacesReachApp();
+    }
+
     bool TypingState::keepsWordRawWhileCursorPast() {
-        if (!cursorStaysPast() || backspacesReachApp())
+        if (!cursorPastBlocksEdit())
             return false;
         keepWordRaw("the app's cursor is past its last commit");
         return true;

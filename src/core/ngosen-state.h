@@ -1105,6 +1105,7 @@ namespace ngosen {
         bool keepsWordRawWhileCursorPast();
         // Backspaces erase at the app's real cursor, wherever it reports it.
         bool backspacesReachApp() const;
+        bool cursorPastBlocksEdit() const;
         bool copyShowsWordAfterCursor(const std::string& deletedPart) const;
         bool wordMissesPassedLetter(std::string& shownWord) const;
         bool passesKeyWhileCursorPast(ngosen::KeyPress& keyEvent, uint32_t sym);

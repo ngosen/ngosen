@@ -26,6 +26,9 @@ pub(super) const TONE_KEYS: &str = "sfrxj";
 
 const CLOSING: &str = ",.;:!?)]}/…";
 
+/// A letter on its own right next to these is a letter, as in `C++`, `R&D` and `km/h`.
+const JOINING: &str = "+#&=_@\\*^-/";
+
 /// The word before, on the other side of a Space.
 #[derive(Clone, Copy, Default)]
 struct Before {
@@ -1207,6 +1210,10 @@ impl Typing {
             }
             return step;
         }
+        if self.is_lone_letter(c) {
+            let keys = self.keys.clone();
+            return self.end_english(c, self.run().len(), &keys, ending);
+        }
         if c == Some(' ') && (self.keys.is_empty() || ending.is_some()) {
             return self.end_with_space(ending);
         }
@@ -1249,6 +1256,21 @@ impl Typing {
             commit,
             change: None,
         }
+    }
+
+    /// Whether the open word is one letter with a mark that joins it to what is next to it.
+    fn is_lone_letter(&self, c: Option<char>) -> bool {
+        if self.keys.len() != 1 || self.reopened.is_some() {
+            return false;
+        }
+        // `O'Brien`, but a small letter there may end a quote.
+        let capital = self.keys.starts_with(|c: char| c.is_ascii_uppercase());
+        let goes_on = c.is_some_and(|c| JOINING.contains(c) || c == '\'' && capital);
+        let after = (self.ended.last())
+            .filter(|_| self.space == Space::None)
+            .map_or("", |word| word.after.as_str());
+        let joined = after.ends_with(|c| JOINING.contains(c) || c == '\'');
+        goes_on || joined && !after.contains(char::is_whitespace)
     }
 
     /// The Space already shown, less where `c` takes its place: a Space typed is that one, and

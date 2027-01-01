@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <iterator>
 #include <utility>
 
 namespace ngosen {
@@ -85,13 +86,16 @@ namespace ngosen {
     }
 
     void TerminalReadWatch::watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
-        // One closed since may have left its number to a new one.
         collect(nowUs);
-        if (fd_ < 0)
-            return;
-        for (const auto& terminal : terminals)
-            if (std::none_of(watched_.begin(), watched_.end(), [&](const auto& watched) { return watched.second.path == terminal.path; }))
-                watch(terminal.path, nowUs + UnsureUs); // its earlier reads went unnoticed
+        for (const auto& terminal : terminals) {
+            // The same number again when it is watched already, but another for a new terminal at a closed one's path.
+            const int id = inotify_add_watch(fd_, terminal.path.c_str(), IN_ACCESS);
+            if (id < 0 || watched_.count(id) != 0)
+                continue;
+            for (auto old = watched_.begin(); old != watched_.end();)
+                old = old->second.path == terminal.path ? watched_.erase(old) : std::next(old);
+            watched_[id] = {terminal.path, std::nullopt, nowUs + UnsureUs}; // its earlier reads went unnoticed
+        }
     }
 
     std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {

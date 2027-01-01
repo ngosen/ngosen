@@ -114,6 +114,7 @@ namespace ngosen {
                 commitBuffer();
                 leaveVim();
             }
+            slashWord_ = false;
             ResetEngine(engine);
             oldPreBuffer_.clear();
             lastWord_.clear();

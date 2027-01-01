@@ -162,6 +162,7 @@ namespace {
         at("ww\n{n}{w}x {q}ww ddas", "ww\nx ww ddas", "back at a shell kept in English", {.english = {"bash"}});
         at("a \n{n}wdd{x} vieetj ", "a \nwdd việt ", "nvim's process goes on as opencode");
         at("{e}jj{u}ddaays ", "jjđấy ", "a switch not told of");
+        at("{e}/ww\n{o}uwowcs gif ", "/ww\nước gì ", "a search in nvim before opencode");
         at("{f}/usr/test ", "/usr/test ", "a path as the first word");
         at("{i}tieengs vieetj{r}", "tiếng việt", "words typed while in English");
         at("{i}ls{e}{v}ww", "lsww", "to nvim while in English");

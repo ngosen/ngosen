@@ -35,6 +35,8 @@ namespace ngosen {
 
     // A shell command line that starts Vim, such as "nvim notes.md" or "sudo vim /etc/hosts".
     bool startsVim(std::string_view shellLine);
+    // A program by the name of its file, which may be one build of Vim, such as vim.basic.
+    bool isVim(std::string_view program);
 
     // A Vim command line, with its ":", that exits Vim, such as ":wq".
     bool quitsVim(std::string_view commandLine);

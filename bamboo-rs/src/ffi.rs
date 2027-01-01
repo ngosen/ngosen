@@ -898,7 +898,7 @@ pub extern "C" fn EngineSetCorrecting(engine: usize, on: u8) {
 /// Whether the field is a shell's command line, where chat abbreviations expand only at Space.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetInShell(engine: usize, on: u8) {
-    handles::with_engine(engine, |e| e.in_shell = on != 0);
+    handles::with_engine(engine, |e| e.set_in_shell(on != 0));
 }
 
 /// Whether a dot or a colon goes on an address or a file name instead of ending a sentence.
@@ -912,9 +912,9 @@ pub extern "C" fn EngineSetDotJoinsWords(engine: usize, on: u8) {
 pub extern "C" fn EngineSetShellFixing(engine: usize, handle: usize) {
     let store = handles::diacritics(handle);
     handles::with_engine(engine, |e| {
-        e.shell_learning = store.as_ref().map(|store| Arc::clone(&store.learning));
-        e.shell_fixing = store.map(|store| Arc::clone(&store.dictionary));
-        e.shell_context.clear();
+        e.set_shell_fixing(
+            store.map(|store| (Arc::clone(&store.dictionary), Arc::clone(&store.learning))),
+        );
     });
 }
 

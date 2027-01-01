@@ -3529,6 +3529,12 @@ namespace {
             const bool sen = mode == ngosen::Mode::Sen;
             text           = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == (sen ? "không " : "ko "), "chat shorthand: in a terminal when asked to, in Sen only" + name, text);
+            text = typeGuessingInApp(konsole, mode, "ls foo.ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == "ls foo.ko ", "chat shorthand: a file name in a terminal keeps its end" + name, text);
+            text = typeGuessingInApp(konsole, mode, "ls foo.ko \b ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == "ls foo.ko ", "chat shorthand: a file name reopened in a terminal keeps its end" + name, text);
+            text = typeGuessingInApp(konsole, mode, "ls .\bko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == (sen ? "ls không " : "ls ko "), "chat shorthand: expands once the dot before it is erased" + name, text);
             text = typeGuessingInApp(konsole, mode, "ko \b.", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
             // A command line takes punctuation, Enter and commands of the same name as they are.
@@ -10578,6 +10584,130 @@ namespace {
         check(countHaving(lines, "caret step back due") == 0, "a shortcut that moves the caret is not the app stepping back", join(lines));
     }
 
+    // The step back can come while an edit waits for a late copy, with no backspace sent yet.
+    void testStepBackDuringCopyWaitIsTheApps() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field             = makeField("ibus", true, "antigravity-ide");
+        field.relayedByShell    = true;
+        const std::string typed = "tieengs vieetj chuwx ";
+        FakeResources     resources;
+        const auto        run = ngosen::test::typeInAppTraced(resources, field, {.reportDelayMs = 40, .leavesCaretOneBack = true, .caretBackAfterMs = 70}, keysOf(typed),
+                                                              std::vector<int>(typed.size(), 100));
+        check(run.text == "tiếng việt chữ ", "a caret step back during a copy wait is the app's", run.text);
+    }
+
+    // Once our backspaces have shown, a step back before their commit is the app's.
+    void testStepBackAfterBackspacesShowedIsTheApps() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field             = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell    = true;
+        const std::string typed = "a tieengs ";
+        FakeResources     resources;
+        const auto        run =
+            ngosen::test::typeInAppTraced(resources, field, {.lagMs = 15, .leavesCaretOneBack = true, .caretBackAfterMs = 70}, keysOf(typed), std::vector<int>(typed.size(), 31));
+        check(run.text == "a tiếng ", "a caret step back after our backspaces showed is the app's", run.text);
+    }
+
+    // Backspaces that land late leave time for the app's own step back.
+    void testStepBackBeforeLateBackspacesIsTheApps(const ngosen::test::AppQuirks& quirks, int gapMs, const std::string& typed = "nhays chuwx vieetj ",
+                                                   const std::string& want = "nháy chữ việt ", const char* program = "google-chrome.desktop") {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field          = makeField("ibus", true, program);
+        field.relayedByShell = true;
+        field.appNameCurrent = true;
+        FakeResources resources;
+        const auto    run = ngosen::test::typeInAppTraced(resources, field, quirks, keysOf(typed), std::vector<int>(typed.size(), gapMs));
+        check(run.text == want, "a caret step back before late backspaces land is the app's", run.text);
+    }
+
+    // The same step back once the letter is gone comes from the app, and it drops a deletion through the text then.
+    void testStepBackAfterShownBackspaceTeaches() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell = true;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<FakeHost>(loop, field);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        const auto          report = [&](const std::string& text, unsigned int cursor) {
+            loop.pump(8);
+            host->setSurrounding(text + "\n\n", cursor);
+            state.surroundingUpdated();
+        };
+        const auto type = [&](char letter, const std::string& text, unsigned int cursor) {
+            press(state, static_cast<uint32_t>(letter));
+            report(text, cursor);
+            loop.pump(80);
+        };
+        type('t', "t", 1);
+        type('i', "ti", 2);
+        loop.pump(40);
+        type('e', "tie", 3);
+        press(state, 'e');
+        const size_t probes = host->forwarded().size();
+        report("ti", 2);
+        // The commit still waits its shortest time, as GNOME has not named the app for long.
+        host->setSurrounding("ti\n\n", 1);
+        state.surroundingUpdated();
+        loop.pump(20);
+        report("tiê", 3);
+        loop.pump(60);
+        type('n', "tiên", 4);
+        type('g', "tiêng", 5);
+        press(state, 's');
+        check(host->forwarded().size() > probes && host->deletes().empty(), "a step back after the letter is gone is the app's", std::to_string(host->deletes().size()));
+    }
+
+    // Facebook's post box in Chrome on GNOME shows each of our backspaces as the caret moving back, then as the
+    // letter gone.
+    void testStepBackFromOurBackspaceTeachesNothing(int pauseMs) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field field          = makeField("ibus", true, "google-chrome.desktop");
+        field.relayedByShell = true;
+        field.appNameCurrent = true;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<FakeHost>(loop, field);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        const auto          report = [&](const std::string& text, unsigned int cursor) {
+            loop.pump(8);
+            host->setSurrounding(text + "\n\n", cursor);
+            state.surroundingUpdated();
+        };
+        const auto type = [&](char letter, const std::string& text, unsigned int cursor) {
+            press(state, static_cast<uint32_t>(letter));
+            report(text, cursor);
+            loop.pump(30);
+        };
+        type('t', "t", 1);
+        type('i', "ti", 2);
+        loop.pump(pauseMs);
+        type('e', "tie", 3);
+        press(state, 'e');
+        const size_t probes = host->forwarded().size();
+        report("tie", 2);
+        report("ti", 2);
+        loop.pump(20);
+        report("tiê", 3);
+        loop.pump(20);
+        // Without a pause before the edit, one after it clears the doubt that quick typing leaves.
+        if (pauseMs == 0)
+            loop.pump(100);
+        type('n', "tiên", 4);
+        type('g', "tiêng", 5);
+        press(state, 's');
+        check(probes > 0, "a web box takes backspaces for its first edit", std::to_string(probes));
+        check(host->forwarded().size() == probes && host->deletes().size() == 1, "the caret moving back over our backspace is not the app stepping back",
+              std::to_string(host->forwarded().size() - probes) + " more backspaces");
+    }
+
     // A field whose copy never catches up stops waiting after two waits in a row run out, until focus moves on.
     void testCopyWaitsRunOutPerField() {
         realMode = ngosen::Mode::Sen;
@@ -12380,6 +12510,18 @@ int main() {
     testReportRequestIsNotInput();
     testNoCopyWaitForBackspaceField();
     testChromiumAddressBarUnderGnome();
+    testStepBackDuringCopyWaitIsTheApps();
+    testStepBackAfterBackspacesShowedIsTheApps();
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 25, .backspaceLagMs = 70, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 20);
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .lagMs = 60, .backspaceLagMs = 20, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 40);
+    // The letter and the step back can come in one report.
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 70, .backspaceLagMs = 45, .leavesCaretOneBack = true, .caretBackAfterMs = 37}, 160, "tiee ddaay", "tiee đây");
+    // So can the end of one edit, the next letter and its step back.
+    testStepBackBeforeLateBackspacesIsTheApps({.reportDelayMs = 120, .lagMs = 60, .backspaceLagMs = 45, .leavesCaretOneBack = true, .caretBackAfterMs = 15}, 85,
+                                              "nhays chuwx vieetj ", "nháy chữ việt ", "antigravity-ide");
+    testStepBackAfterShownBackspaceTeaches();
+    testStepBackFromOurBackspaceTeachesNothing(40);
+    testStepBackFromOurBackspaceTeachesNothing(0);
     testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();

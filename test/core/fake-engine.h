@@ -9,9 +9,13 @@
 #include "ngosen-key.h"
 #include "ngosen-keysym.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <map>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ngosen::test {
@@ -104,7 +108,40 @@ namespace ngosen::test {
             comparedRead = before.at(0).readAt;
             return lineEditorTakesKeys;
         }
-        bool seesClicksIn(const Field& /*field*/) const override {
+        std::set<std::string> takeTerminalReads() override {
+            terminalsRead.erase(unwatched);
+            return std::exchange(terminalsRead, {});
+        }
+        std::optional<std::map<std::string, Foreground>> terminalPrograms(uint64_t /*untilUs*/) override {
+            ++looksAtPrograms;
+            unwatched.clear();
+            return programs;
+        }
+        bool terminalIsInput(int process) const override {
+            return pipedProcesses.count(process) == 0;
+        }
+        bool watchNewTerminals() override {
+            return !std::exchange(unwatched, {}).empty();
+        }
+        int terminalForegroundGroup(int session) const override {
+            for (const auto& [path, foreground] : programs)
+                if (foreground.session == session)
+                    return foreground.group;
+            return 0;
+        }
+        bool terminalProgramRuns(int process, const std::string& name) const override {
+            return std::any_of(programs.begin(), programs.end(), [&](const auto& terminal) {
+                const auto& processes = terminal.second.processes;
+                const auto  found     = std::find(processes.begin(), processes.end(), process);
+                return found != processes.end() && terminal.second.programs.at(static_cast<size_t>(found - processes.begin())) == name;
+            });
+        }
+        std::set<std::string>             terminalsRead;  ///< the test adds each terminal read
+        std::set<int>                     pipedProcesses; ///< read no terminal
+        std::string                       unwatched;      ///< opened since the last look, so its reads go unnoticed
+        std::map<std::string, Foreground> programs;
+        mutable int                       looksAtPrograms = 0;
+        bool                              seesClicksIn(const Field& /*field*/) const override {
             return seesClicks;
         }
         bool                terminalHidesInput   = false;

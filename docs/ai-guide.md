@@ -70,11 +70,17 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 | `e` | Tắt (OFF) | Types English in this app only, for example a game or a code editor. |
 | `v` | Vim mode: tắt/bật (hidden until turned on) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
 | `l` | Ký hiệu LaTeX: tắt/bật (hidden until turned on) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
+| `p` | Tắt tiếng Việt trong nvim / Gõ lại tiếng Việt trong nvim (in a terminal, named after the program) | That program gets every key as typed, in every terminal; others in the same window still take Vietnamese. |
 | `` ` `` | Gõ `` ` `` | Types the `` ` `` character itself. |
 
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
 closes it; any other key closes it and is typed. "Phím tắt menu chế độ gõ" (Mode Menu Hotkey) is under
 "Phím" (Keys) on "Theo từng app" (Per app). The keys inside the menu and its order are fixed.
+
+`p` shows only when Ngó Sen knows which program the last key went to, so type a few letters there first. It sees no
+program run over ssh or as another user. In a program turned off this way `` ` `` types itself, and the
+English/Vietnamese switch key opens the menu to turn it on again. In "Gạch chân" (Preedit) the first word after
+coming from such a program may stay as typed.
 
 `t`, `v` and `l` are hidden on a new install. To use one, turn it on for the app on "Theo từng app" (Per app)
 in the settings window. They stay shown for people who upgraded, and an item already on in an app

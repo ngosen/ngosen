@@ -402,9 +402,9 @@ namespace {
 
     // Words typed are learned in an app, and in a terminal only those a tap gave back.
     void testLearnsWords() {
-        const auto folder = std::filesystem::temp_directory_path() / ("ngosen-core-bian-" + std::to_string(getpid()));
+        const auto folder   = std::filesystem::temp_directory_path() / ("ngosen-core-bian-" + std::to_string(getpid()));
         const App  terminal = apps()[3];
-        const auto learns = [&folder](const App& kind, const std::string& keys) {
+        const auto learns   = [&folder](const App& kind, const std::string& keys) {
             std::filesystem::create_directories(folder);
             FakeResources resources;
             resources.mutableOptions().inputMethod = "BiAn";

@@ -920,9 +920,13 @@ namespace ngosen {
         oldPreBuffer_.clear();
     }
 
-    // A deletion would start from that cursor, and nothing the input method sends can move it.
+    bool TypingState::backspacesReachApp() const {
+        return ngosen::forwardsBackspaces(host_->field()) && !deletesOnlyThroughSurrounding();
+    }
+
+    // A deletion would start from that cursor, and only a key moves it.
     bool TypingState::keepsWordRawWhileCursorPast() {
-        if (!cursorStaysPast())
+        if (!cursorStaysPast() || backspacesReachApp())
             return false;
         keepWordRaw("the app's cursor is past its last commit");
         return true;
@@ -1125,6 +1129,10 @@ namespace ngosen {
             notePath("surrounding", "the field stopped declaring its text after our edit");
             return true;
         }
+        if (cursorStaysPast()) {
+            notePath("backspaces", "the app's cursor is past its last commit");
+            return false;
+        }
         if (host_->field().surroundingText) {
             unsigned int chars = 0;
             const auto   fails = surroundingPathFails(surrounding, chars);
@@ -1223,7 +1231,7 @@ namespace ngosen {
             return deletion.wrongBytes || deletion.behind || (deletion.match == SurroundingDeletion::Match::OldTail && reportsItsEdits()) ? CopyWait::Yes : CopyWait::No;
         // These go to backspaces whatever the copy shows, so waiting for it gains nothing.
         const Field field = host_->field();
-        if (keepsOnlyCommits() || surroundingUntrusted() || fieldBounces_ > 0 || pageHidesBackspaces() || field.url ||
+        if (keepsOnlyCommits() || cursorStaysPast() || surroundingUntrusted() || fieldBounces_ > 0 || pageHidesBackspaces() || field.url ||
             (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
             return CopyWait::No;
         // Backspaces are there to fall back on, and a field that leaves checks unanswered would only
@@ -1353,17 +1361,17 @@ namespace ngosen {
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-(count + extraBeforeCursor), static_cast<unsigned int>(count + extraBeforeCursor));
         NGOSEN_INFO("Delete using surrounding text");
-        // Firefox's cursor stays one past the real one when a deletion and a commit of the same length
-        // arrive together, and the next deletion then takes what follows the word. It shows only the
-        // current line, so a line below cannot be told from the end of the text. An address bar keeps its
-        // autocompletion unless the commit comes in the deletion's turn.
+        // Firefox's cursor can stay past the real one when a deletion and a commit arrive together, and the
+        // next deletion then takes what follows the word, so they go apart unless backspaces can do that one.
+        // An address bar keeps its autocompletion unless the commit comes in the deletion's turn.
         uint64_t holdUs = 0;
         if (!(retype + pending_commit_string_).empty()) {
             const Field field = host_->field();
             // A just-emptied Messenger composer drops a commit sent with the deletion.
             const bool messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
             const bool clearsCompletion = extraBeforeCursor != 0;
-            const bool joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
+            const bool cursorRecovers   = !ngosen::leavesCursorPastJoinedEdit(field) || backspacesReachApp();
+            const bool joins            = ngosen::takesJoinedEdit(field) && cursorRecovers && !clearsCompletion && !messengerFirst;
             if (ngosen::keepsLastEditPerTurn(field) && joins) {
                 NGOSEN_INFO("Join the deletion and the commit for " + field.program);
                 engine_->recorder().add("join", "");

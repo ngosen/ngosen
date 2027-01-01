@@ -152,7 +152,12 @@ namespace {
         for (const char* program : {"chromium_chromium.desktop", "google-chrome.desktop", "thunderbird_thunderbird.desktop", "code.desktop", "org.gnome.TextEditor.desktop"})
             check(std::string(program) + " takes a joined edit", ngosen::takesJoinedEdit(relayed(program)));
         for (const char* program : {"firefox_firefox.desktop", "firefox-esr.desktop", "org.mozilla.firefox.desktop", "zen.desktop", "app.zen_browser.zen.desktop",
-                                    "io.gitlab.librewolf-community.desktop", "gnome-shell", "gnome-shell-overview", "ctx_0x1234"})
+                                    "io.gitlab.librewolf-community.desktop"}) {
+            check(std::string(program) + " takes a joined edit", ngosen::takesJoinedEdit(relayed(program)));
+            check(std::string(program) + " can keep its cursor past it", ngosen::leavesCursorPastJoinedEdit(relayed(program)));
+        }
+        check("Chromium leaves its cursor right", !ngosen::leavesCursorPastJoinedEdit(relayed("chromium_chromium.desktop")));
+        for (const char* program : {"gnome-shell", "gnome-shell-overview", "ctx_0x1234"})
             check(std::string(program) + " keeps the edit split", !ngosen::takesJoinedEdit(relayed(program)));
         ngosen::Field stale  = relayed("chromium_chromium.desktop");
         stale.appNameCurrent = false;

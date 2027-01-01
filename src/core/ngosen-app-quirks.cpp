@@ -273,7 +273,11 @@ namespace ngosen {
 
     // An app with no name of its own could be Firefox, as could a name left over from the window before.
     bool takesJoinedEdit(const Field& field) {
-        return field.appNameCurrent && !namesNoApp(field) && !isGnomeSearch(field) && !isStartsWith(field.program, "ctx_") && !isFirefoxFamily(appName(field));
+        return field.appNameCurrent && !namesNoApp(field) && !isGnomeSearch(field) && !isStartsWith(field.program, "ctx_");
+    }
+
+    bool leavesCursorPastJoinedEdit(const Field& field) {
+        return isFirefoxFamily(appName(field));
     }
 
     // With its extension off, GNOME Shell relays every app under its own name.

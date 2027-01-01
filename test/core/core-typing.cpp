@@ -9793,7 +9793,7 @@ namespace {
         const auto    lockedRun = ngosen::test::typeInAppTraced(lockedResources, field, locked, rollKeys, rollGaps);
         check(lockedRun.text == "á áchào", "busy page, locks on: replayed text after a cursor past the commit", lockedRun.text);
 
-        // An Enter forwarded from the replay ends the word as typed, without the macro's deletion.
+        // A field that takes backspaces has them erase the word instead, before the Enter.
         Field forwarding                  = makeField("ibus", true);
         forwarding.program                = "gnome-shell";
         ngosen::test::AppQuirks enterBusy = busy;
@@ -9804,7 +9804,7 @@ namespace {
         enterResources.setMacros({{"á", "hello"}});
         const std::vector<uint32_t> enterKeys = {'a', 's', ngosen::key::Return};
         const auto                  enterRun  = ngosen::test::typeInAppTraced(enterResources, forwarding, enterBusy, enterKeys, {150, 15, 150});
-        check(enterRun.text == "á\ná chào", "busy page: a replayed Enter after a cursor past the commit", enterRun.text);
+        check(enterRun.text == "hello\ná chào", "busy page: a replayed Enter after a cursor past the commit", enterRun.text);
 
         // A key outside the word can start an edit of its own, so it goes to the app too.
         FakeResources spaceResources;
@@ -9901,7 +9901,7 @@ namespace {
         const auto run  = ngosen::test::typeInAppTraced(resources, field, firefox, keys, std::vector<int>(keys.size(), 150));
         check(run.text == "ngữ chào", "text after the cursor: the deletion and the commit go apart", run.text);
 
-        // Firefox named by GNOME Shell still gets them apart.
+        // Firefox named by GNOME Shell gets them apart while it takes no backspaces.
         Field named           = surroundingOnlyField();
         named.program         = "firefox_firefox.desktop";
         named.reportedProgram = "gnome-shell";
@@ -9913,6 +9913,27 @@ namespace {
         ngosen::test::captureLog(false);
         check(namedRun.text == "ngữ chào", "text after the cursor in named Firefox: the word types right", namedRun.text);
         check(countHaving(namedLines, "Join the deletion and the commit") == 0, "text after the cursor in named Firefox: the edits go apart", join(namedLines));
+
+        // With backspaces to erase past its cursor, Firefox takes them in one turn too.
+        Field forwarding                = named;
+        forwarding.sendsNoKeys          = false;
+        ngosen::test::AppQuirks reports = firefox;
+        reports.dropsForwardedKeys      = false;
+        reports.reportsCursorPastEdit   = true;
+        for (const bool locks : {false, true}) {
+            reports.locksOn     = locks;
+            const auto    twice = keysOf("nguwxs tieengs ");
+            FakeResources joinedResources;
+            ngosen::test::captureLog(true);
+            const auto joinedRun   = ngosen::test::typeInAppTraced(joinedResources, forwarding, reports, twice, std::vector<int>(twice.size(), 150));
+            const auto joinedLines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            const std::string name = std::string("text after the cursor in Firefox that takes backspaces") + (locks ? ", locks on" : "");
+            check(joinedRun.text == "ngứ tiếng chào", name + ": the words type right", joinedRun.text);
+            check(countHaving(joinedLines, "Join the deletion and the commit") >= 2, name + ": the edits go out joined", join(joinedLines));
+            check(countHaving(joinedLines, "Path changed to backspaces") >= 1, name + ": an edit past the cursor uses backspaces", join(joinedLines));
+            check(countHaving(joinedLines, "method=forwarded backspaces wait=copy") == 0, name + ": no wait for a copy that stays wrong", join(joinedLines));
+        }
 
         // Other apps take the two in one turn, so the word shows no gap.
         ngosen::test::AppQuirks chromium = firefox;

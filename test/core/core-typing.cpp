@@ -5795,7 +5795,8 @@ namespace {
         field.reportedProgram = "gnome-shell";
         field.relayedByShell  = true;
         field.appNameCurrent  = true;
-        for (const bool clicks : {false, true}) {
+        // Where a click then puts the cursor; none at 0.
+        for (const auto& [click, reportMs] : std::vector<std::pair<unsigned int, int>>{{0, 40}, {1, 40}, {5, 40}, {0, 25}, {1, 25}, {5, 25}}) {
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, field);
@@ -5811,16 +5812,23 @@ namespace {
             press(state, static_cast<uint32_t>('a'));
             report("xin da", 6);
             press(state, static_cast<uint32_t>('a'));
-            loop.pump(40);
+            loop.pump(reportMs);
             report("xin d", 5);
             report("xin dâ", 5);
-            report("xin dâ", clicks ? 1 : 6);
-            press(state, static_cast<uint32_t>('u'));
-            report(clicks ? "xuin dâ" : "xin dâu", clicks ? 2 : 7);
+            report("xin dâ", 6);
+            loop.pump(100);
+            if (click != 0) {
+                report("xin dâ", click);
+            } else {
+                press(state, static_cast<uint32_t>('u'));
+                report("xin dâu", 7);
+            }
             press(state, static_cast<uint32_t>('s'));
-            loop.pump(60);
-            const std::string log = resources.recorder().dump();
-            check(has(log, "\tcommit\t\"ấu\"") != clicks, clicks ? "a click right after an edit still leaves the word" : "the cursor following the commit is no click", log);
+            loop.pump(700);
+            const std::string log     = resources.recorder().dump();
+            const bool        retoned = has(log, "\tcommit\t\"ấ");
+            check(retoned == (click == 0),
+                  click == 0 ? "the cursor following the commit is no click" : "a click to " + std::to_string(click) + " right after an edit leaves the word", log);
         }
     }
 

@@ -320,6 +320,7 @@ namespace ngosen {
         std::string              wordAfterReplacement_;          ///< the word the last replacement left
         bool                     checkWordAfterBounce_ = false;  ///< focus came back too fast to tell whether it is the same field
         bool                     reportShortOfWord_    = false;  ///< the last report after that still lacks the end of the word
+        bool                     wordAwaitsStray_      = false;  ///< the word is kept only for a stray letter to join it
         std::string              wordAtBounce_;                  ///< the word kept through the last focus bounce
         bool                     tracking_modifier_tap_ = false; ///< Selected modifier held, waiting for consecutive keyup
         bool                     lock_word_pending_     = false; ///< The lock key was tapped during a replacement

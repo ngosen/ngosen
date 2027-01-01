@@ -503,7 +503,8 @@ namespace ngosen {
             strayLetter_.reset();
             return false;
         }
-        stray.fixed = true;
+        stray.fixed      = true;
+        wordAwaitsStray_ = false;
         // The field changes as after a typed key, so its reports are not a cursor moved by a click.
         lastInputAtUs_ = monotonicUs();
         EngineProcessKeyEvent(bambooEngine_.handle(), stray.sym, 0);

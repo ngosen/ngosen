@@ -965,8 +965,12 @@ namespace ngosen {
             return false;
         // A page can take a letter while focus is away; the next key joins it to the word.
         noteStrayReport();
-        if (reportTrailsFirstWord(s) || strayStillShown())
+        if (reportTrailsFirstWord(s))
             return false;
+        if (strayStillShown()) {
+            wordAwaitsStray_ = true;
+            return false;
+        }
         reportShortOfWord_    = false;
         checkWordAfterBounce_ = false;
         if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor() || isEndsWith(textBeforeCursor(s), oldPreBuffer_))

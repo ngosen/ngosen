@@ -4182,7 +4182,7 @@ namespace {
         dropping.dropsCommitNumber       = 1;
         expect("stray key after a lost commit", runIn(field, dropping, "nguoiw", 'f', 3, " ", false), "ngf ");
         // The page takes the letter while focus is away, so the first report after the bounce is the first to show it.
-        {
+        for (const bool late : {false, true}) {
             FakeResources resources;
             realMode = ngosen::Mode::Sen;
             realtextLen.store(0);
@@ -4200,9 +4200,10 @@ namespace {
             typeText("tiee");
             app->leaveFocus(3);
             app->pageTakesKeyUnreported('n', "n");
-            loop.pump(60);
+            loop.pump(late ? 1200 : 60);
             typeText("gs ");
-            check(app->text() == "tiếng ", "stray key: taken while focus is away", app->text());
+            // Too late to join the letter to the word, so the word is over.
+            check(app->text() == (late ? "tiêngs " : "tiếng "), std::string("stray key: taken while focus is away") + (late ? ", then a long pause" : ""), app->text());
         }
         // A release that is not a stray key still opens the next cell with its letter.
         {
@@ -6320,8 +6321,9 @@ namespace {
         bool        catchesUp = false;  // the page then reports all of it
         int         pauseMs   = 165;    // before the next key
         std::string after;              // typed then
-        int         gapMs      = 150;   // between those keys
+        int         gapMs      = 150;   // before the last of those keys, 50 before the others
         bool        staysShort = false; // the page reports nothing newer until all is typed
+        int         delayMs    = 0;     // how late the reports of the keys after that come
     };
 
     std::string typeOverShortReport(const ShortReport& in) {
@@ -6347,12 +6349,16 @@ namespace {
             app->unfreeze();
             state.surroundingUpdated();
         }
+        if (in.delayMs > 0) {
+            app->unfreeze();
+            app->setReportDelay(in.delayMs);
+        }
         loop.pump(in.pauseMs);
-        for (const char c : in.after) {
-            app->type(static_cast<uint32_t>(c));
+        for (size_t i = 0; i < in.after.size(); ++i) {
+            app->type(static_cast<uint32_t>(in.after[i]));
             if (!in.staysShort)
                 app->unfreeze();
-            loop.pump(in.gapMs);
+            loop.pump(i + 2 < in.after.size() ? 50 : in.gapMs);
         }
         loop.pump(400);
         return app->text();
@@ -6366,6 +6372,7 @@ namespace {
         expect("right after the key, which tells nothing, then a pause", {.before = "tie", .shown = "ti", .reportMs = 15, .after = "e"}, "tiê");
         expect("well after the key, then a pause: another field", {.before = "tie", .shown = "ti", .after = "e"}, "tiee");
         expect("caught up with a word that ends as it starts", {.before = "ngang", .shown = "ngan", .catchesUp = true, .after = "a"}, "ngâng");
+        expect("then a Space and another word", {.before = "tien", .shown = "tie", .pauseMs = 0, .after = " aa", .gapMs = 200, .delayMs = 300}, "tien â");
         for (const int gapMs : {151, 155, 165})
             expect("a replacement still waiting (" + std::to_string(gapMs) + " ms)",
                    {.before = "nguong", .shown = "nguo", .pauseMs = 20, .after = "wf", .gapMs = gapMs, .staysShort = true}, "ngường");

@@ -117,6 +117,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 ## Not bugs
 
+- The switch key opens a menu instead of switching, inside one terminal program: Vietnamese was turned off for that
+  program. Press `p` ("Gõ lại tiếng Việt trong …") to turn it on again.
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Giữ nguyên từ không phải tiếng Việt"
   (Auto Restore Invalid Words) under "Sửa chữ" (Fixing words) on "Nâng cao" (Advanced).
 - In Telex, `is`, `of`, `if` and 13 other English words that share keys with a Vietnamese syllable give the

@@ -399,7 +399,6 @@ namespace fcitx {
         Init();
         {
             auto imNames = convertToStringList(GetInputMethodNames());
-            imNames.insert(imNames.begin() + 2, "BiAn");
             imNames.push_back("Custom");
             imNames_ = std::move(imNames);
         }
@@ -460,7 +459,7 @@ namespace fcitx {
 
         // The menu offers the two methods most people switch between; the rest stay in the settings window.
         initChoiceMenu(
-            inputMethodAction_, inputMethodSubAction_, inputMethodMenu_, InputMethodActionId, _("Input Method"), "input-keyboard", {"Telex", "VNI", "BiAn"},
+            inputMethodAction_, inputMethodSubAction_, inputMethodMenu_, InputMethodActionId, _("Input Method"), "input-keyboard", {"Telex", "VNI"},
             [this](InputContext* ic, const std::string& name) {
                 if (config_.inputMethod.value() == name)
                     return;
@@ -1070,11 +1069,6 @@ namespace fcitx {
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.shortFinals                    = config_.shortFinals.value();
         o.shortOnsets                    = config_.shortOnsets.value();
-        o.bianLevel                      = config_.bianLevel.value();
-        o.bianHints                      = static_cast<ngosen::BianHints>(config_.bianHints.value());
-        o.bianHintShorter                = config_.bianHintShorter.value();
-        o.bianMendTone                   = config_.bianMendTone.value();
-        o.bianWriteY                     = config_.bianWriteY.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
@@ -1582,7 +1576,6 @@ namespace fcitx {
         if (state != nullptr) {
             state->commitBuffer();
             state->reset();
-            state->hideBianBox();
         }
         currentConfigureApp_ = getProgramName(ic);
         g_mouse_clicked.store(false, std::memory_order_release);

@@ -1498,7 +1498,7 @@ class GtkTypingPageTest(unittest.TestCase):
         self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing Telex.")
 
     def test_a_retired_input_method_shows_only_to_who_uses_it(self):
-        offered = ["Telex", "VNI", "BiAn", "Telex + VNI", "Custom"]
+        offered = ["Telex", "VNI", "Telex + VNI", "Custom"]
         self.assertEqual(self.page.rows["InputMethod"].values, offered)
         fake = FakeDBusHandler({"InputMethod": "VIQR"})
         row = window.Window(None, fake).typing.rows["InputMethod"]
@@ -2523,14 +2523,13 @@ class GtkSearchTest(unittest.TestCase):
 
     def test_the_page_follows_the_arrow_keys_in_the_sidebar(self):
         self.window.show_page("typing")
-        index = [name for name, *_rest in self.window.pages].index("quick")
         for collapsed in (False, True):
             with self.subTest(collapsed=collapsed):
                 self.window.split.set_collapsed(collapsed)
                 self.window.split.set_show_content(False)
-                self.window.sidebar.select_row(self.window.sidebar.get_row_at_index(index))
+                self.window.sidebar.select_row(self.window.sidebar.get_row_at_index(1))
                 self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
-                self.assertEqual(self.window.content.get_title(), self.window.pages[index][1])
+                self.assertEqual(self.window.content.get_title(), self.window.pages[1][1])
                 self.assertFalse(collapsed and self.window.split.get_show_content())
                 self.window.show_page("typing")
 

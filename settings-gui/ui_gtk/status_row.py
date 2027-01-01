@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A row saying why what a page holds is not in use right now."""
 
-from core.catalog import SettingsCategory
 from gi.repository import Adw
 
 from core import page_status
@@ -35,24 +34,6 @@ def refusal_row():
     row = status_row()
     row.remove_css_class("dim-label")
     return row
-
-
-def bian_group(model, category):
-    """A group holding the row about BiAn, and the row."""
-    row = status_row()
-    group = Adw.PreferencesGroup()
-    group.add(row)
-    show_bian(group, row, model, category)
-    return group, row
-
-
-def show_bian(group, row, model, category):
-    own = category == SettingsCategory.BIAN
-    show_status(
-        row, page_status.bian_notes(model) if own else page_status.bian_line(model, category)
-    )
-    # A group whose only row is hidden still draws an empty frame.
-    group.set_visible(row.get_visible())
 
 
 def older_fcitx_group(model, category):

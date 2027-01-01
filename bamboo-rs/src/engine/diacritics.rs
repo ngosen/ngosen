@@ -315,8 +315,6 @@ pub struct Learning {
     recency: Mutex<Recency>,
     /// The words of the user's own file, in lowercase.
     own_words: Mutex<HashSet<String>>,
-    /// Those the user added on their own, not in a phrase.
-    own_alone: Mutex<HashSet<String>>,
 }
 
 /// The lists as this process has them, and as their files held them when last read or written:
@@ -346,24 +344,14 @@ impl Learning {
             lists: Mutex::default(),
             recency: Mutex::default(),
             own_words: Mutex::default(),
-            own_alone: Mutex::default(),
         }
     }
 
-    pub fn set_own_words(&self, phrases: &[Vec<String>]) {
-        let key = |word: &String| crate::text::without_tone_position(&word.to_lowercase());
-        let words = phrases.iter().flatten().map(key).collect();
-        let alone = phrases.iter().filter(|phrase| phrase.len() == 1);
-        let alone = alone.flatten().map(key).collect();
+    pub fn set_own_words<'a>(&self, words: impl Iterator<Item = &'a String>) {
+        let words = words
+            .map(|w| crate::text::without_tone_position(&w.to_lowercase()))
+            .collect();
         *(self.own_words.lock()).unwrap_or_else(|e| e.into_inner()) = words;
-        *(self.own_alone.lock()).unwrap_or_else(|e| e.into_inner()) = alone;
-    }
-
-    /// Whether the user added `word` itself, not only a phrase with it.
-    pub fn has_own_word_alone(&self, word: &str) -> bool {
-        (self.own_alone.lock())
-            .unwrap_or_else(|e| e.into_inner())
-            .contains(&crate::text::without_tone_position(word))
     }
 
     pub fn has_own_word(&self, word: &str) -> bool {
@@ -685,7 +673,7 @@ impl Learning {
         self.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
-    pub(super) fn forgets(&self) -> u64 {
+    fn forgets(&self) -> u64 {
         self.forgets.load(Ordering::SeqCst)
     }
 
@@ -721,11 +709,11 @@ impl Learning {
         self.on.load(Ordering::SeqCst) || self.frozen.load(Ordering::SeqCst)
     }
 
-    pub(super) fn epoch(&self) -> u64 {
+    fn epoch(&self) -> u64 {
         self.epoch.load(Ordering::SeqCst)
     }
 
-    pub(super) fn allows(&self, epoch: u64) -> bool {
+    fn allows(&self, epoch: u64) -> bool {
         self.on.load(Ordering::SeqCst) && self.epoch() == epoch
     }
 }
@@ -927,7 +915,7 @@ fn lock(dictionary: &Mutex<Dictionary>) -> MutexGuard<'_, Dictionary> {
 }
 
 /// The completer for `table`, built once for all fields: building it reads the whole table.
-pub(super) fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
+fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     static SHARED: Mutex<Option<(Weak<Table>, Arc<Completer>)>> = Mutex::new(None);
     let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((built_for, completer)) = shared.as_ref()
@@ -938,84 +926,6 @@ pub(super) fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     let completer = Arc::new(offered::completer(table));
     *shared = Some((Arc::downgrade(table), Arc::clone(&completer)));
     completer
-}
-
-/// Up to `n` words likely to follow `context`, best first, when the first scores `least`.
-pub(super) fn next_words_after(
-    dictionary: &Mutex<Dictionary>,
-    completer: &Completer,
-    context: &[&str],
-    n: usize,
-    style: ToneStyle,
-    least: f64,
-) -> Vec<String> {
-    let (learned, table) = {
-        let dictionary = lock(dictionary);
-        (dictionary.snapshot(), Arc::clone(dictionary.table()))
-    };
-    let mut words = completer.next_words(&learned, context, n, style);
-    if words.first().is_none_or(|w| w.1 < least) {
-        words.clear();
-    }
-    with_name_capitals(&table, context, words)
-}
-
-/// Up to `n` words `fits` takes, best first after `context`: those seen there, and `common` ones,
-/// the most used first, which take the places left.
-pub(super) fn fitting_words_after<'a>(
-    dictionary: &Mutex<Dictionary>,
-    completer: &Completer,
-    context: &[&str],
-    n: usize,
-    style: ToneStyle,
-    fits: impl Fn(&str) -> bool,
-    common: impl Iterator<Item = &'a str>,
-) -> Vec<String> {
-    let (learned, table) = {
-        let dictionary = lock(dictionary);
-        (dictionary.snapshot(), Arc::clone(dictionary.table()))
-    };
-    let mut words = completer.next_words(&learned, context, usize::MAX, style);
-    words.retain(|(word, _)| fits(word));
-    words.truncate(n);
-    let seen = words.len();
-    for word in common.filter(|word| fits(word)) {
-        if words.len() == seen + n {
-            break;
-        }
-        if words
-            .iter()
-            .any(|(w, _)| w == word || offered::are_twins(w, word))
-        {
-            continue;
-        }
-        let weight = completer.exact_word_weight(&table, Some(&learned), context, word);
-        if weight > 0.0 {
-            words.push((word.to_owned(), weight));
-        }
-    }
-    words.sort_by(|a, b| b.1.total_cmp(&a.1));
-    words.truncate(n);
-    with_name_capitals(&table, context, words)
-}
-
-/// The words without their scores, with a capital where they make a name.
-fn with_name_capitals(
-    table: &timsen::Table,
-    context: &[&str],
-    words: Vec<(String, f64)>,
-) -> Vec<String> {
-    // After a word written with a capital, a word that makes a listed name with it gets one too.
-    // A word in capitals is a heading's, whose words keep the case the user gives them.
-    let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
-    let last =
-        (context.last()).filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
-    (words.into_iter())
-        .map(|(word, _)| match last {
-            Some(last) if makes_name(table, last, &word) => super::capitalize_first(&word),
-            _ => word,
-        })
-        .collect()
 }
 
 /// Text cut into stretches of words that only whitespace separates, as a sentence reads: each holds its
@@ -1914,8 +1824,24 @@ impl Diacritics {
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
         let read = self.read_with_marks(shown, style);
         let context: Vec<&str> = read.iter().map(String::as_str).collect();
-        let least = if self.next_always { 0.0 } else { NEXT_SURE };
-        next_words_after(&self.dictionary, completer, &context, n, style, least)
+        let (learned, table) = {
+            let dictionary = lock(&self.dictionary);
+            (dictionary.snapshot(), Arc::clone(dictionary.table()))
+        };
+        let words = completer.next_words(&learned, &context, n, style);
+        let sure = self.next_always || words.first().is_some_and(|w| w.1 >= NEXT_SURE);
+        // After a word written with a capital, a word that makes a listed name with it gets one too.
+        // A word in capitals is a heading's, whose words keep the case the user gives them.
+        let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
+        let last = (context.last())
+            .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
+        (words.into_iter())
+            .filter(|_| sure)
+            .map(|(word, _)| match last {
+                Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
+                _ => word,
+            })
+            .collect()
     }
 
     /// The spellings with marks of `typed`, a word without marks after `before`, the run's

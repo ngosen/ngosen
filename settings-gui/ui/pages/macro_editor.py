@@ -287,11 +287,10 @@ class MacroEditorPage(BaseEditorPage):
     def add_section(self, widget):
         """Puts another page's settings below the macros, in the same scroll area."""
         self._main_layout.addWidget(widget)
-        # Under the title, where the other editions say how much typing is saved.
-        for lift in ("lift_savings_note", "lift_bian_note"):
-            note = getattr(widget, lift, lambda: None)()
-            if note is not None:
-                self._main_layout.insertWidget(self._main_layout.indexOf(self.status_line), note)
+        note = getattr(widget, "lift_savings_note", lambda: None)()
+        if note is not None:
+            # Under the title, where the other editions say how much typing is saved.
+            self._main_layout.insertWidget(self._main_layout.indexOf(self.status_line), note)
 
     def _templates_line(self):
         line = QHBoxLayout()

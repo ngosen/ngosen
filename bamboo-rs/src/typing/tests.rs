@@ -1176,13 +1176,6 @@ mod peek {
     }
 }
 
-mod bian_as_typed;
-mod bian_english_pick;
-mod bian_learns;
-mod bian_rank;
-mod bian_reopened;
-mod bian_swap;
-mod bian_words;
 mod chat_slip;
 mod choices;
 mod corrections;

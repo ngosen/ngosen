@@ -1,9 +1,0 @@
-unlisted-english.weights holds one signed byte for each three letters in a row, then for each hash of
-a BiAn code, then the bias: misc/train-bian-english.py learnt them from the forum and technology pages
-of FineWeb-2, for BiAn to tell an English word in no list from Vietnamese. It holds no running text.
-
-Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
-https://github.com/ngosen/ngosen
-
-SPDX-FileCopyrightText: 2026 Ngó Sen contributors
-SPDX-License-Identifier: CC-BY-SA-4.0

@@ -6,7 +6,7 @@ use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-pub(super) fn table() -> Vec<u8> {
+fn table() -> Vec<u8> {
     static TABLE: OnceLock<Vec<u8>> = OnceLock::new();
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
     TABLE.get_or_init(|| std::fs::read(path).unwrap()).clone()

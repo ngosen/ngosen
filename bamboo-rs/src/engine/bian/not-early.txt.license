@@ -1,9 +1,0 @@
-not-early.txt lists the English words that turn up in the middle of Vietnamese ones typed with BiAn
-without a Space: misc/gen-bian-english.py picks them by their counts in the forum and technology
-pages of FineWeb-2. It holds no running text.
-
-Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
-https://github.com/ngosen/ngosen
-
-SPDX-FileCopyrightText: 2026 Ngó Sen contributors
-SPDX-License-Identifier: CC-BY-SA-4.0

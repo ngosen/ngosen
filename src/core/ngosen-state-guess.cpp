@@ -14,9 +14,9 @@
 
 namespace ngosen {
 
-    std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField, uint32_t sym) {
+    std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField) {
         changedEarlierWords_ = false;
-        if (diacritics_ == 0 && !bian())
+        if (diacritics_ == 0)
             return std::nullopt;
         const UniqueCPtr<char> pulled(EnginePullChanges(bambooEngine_.handle()));
         // The old text's byte length comes first, since a macro can put a tab in either text.
@@ -33,25 +33,6 @@ namespace ngosen {
             return std::nullopt;
         }
         GuessedCommit guess{.before = old.substr(0, old.size() - commit.size()), .text = std::string(texts.substr(old.size()))};
-        if (bian()) {
-            if (bianWordsInField(spelledAtWordEnd(guess.before) + wordInField))
-                return guess;
-            NGOSEN_INFO("BiAn: the words before stay as they are");
-            // The commit and the open Space go with the change, so what the keys give without it is put
-            // together here, and the engine forgets the words the field does not show.
-            std::string text = commit + shownAfterCommit();
-            // For an English word the engine has the Vietnamese whole, with its Space and the key typed.
-            const UniqueCPtr<char> pulled(EnginePullBianKeptEnglish(bambooEngine_.handle()));
-            const std::string      kept       = pulled ? pulled.get() : "";
-            const std::string      vietnamese = kept.substr(kept.find('\t') + 1);
-            const std::string      shown      = guess.before.substr(std::min(guess.before.find_first_not_of(' '), guess.before.size()));
-            if (!kept.empty() && isStartsWith(vietnamese, shown))
-                text = vietnamese.substr(shown.size());
-            else if (sym == ';')
-                text = (commit == " " ? "" : commit) + ";";
-            ResetEngine(bambooEngine_.handle());
-            return GuessedCommit{.before = {}, .text = text};
-        }
         if (!fieldShowsGuessed(guess.before, wordInField)) {
             NGOSEN_INFO("Guess: kept as typed, the field no longer shows the words");
             dropGuessRun();
@@ -352,8 +333,8 @@ namespace ngosen {
         return true;
     }
 
-    std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken, uint32_t sym) {
-        auto guess = takeGuess(text, "", sym);
+    std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken) {
+        auto guess = takeGuess(text, "");
         // A key the app gets would land before the replacement finishes.
         if (guess && !guess->before.empty() && !keyTaken) {
             NGOSEN_INFO("Guess: kept as typed, the key goes to the app");

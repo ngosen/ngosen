@@ -10,11 +10,9 @@ from core.catalog import (
     EXAMPLES,
     HINTS,
     SETTINGS_MAP,
-    VALUE_HINTS,
     VNI_EXAMPLES,
     VNI_HINTS,
     SettingsCategory,
-    on_off_label,
 )
 from core.settings_model import SettingsModel
 
@@ -136,51 +134,7 @@ def _types_vni(model):
     return model is not None and model.value_of("InputMethod") == "VNI"
 
 
-def types_bian(model):
-    """Whether anything types BiAn: the input method for all apps, or the one of an app."""
-    return model is not None and (
-        model.value_of("InputMethod") == "BiAn" or _an_app_has(model, per_app.METHOD, "BiAn")
-    )
-
-
-def bian_line(model, category):
-    """What the settings of another page do not do while BiAn types."""
-    if model is None or model.value_of("InputMethod") != "BiAn":
-        return ""
-    lines = {
-        SettingsCategory.TYPING: _("Not in use with BiAn yet: fixing typos and learning."),
-        SettingsCategory.QUICK: _("Not in use with BiAn yet: macros, typing keys, short typing."),
-        SettingsCategory.ADVANCED: _(
-            "Not in use with BiAn yet: Đoán dấu, Cứu dấu and Auto Restore. BiAn has its own list of"
-            " English words to keep."
-        ),
-    }
-    return lines.get(category, "")
-
-
-def bian_notes(model):
-    """The end of the BiAn page: what else it needs, and what it does not do yet."""
-    lock = ""
-    if model is not None and model.value_of("LockWordModifier") == "Disabled":
-        lock = _("To get back the keys you typed, turn on “{}” on the Advanced page.").format(
-            on_off_label("LockWordModifier", "Disabled")
-        )
-    missing = _(
-        "Not in use with BiAn yet: macros, short typing, Đoán dấu, Cứu dấu and fixing typos."
-    )
-    return "\n".join(line for line in (lock, missing) if line)
-
-
-def _for_value(model, key):
-    if key not in VALUE_HINTS:
-        return None
-    return VALUE_HINTS[key].get(str(model.value_of(key)), ("", ""))
-
-
 def hint(model, key):
-    for_value = _for_value(model, key)
-    if for_value:
-        return _(for_value[0]) if for_value[0] else ""
     text = VNI_HINTS[key] if _types_vni(model) and key in VNI_HINTS else HINTS.get(key)
     return _(text) if text else ""
 
@@ -193,9 +147,6 @@ def hint_with_saving(model, key):
 
 
 def example(model, key):
-    for_value = _for_value(model, key)
-    if for_value:
-        return for_value[1]
     return VNI_EXAMPLES[key] if _types_vni(model) and key in VNI_EXAMPLES else EXAMPLES.get(key, "")
 
 

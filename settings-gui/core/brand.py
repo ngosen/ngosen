@@ -16,8 +16,5 @@ ISSUE_URL = f"{REPO_URL}/issues/new"
 FEATURE_REQUEST_URL = f"{ISSUE_URL}?template=feature_request.yml"
 AI_HELP_URL = f"{REPO_URL}/blob/main/docs/ai-help.md"
 UPDATE_GUIDE_URL = f"{REPO_URL}#cập-nhật-bằng-trình-quản-lý-gói"
-# Lessons, practice and the key tables of the BiAn typing method.
-BIAN_ICON = "ngosen-bian-symbolic"
-BIAN_URL = "https://ngosen.github.io/bian/"
 # A chat with the Ngó Sen Facebook page, for people without a GitHub account.
 MESSENGER_URL = "https://m.me/61595753582618"

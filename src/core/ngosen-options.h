@@ -18,13 +18,6 @@ namespace ngosen {
         Alt,
     };
 
-    // When the box that helps someone learning BiAn shows the keys that can follow.
-    enum class BianHints {
-        Pause,
-        Always,
-        Off,
-    };
-
     // The settings the typing logic reads, as plain values. The framework copies them from its own
     // configuration each time that changes. The initial values are the defaults every frontend starts from.
     struct Options {
@@ -53,11 +46,6 @@ namespace ngosen {
         bool        doubleHyphenToEmDash           = false;
         bool        shortFinals                    = false; // g, h, k end a word for ng, nh, ch
         bool        shortOnsets                    = false; // z, f, j, q start a word for đ, ph, gi, qu
-        int         bianLevel                      = 1;     // each level to 4 adds shorter ways to type
-        BianHints   bianHints                      = BianHints::Pause;
-        bool        bianHintShorter                = true;
-        bool        bianMendTone                   = true;
-        bool        bianWriteY                     = false;
         bool        retypeAfterSwitch              = true;
         bool        retoneSelection                = true;
         bool        rawWordAfterSlash              = true;

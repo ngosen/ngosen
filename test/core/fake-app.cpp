@@ -311,7 +311,6 @@ namespace ngosen::test {
     }
 
     void FakeApp::showPreedit(const std::string& text, bool /*underline*/) {
-        underlined_ = text;
         if (text.empty())
             return;
         preeditCleared_ = false;

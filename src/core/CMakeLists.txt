@@ -2,7 +2,6 @@
 # library gets no fcitx5 include path, so an fcitx5 include here fails the build.
 add_library(ngosen_core STATIC
     ngosen-state.cpp
-    ngosen-state-bian.cpp
     ngosen-state-check.cpp
     ngosen-state-convert.cpp
     ngosen-state-guess.cpp
@@ -29,7 +28,6 @@ add_library(ngosen_core STATIC
     ngosen-surrounding-count.cpp
     ngosen-terminal-programs.cpp
     ngosen-terminal-read-watch.cpp
-    ngosen-typed-terminal.cpp
     ngosen-utf8.cpp
     ngosen-xtest.cpp
 )

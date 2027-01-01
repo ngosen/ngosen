@@ -7,12 +7,9 @@ from enum import Enum
 
 from i18n import N_, _
 
-from core.brand import BIAN_URL
-
 
 class SettingsCategory(Enum):
     TYPING = "typing"
-    BIAN = "bian"
     QUICK = "quick"
     ADVANCED = "advanced"
     CONVERT = "convert"
@@ -31,10 +28,6 @@ KEYS_GROUP = N_("Keys")
 LISTS_GROUP = N_("Dictionary and keymap")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
-BIAN_LEARN_GROUP = N_("Learn BiAn")
-BIAN_LEVEL_GROUP = N_("Level")
-BIAN_HINTS_GROUP = N_("Hint box")
-BIAN_TYPING_GROUP = N_("How it types")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
 # them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
 KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
@@ -66,14 +59,12 @@ TRAY_PANEL = ("#e6e6e6", "#2d2d2d")
 
 # A page whose title is not its category's name.
 PAGE_TITLES = {
-    SettingsCategory.BIAN: N_("BiAn typing"),
     SettingsCategory.QUICK: N_("Quick typing"),
     SettingsCategory.ADVANCED: N_("Advanced"),
 }
 
 # A line under the title, for a page that holds what few people look for.
 PAGE_LINES = {
-    SettingsCategory.BIAN: N_("BiAn: about a third fewer keys than Telex."),
     SettingsCategory.ADVANCED: N_("Settings you seldom need. Search finds every one of them."),
 }
 
@@ -95,12 +86,6 @@ SETTINGS_MAP = {
         TYPING_GROUP: ["InputMethod", "ToggleKey"],
         N_("Fixing typos"): ["FixMisspellings", "FixTypos"],
         LEARNING_GROUP: ["LearnDiacritics"],
-    },
-    SettingsCategory.BIAN: {
-        BIAN_LEARN_GROUP: [],
-        BIAN_LEVEL_GROUP: ["BiAnLevel"],
-        BIAN_HINTS_GROUP: ["BiAnHints", "BiAnHintShorter"],
-        BIAN_TYPING_GROUP: ["BiAnMendTone", "BiAnWriteY"],
     },
     SettingsCategory.QUICK: {
         TYPING_KEYS: ["W2U", "BracketTransform"],
@@ -197,34 +182,6 @@ PAGE_LINKS = {
 
 LEARNED_LINK = N_("Learned words…")
 
-# Buttons that open the BiAn site, as (button, hint, place on the page); without a place, the lesson
-# of the level in use.
-WEB_LINKS = {
-    BIAN_LEARN_GROUP: [
-        (
-            N_("Learn from the start…"),
-            N_(
-                "New to BiAn? Learn level 1 first: 32 keys that change meaning, and the five tone"
-                " keys of Telex."
-            ),
-            "bat-dau",
-        ),
-        (
-            N_("Practise sentences…"),
-            N_("With BiAn on, choose “Dùng bộ gõ của máy” on that page."),
-            "luyen-cau",
-        ),
-        (N_("Look up how to type a word…"), "", "tra-ma"),
-    ],
-    BIAN_LEVEL_GROUP: [(N_("Lesson for this level…"), "", None)],
-}
-BIAN_LESSONS = {"1": "bai-1", "2": "bai-5", "3": "bai-7", "4": "bai-8"}
-
-
-def bian_url(place, level):
-    return f"{BIAN_URL}#{place or BIAN_LESSONS.get(str(level), 'bai-1')}"
-
-
 # Pages reached from a row of another page rather than from the sidebar.
 SUBPAGES = {
     "dictionary": "advanced",
@@ -235,26 +192,11 @@ SUBPAGES = {
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.
-GROUPS_WITH_NAME_LINE = {
-    KEYS_GROUP,
-    TYPING_KEYS,
-    SHORT_TYPING_GROUP,
-    LOOK_GROUP,
-    LEARNING_GROUP,
-    BIAN_LEARN_GROUP,
-}
+GROUPS_WITH_NAME_LINE = {KEYS_GROUP, TYPING_KEYS, SHORT_TYPING_GROUP, LOOK_GROUP, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
     "ToggleKey": N_("Tap it alone to switch. The tray icon shows V while typing Vietnamese."),
-    "BiAnHints": N_("A small box by the cursor. Never in password fields."),
-    "BiAnHintShorter": N_(
-        "From level 2, after a word typed the long way, the box shows its shorter one."
-    ),
-    "BiAnMendTone": N_(
-        "A word left without the tone key it needs gets the tone it nearly always has."
-    ),
-    "BiAnWriteY": N_("On: lis gives lý and liys gives lí. Off: the other way round."),
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),
@@ -348,28 +290,6 @@ VNI_HINTS = {
     ),
 }
 
-# A line for the value in use, and its keys to try, for a setting whose values need one each.
-VALUE_HINTS = {
-    "BiAnLevel": {
-        "1": (N_("One way to type each word."), "kkg␣ → không    vvtj → việt"),
-        "2": (
-            N_(
-                "Adds one key for 151 common words, and Space twice for 24 more. A letter on its own"
-                " becomes a word: x = 5 gives xem = 5."
-            ),
-            "k␣ → không    y␣␣ → anh",
-        ),
-        "3": (N_("Adds 9 keys that give the last consonant and the tone at once."), "w = ng + sắc"),
-        "4": (
-            N_(
-                "Adds 300 phrases, each ended by a semicolon. In a terminal, commands such as ls; cd"
-                " change too."
-            ),
-            "on; → thế nào",
-        ),
-    },
-}
-
 # The keys typed and what they give, on a line of its own under the hint.
 EXAMPLES = {
     "FixTypos": "xem phmi → xem phim",
@@ -387,7 +307,6 @@ EXAMPLES = {
     "PreferEnglish": "is → is    em is → em í",
     "DropExtraKeys": "đượcd → được    côngty → công ty",
     "LockWordModifier": "tunx, Ctrl → tũn    virus, Ctrl → víu",
-    "BiAnMendTone": "mkt␣ → một",
     "DoubleHyphenToEmDash": "a--b → a—b",
     "ConvertStripDiacritics": "Tiếng Việt → Tieng Viet",
 }
@@ -422,29 +341,10 @@ def shown_mode(saved):
 # Each language is named in itself, so it can be found whichever one the window is in.
 LANGUAGE_NAMES = {"Vietnamese": "Tiếng Việt", "English": "English"}
 
-# What a list shows for values whose saved name says too little.
-CHOICE_NAMES = {
-    "UiLanguage": LANGUAGE_NAMES,
-    "BiAnLevel": {
-        "1": N_("1. Every word in full"),
-        "2": N_("2. Short words"),
-        "3": N_("3. Combined keys"),
-        "4": N_("4. Phrases"),
-    },
-    "BiAnHints": {"Pause": N_("When you pause"), "Always": N_("Always"), "Off": N_("Never")},
-}
-
-
-def choice_name(key, value):
-    name = CHOICE_NAMES.get(key, {}).get(value, value)
-    return name if key == "UiLanguage" else _(name)
-
-
 # What a word looks like while typing it, shown under the input method.
 TYPING_EXAMPLES = {
     "Telex": "vieetj → việt",
     "VNI": "vie65t → việt",
-    "BiAn": "vvtj → việt",
     "VIQR": "vie^.t → việt",
     "Telex + VNI": "vieetj → việt",
     "Telex + VNI + VIQR": "vieetj → việt",
@@ -461,8 +361,6 @@ RETIRED_INPUT_METHODS = (
 
 def offered_values(key, enum, current):
     """The values of an fcitx5 enum to list for a setting, in fcitx5's order."""
-    if not enum:
-        return list(CHOICE_NAMES.get(key, ()))
     values = [str(enum[k]) for k in sorted(enum, key=lambda k: int(k) if str(k).isdigit() else k)]
     if key != "InputMethod":
         return values
@@ -471,7 +369,6 @@ def offered_values(key, enum, current):
 
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
-    "BiAnHintShorter": ("BiAnHints", ("Pause", "Always")),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "PreferEnglish": ("AutoNonVnRestore", "True"),
     "DropExtraKeys": ("AutoNonVnRestore", "True"),

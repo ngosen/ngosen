@@ -38,7 +38,6 @@ namespace ngosen {
 
         struct ProcessStat {
             int group           = 0;
-            int session         = 0;
             int terminal        = 0;
             int foregroundGroup = 0;
         };
@@ -89,7 +88,7 @@ namespace ngosen {
             const size_t close = text.rfind(')');
             if (close == std::string::npos)
                 return false;
-            return std::sscanf(text.c_str() + close + 1, " %*c %*d %d %d %d %d", &stat.group, &stat.session, &stat.terminal, &stat.foregroundGroup) == 4;
+            return std::sscanf(text.c_str() + close + 1, " %*c %*d %d %*d %d %d", &stat.group, &stat.terminal, &stat.foregroundGroup) == 3;
         }
 
         enum class Holds {
@@ -154,18 +153,6 @@ namespace ngosen {
 
     } // namespace
 
-    bool isShell(const std::string& name) {
-        return contains(Shells, name);
-    }
-
-    bool isAgent(const std::string& name) {
-        return contains(Agents, name);
-    }
-
-    bool isMultiplexer(const std::string& name) {
-        return contains(Multiplexers, name);
-    }
-
     std::vector<TerminalRead> userTerminals() {
         std::vector<TerminalRead> terminals;
         const uid_t               user = getuid();
@@ -178,14 +165,14 @@ namespace ngosen {
         return terminals;
     }
 
-    std::map<std::string, Foreground> foregroundPrograms(const std::vector<TerminalRead>& terminals) {
+    std::map<std::string, std::vector<std::string>> foregroundPrograms(const std::vector<TerminalRead>& terminals) {
         std::map<int, std::string> pathOf;
         for (const auto& terminal : terminals) {
             const unsigned minorNumber = minor(terminal.device);
             // The layout /proc/<pid>/stat uses for tty_nr.
             pathOf[static_cast<int>((minorNumber & 0xff) | (major(terminal.device) << 8) | ((minorNumber & ~0xffU) << 12))] = terminal.path;
         }
-        std::map<std::string, Foreground> found;
+        std::map<std::string, std::vector<std::string>> programs;
         forEachNumberedEntry("/proc", [&](const std::string& pid) {
             const std::string process = "/proc/" + pid;
             ProcessStat       stat;
@@ -195,19 +182,10 @@ namespace ngosen {
             if (terminal == pathOf.end())
                 return;
             const Holds holds = holdsTerminal(process, terminal->second);
-            if (holds == Holds::No)
-                return;
-            Foreground& foreground = found[terminal->second];
-            foreground.session     = stat.session;
-            foreground.group       = stat.group;
-            foreground.programs.push_back(holds == Holds::Yes ? programName(process) : std::string());
+            if (holds != Holds::No)
+                programs[terminal->second].push_back(holds == Holds::Yes ? programName(process) : std::string());
         });
-        return found;
-    }
-
-    int foregroundGroup(int session) {
-        ProcessStat stat;
-        return readProcessStat("/proc/" + std::to_string(session), stat) ? stat.foregroundGroup : 0;
+        return programs;
     }
 
     bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now, bool firstKey) {
@@ -233,11 +211,11 @@ namespace ngosen {
                 const auto found = programs.find(terminal.path);
                 if (found == programs.end())
                     return false;
-                const auto& names = found->second.programs;
+                const auto& names = found->second;
                 // The programs inside a multiplexer have terminals of their own.
-                if (std::all_of(names.begin(), names.end(), isMultiplexer))
+                if (std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Multiplexers, name); }))
                     continue;
-                if (!std::all_of(names.begin(), names.end(), [](const std::string& name) { return isShell(name) || isAgent(name); }))
+                if (!std::all_of(names.begin(), names.end(), [](const std::string& name) { return contains(Shells, name) || contains(Agents, name); }))
                     return false;
                 readByLineEditor = readByLineEditor || isReadHere(terminal);
             }

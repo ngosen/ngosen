@@ -50,15 +50,27 @@ namespace ngosen {
         });
     }
 
-    // For the mode menu. Before any key there, or after a click, it may be another terminal than the last one.
+    // Before any key in this field, or after a click, it may be another terminal than the last one.
+    bool TypingState::keysShowTerminal() const {
+        return terminalsBeforeKeys_ && !g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
     std::optional<EngineResources::ProgramTyped> TypingState::programTyped() {
-        if (!inOwnTerminal() || mode() == Mode::Off || !terminalsBeforeKeys_ || g_mouse_clicked.load(std::memory_order_acquire))
+        if (!inOwnTerminal() || mode() == Mode::Off || !keysShowTerminal())
             return std::nullopt;
         return engine_->programTyped();
     }
 
     bool TypingState::typesInEnglishProgram() const {
-        return inEnglishProgram_ && engine_->hasEnglishPrograms() && inOwnTerminal() && mode() != Mode::Off && engine_->typedProgram() != TypedProgram::Other;
+        if (!engine_->hasEnglishPrograms() || !inOwnTerminal() || mode() == Mode::Off)
+            return false;
+        switch (engine_->typedProgram()) {
+            case TypedProgram::Other: return false;
+            // It may have turned out only after the first key there.
+            case TypedProgram::English: return inEnglishProgram_ || keysShowTerminal();
+            case TypedProgram::Unknown: break;
+        }
+        return inEnglishProgram_;
     }
 
     // Before the key goes on. What is known comes from the keys before it.

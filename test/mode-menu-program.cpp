@@ -29,16 +29,16 @@ namespace {
         }
     }
 
-    // `cat` in a terminal of its own, reading each key.
+    // A program that reads each key and shows it, in a terminal of its own.
     class Terminal {
       public:
-        Terminal() {
+        explicit Terminal(const char* program) {
             termios raw{};
             cfmakeraw(&raw);
             raw.c_cc[VMIN] = 1;
             process_       = forkpty(&master_, nullptr, &raw, nullptr);
             if (process_ == 0) {
-                execlp("cat", "cat", nullptr);
+                execlp(program, program, nullptr);
                 _exit(127);
             }
         }
@@ -49,7 +49,7 @@ namespace {
         }
         Terminal(const Terminal&)            = delete;
         Terminal& operator=(const Terminal&) = delete;
-        // As the terminal app does with a key the input method leaves to it. True once `cat` has read and shown it.
+        // As the terminal app does with a key the input method leaves to it. True once the program has read and shown it.
         bool take(char key) const {
             char shown = 0;
             return write(master_, &key, 1) == 1 && read(master_, &shown, 1) == 1 && shown == key;
@@ -72,6 +72,24 @@ namespace {
             engine_.keyEvent(entry_, up);
             return !down.accepted();
         }
+        // By a shortcut the terminal app keeps to itself.
+        void moveToOther() {
+            press(fcitx::Key(FcitxKey_t, fcitx::KeyState::Ctrl));
+            pumpEventLoop(instance_.instance, 120);
+            typedIn_ = typedIn_ == &cat_ ? &tee_ : &cat_;
+        }
+        void tapCtrlShift() {
+            using fcitx::KeyState;
+            const auto send = [&](const fcitx::Key& key, bool release) {
+                fcitx::KeyEvent event(&context_, key, release);
+                engine_.keyEvent(entry_, event);
+                pumpEventLoop(instance_.instance, 10);
+            };
+            send(fcitx::Key(FcitxKey_Control_L), false);
+            send(fcitx::Key(FcitxKey_Shift_L, KeyState::Ctrl), false);
+            send(fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{KeyState::Ctrl, KeyState::Shift}), true);
+            send(fcitx::Key(FcitxKey_Control_L, KeyState::Ctrl), true);
+        }
         // In the terminal; gives back the keys that reached it as typed.
         std::string type(const std::string& keys) {
             std::string raw;
@@ -80,7 +98,7 @@ namespace {
                     raw += key;
                 }
                 // What replaces a key the input method took reaches the terminal too.
-                check(terminal_.take(key), "the terminal takes the key", std::string(1, key));
+                check(typedIn_->take(key), "the terminal takes the key", std::string(1, key));
                 pumpEventLoop(instance_.instance, 120);
             }
             return raw;
@@ -103,7 +121,9 @@ namespace {
         fcitx::NgoSenEngine&    engine_;
         TestInputContext&       context_;
         fcitx::InputMethodEntry entry_{"ngosen", "Ngó Sen", "vi", "ngosen"};
-        Terminal                terminal_;
+        Terminal                cat_{"cat"};
+        Terminal                tee_{"tee"};
+        const Terminal*         typedIn_ = &cat_;
     };
 
     std::string savedPrograms() {
@@ -125,6 +145,7 @@ int main() {
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
     config.setValueByPath("ToggleKey/0", "Control+space");
+    config.setValueByPath("ToggleKey/1", "Control+Shift_L");
     engine.setConfig(config);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "kitty");
@@ -158,7 +179,13 @@ int main() {
     check(typist.programRow() == "no menu", "the toggle key closes it again", typist.programRow());
     check(realMode.load() == ngosen::Mode::Sen, "and still switches nothing", "switched");
 
-    typist.press(toggleKey);
+    typist.moveToOther();
+    raw = typist.type("a dd");
+    check(raw == "a d", "another program takes Vietnamese", raw);
+    typist.moveToOther();
+    typist.type("j");
+    typist.tapCtrlShift();
+    check(typist.programRow() == "   [p] Type Vietnamese in cat again", "Ctrl+Shift opens the menu there", typist.programRow());
     typist.press(fcitx::Key(FcitxKey_p));
     check(savedPrograms().empty(), "the program is saved no more", savedPrograms());
     raw = typist.type(" dd");

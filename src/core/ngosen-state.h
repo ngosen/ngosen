@@ -1596,6 +1596,7 @@ namespace ngosen {
         // English programs in a terminal (ngosen-state-program.cpp).
         void                           followTerminalKey(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
         void                           followTypedProgram(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        bool                           keysShowTerminal() const;
         bool                           keepProgramKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool                           takeUpKeysBeforeProgram(ngosen::KeyPress& keyEvent, uint32_t sym);
         ngosen::TypedProgram           typedProgram_ = ngosen::TypedProgram::Unknown;

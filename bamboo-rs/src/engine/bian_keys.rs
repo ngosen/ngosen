@@ -8,10 +8,11 @@ use std::sync::{Arc, Mutex, Weak};
 
 use timsen::{Completer, ToneStyle};
 
-use super::bian::Spelling;
+use super::bian::english_lists;
 use super::bian::hints::{KeyHints, hints, hints_again};
 use super::bian::typing::{Rules, ShorterWay, Typing};
 use super::bian::word_keys::WordKeys;
+use super::bian::{Spelling, with_case_of};
 use super::diacritics::{Learning, fitting_words_after, next_words_after, shared_completer};
 use super::letter_case::capitalize_first;
 use super::offered::is_built_in;
@@ -180,6 +181,7 @@ pub(super) struct SuggestedFor {
     before: Vec<String>,
     keys: String,
     forgets: u64,
+    english: bool,
 }
 
 struct OnsetWords {
@@ -248,6 +250,7 @@ impl BambooEngine {
     }
 
     /// The words the open keys may go on to, or with none the words likely to come next, best first.
+    /// Where no Vietnamese word has a place, English ones.
     pub(super) fn bian_suggestions(&mut self) -> Vec<String> {
         let reads_field = !self.private_field && self.output_charset == "Unicode";
         if !reads_field {
@@ -256,13 +259,14 @@ impl BambooEngine {
         let style = self.guess_style();
         let place = self.bian_open().and_then(Typing::place);
         let (Some((before, keys)), Some(words)) = (place, &self.bian_words) else {
-            return Vec::new();
+            return self.bian_english_suggestions();
         };
         let offered = words.after(&before, keys, style, self.bian_rules().spelling);
         self.bian_suggested_for = SuggestedFor {
             before: before.into_iter().map(str::to_owned).collect(),
             keys: keys.to_owned(),
             forgets: words.learning.forgets(),
+            english: false,
         };
         offered
     }
@@ -289,6 +293,9 @@ impl BambooEngine {
     /// forget.
     pub(super) fn pick_bian(&mut self, word: &str) -> bool {
         let list = std::mem::take(&mut self.bian_suggested_for);
+        if list.english {
+            return self.pick_bian_english(word, &list.keys);
+        }
         let same = (self.bian_open().and_then(Typing::place))
             .is_some_and(|(before, keys)| keys == list.keys && before.iter().eq(&list.before));
         let learned =
@@ -302,6 +309,40 @@ impl BambooEngine {
         };
         bian.layout = spelling.layout;
         self.commit_text = bian.pick(word, spelling).commit;
+        self.bian_change = None;
+        self.show_bian();
+        true
+    }
+
+    /// English words for the open keys, where Vietnamese ones have no place.
+    fn bian_english_suggestions(&mut self) -> Vec<String> {
+        let offers = self.suggesting && self.bian_offers_words && self.bian_words.is_some();
+        if !(self.offers_english && offers) {
+            return Vec::new();
+        }
+        let Some(keys) = self.bian_open().and_then(Typing::english_place) else {
+            return Vec::new();
+        };
+        let keys = keys.to_owned();
+        let lower = keys.to_lowercase();
+        let offered = english_lists::offers(&lower)
+            .take(SUGGESTIONS)
+            .map(|word| with_case_of(word, &keys))
+            .collect();
+        self.bian_suggested_for = SuggestedFor {
+            keys,
+            english: true,
+            ..SuggestedFor::default()
+        };
+        offered
+    }
+
+    fn pick_bian_english(&mut self, word: &str, keys: &str) -> bool {
+        let bian = self.bian.as_mut().filter(|_| !self.private_field);
+        let Some(bian) = bian.filter(|bian| bian.english_place() == Some(keys)) else {
+            return false;
+        };
+        self.commit_text = bian.pick_english(word).commit;
         self.bian_change = None;
         self.show_bian();
         true

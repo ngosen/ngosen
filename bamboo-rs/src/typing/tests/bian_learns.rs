@@ -23,7 +23,7 @@ fn typing(store: &Store) -> Typing {
 }
 
 /// How often each word was learned, from the counts the store keeps.
-fn learned(store: &Store) -> Vec<(String, u64)> {
+pub(super) fn learned(store: &Store) -> Vec<(String, u64)> {
     let mut words: Vec<(String, u64)> = (store.0.dictionary.lock().unwrap().snapshot())
         .learned_words()
         .into_iter()

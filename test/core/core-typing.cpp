@@ -488,7 +488,7 @@ namespace {
         slow.keyMs = 6000;
         text       = typeGuessingInApp(flagged, ngosen::Mode::Sen, "odc \b ", slow);
         check(text == "doc ", "terminal: much later, Backspace only deletes, as a click may have moved the cursor", text);
-        Field onGnome           = makeField("ibus", false, "kitty.desktop");
+        Field onGnome           = makeField("ibus", false, "Alacritty.desktop");
         onGnome.reportedProgram = "gnome-shell";
         GuessRun held           = users;
         held.quirks             = {.keyHoldMs = 30, .dropsForwardedHeldKey = true};
@@ -500,11 +500,13 @@ namespace {
         onGnome.unnamedClient = true;
         text                  = typeGuessingInApp(onGnome, ngosen::Mode::Sen, "odc \b ", held);
         check(text == "doc ", "terminal on GNOME with an older fcitx5: Backspace only deletes", text);
-        Field console           = makeField("ibus", false, "org.gnome.Ptyxis");
-        console.relayedByShell  = true;
         held.quirks.erasesOnDel = true;
-        text                    = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
-        check(text == "odc ", "terminal on GNOME that erases with DEL: Backspace takes the fix back", text);
+        for (const char* app : {"org.gnome.Ptyxis", "org.kde.konsole.desktop", "kitty.desktop"}) {
+            Field console          = makeField("ibus", false, app);
+            console.relayedByShell = true;
+            text                   = typeGuessingInApp(console, ngosen::Mode::Sen, "odc \b ", held);
+            check(text == "odc ", std::string("terminal on GNOME that erases with DEL: Backspace takes the fix back, ") + app, text);
+        }
         Field game         = makeField("xim", false, "java");
         game.newerKeysOnly = true;
         const GuessRun plays{.quirks = {.dropsOldKeyPresses = true, .erasesBeforeIme = true}, .inTerminals = true};
@@ -5717,10 +5719,15 @@ namespace {
         const std::string viaIbus = commitsForTiee("gtk4-im:ptyxis", taken, "ibus");
         check(viaIbus == "['<DEL>ê']", "ibus ptyxis: one commit erases e and types ê", viaIbus);
 
-        for (const char* app : {"org.gnome.Ptyxis.desktop", "org.gnome.Console.desktop", "org.gnome.Terminal.desktop"}) {
+        for (const char* app : {"org.gnome.Ptyxis.desktop", "org.gnome.Console.desktop", "org.gnome.Terminal.desktop", "org.kde.konsole.desktop", "kitty.desktop"}) {
             const std::string relayed = commitsForTiee(app, taken, "ibus");
             check(relayed == "['<DEL>ê']", std::string("terminal relayed by GNOME Shell, ") + app + ": one commit erases e and types ê", relayed);
         }
+        check(!ngosen::erasesWithCommittedDel(makeField("ibus", true, "org.kde.konsole.desktop")), "Konsole's Find box never gets DEL", "true");
+        for (const char* app : {"org.kde.konsole.desktop", "kitty.desktop"})
+            check(!ngosen::takesDoubleHyphenLiterally(makeField("ibus", false, app)), std::string(app) + " relayed by GNOME Shell still takes symbols and LaTeX", "false");
+        const std::string relayedAlacritty = commitsForTiee("Alacritty.desktop", taken, "ibus");
+        check(!has(relayedAlacritty, "<DEL>"), "Alacritty relayed by GNOME Shell pastes commits: never gets DEL", relayedAlacritty);
         const std::string relayedEditor = commitsForTiee("org.gnome.TextEditor.desktop", taken, "ibus");
         check(!has(relayedEditor, "<DEL>"), "app relayed by GNOME Shell that is not a terminal: never gets DEL", relayedEditor);
 
@@ -11606,7 +11613,7 @@ namespace {
     // Backspace after a wrong tone gives the word back, which takes backspaces of ours while the user's is down.
     void testHeldBackspaceThroughGnomeShell() {
         ngosen::test::FakeResources resources;
-        Field                       field = makeField("ibus", false, "kitty.desktop");
+        Field                       field = makeField("ibus", false, "Alacritty.desktop");
         field.relayedByShell              = true;
         for (const int holdMs : {12, 100}) {
             for (const auto& [typed, want] :
@@ -11629,7 +11636,7 @@ namespace {
             FakeLoop      loop;
             FakeResources resources;
             // A Lark Base cell reports its text, yet takes backspaces.
-            Field field                  = makeField("ibus", reports, reports ? "google-chrome.desktop" : "kitty.desktop");
+            Field field                  = makeField("ibus", reports, reports ? "google-chrome.desktop" : "Alacritty.desktop");
             field.relayedByShell         = true;
             auto                   owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});
             ngosen::test::FakeApp* app   = owned.get();
@@ -11751,7 +11758,7 @@ namespace {
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
-        Field         field  = makeField("ibus", false, "kitty.desktop");
+        Field         field  = makeField("ibus", false, "Alacritty.desktop");
         field.relayedByShell = true;
         const auto makeApp   = [&](int holdMs) {
             return std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.keyHoldMs = holdMs, .dropsForwardedHeldKey = true});

@@ -30,12 +30,13 @@ namespace {
     }
 
     struct Setup {
-        std::string           method   = "Telex";
-        ngosen::Mode          mode     = ngosen::Mode::Sen;
-        std::set<std::string> english  = {"nvim"};
-        std::set<std::string> alsoRead = {};    ///< other terminals read with every key
-        bool                  unread   = false; ///< no terminal is seen reading
-        int                   looks    = 0;     ///< set: how often the programs were looked at
+        std::string           method    = "Telex";
+        ngosen::Mode          mode      = ngosen::Mode::Sen;
+        std::set<std::string> english   = {"nvim"};
+        std::set<std::string> alsoRead  = {};    ///< other terminals read with every key
+        bool                  unread    = false; ///< no terminal is seen reading
+        bool                  elsewhere = true;  ///< nvim runs in terminal 2
+        int                   looks     = 0;     ///< set: how often the programs were looked at
     };
 
     // Each of these goes to another terminal, or changes what runs in the first one:
@@ -52,6 +53,8 @@ namespace {
             resources.programs["1"] = {1, group, std::move(programs), std::move(processes)};
         };
         resources.programs = {{"2", {2, 2, {"nvim"}, {2}}}, {"3", {3, 3, {"opencode"}, {3}}}, {"4", {4, 4, {"bash"}, {4}}}, {"mux", {5, 5, {"tmux"}, {5}}}};
+        if (!setup.elsewhere)
+            resources.programs.erase("2");
         ngosen::Field terminal;
         terminal.frontend         = "dbus";
         terminal.program          = "gnome-terminal-server";
@@ -172,6 +175,7 @@ namespace {
 
     void testNeverKnown() {
         at("tieengs vieetj nam ddaau ", "tiếng việt nam đâu ", "no terminal seen reading", {.unread = true});
+        at("ddi aw ", "đi ă ", "short words, no terminal seen reading and none with nvim", {.unread = true, .elsewhere = false});
         at("tieengs vieetj nam ddaau ", "tiếng việt nam đâu ", "others read with every key", {.alsoRead = {"3"}});
         at("{o}ddaays vieetj ", "đấy việt ", "opencode, a shell reads with every key", {.alsoRead = {"4"}});
     }
@@ -182,6 +186,7 @@ namespace {
         at("{e}wdd{o}nam vieetj ", "wddnam việt ", "Preedit", {.mode = preedit});
         at("{o}nam {w}vieetj {w}ddaau ", "nam việt đâu ", "Preedit, after a pause", {.mode = preedit});
         at("{o}nam \nvieetj \n", "nam \nviệt \n", "Preedit, after Enter", {.mode = preedit});
+        at("{e}wdd{o}d<vieetj nam ", "wddviệt nam ", "Preedit, the first letter erased", {.mode = preedit});
         at("a vieetj \n{n}wdd\n", "a việt \nwdd\n", "Preedit, nvim started", {.mode = preedit});
     }
 
@@ -200,7 +205,7 @@ namespace {
         check(std::to_string(none.looks), "0", "no look at the programs then");
         Setup one;
         typed("{e}wwww{E}dd{E}ww{E}dd", one);
-        check(std::to_string(one.looks), "1", "looks at the programs while nvim runs");
+        check(std::to_string(one.looks), "2", "looks at the programs after the switch alone, not at each key");
     }
 } // namespace
 

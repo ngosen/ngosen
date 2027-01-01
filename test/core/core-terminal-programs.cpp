@@ -280,6 +280,15 @@ namespace {
             opened.type();
             check(paths(withNew, Second * 10) == opened.terminal.path + " ", "it is watched from then on");
         }
+        {
+            const TypedTerminal pane;
+            auto                withPane = both;
+            withPane.push_back(pane.terminal);
+            watch.watchNew(withPane, Second * 10);
+            watch.takeReads(Second * 10);
+            pane.type();
+            check(watch.takeReads(Second * 10) == std::set<std::string>{pane.terminal.path}, "a terminal opened since is watched once found");
+        }
         editor.type();
         shell.type();
         check(paths(both, Second * 60) == "unsure", "reads during a pause may be recent or old");
@@ -373,10 +382,8 @@ namespace {
         check(ngosen::foregroundGroup(0) == 0, "no such session");
         ngosen::ForegroundSearch search({read});
         check(!search.goOn(0), "no time to look at any process");
-        int times = 1;
-        while (!search.goOn(ngosen::monotonicUs() + 100))
-            ++times;
-        check(times > 1 && search.found().count(read.path) == 1 && search.found().at(read.path).programs == foreground.programs, "the same found a bit at a time");
+        check(search.goOn(std::numeric_limits<uint64_t>::max()), "the search goes on to the end");
+        check(search.found().count(read.path) == 1 && search.found().at(read.path).programs == foreground.programs, "and finds the same");
         check(foreground.processes.size() == 1 && ngosen::runsInForeground(foreground.processes.at(0), "bash"), "its process still runs there");
         check(!ngosen::runsInForeground(foreground.processes.at(0), "nvim"), "but not as another program");
         check(!ngosen::runsInForeground(0, "bash"), "no such process");

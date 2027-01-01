@@ -55,6 +55,8 @@ namespace ngosen {
         TerminalUse use(const GroupOf& groupOf) const;
         // What setPrograms() found in the group now in the foreground where the user types.
         const Foreground* programs(const GroupOf& groupOf) const;
+        // No terminal runs one of `names`, so it does not matter which one is typed in.
+        bool noneRuns(const std::set<std::string>& names, const GroupOf& groupOf) const;
 
       private:
         struct Seen {

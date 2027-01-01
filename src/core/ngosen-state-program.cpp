@@ -61,6 +61,9 @@ namespace ngosen {
             typedProgram_     = TypedProgram::Unknown;
             keysWhileUnknown_ = 0;
         };
+        // Its program may have started since the last look.
+        if (mayBeAnotherTerminal)
+            engine_->forgetTypedTerminalUse();
         if (mayBeAnotherTerminal || (!programTerminal_.empty() && engine_->lastKeyReadElsewhere(programTerminal_))) {
             programTerminal_.clear();
             // After a switch we were not told of, the last key already went to the new program.
@@ -85,6 +88,8 @@ namespace ngosen {
             else if (typedProgram_ == TypedProgram::English || (typedProgram_ == TypedProgram::Other && startsWord))
                 wait();
         }
+        if (typedProgram_ == TypedProgram::Unknown && !mayBeAnotherTerminal && engine_->typedProgram() == TypedProgram::Other)
+            typedProgram_ = TypedProgram::Other;
         if (typedProgram_ == TypedProgram::Unknown && keysWhileUnknown_++ >= MaxKeysKept)
             typedProgram_ = TypedProgram::Other;
     }
@@ -136,6 +141,10 @@ namespace ngosen {
     bool TypingState::takeUpKeysBeforeProgram(KeyPress& keyEvent, uint32_t sym) {
         if (mode() == Mode::Preedit) {
             if (belongsToRawWord(sym, keyEvent.states())) {
+                if (!key::isBackspace(sym))
+                    keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
+                else
+                    keysBeforeProgram_.pop_back();
                 keyEvent.passToApp();
                 return true;
             }

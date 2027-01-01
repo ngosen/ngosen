@@ -84,6 +84,16 @@ namespace ngosen {
         return complete_ ? read : std::set<std::string>();
     }
 
+    void TerminalReadWatch::watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
+        // One closed since may have left its number to a new one.
+        collect(nowUs);
+        if (fd_ < 0)
+            return;
+        for (const auto& terminal : terminals)
+            if (std::none_of(watched_.begin(), watched_.end(), [&](const auto& watched) { return watched.second.path == terminal.path; }))
+                watch(terminal.path, nowUs + UnsureUs); // its earlier reads went unnoticed
+    }
+
     std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
         collect(nowUs);
         if (field != field_)

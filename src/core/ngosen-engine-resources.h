@@ -139,7 +139,8 @@ namespace ngosen {
                 if (ended)
                     forgetTypedTerminalUse();
             }
-            return knowsTypedTerminalUse() ? TypedProgram::Other : TypedProgram::Unknown;
+            const bool none = typedTerminal_.noneRuns(englishPrograms_, [this](int session) { return terminalForegroundGroup(session); });
+            return none || (typedTerminal_.typedIn() && knowsTypedTerminalUse()) ? TypedProgram::Other : TypedProgram::Unknown;
         }
         // A program may start another in its own group, as git does with an editor. Shells do not, and an AI agent only
         // after a key that is not text.
@@ -195,8 +196,12 @@ namespace ngosen {
         }
         // None yet when there is more to look at after `untilUs`.
         virtual std::optional<std::map<std::string, Foreground>> terminalPrograms(uint64_t untilUs) {
-            if (!programSearch_)
-                programSearch_.emplace(userTerminals());
+            if (!programSearch_) {
+                const auto terminals = userTerminals();
+                // One opened since the last switch, as by starting tmux, is not watched yet.
+                terminalReadWatch_.watchNew(terminals, monotonicUs());
+                programSearch_.emplace(terminals);
+            }
             if (!programSearch_->goOn(untilUs))
                 return std::nullopt;
             auto found = programSearch_->found();

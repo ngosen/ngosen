@@ -93,6 +93,16 @@ namespace ngosen {
         return group ? &group->programs : nullptr;
     }
 
+    bool TypedTerminal::noneRuns(const std::set<std::string>& names, const GroupOf& groupOf) const {
+        return upToDate_ && std::all_of(seen_.begin(), seen_.end(), [&](const auto& seen) {
+                   const auto group = seen.second.groups.find(groupOf(seen.second.session));
+                   if (group == seen.second.groups.end())
+                       return false;
+                   const auto& programs = group->second.programs.programs;
+                   return std::none_of(programs.begin(), programs.end(), [&](const std::string& name) { return name.empty() || names.count(name) != 0; });
+               });
+    }
+
     bool TypedTerminal::knowsUse(const GroupOf& groupOf) const {
         return upToDate_ && (!typedIn() || groupNow(groupOf));
     }

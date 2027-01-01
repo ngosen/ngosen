@@ -692,8 +692,10 @@ impl BambooEngine {
         }
         let mut slips = swapped_or_stray(&keys);
         if keys.contains(|c: char| c.is_ascii_digit()) {
-            // Leaving a letter out makes a word of names such as `box3` and `mid1`.
-            slips.retain(|(slip, _)| slip.len() == keys.len());
+            // Leaving a letter out or moving a digit makes a word of names such as `box3` and
+            // `lich52`.
+            let digit = |b: u8| b.is_ascii_digit().then_some(b);
+            slips.retain(|(slip, _)| slip.bytes().map(digit).eq(keys.bytes().map(digit)));
         }
         let near = self.words_of(slips);
         let nearby: Vec<Nearby> = (near.iter())

@@ -1,6 +1,7 @@
 shortcuts.tsv lists the words one onset key types with the key that ends it, `_` standing for Space. They
 are common words picked by hand from their counts in the forum and dialogue pages of FineWeb-2, less
-those that would hide a common English word. It holds no running text.
+those that would hide a common English word. Much of the dialogue is fiction, so a word that only
+fiction uses often does not belong here. It holds no running text.
 
 Data sources: DATA-CREDITS.md, installed with the licences of the package and kept in
 https://github.com/ngosen/ngosen

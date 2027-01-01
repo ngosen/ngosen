@@ -143,6 +143,9 @@ fn one_key_types_a_common_word() {
         BianLevel::Shortcuts,
         &[
             ("k ", "không "),
+            ("e ", "ngay "),
+            ("t ", "tôi "),
+            ("tr", "tưởng "),
             ("K ", "Không "),
             ("k,", "không,"),
             ("k ,", "không,"),

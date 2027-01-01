@@ -28,7 +28,8 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
 - `misc/capital-shares.tsv`, from Tim Sen too
 - `data/diacritics.names`: the counts decided which names to keep and how to spell them
 - `bamboo-rs/src/engine/english-suggestions.txt`, ordered by its forum pages
-- `bamboo-rs/src/engine/bian/english-offers.txt`, picked and ordered by its forum and technology pages
+- `bamboo-rs/src/engine/bian/english-offers.txt`, picked and ordered by its forum and technology pages,
+  and `everyday.txt` there, picked by them
 - `data/dictionaries/vietnamese.cm.dict` and `vietnamese.cm.sources.tsv`, where "web" marks a count
   in FineWeb-2
 - `data/chat-shorthand.tsv`, `data/chat-words.txt`, `data/kept-misspellings.txt`,

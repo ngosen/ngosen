@@ -5,7 +5,7 @@
 //! The word being typed with BiAn. A tone key ends a word and shows the Space after it, which stays
 //! open until the next key: a letter goes after it and a comma takes its place.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use super::english_lists::EnglishLists;
@@ -69,6 +69,10 @@ static MISSING_TONES: LazyLock<HashMap<&str, char>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Words with a tone that people type often.
+static EVERYDAY: LazyLock<HashSet<&str>> =
+    LazyLock::new(|| include_str!("everyday.txt").lines().collect());
+
 /// The Space after the last word, still open to a mark that takes its place.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Space {
@@ -110,6 +114,10 @@ struct Ended {
 }
 
 impl Ended {
+    fn is_everyday(&self) -> bool {
+        !self.english && EVERYDAY.contains(self.text.trim().to_lowercase().as_str())
+    }
+
     fn new(typed: String, keys: String, toned: bool, text: String) -> Self {
         Self {
             typed,

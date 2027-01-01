@@ -121,6 +121,16 @@ fn a_tap_after_a_vietnamese_word_is_for_the_next() {
         ("cos^^", "có ", false),
         ("cos^^^", "cos", true),
         ("cos^^^^", "có ", false),
+        // Also where its keys look like another word.
+        ("max^qr ", "mã qr ", false),
+        ("kkg max^qr ", "không mã qr ", false),
+        ("car^test ", "cả test ", false),
+        // A rare one was mostly typed for that other word.
+        ("box^", "box", true),
+        ("ues^ugi ", "uesugi ", false),
+        ("max^^", "mã ", false),
+        ("max^^^", "max", true),
+        ("max^^^ nam ", "max nam ", false),
     ]);
 }
 

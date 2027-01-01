@@ -924,9 +924,14 @@ namespace ngosen {
         return ngosen::forwardsBackspaces(host_->field()) && !deletesOnlyThroughSurrounding();
     }
 
+    // In other apps such a report can mean the user moved the cursor, where a backspace would hit other text.
+    bool TypingState::erasesPastCursor() const {
+        return cursorStaysPast() && ngosen::leavesCursorPastJoinedEdit(host_->field()) && backspacesReachApp();
+    }
+
     // A deletion would start from that cursor, and only a key moves it.
     bool TypingState::cursorPastBlocksEdit() const {
-        return cursorStaysPast() && !backspacesReachApp();
+        return cursorStaysPast() && !erasesPastCursor();
     }
 
     bool TypingState::keepsWordRawWhileCursorPast() {
@@ -1011,7 +1016,8 @@ namespace ngosen {
     bool TypingState::keepsWordRaw(const std::string& deletedPart) {
         if (keepsWordRawWhileCursorPast())
             return true;
-        if (copyShowsWordAfterCursor(deletedPart)) {
+        // The reported cursor is not where the word ends, so what follows it may only look like the word.
+        if (!erasesPastCursor() && copyShowsWordAfterCursor(deletedPart)) {
             keepWordRaw("the field shows it after the cursor");
             return true;
         }
@@ -1133,7 +1139,7 @@ namespace ngosen {
             notePath("surrounding", "the field stopped declaring its text after our edit");
             return true;
         }
-        if (cursorStaysPast()) {
+        if (erasesPastCursor()) {
             notePath("backspaces", "the app's cursor is past its last commit");
             return false;
         }
@@ -1235,7 +1241,7 @@ namespace ngosen {
             return deletion.wrongBytes || deletion.behind || (deletion.match == SurroundingDeletion::Match::OldTail && reportsItsEdits()) ? CopyWait::Yes : CopyWait::No;
         // These go to backspaces whatever the copy shows, so waiting for it gains nothing.
         const Field field = host_->field();
-        if (keepsOnlyCommits() || cursorStaysPast() || surroundingUntrusted() || fieldBounces_ > 0 || pageHidesBackspaces() || field.url ||
+        if (keepsOnlyCommits() || erasesPastCursor() || surroundingUntrusted() || fieldBounces_ > 0 || pageHidesBackspaces() || field.url ||
             (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
             return CopyWait::No;
         // Backspaces are there to fall back on, and a field that leaves checks unanswered would only

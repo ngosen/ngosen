@@ -5749,14 +5749,15 @@ namespace {
             char         mark;
             std::string  reported;
             unsigned int cursor;
-            bool         untrusted;
+            bool         untrusted, correct;
         };
         const std::vector<Case> cases{
-            {"the cursor ahead of unchanged text is no dropped deletion", "á chào", "a", 's', "aá chào", 2, false},
-            {"the commit after a letter that stayed is a dropped deletion", "á chào", "a", 's', "aáá chào", 2, true},
-            {"the cursor past a commit before the same letter leaves the edit right", "ư chào", "ngu", 'w', "ngưư chào", 4, false},
+            {"the cursor ahead of unchanged text is no dropped deletion", "á chào", "a", 's', "aá chào", 2, false, false},
+            {"the commit after a letter that stayed is a dropped deletion", "á chào", "a", 's', "aáá chào", 2, true, false},
+            {"the cursor past a commit before the same letter leaves the edit right", "ư chào", "ngu", 'w', "ngưư chào", 4, false, true},
         };
         for (const auto& c : cases) {
+            ngosen::test::captureLog(true);
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, field);
@@ -5774,6 +5775,37 @@ namespace {
             state.surroundingUpdated();
             const bool untrusted = has(resources.recorder().dump(), "\tuntrusted\t");
             check(untrusted == c.untrusted, c.name, untrusted ? "untrusted" : "trusted");
+            const std::string lines = join(ngosen::test::capturedLog());
+            ngosen::test::captureLog(false);
+            check(has(lines, "Surrounding check: correct") == c.correct, c.name + ": the verdict", lines);
+        }
+    }
+
+    // Only Firefox keeps its cursor past an edit; elsewhere a report like that means the user moved it.
+    void testCursorPastOnlyErasesInFirefox() {
+        realMode = ngosen::Mode::Sen;
+        for (const bool firefox : {true, false}) {
+            Field field           = makeField("ibus", true, firefox ? "firefox_firefox.desktop" : "code.desktop");
+            field.reportedProgram = "gnome-shell";
+            field.relayedByShell  = true;
+            field.appNameCurrent  = true;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding(" x", 0);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('a'));
+            host->setSurrounding("a x", 1);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('s'));
+            host->setSurrounding("á x", 2);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('f'));
+            const bool raw = has(resources.recorder().dump(), "\traw\t");
+            check(raw != firefox, firefox ? "Firefox's cursor past an edit: the next one erases with backspaces" : "a cursor moved in another app: the word stays as typed",
+                  resources.recorder().dump());
         }
     }
 
@@ -9834,7 +9866,7 @@ namespace {
         const auto    lockedRun = ngosen::test::typeInAppTraced(lockedResources, field, locked, rollKeys, rollGaps);
         check(lockedRun.text == "á áchào", "busy page, locks on: replayed text after a cursor past the commit", lockedRun.text);
 
-        // A field that takes backspaces has them erase the word instead, before the Enter.
+        // An Enter forwarded from the replay ends the word as typed, without the macro's deletion.
         Field forwarding                  = makeField("ibus", true);
         forwarding.program                = "gnome-shell";
         ngosen::test::AppQuirks enterBusy = busy;
@@ -9845,7 +9877,15 @@ namespace {
         enterResources.setMacros({{"á", "hello"}});
         const std::vector<uint32_t> enterKeys = {'a', 's', ngosen::key::Return};
         const auto                  enterRun  = ngosen::test::typeInAppTraced(enterResources, forwarding, enterBusy, enterKeys, {150, 15, 150});
-        check(enterRun.text == "hello\ná chào", "busy page: a replayed Enter after a cursor past the commit", enterRun.text);
+        check(enterRun.text == "á\ná chào", "busy page: a replayed Enter after a cursor past the commit", enterRun.text);
+        // Firefox has backspaces erase the word instead, before the Enter.
+        Field enterFirefox           = forwarding;
+        enterFirefox.program         = "firefox_firefox.desktop";
+        enterFirefox.reportedProgram = "gnome-shell";
+        FakeResources macroResources;
+        macroResources.setMacros({{"á", "hello"}});
+        const auto macroRun = ngosen::test::typeInAppTraced(macroResources, enterFirefox, enterBusy, enterKeys, {150, 15, 150});
+        check(macroRun.text == "hello\ná chào", "busy page: Firefox takes the macro before a replayed Enter", macroRun.text);
 
         // A key outside the word can start an edit of its own, so it goes to the app too.
         FakeResources spaceResources;
@@ -9982,6 +10022,13 @@ namespace {
         const std::vector<uint32_t> markKeys                = {'l', 'a', 's', ngosen::key::BackSpace, ' '};
         const auto                  markRun                 = ngosen::test::typeInAppTraced(markResources, forwarding, reports, markKeys, std::vector<int>(markKeys.size(), 150));
         check(markRun.text == "la chào", "text after the cursor in Firefox that takes backspaces: Backspace removes the tone mark", markRun.text);
+
+        ngosen::test::AppQuirks sameWord = reports;
+        sameWord.textAfterCursor         = " ngư dân";
+        const auto    sameKeys           = keysOf("nguwx");
+        FakeResources sameResources;
+        const auto    sameRun = ngosen::test::typeInAppTraced(sameResources, forwarding, sameWord, sameKeys, std::vector<int>(sameKeys.size(), 150));
+        check(sameRun.text == "ngữ ngư dân", "the same word after the cursor in Firefox: the tone still lands", sameRun.text);
 
         // Other apps take the two in one turn, so the word shows no gap.
         ngosen::test::AppQuirks chromium = firefox;
@@ -12512,6 +12559,7 @@ int main() {
     testPacedKeysStopAtFocusLoss();
     testKeysDuringWineReplacement();
     testCursorAheadOfTextIsNotADroppedDeletion();
+    testCursorPastOnlyErasesInFirefox();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

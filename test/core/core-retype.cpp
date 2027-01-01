@@ -286,6 +286,8 @@ namespace {
 
         Field keys                   = field;
         keys.sendsNoKeys             = false;
+        keys.program                 = "firefox_firefox.desktop";
+        keys.reportedProgram         = "gnome-shell";
         AppQuirks takesKeys          = busy;
         takesKeys.dropsForwardedKeys = false;
         const std::string undone     = retypeInApp(keys, Mode::Sen, "as", {ngosen::key::Escape}, takesKeys);

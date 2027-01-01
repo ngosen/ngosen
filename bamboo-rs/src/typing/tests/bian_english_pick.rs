@@ -34,17 +34,18 @@ fn offers_english_where_no_vietnamese_word_goes_on() {
     let dir = TempDir::new("bian-english-offers");
     let store = open(&dir.learned());
     for (keys, first) in [
-        ("gam", Some("game")),
-        ("Gam", Some("Game")),
-        ("vvtjgam", Some("game")),
+        ("vid", Some("video")),
+        ("Vid", Some("Video")),
+        ("vvtjvid", Some("video")),
         ("!g", Some("game")),
         ("!G", Some("Game")),
         ("!GA", Some("GAME")),
         ("vvtj!vers", Some("version")),
-        ("ga", None),
+        ("vi", None),
+        ("gam", None),
         ("!", None),
         ("vvtj", None),
-        ("100gam", None),
+        ("100vid", None),
         ("test ", None),
         // The word is in the field again only once a letter goes.
         ("test <", None),
@@ -62,7 +63,9 @@ fn offers_english_where_no_vietnamese_word_goes_on() {
                 "{keys:?} {offered:?}"
             ),
             None => assert!(
-                !offered.contains(&"game".to_owned()),
+                !["game", "video"]
+                    .iter()
+                    .any(|w| offered.iter().any(|o| o == w)),
                 "{keys:?} {offered:?}"
             ),
         }
@@ -77,6 +80,19 @@ fn offers_english_where_no_vietnamese_word_goes_on() {
 }
 
 #[test]
+fn offers_no_english_while_keys_end_a_vietnamese_word() {
+    let dir = TempDir::new("bian-english-ends");
+    let store = open(&dir.learned());
+    let mut t = typing(&store);
+    type_into(&mut t, &mut String::new(), "adm");
+    assert!(!t.key_hints().unwrap().ends.is_empty());
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+    let mut t = typing(&store);
+    after(&mut t, "!adm");
+    assert_eq!(t.suggestions()[0], "admin");
+}
+
+#[test]
 fn offers_nothing_without_a_store() {
     let settings = Settings {
         input_method: BIAN.to_string(),
@@ -86,7 +102,7 @@ fn offers_nothing_without_a_store() {
     let mut t = Typing::new(&settings, &Lists::new("", ""));
     t.set_suggesting(true);
     t.set_offering_english(true);
-    type_into(&mut t, &mut String::new(), "gam");
+    type_into(&mut t, &mut String::new(), "vid");
     assert!(t.suggestions().is_empty());
 }
 

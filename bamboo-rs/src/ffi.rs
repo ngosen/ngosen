@@ -305,6 +305,15 @@ pub extern "C" fn EnginePullBianHints(engine: usize) -> *mut c_char {
     .unwrap_or(std::ptr::null_mut())
 }
 
+/// What a tap of Ctrl keeps from being BiAn now: the word given back as typed while it is open, an empty
+/// string for one word in Telex, null for neither. The caller frees the string.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePullBianTap(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| e.bian_tap().map(|word| c_string(&word)))
+        .flatten()
+        .unwrap_or(std::ptr::null_mut())
+}
+
 /// Types the next word in Telex, for names and loans BiAn has no code for.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineBianTelexWord(engine: usize) {

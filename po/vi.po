@@ -3959,6 +3959,22 @@ msgid "End the word"
 msgstr "Kết chữ"
 
 #: src/core/ngosen-state-bian.cpp
+msgid "As typed: {}"
+msgstr "Giữ nguyên: {}"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Telex: this word"
+msgstr "Telex: từ này"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Telex: next word"
+msgstr "Telex: từ kế tiếp"
+
+#: src/core/ngosen-state-bian.cpp
+msgid "Vietnamese until Enter"
+msgstr "Tiếng Việt tới khi Enter"
+
+#: src/core/ngosen-state-bian.cpp
 msgid "Or end the word now"
 msgstr "Hoặc kết chữ ngay"
 

@@ -1180,6 +1180,7 @@ mod bian_as_typed;
 mod bian_english_pick;
 mod bian_learns;
 mod bian_rank;
+mod bian_remembers;
 mod bian_reopened;
 mod bian_swap;
 mod bian_words;

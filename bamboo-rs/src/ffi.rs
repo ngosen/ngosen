@@ -183,6 +183,12 @@ pub extern "C" fn EngineSetBian(engine: usize, level: u8, adds_missing_tone: u8,
     });
 }
 
+/// Whether BiAn learns the words typed in this field; those given back as typed are remembered anyway.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetBianLearnsWords(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.bian_learns_words = on != 0);
+}
+
 /// Whether an English word may show before the key that ends it: not where the field cannot take out
 /// what it had of the word.
 #[unsafe(no_mangle)]
@@ -211,6 +217,18 @@ pub unsafe extern "C" fn EngineBianGoOnAsTyped(engine: usize, keys: *const c_cha
     // SAFETY: the caller passes a valid C string or null.
     let keys = unsafe { string_from_c(keys) };
     handles::with_engine(engine, |e| e.go_on_as_typed(&keys));
+}
+
+/// The front end changed the word of `keys`, which BiAn kept as typed, to Vietnamese: it is no longer
+/// kept so once the next key comes, unless a reset comes first.
+///
+/// # Safety
+/// `keys` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineBianWentBack(engine: usize, keys: *const c_char) {
+    // SAFETY: the caller passes a valid C string or null.
+    let keys = unsafe { string_from_c(keys) };
+    handles::with_engine(engine, |e| e.bian_went_back(&keys));
 }
 
 /// The word the last BiAn key kept as English, a tab, and the Vietnamese its keys type, each with the

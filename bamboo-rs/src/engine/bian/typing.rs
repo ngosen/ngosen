@@ -58,6 +58,9 @@ const SHARED_WORD_LETTERS: usize = 4;
 /// Shorter words wait for the key that ends them.
 const EARLY_WORD_LETTERS: usize = 5;
 
+/// Fewer turn up inside Vietnamese typed without a Space, and more are no word.
+const LETTERS_REMEMBERED: std::ops::RangeInclusive<usize> = 3..=24;
+
 /// The tone key people mean by a code that is no word without one.
 static MISSING_TONES: LazyLock<HashMap<&str, char>> = LazyLock::new(|| {
     let codes = include_str!("missing-tones.txt").lines();
@@ -102,6 +105,8 @@ struct Ended {
     went_on: bool,
     /// Handed over to be learned, or not to be.
     learned: bool,
+    /// The user had it as typed again, which is still to be remembered.
+    given_back: bool,
 }
 
 impl Ended {
@@ -119,6 +124,7 @@ impl Ended {
             given: false,
             went_on: false,
             learned: false,
+            given_back: false,
         }
     }
 
@@ -210,6 +216,34 @@ impl Rules<'_> {
             || self.engine.english_words.contains(&keys)
             || self.engine.keep_guard.contains(&keys)
             || self.engine.bian_keeps_own_word(&keys)
+            || self.remembers(&keys)
+    }
+
+    /// Whether the user gave the word of `keys`, in lower case, back as typed.
+    fn remembers(&self, keys: &str) -> bool {
+        self.engine.bian_gave_back(keys) && !self.types_one_word(keys)
+    }
+
+    /// Whether `keys` are worth remembering as typed: those of one Vietnamese word would lose it.
+    pub(crate) fn can_remember(&self, keys: &str) -> bool {
+        LETTERS_REMEMBERED.contains(&keys.len())
+            && keys.bytes().all(|b| b.is_ascii_lowercase())
+            && !self.is_english(keys, Before::default())
+            && !self.types_one_word(keys)
+    }
+
+    fn types_one_word(&self, keys: &str) -> bool {
+        let Some((start, last)) = keys.char_indices().last().map(|(at, c)| (&keys[..at], c)) else {
+            return false;
+        };
+        let open = |keys: &str| Typing {
+            keys: keys.to_owned(),
+            layout: self.spelling.layout,
+            ..Typing::default()
+        };
+        open(keys).ending(*self).is_some()
+            || TONE_KEYS.contains(last) && word(start, Some(last), self.spelling).is_some()
+            || open(start).combined(last, self.spelling).is_some()
     }
 
     /// Whether `keys` are an English word, be it one the Vietnamese they type mostly wins over.
@@ -250,7 +284,7 @@ impl Rules<'_> {
         let lists = self.english_lists();
         let keys = typed.to_lowercase();
         let level = self.level();
-        if self.engine.bian_keeps_own_word(&keys) {
+        if self.engine.bian_keeps_own_word(&keys) || self.remembers(&keys) {
             return true;
         }
         if in_capitals(typed) {
@@ -310,6 +344,10 @@ pub(crate) struct Typing {
     other: Option<Box<other_reading::Other>>,
     /// The next word, or the open one, stays as typed until it ends.
     as_typed: bool,
+    /// The open word was given back as typed by a tap.
+    given_back: bool,
+    /// The keys of a word kept as typed that the user just changed to Vietnamese.
+    went_back: Option<String>,
     /// What a tap did since the last key.
     tapped: Option<as_typed::Tap>,
     /// The Space shown before the last key is in the field, and only the change takes it out.
@@ -565,6 +603,7 @@ impl Typing {
             english: true,
             given: true,
             learned: true,
+            given_back: true,
             ..Ended::new(keys.to_owned(), String::new(), false, keys.to_owned())
         });
     }
@@ -581,8 +620,10 @@ impl Typing {
         self.space_in_field = false;
         self.other = None;
         self.tapped = None;
+        let went_back = self.went_back.take();
         let before = self.clone();
         let step = self.key_after(key_val, c, shortcut, rules);
+        self.went_back = went_back;
         if let Some(c) = c.filter(|_| !shortcut) {
             self.find_other(&before, key_val, c, rules);
         }
@@ -665,6 +706,7 @@ impl Typing {
             }
         } else if self.keys.pop().is_some() {
             self.english &= !self.keys.is_empty();
+            self.given_back &= !self.keys.is_empty();
         } else if self.space != Space::None {
             self.space = Space::None;
             // A picked English word goes on once the Space it came with is gone.
@@ -740,6 +782,7 @@ impl Typing {
         }
         self.keys = last.open_keys(self.layout).unwrap_or_default().to_owned();
         self.english = last.english;
+        self.given_back = last.given_back;
         self.as_typed &= last.english;
         // Letters taken off leave a word its keys spell again.
         self.reopened = (!last.english && !last.cut).then_some(last);
@@ -922,7 +965,8 @@ impl Typing {
         Step::commit(text)
     }
 
-    fn keep_ended(&mut self, word: Ended) {
+    fn keep_ended(&mut self, mut word: Ended) {
+        word.given_back = std::mem::take(&mut self.given_back) && word.english;
         self.ended.push(word);
         self.keys.clear();
         self.reopened = None;

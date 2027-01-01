@@ -690,7 +690,7 @@ impl Files {
         let forgotten = |word: &str| word_id(word) == id;
         let mut left = on_disk.clone();
         let kept = left.drop_kept(forgotten);
-        for part in [Part::PutBack, Part::Kept] {
+        for part in [Part::PutBack, Part::Kept, Part::BianKeys] {
             if !left.same(on_disk, part) {
                 crate::shorthand::write_private(&part_path(&self.path, part), &left.text(part))
                     .map_err(|e| format!("could not write {}: {e}", part_name(part)))?;
@@ -910,6 +910,7 @@ fn part_path(path: &Path, part: Part) -> PathBuf {
         Part::Corrections => corrections_path(path),
         Part::Kept => kept_path(path),
         Part::PutBack => side_path(path, ".put-back"),
+        Part::BianKeys => side_path(path, ".bian-keys"),
     }
 }
 
@@ -918,6 +919,7 @@ fn part_name(part: Part) -> &'static str {
         Part::Corrections => "the corrections",
         Part::Kept => "the words kept as typed",
         Part::PutBack => "the counts of words put back",
+        Part::BianKeys => "the words given back in BiAn",
     }
 }
 

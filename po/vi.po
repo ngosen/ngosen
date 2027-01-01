@@ -2815,6 +2815,10 @@ msgid "A word Đoán dấu changed that you put back as many times as set stays 
 msgstr "Chữ Đoán dấu đã đổi mà bạn trả lại đủ số lần đã chọn thì từ đó về sau giữ nguyên như gõ. Danh sách này lưu ở {}."
 
 #: settings-gui/core/learned.py
+msgid "In BiAn, a word you give back as typed with the Ctrl tap stays as typed the next time, until a tap changes it to Vietnamese. Which ones is kept in {}."
+msgstr "Với BiAn, từ bạn nhấp Ctrl để trả lại như gõ thì lần sau giữ nguyên, tới khi bạn nhấp Ctrl đổi nó về chữ Việt. Danh sách này lưu ở {}."
+
+#: settings-gui/core/learned.py
 msgid "The typing log is separate: it is written only when you choose Save typing log."
 msgstr "Nhật ký gõ là chuyện khác: chỉ được ghi ra khi bạn chọn Lưu nhật ký gõ."
 

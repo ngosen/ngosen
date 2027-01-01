@@ -320,6 +320,7 @@ namespace ngosen {
         bool                     lock_word_pending_     = false; ///< The lock key was tapped during a replacement
         bool                     hiddenInput_           = false; ///< the terminal hid input at the last key
         uintptr_t                diacritics_            = 0;     ///< Đoán dấu handle the engine has, 0 for none
+        uintptr_t                bianWords_             = 0;     ///< as diacritics_, for BiAn
         uintptr_t                shorthand_             = 0;     ///< chat abbreviations the engine has, 0 for none
         uintptr_t                macros_                = 0;     ///< macro table the engine has
         uintptr_t                shellFixing_           = 0;     ///< table fixing slips on a command line, 0 for none

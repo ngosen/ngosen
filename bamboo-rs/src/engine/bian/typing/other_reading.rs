@@ -104,6 +104,8 @@ impl Typing {
             text.strip_suffix(open.as_str()).unwrap_or(text).to_owned()
         };
         let change = (in_field(&shown, self), in_field(&instead, &typing));
+        let english = self.ended.last().filter(|word| word.english);
+        typing.went_back = english.map(|word| word.typed.to_lowercase());
         self.kept_english = None;
         self.space_in_field = false;
         typing.other = Some(Box::new(Other {

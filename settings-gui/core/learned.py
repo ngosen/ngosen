@@ -104,6 +104,10 @@ def how_it_learns(file=None):
             " then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".kept")),
         _(
+            "In BiAn, a word you give back as typed with the Ctrl tap stays as typed the next time, until"
+            " a tap changes it to Vietnamese. Which ones is kept in {}."
+        ).format(shown_path((file or path()) + ".bian-keys")),
+        _(
             "Your words are kept in {}, as plain text only you can read. Forget all leaves them;"
             " remove them one by one."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), "my-words"))),
@@ -138,14 +142,15 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The words used lately, the corrections, the words kept as typed, the counts toward them and the
-    numbers of the words forgotten, kept beside it, go too; the chat abbreviations the user keeps as typed stay."""
+    The words used lately, the corrections, the words kept as typed, the counts toward them, the
+    words given back in BiAn and the numbers of the words forgotten, kept beside it, go too; the chat abbreviations the user keeps as typed stay."""
     folder, name = os.path.split(file)
     folder = folder or "."
     recent = file + ".recent"
     corrections = file + ".corrections"
     put_back = file + ".kept"
     counts = file + ".put-back"
+    bian_keys = file + ".bian-keys"
     forgotten = file + ".forgotten"
     for each in (
         file,
@@ -158,6 +163,8 @@ def remove_files(file):
         put_back + ".tmp",
         counts,
         counts + ".tmp",
+        bian_keys,
+        bian_keys + ".tmp",
         forgotten,
         forgotten + ".tmp",
     ):

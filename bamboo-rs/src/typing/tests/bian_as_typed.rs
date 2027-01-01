@@ -16,7 +16,7 @@ fn bian() -> Typing {
 }
 
 /// Types `keys`, `^` being a tap.
-fn after(t: &mut Typing, keys: &str) -> String {
+pub(super) fn after(t: &mut Typing, keys: &str) -> String {
     let mut text = String::new();
     for part in keys.split_inclusive('^') {
         type_into(t, &mut text, part.trim_end_matches('^'));

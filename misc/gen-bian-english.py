@@ -13,6 +13,12 @@ of FineWeb-2. The tab-separated rows, with the count in the sixth column, are:
   V keys use case after count word a Vietnamese word whose code at that level, or whose full code, is
                                also one of those; the two uses overlap
   M word count                 times its keys turn up in the middle of Vietnamese without a Space
+It may have pairs.tsv as well, for words whose keys are those of two or more Vietnamese words with no
+Space typed between them, as `costs` for `có tới`. Its rows are the level, the word, the uses in ten
+million words of the English word and of the Vietnamese ones, each in lower case and with a first
+capital, and how often the text has the Vietnamese in either case. Which code of a word people use is
+unknown, so the Vietnamese uses count in full only where each word has its shortest one.
+
 Case is l for lower, n or c for a first capital, u for capitals and U for capitals right after
 another word in capitals; after is 1 right after an English word. One with a capital inside, i, counts as lower: many type iOS as `ios`.
 
@@ -58,6 +64,12 @@ MIN_OFFERED_SHARE = 0.01
 AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
 # Forum text has `thô` as often, chat has `ok` twice as often.
 KEPT_BY_HAND = {"ok"}
+# Vietnamese pairs take the keys of an English word only when this many times as frequent: which codes
+# people use is a guess.
+PAIR_MARGIN = 2
+MIN_PAIRS = 5
+# An English word with a first capital as rare as this goes the way of the one in lower case.
+RARE_CAPITAL = 1
 CASES = {"l": "lower", "i": "lower", "n": "first", "c": "first", "u": "alone", "U": "after"}
 
 
@@ -102,6 +114,34 @@ class Counts:
         return self.shown.get(word, word) != word
 
 
+class Pairs:
+    """Uses of a word and of the Vietnamese pairs with its keys, at each level."""
+
+    def __init__(self, path: Path) -> None:
+        self.uses = {}
+        for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else ():
+            level, word, *uses = line.split("\t")
+            self.uses[int(level), word] = [float(use) for use in uses]
+
+    def win(self, level: int, word: str) -> tuple[bool, bool]:
+        """Whether the pairs come before the word, in lower case and with a first capital."""
+        if (level, word) not in self.uses:
+            return False, False
+        english, capital_english, pairs, capital_pairs, seen, capital_seen = self.uses[level, word]
+        lower = seen >= MIN_PAIRS and pairs >= PAIR_MARGIN * english
+        if capital_seen < MIN_PAIRS and capital_english < RARE_CAPITAL:
+            return lower, lower
+        capital = capital_seen >= MIN_PAIRS and capital_pairs >= PAIR_MARGIN * capital_english
+        return lower, capital
+
+    def both(self, level: int, word: str) -> tuple[float, float]:
+        """Uses of the word and of the pairs, 0 where the pairs are too few to tell."""
+        uses = self.uses.get((level, word))
+        if not uses or uses[4] + uses[5] < MIN_PAIRS:
+            return 0, 0
+        return uses[0] + uses[1], uses[2] + uses[3]
+
+
 def main() -> None:
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -112,6 +152,7 @@ def main() -> None:
     for level, name in LISTS.items():
         for word in words(lists / name):
             listed.setdefault(word, level)
+    pairs = Pairs(Path(sys.argv[1]) / "pairs.tsv")
     after_english = defaultdict(str)
     first_capital, differs = defaultdict(str), defaultdict(bool)
     not_early, rarely_english = set(), defaultdict(str)
@@ -131,6 +172,8 @@ def main() -> None:
             if sum(both) >= MIN_VIETNAMESE and both[0] < MIN_OFFERED_SHARE * sum(both):
                 if word not in AFTER_ENGLISH_BY_HAND:
                     rarely_english[word] += str(level)
+            elif pairs.both(level, word)[0] < MIN_OFFERED_SHARE * sum(pairs.both(level, word)):
+                rarely_english[word] += str(level)
             keeps = []
             for case in ("lower", "first"):
                 of = counts.of(word, case)
@@ -141,7 +184,12 @@ def main() -> None:
                     keeps.append(counts.changes(word) and english >= max(MIN_ENGLISH, vietnamese))
             if word in KEPT_BY_HAND and counts.changes(word):
                 keeps = [True, True]
-            lower, capital = keeps
+            lower, capital = (
+                kept and not beaten for kept, beaten in zip(keeps, pairs.win(level, word))
+            )
+            english, vietnamese = pairs.both(level, word)
+            if len(word) >= EARLY_LETTERS and english < MIN_PER_FLASH * vietnamese:
+                not_early.add(word)
             if lower != by_default:
                 (listed if lower else first).setdefault(word, level)
             differs[word] |= capital != lower

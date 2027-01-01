@@ -1179,6 +1179,7 @@ mod peek {
 mod bian_as_typed;
 mod bian_english_pick;
 mod bian_learns;
+mod bian_pairs;
 mod bian_rank;
 mod bian_remembers;
 mod bian_reopened;

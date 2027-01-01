@@ -34,8 +34,8 @@ namespace ngosen {
         void collect(uint64_t nowUs);
         // Those of `terminals` read lately since the field's restart(), or nothing when some read could have gone unnoticed.
         std::optional<std::vector<TerminalRead>> readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs);
-        // Watches those of `terminals` opened since the field's restart() too.
-        void watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs);
+        // Watches those of `terminals` opened since the field's restart() too. True when there are some.
+        bool watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs);
         // The terminals read since the last call or restart(), empty when a notice was lost.
         std::set<std::string> takeReads(uint64_t nowUs);
 

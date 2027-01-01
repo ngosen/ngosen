@@ -44,7 +44,7 @@ namespace {
     // Each of these goes to another terminal, or changes what runs in the first one:
     // {e} the shortcut to a tab with nvim, {o} to one with opencode, {s} to one with bash, {f} focus leaves and comes
     // back, {a} or comes to a window with opencode, {u} a click no one tells of leads to opencode, {p} a new pane with nvim opens and has the keys, {x} nvim becomes opencode, {m} vim starts, {n} nvim starts in the first terminal and {q} ends, {g} git runs there and {c} opens nvim for it, which {d}
-    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field.
+    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field, {j} is Down, read by tmux alone.
     std::string typed(const std::string& keys, Setup& setup, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
@@ -85,6 +85,11 @@ namespace {
                     continue;
                 }
                 switch (what) {
+                    case 'j':
+                        app->type(ngosen::key::Down);
+                        resources.terminalsRead = {"mux"};
+                        loop.pump(gapMs);
+                        continue;
                     case 't':
                         app->type('t' | ngosen::test::WithCtrl);
                         resources.terminalsRead = {"mux"};
@@ -181,6 +186,7 @@ namespace {
         at("{e}ww\nvim\n{u}ddaays ", "ww\nvim\nđấy ", "the name of vim typed in nvim");
         at("{o}d{k}d ", "dd ", "a key typed before the app reset the field");
         at("a \n{g}foo {w}x ", "a \nfoo x ", "a space on each side of a key kept as typed", {.doubleSpace = true});
+        at("a{f}  x", "a  x", "two spaces, the first before the terminal is known", {.doubleSpace = true});
         at("{f}/usr/test ", "/usr/test ", "a path as the first word");
         at("{i}tieengs vieetj{r}", "tiếng việt", "words typed while in English");
         at("{i}ls{e}{v}ww", "lsww", "to nvim while in English");
@@ -226,6 +232,9 @@ namespace {
         Setup one;
         typed("{e}wwww{E}dd{E}ww{E}dd", one);
         check(std::to_string(one.looks), "2", "looks at the programs after the switch alone, not at each key");
+        Setup copyMode{.alsoRead = {"mux"}};
+        typed("{o}vieetj {t}{j}{j}{j}{j}{j}{j}{j}{j}{j}{j}", copyMode);
+        check(std::to_string(copyMode.looks), "4", "no look at each key that tmux takes itself");
     }
 } // namespace
 

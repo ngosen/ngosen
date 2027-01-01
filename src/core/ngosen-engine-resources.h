@@ -211,6 +211,10 @@ namespace ngosen {
             programSearch_.reset();
             return found;
         }
+        // Cheap enough for a key press. True when there are some.
+        virtual bool watchNewTerminals() {
+            return terminalReadWatch_.watchNew(userTerminals(), monotonicUs());
+        }
         virtual int terminalForegroundGroup(int session) const {
             return foregroundGroup(session);
         }

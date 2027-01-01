@@ -85,8 +85,9 @@ namespace ngosen {
         return complete_ ? read : std::set<std::string>();
     }
 
-    void TerminalReadWatch::watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
+    bool TerminalReadWatch::watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
         collect(nowUs);
+        bool anyNew = false;
         for (const auto& terminal : terminals) {
             // The same number again when it is watched already, but another for a new terminal at a closed one's path.
             const int id = inotify_add_watch(fd_, terminal.path.c_str(), IN_ACCESS);
@@ -95,7 +96,9 @@ namespace ngosen {
             for (auto old = watched_.begin(); old != watched_.end();)
                 old = old->second.path == terminal.path ? watched_.erase(old) : std::next(old);
             watched_[id] = {terminal.path, std::nullopt, nowUs + UnsureUs}; // its earlier reads went unnoticed
+            anyNew       = true;
         }
+        return anyNew;
     }
 
     std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {

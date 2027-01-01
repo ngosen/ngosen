@@ -284,7 +284,7 @@ namespace {
             const TypedTerminal pane;
             auto                withPane = both;
             withPane.push_back(pane.terminal);
-            watch.watchNew(withPane, Second * 10);
+            check(watch.watchNew(withPane, Second * 10) && !watch.watchNew(withPane, Second * 10), "a terminal is new once");
             watch.takeReads(Second * 10);
             pane.type();
             check(watch.takeReads(Second * 10) == std::set<std::string>{pane.terminal.path}, "a terminal opened since is watched once found");

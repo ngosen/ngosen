@@ -117,6 +117,9 @@ namespace ngosen::test {
             unwatched.clear();
             return programs;
         }
+        bool watchNewTerminals() override {
+            return !std::exchange(unwatched, {}).empty();
+        }
         int terminalForegroundGroup(int session) const override {
             for (const auto& [path, foreground] : programs)
                 if (foreground.session == session)

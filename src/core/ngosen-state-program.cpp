@@ -74,8 +74,9 @@ namespace ngosen {
             keysBeforeProgram_.clear();
         if (engine_->lastKeyStayedInMultiplexer()) {
             keysBeforeProgram_.clear();
-            // Its command may have opened a pane since the last look.
-            engine_->forgetTypedTerminalUse();
+            // Its command may have opened a pane.
+            if (engine_->watchNewTerminals())
+                engine_->forgetTypedTerminalUse();
         }
         if (const auto terminal = engine_->typedTerminal()) {
             programTerminal_     = *terminal;
@@ -154,7 +155,9 @@ namespace ngosen {
             keysBeforeProgram_.clear();
             EngineResetBetweenWords(engine);
         }
-        noteHeldKeyForDoubling(keyEvent, sym);
+        // The next key may go elsewhere, where a pair would take a character of the user's.
+        isPrevSpace_  = false;
+        isPrevHyphen_ = false;
         keyEvent.passToApp();
         noteShellKey(keyEvent, sym);
         return true;

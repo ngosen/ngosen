@@ -967,15 +967,12 @@ namespace ngosen {
         noteStrayReport();
         if (reportTrailsFirstWord(s) || strayStillShown())
             return false;
-        reportShortOfWord_ = !oldPreBuffer_.empty() && reportShortOfWord(s);
-        if (reportShortOfWord_)
-            return false;
+        reportShortOfWord_    = false;
         checkWordAfterBounce_ = false;
-        if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor())
+        if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor() || isEndsWith(textBeforeCursor(s), oldPreBuffer_))
             return false;
-        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
-        const std::u32string before = ngosen::utf8::decode(s.text()).substr(0, s.cursor());
-        return before.size() < word.size() || before.compare(before.size() - word.size(), word.size(), word) != 0;
+        reportShortOfWord_ = checkWordAfterBounce_ = reportShortOfWord(s);
+        return !reportShortOfWord_;
     }
 
     // Univer's input box hands each key to its sheet and empties itself, so an empty report from such a

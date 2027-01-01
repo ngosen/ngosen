@@ -6313,6 +6313,64 @@ namespace {
         }
     }
 
+    struct ShortReport {
+        std::string before;             // typed first
+        std::string shown;              // what the page reports after the last of those letters and a bounce
+        int         reportMs  = 45;     // from that letter to that report
+        bool        catchesUp = false;  // the page then reports all of it
+        int         pauseMs   = 165;    // before the next key
+        std::string after;              // typed then
+        int         gapMs      = 150;   // between those keys
+        bool        staysShort = false; // the page reports nothing newer until all is typed
+    };
+
+    std::string typeOverShortReport(const ShortReport& in) {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome"), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (size_t i = 0; i < in.before.size(); ++i) {
+            const bool last = i + 1 == in.before.size();
+            if (last)
+                app->freeze(in.shown, static_cast<unsigned>(in.shown.size()));
+            app->type(static_cast<uint32_t>(in.before[i]));
+            loop.pump(last ? in.reportMs - 5 : 50);
+        }
+        app->leaveFocus(3);
+        loop.pump(5);
+        state.surroundingUpdated();
+        if (in.catchesUp) {
+            app->unfreeze();
+            state.surroundingUpdated();
+        }
+        loop.pump(in.pauseMs);
+        for (const char c : in.after) {
+            app->type(static_cast<uint32_t>(c));
+            if (!in.staysShort)
+                app->unfreeze();
+            loop.pump(in.gapMs);
+        }
+        loop.pump(400);
+        return app->text();
+    }
+
+    void testShortReportAfterBounce() {
+        const auto expect = [](const std::string& name, const ShortReport& in, const std::string& want) {
+            const std::string got = typeOverShortReport(in);
+            check(got == want, "short report after a bounce: " + name, got);
+        };
+        expect("right after the key, which tells nothing, then a pause", {.before = "tie", .shown = "ti", .reportMs = 15, .after = "e"}, "tiê");
+        expect("well after the key, then a pause: another field", {.before = "tie", .shown = "ti", .after = "e"}, "tiee");
+        expect("caught up with a word that ends as it starts", {.before = "ngang", .shown = "ngan", .catchesUp = true, .after = "a"}, "ngâng");
+        for (const int gapMs : {151, 155, 165})
+            expect("a replacement still waiting (" + std::to_string(gapMs) + " ms)",
+                   {.before = "nguong", .shown = "nguo", .pauseMs = 20, .after = "wf", .gapMs = gapMs, .staysShort = true}, "ngường");
+    }
+
     // A page that redraws after each key can report each letter only after the next one is typed.
     void testReportsBehindAfterBounce() {
         struct Step {
@@ -12791,6 +12849,7 @@ int main() {
     testBackspaceTakesBackHeldToneKey();
     testFocusBounce();
     testReportsBehindAfterBounce();
+    testShortReportAfterBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();
     testClickAfterTypingIsNotSuggestion();

@@ -1548,7 +1548,7 @@ namespace ngosen {
         }
         // A page shows a letter sooner than this, and nobody changes fields and types again within it.
         constexpr uint64_t LetterShownUs = 150000;
-        if (checkWordAfterBounce_ && reportShortOfWord_ && lastInputAtUs_ - lastPressAtUs > LetterShownUs) {
+        if (checkWordAfterBounce_ && reportShortOfWord_ && !editInFlight() && lastInputAtUs_ - lastPressAtUs > LetterShownUs) {
             NGOSEN_INFO("The field never showed the whole word, starting a new one");
             checkWordAfterBounce_ = reportShortOfWord_ = false;
             needEngineReset.store(true, std::memory_order_release);

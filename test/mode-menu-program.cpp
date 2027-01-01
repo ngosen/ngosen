@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include <csignal>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -29,6 +30,15 @@ namespace {
         }
     }
 
+    constexpr const char* ShowKeys = "--show-keys";
+
+    int                   showKeys() {
+        for (char key = 0; read(STDIN_FILENO, &key, 1) == 1;)
+            if (write(STDOUT_FILENO, &key, 1) != 1)
+                return 1;
+        return 0;
+    }
+
     // A program that reads each key and shows it, in a terminal of its own.
     class Terminal {
       public:
@@ -38,7 +48,9 @@ namespace {
             raw.c_cc[VMIN] = 1;
             process_       = forkpty(&master_, nullptr, &raw, nullptr);
             if (process_ == 0) {
-                execlp(program, program, nullptr);
+                // A copy of this test, as cat and its like can all be one program named coreutils.
+                const auto path = std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-program" / program;
+                execl(path.c_str(), path.c_str(), ShowKeys, nullptr);
                 _exit(127);
             }
         }
@@ -78,7 +90,7 @@ namespace {
         void moveToOther() {
             press(fcitx::Key(FcitxKey_t, fcitx::KeyState::Ctrl));
             pumpEventLoop(instance_.instance, 120);
-            typedIn_ = typedIn_ == &cat_ ? &tee_ : &cat_;
+            typedIn_ = typedIn_ == &editor_ ? &chat_ : &editor_;
         }
         void tapCtrlShift() {
             using fcitx::KeyState;
@@ -123,9 +135,9 @@ namespace {
         fcitx::NgoSenEngine&    engine_;
         TestInputContext&       context_;
         fcitx::InputMethodEntry entry_{"ngosen", "Ngó Sen", "vi", "ngosen"};
-        Terminal                cat_{"cat"};
-        Terminal                tee_{"tee"};
-        const Terminal*         typedIn_ = &cat_;
+        Terminal                editor_{"editor"};
+        Terminal                chat_{"chat"};
+        const Terminal*         typedIn_ = &editor_;
     };
 
     std::string savedPrograms() {
@@ -138,8 +150,12 @@ namespace {
     }
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == ShowKeys)
+        return showKeys();
     configureTestPaths("fcitx5-ngosen-mode-menu-program");
+    for (const char* program : {"editor", "chat"})
+        std::filesystem::copy_file("/proc/self/exe", std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-program" / program);
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
     fcitx::RawConfig    config;
@@ -166,16 +182,16 @@ int main() {
 
     typist.type("abc ");
     typist.press(menuKey);
-    check(typist.programRow() == "   [p] Turn off Vietnamese in cat", "the menu names the program", typist.programRow());
+    check(typist.programRow() == "   [p] Turn off Vietnamese in editor", "the menu names the program", typist.programRow());
     typist.press(fcitx::Key(FcitxKey_p));
     check(typist.programRow() == "no menu", "picking the row closes the menu", typist.programRow());
-    check(savedPrograms() == "cat ", "the program is saved", savedPrograms());
+    check(savedPrograms() == "editor ", "the program is saved", savedPrograms());
 
     std::string raw = typist.type("dd aa`");
     check(raw == "dd aa`", "the program gets every key as typed, ` too", raw);
 
     typist.press(toggleKey);
-    check(typist.programRow() == "   [p] Type Vietnamese in cat again", "the toggle key opens the menu there", typist.programRow());
+    check(typist.programRow() == "   [p] Type Vietnamese in editor again", "the toggle key opens the menu there", typist.programRow());
     check(realMode.load() == ngosen::Mode::Sen, "and switches nothing", "switched");
     typist.press(toggleKey);
     check(typist.programRow() == "no menu", "the toggle key closes it again", typist.programRow());
@@ -190,13 +206,13 @@ int main() {
     typist.moveToOther();
     typist.type("j");
     typist.tapCtrlShift();
-    check(typist.programRow() == "   [p] Type Vietnamese in cat again", "Ctrl+Shift opens the menu there", typist.programRow());
+    check(typist.programRow() == "   [p] Type Vietnamese in editor again", "Ctrl+Shift opens the menu there", typist.programRow());
     typist.press(fcitx::Key(FcitxKey_p));
     check(savedPrograms().empty(), "the program is saved no more", savedPrograms());
     raw = typist.type(" dd");
     check(raw == " d", "the program gets Vietnamese again", raw);
     typist.press(menuKey);
-    check(typist.programRow() == "   [p] Turn off Vietnamese in cat", "the menu key opens the menu again", typist.programRow());
+    check(typist.programRow() == "   [p] Turn off Vietnamese in editor", "the menu key opens the menu again", typist.programRow());
     typist.press(fcitx::Key(FcitxKey_Escape));
 
     typist.press(toggleKey);

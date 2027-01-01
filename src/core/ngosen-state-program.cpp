@@ -72,8 +72,11 @@ namespace ngosen {
             wait();
         } else if (typedProgram_ == TypedProgram::English)
             keysBeforeProgram_.clear();
-        if (engine_->lastKeyStayedInMultiplexer())
+        if (engine_->lastKeyStayedInMultiplexer()) {
             keysBeforeProgram_.clear();
+            // Its command may have opened a pane since the last look.
+            engine_->forgetTypedTerminalUse();
+        }
         if (const auto terminal = engine_->typedTerminal()) {
             programTerminal_     = *terminal;
             TypedProgram program = engine_->typedProgram();
@@ -122,10 +125,20 @@ namespace ngosen {
             if (typesText(keyEvent, sym))
                 keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
             hasHistory_ = false;
-        } else if (handleRawWordKey(keyEvent, sym)) {
-            keysBeforeProgram_.clear();
+            keyEvent.passToApp();
             return true;
-        } else if (belongsToRawWord(sym, keyEvent.states())) {
+        }
+        // Vim's own keys go on as typed anyway, and tell when text follows.
+        if (vimOn() && vimState_ != VimState::Insert) {
+            keysBeforeProgram_.clear();
+            return false;
+        }
+        if (handleRawWordKey(keyEvent, sym)) {
+            keysBeforeProgram_.clear();
+            noteShellKey(keyEvent, sym);
+            return true;
+        }
+        if (belongsToRawWord(sym, keyEvent.states())) {
             if (!key::isBackspace(sym))
                 keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
             else if (!keysBeforeProgram_.empty())
@@ -135,22 +148,25 @@ namespace ngosen {
             EngineResetBetweenWords(engine);
         }
         keyEvent.passToApp();
+        noteShellKey(keyEvent, sym);
         return true;
     }
 
     // The app shows these keys as typed. A preedit cannot take them back, so there the word stays that way.
     bool TypingState::takeUpKeysBeforeProgram(KeyPress& keyEvent, uint32_t sym) {
-        if (mode() == Mode::Preedit) {
-            if (belongsToRawWord(sym, keyEvent.states())) {
-                if (!key::isBackspace(sym))
-                    keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
-                else
-                    keysBeforeProgram_.pop_back();
-                keyEvent.passToApp();
-                return true;
-            }
+        const bool goesOn = belongsToRawWord(sym, keyEvent.states());
+        if (key::isBackspace(sym) && goesOn)
+            keysBeforeProgram_.pop_back();
+        else if (mode() == Mode::Preedit && goesOn)
+            keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
+        else if (mode() == Mode::Preedit) {
             keysBeforeProgram_.clear();
             return false;
+        }
+        if (key::isBackspace(sym) || mode() == Mode::Preedit) {
+            keyEvent.passToApp();
+            noteShellKey(keyEvent, sym);
+            return true;
         }
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();

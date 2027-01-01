@@ -109,10 +109,12 @@ namespace ngosen::test {
             return lineEditorTakesKeys;
         }
         std::set<std::string> takeTerminalReads() override {
+            terminalsRead.erase(unwatched);
             return std::exchange(terminalsRead, {});
         }
         std::optional<std::map<std::string, Foreground>> terminalPrograms(uint64_t /*untilUs*/) override {
             ++looksAtPrograms;
+            unwatched.clear();
             return programs;
         }
         int terminalForegroundGroup(int session) const override {
@@ -129,6 +131,7 @@ namespace ngosen::test {
             });
         }
         std::set<std::string>             terminalsRead; ///< the test adds each terminal read
+        std::string                       unwatched;     ///< opened since the last look, so its reads go unnoticed
         std::map<std::string, Foreground> programs;
         mutable int                       looksAtPrograms = 0;
         bool                              seesClicksIn(const Field& /*field*/) const override {

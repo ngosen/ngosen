@@ -117,6 +117,9 @@ namespace ngosen::test {
             unwatched.clear();
             return programs;
         }
+        bool terminalIsInput(int process) const override {
+            return pipedProcesses.count(process) == 0;
+        }
         bool watchNewTerminals() override {
             return !std::exchange(unwatched, {}).empty();
         }
@@ -133,8 +136,9 @@ namespace ngosen::test {
                 return found != processes.end() && terminal.second.programs.at(static_cast<size_t>(found - processes.begin())) == name;
             });
         }
-        std::set<std::string>             terminalsRead; ///< the test adds each terminal read
-        std::string                       unwatched;     ///< opened since the last look, so its reads go unnoticed
+        std::set<std::string>             terminalsRead;  ///< the test adds each terminal read
+        std::set<int>                     pipedProcesses; ///< read no terminal
+        std::string                       unwatched;      ///< opened since the last look, so its reads go unnoticed
         std::map<std::string, Foreground> programs;
         mutable int                       looksAtPrograms = 0;
         bool                              seesClicksIn(const Field& /*field*/) const override {

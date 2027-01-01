@@ -169,11 +169,12 @@ namespace ngosen {
             for (const auto& name : now->programs)
                 if (englishPrograms_.count(name) != 0)
                     return ProgramTyped{name, true};
-            // The one the user started; the others are its own.
-            const auto leader = std::find(now->processes.begin(), now->processes.end(), now->group);
-            if (leader == now->processes.end())
-                return std::nullopt;
-            return ProgramTyped{now->programs.at(static_cast<size_t>(leader - now->processes.begin()))};
+            // git waits while the editor it opened takes the keys; the servers an AI agent runs read no terminal.
+            size_t typed = now->programs.size();
+            for (size_t i = 0; i < now->programs.size() && i < now->processes.size(); ++i)
+                if (terminalIsInput(now->processes[i]) && (typed == now->programs.size() || now->processes[i] > now->processes[typed]))
+                    typed = i;
+            return typed == now->programs.size() ? std::nullopt : std::make_optional(ProgramTyped{now->programs[typed]});
         }
         const std::set<std::string>& englishPrograms() const {
             return englishPrograms_;
@@ -243,6 +244,9 @@ namespace ngosen {
         }
         virtual int terminalForegroundGroup(int session) const {
             return foregroundGroup(session);
+        }
+        virtual bool terminalIsInput(int process) const {
+            return hasTerminalInput(process);
         }
         virtual bool terminalProgramRuns(int process, const std::string& name) const {
             return runsInForeground(process, name);

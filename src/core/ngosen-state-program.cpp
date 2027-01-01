@@ -70,7 +70,8 @@ namespace ngosen {
             case TypedProgram::English: return inEnglishProgram_ || keysShowTerminal();
             case TypedProgram::Unknown: break;
         }
-        return inEnglishProgram_;
+        // After a shortcut that no terminal read it may be another tab.
+        return inEnglishProgram_ && !afterShortcut_;
     }
 
     // Before the key goes on. What is known comes from the keys before it.

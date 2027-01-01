@@ -235,6 +235,11 @@ namespace ngosen {
         return readProcessStat(path, stat) && stat.group == stat.foregroundGroup && programName(path) == name;
     }
 
+    bool hasTerminalInput(int process) {
+        const std::string input = linkTarget("/proc/" + std::to_string(process) + "/fd/0");
+        return input == "/dev/tty" || input.rfind("/dev/pts/", 0) == 0;
+    }
+
     bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now, bool firstKey) {
         const auto isRecent  = [&](const TerminalRead& terminal) { return now - terminal.readAt < RecentReadSeconds; };
         const bool lookAtAll = firstKey || std::none_of(terminals.begin(), terminals.end(), isRecent);

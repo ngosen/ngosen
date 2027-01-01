@@ -43,6 +43,8 @@ namespace {
             }
         }
         ~Terminal() {
+            if (process_ <= 0)
+                return;
             kill(process_, SIGKILL);
             waitpid(process_, nullptr, 0);
             close(master_);
@@ -180,6 +182,9 @@ int main() {
     check(realMode.load() == ngosen::Mode::Sen, "and still switches nothing", "switched");
 
     typist.moveToOther();
+    typist.press(menuKey);
+    check(typist.programRow() == "no row", "the menu opens before the first key in another tab", typist.programRow());
+    typist.press(fcitx::Key(FcitxKey_Escape));
     raw = typist.type("a dd");
     check(raw == "a d", "another program takes Vietnamese", raw);
     typist.moveToOther();

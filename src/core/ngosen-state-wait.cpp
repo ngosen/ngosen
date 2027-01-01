@@ -868,7 +868,8 @@ namespace ngosen {
     // it. Gives the cursor after the deletion.
     std::optional<size_t> TypingState::ownDeletionCursor(const Surrounding& s) const {
         // A key since then may be the user's own BackSpace, which reports the same shape.
-        if (unreportedDeleteLength_ == 0 || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() || lastSurroundingCursor_ < unreportedDeleteLength_)
+        if ((unreportedDeleteLength_ == 0 && unreportedCommitLength_ == 0) || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() ||
+            lastSurroundingCursor_ < unreportedDeleteLength_)
             return std::nullopt;
         // CKEditor in Firefox shows the deletion with the cursor still past our commit.
         const bool   pastCommit = unreportedCommitLength_ > 0 && s.cursor() == lastSurroundingCursor_ + unreportedCommitLength_;
@@ -882,7 +883,7 @@ namespace ngosen {
         const std::u32string rest = before.substr(lastSurroundingCursor_);
         if (rest == now.substr(at))
             return at;
-        // Firefox may show the commit at once, the cursor still before it.
+        // Firefox may show the commit, at once or after the deletion, with the cursor still before it.
         const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
         const size_t         length = unreportedCommitLength_;
         if (s.cursor() != at || length == 0 || length > word.size() || now.compare(at, std::u32string::npos, word.substr(word.size() - length) + rest) != 0)
@@ -1069,11 +1070,15 @@ namespace ngosen {
         const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
         const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() &&
             ((lineOnly && ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
+        // The text showed our commit before the cursor passed it, so this is the whole edit.
+        const auto word         = ngosen::utf8::decode(oldPreBuffer_);
+        const bool passedCommit = echo && unreportedDeleteLength_ == 0 && s.cursor() > lastSurroundingCursor_ && unreportedCommitLength_ <= word.size() &&
+            current.compare(lastSurroundingCursor_, unreportedCommitLength_, word, word.size() - unreportedCommitLength_) == 0;
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;
         if (deletedTo)
             unreportedDeleteLength_ = 0;
-        else if ((jumped && !echo) || !sameText)
+        else if ((jumped && !echo) || passedCommit || !sameText)
             unreportedCommitLength_ = unreportedDeleteLength_ = 0;
         const bool keyStartedCell =
             passed_key_ && !sameText && s.text().empty() && !oldPreBuffer_.empty() && ((settling && ngosen::reportsFieldOnlyOnKey(host_->field())) || firstLetterPending);
@@ -1085,7 +1090,7 @@ namespace ngosen {
         // Keep the real caret, so the app reporting it again, or the rest of our edit, is not a move either.
         if (deletedTo) {
             lastSurroundingCursor_ = lastSurroundingAnchor_ = static_cast<unsigned int>(*deletedTo);
-        } else if (!caretSettling && !echo) {
+        } else if (!caretSettling && (!echo || passedCommit)) {
             lastSurroundingCursor_ = s.cursor();
             lastSurroundingAnchor_ = s.anchor();
         }

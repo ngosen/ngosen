@@ -920,9 +920,22 @@ namespace ngosen {
         oldPreBuffer_.clear();
     }
 
-    // A deletion would start from that cursor, and nothing the input method sends can move it.
+    bool TypingState::backspacesReachApp() const {
+        return ngosen::forwardsBackspaces(host_->field()) && !deletesOnlyThroughSurrounding();
+    }
+
+    // In other apps such a report can mean the user moved the cursor, where a backspace would hit other text.
+    bool TypingState::erasesPastCursor() const {
+        return cursorStaysPast() && ngosen::leavesCursorPastJoinedEdit(host_->field()) && backspacesReachApp();
+    }
+
+    // A deletion would start from that cursor, and only a key moves it.
+    bool TypingState::cursorPastBlocksEdit() const {
+        return cursorStaysPast() && !erasesPastCursor();
+    }
+
     bool TypingState::keepsWordRawWhileCursorPast() {
-        if (!cursorStaysPast())
+        if (!cursorPastBlocksEdit())
             return false;
         keepWordRaw("the app's cursor is past its last commit");
         return true;
@@ -1003,7 +1016,8 @@ namespace ngosen {
     bool TypingState::keepsWordRaw(const std::string& deletedPart) {
         if (keepsWordRawWhileCursorPast())
             return true;
-        if (copyShowsWordAfterCursor(deletedPart)) {
+        // The reported cursor is not where the word ends, so what follows it may only look like the word.
+        if (!erasesPastCursor() && copyShowsWordAfterCursor(deletedPart)) {
             keepWordRaw("the field shows it after the cursor");
             return true;
         }
@@ -1125,6 +1139,10 @@ namespace ngosen {
             notePath("surrounding", "the field stopped declaring its text after our edit");
             return true;
         }
+        if (erasesPastCursor()) {
+            notePath("backspaces", "the app's cursor is past its last commit");
+            return false;
+        }
         if (host_->field().surroundingText) {
             unsigned int chars = 0;
             const auto   fails = surroundingPathFails(surrounding, chars);
@@ -1223,6 +1241,9 @@ namespace ngosen {
             return deletion.wrongBytes || deletion.behind || (deletion.match == SurroundingDeletion::Match::OldTail && reportsItsEdits()) ? CopyWait::Yes : CopyWait::No;
         // These go to backspaces whatever the copy shows, so waiting for it gains nothing.
         const Field field = host_->field();
+        // That copy stays wrong until a letter moves the cursor, and one typed since is still on its way.
+        if (erasesPastCursor())
+            return keyCount_ > unreportedDeleteKey_ + 1 ? CopyWait::Yes : CopyWait::No;
         if (keepsOnlyCommits() || surroundingUntrusted() || fieldBounces_ > 0 || pageHidesBackspaces() || field.url ||
             (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
             return CopyWait::No;
@@ -1353,20 +1374,24 @@ namespace ngosen {
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-(count + extraBeforeCursor), static_cast<unsigned int>(count + extraBeforeCursor));
         NGOSEN_INFO("Delete using surrounding text");
-        // Firefox's cursor stays one past the real one when a deletion and a commit of the same length
-        // arrive together, and the next deletion then takes what follows the word. It shows only the
-        // current line, so a line below cannot be told from the end of the text. An address bar keeps its
-        // autocompletion unless the commit comes in the deletion's turn.
+        // Firefox's cursor can stay past the real one when a deletion and a commit arrive together, and the
+        // next deletion then takes what follows the word, so they go apart unless backspaces can do that one.
+        // An address bar keeps its autocompletion unless the commit comes in the deletion's turn.
         uint64_t holdUs = 0;
         if (!(retype + pending_commit_string_).empty()) {
             const Field field = host_->field();
             // A just-emptied Messenger composer drops a commit sent with the deletion.
             const bool messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
             const bool clearsCompletion = extraBeforeCursor != 0;
-            const bool joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
+            // noteCursorPast() takes a cursor further past than the deletion for a click.
+            const bool seenIfPast     = ngosen::utf8::length(retype + pending_commit_string_) <= static_cast<size_t>(count);
+            const bool cursorRecovers = !ngosen::leavesCursorPastJoinedEdit(field) || (backspacesReachApp() && seenIfPast && !knownToShowLettersLate());
+            const bool joins          = ngosen::takesJoinedEdit(field) && cursorRecovers && !clearsCompletion && !messengerFirst;
             if (ngosen::keepsLastEditPerTurn(field) && joins) {
                 NGOSEN_INFO("Join the deletion and the commit for " + field.program);
                 engine_->recorder().add("join", "");
+                if (editLeft_)
+                    editLeft_->joined = true;
             } else if (ngosen::keepsLastEditPerTurn(field) && !cursorIsBeforeAutofill(surrounding))
                 holdUs = splitEditWaitUs();
         }
@@ -1671,6 +1696,13 @@ namespace ngosen {
         return std::clamp<uint64_t>(2 * *std::max_element(echoes.begin(), echoes.end()), SplitEditMinWaitUs, SplitEditMaxWaitUs);
     }
 
+    // On a slow page later letters are still on their way when the next edit has to find a cursor left past.
+    bool TypingState::knownToShowLettersLate() const {
+        constexpr uint64_t LateEchoUs = 30000;
+        const auto&        echoes     = sinceFocus_.echoesUs;
+        return !echoes.empty() && *std::max_element(echoes.begin(), echoes.end()) > LateEchoUs;
+    }
+
     // Firefox moves its cursor over a commit before the page has taken the deletion ahead of it, and
     // keeps it there until a typed key moves it.
     void TypingState::noteCursorPast(const Surrounding& report) {
@@ -1686,8 +1718,12 @@ namespace ngosen {
         }
         if (report.cursor() < expected || report.cursor() > expected + editLeft_->deleted)
             return;
+        const bool joined = editLeft_->joined;
         editLeft_.reset();
         sinceFocus_.cursorPastReport = key;
+        // After a joined edit this says nothing about how long the page needs for a deletion.
+        if (joined)
+            return;
         if (!sinceFocus_.cursorPastSeen)
             NGOSEN_INFO("The app shows its cursor " + std::to_string(report.cursor() - expected) + " past the last commit; wait longer before commits here");
         sinceFocus_.cursorPastSeen = true;

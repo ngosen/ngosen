@@ -125,7 +125,8 @@ namespace ngosen::test {
         size_t longestCommit        = 0; // closes on a longer commit, as an app does when libwayland gets a message it cannot hold
         // Its cursor stays past the real one after a deletion and a commit in one turn, as Firefox's does,
         // until a typed key corrects it.
-        bool cursorStaysPastEdit = false;
+        bool cursorStaysPastEdit   = false;
+        bool reportsCursorPastEdit = false; // and its report shows it there
         // The first commit whose turn ends this soon after a deletion's leaves the cursor past by the
         // deletion, as Firefox does when the page is busy, until a typed key or another commit moves it.
         int appliesDeletionAfterMs = 0;

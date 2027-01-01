@@ -1070,6 +1070,7 @@ namespace ngosen {
             std::string added;
             std::string retype;     ///< committed again ahead of added
             std::string sentReport; ///< reportKey() when the deletion was sent
+            std::string sentText;   ///< the whole text then
             std::string sentAfter;  ///< the text after the cursor then
             std::string program;    ///< the app's name then
             bool        hidden        = false;
@@ -1103,6 +1104,11 @@ namespace ngosen {
         bool keepsWordRaw(const std::string& deletedPart);
         void keepWordRaw(const std::string& why);
         bool keepsWordRawWhileCursorPast();
+        // Backspaces erase at the app's real cursor, wherever it reports it.
+        bool backspacesReachApp() const;
+        bool erasesPastCursor() const;
+        bool cursorPastBlocksEdit() const;
+        bool knownToShowLettersLate() const;
         bool copyShowsWordAfterCursor(const std::string& deletedPart) const;
         bool wordMissesPassedLetter(std::string& shownWord) const;
         bool passesKeyWhileCursorPast(ngosen::KeyPress& keyEvent, uint32_t sym);
@@ -1280,6 +1286,7 @@ namespace ngosen {
             std::string  text;
             unsigned int cursor  = 0;
             unsigned int deleted = 0;
+            bool         joined  = false; ///< the commit went with the deletion
         };
         std::optional<EditLeft> editLeft_;
         void                    noteEditLeft(const Surrounding& copy, int count, const std::string& committed);

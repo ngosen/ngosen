@@ -536,7 +536,10 @@ namespace ngosen::test {
             return;
         }
         if ((key == EditKey::Return || key == EditKey::ShiftReturn) && !release && quirks_.showsEnter && !quirks_.dropsForwardedKeys) {
-            later(keyDelayMs(), [this, key] { insert(key == EditKey::ShiftReturn ? U"\u2028" : U"\n", true); });
+            later(keyDelayMs(), [this, key] {
+                endTurn();
+                insert(key == EditKey::ShiftReturn ? U"\u2028" : U"\n", true);
+            });
             return;
         }
         if (key == EditKey::Right && !release && !quirks_.dropsForwardedKeys) {
@@ -607,6 +610,7 @@ namespace ngosen::test {
             later((quirks_.backspacesSkipLag ? 0 : quirks_.lagMs) + quirks_.backspaceLagMs, [this] {
                 noteTypedKey();
                 surroundingDropped_ = false;
+                cursorPastBy_       = 0;
                 eraseBefore(backspaceSpan());
             });
     }
@@ -1485,8 +1489,11 @@ namespace ngosen::test {
         }
         if (std::exchange(clearsPreeditAtTurnEnd_, false))
             dropPreedit();
-        if (oneTurnEdit)
+        if (oneTurnEdit) {
             cursorPastBy_ = utf8::decode(*turnCommit_).size();
+            if (quirks_.reportsCursorPastEdit)
+                changed();
+        }
         turnDeleteBytes_.reset();
         turnCommit_.reset();
     }

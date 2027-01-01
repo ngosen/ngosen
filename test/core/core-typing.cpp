@@ -5743,6 +5743,123 @@ namespace {
         check(!has(alacritty, "<DEL>"), "alacritty pastes commits: never gets DEL", alacritty);
     }
 
+    // Firefox can report the text from before an edit with the cursor already moved by the commit.
+    void testCursorAheadOfTextIsNotADroppedDeletion() {
+        realMode              = ngosen::Mode::Sen;
+        Field field           = makeField("ibus", true, "firefox_firefox.desktop");
+        field.reportedProgram = "gnome-shell";
+        field.relayedByShell  = true;
+        field.appNameCurrent  = true;
+
+        struct Case {
+            std::string  name, after, typed;
+            char         mark;
+            std::string  reported;
+            unsigned int cursor;
+            bool         untrusted, correct;
+        };
+        const std::vector<Case> cases{
+            {"the cursor ahead of unchanged text is no dropped deletion", "á chào", "a", 's', "aá chào", 2, false, false},
+            {"the commit after a letter that stayed is a dropped deletion", "á chào", "a", 's', "aáá chào", 2, true, false},
+            {"the cursor past a commit before the same letter leaves the edit right", "ư chào", "ngu", 'w', "ngưư chào", 4, false, true},
+        };
+        for (const auto& c : cases) {
+            ngosen::test::captureLog(true);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding(c.after, 0);
+            state.surroundingUpdated();
+            for (size_t i = 0; i < c.typed.size(); ++i) {
+                press(state, static_cast<uint32_t>(c.typed[i]));
+                host->setSurrounding(c.typed.substr(0, i + 1) + c.after, static_cast<unsigned int>(i + 1));
+                state.surroundingUpdated();
+            }
+            press(state, static_cast<uint32_t>(c.mark));
+            host->setSurrounding(c.reported, c.cursor);
+            state.surroundingUpdated();
+            const bool untrusted = has(resources.recorder().dump(), "\tuntrusted\t");
+            check(untrusted == c.untrusted, c.name, untrusted ? "untrusted" : "trusted");
+            const std::string lines = join(ngosen::test::capturedLog());
+            ngosen::test::captureLog(false);
+            check(has(lines, "Surrounding check: correct") == c.correct, c.name + ": the verdict", lines);
+        }
+    }
+
+    // Firefox can show the deletion, then the commit with the cursor still before it, then the cursor after it.
+    void testCursorFollowingTheCommitKeepsTheWord() {
+        realMode              = ngosen::Mode::Sen;
+        Field field           = makeField("ibus", true, "firefox_firefox.desktop");
+        field.reportedProgram = "gnome-shell";
+        field.relayedByShell  = true;
+        field.appNameCurrent  = true;
+        // Where a click then puts the cursor; none at 0.
+        for (const auto& [click, reportMs] : std::vector<std::pair<unsigned int, int>>{{0, 40}, {1, 40}, {5, 40}, {0, 25}, {1, 25}, {5, 25}}) {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const auto          report = [&](const std::string& text, unsigned int cursor) {
+                host->setSurrounding(text, cursor);
+                state.surroundingUpdated();
+            };
+            report("xin ", 4);
+            press(state, static_cast<uint32_t>('d'));
+            report("xin d", 5);
+            press(state, static_cast<uint32_t>('a'));
+            report("xin da", 6);
+            press(state, static_cast<uint32_t>('a'));
+            loop.pump(reportMs);
+            report("xin d", 5);
+            report("xin dâ", 5);
+            report("xin dâ", 6);
+            loop.pump(100);
+            if (click != 0) {
+                report("xin dâ", click);
+            } else {
+                press(state, static_cast<uint32_t>('u'));
+                report("xin dâu", 7);
+            }
+            press(state, static_cast<uint32_t>('s'));
+            loop.pump(700);
+            const std::string log     = resources.recorder().dump();
+            const bool        retoned = has(log, "\tcommit\t\"ấ");
+            check(retoned == (click == 0),
+                  click == 0 ? "the cursor following the commit is no click" : "a click to " + std::to_string(click) + " right after an edit leaves the word", log);
+        }
+    }
+
+    // Only Firefox keeps its cursor past an edit; elsewhere a report like that means the user moved it.
+    void testCursorPastOnlyErasesInFirefox() {
+        realMode = ngosen::Mode::Sen;
+        for (const bool firefox : {true, false}) {
+            Field field           = makeField("ibus", true, firefox ? "firefox_firefox.desktop" : "code.desktop");
+            field.reportedProgram = "gnome-shell";
+            field.relayedByShell  = true;
+            field.appNameCurrent  = true;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding(" x", 0);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('a'));
+            host->setSurrounding("a x", 1);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('s'));
+            host->setSurrounding("á x", 2);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('f'));
+            const bool raw = has(resources.recorder().dump(), "\traw\t");
+            check(raw != firefox, firefox ? "Firefox's cursor past an edit: the next one erases with backspaces" : "a cursor moved in another app: the word stays as typed",
+                  resources.recorder().dump());
+        }
+    }
+
     // The log a user saves after a wrong word must show the keys, what was sent and what the app said.
     void testRecorderKeepsTheReplacement() {
         realMode = ngosen::Mode::Sen;
@@ -9812,6 +9929,14 @@ namespace {
         const std::vector<uint32_t> enterKeys = {'a', 's', ngosen::key::Return};
         const auto                  enterRun  = ngosen::test::typeInAppTraced(enterResources, forwarding, enterBusy, enterKeys, {150, 15, 150});
         check(enterRun.text == "á\ná chào", "busy page: a replayed Enter after a cursor past the commit", enterRun.text);
+        // Firefox has backspaces erase the word instead, before the Enter.
+        Field enterFirefox           = forwarding;
+        enterFirefox.program         = "firefox_firefox.desktop";
+        enterFirefox.reportedProgram = "gnome-shell";
+        FakeResources macroResources;
+        macroResources.setMacros({{"á", "hello"}});
+        const auto macroRun = ngosen::test::typeInAppTraced(macroResources, enterFirefox, enterBusy, enterKeys, {150, 15, 150});
+        check(macroRun.text == "hello\ná chào", "busy page: Firefox takes the macro before a replayed Enter", macroRun.text);
 
         // A key outside the word can start an edit of its own, so it goes to the app too.
         FakeResources spaceResources;
@@ -9908,7 +10033,7 @@ namespace {
         const auto run  = ngosen::test::typeInAppTraced(resources, field, firefox, keys, std::vector<int>(keys.size(), 150));
         check(run.text == "ngữ chào", "text after the cursor: the deletion and the commit go apart", run.text);
 
-        // Firefox named by GNOME Shell still gets them apart.
+        // Firefox named by GNOME Shell gets them apart while it takes no backspaces.
         Field named           = surroundingOnlyField();
         named.program         = "firefox_firefox.desktop";
         named.reportedProgram = "gnome-shell";
@@ -9920,6 +10045,72 @@ namespace {
         ngosen::test::captureLog(false);
         check(namedRun.text == "ngữ chào", "text after the cursor in named Firefox: the word types right", namedRun.text);
         check(countHaving(namedLines, "Join the deletion and the commit") == 0, "text after the cursor in named Firefox: the edits go apart", join(namedLines));
+
+        // With backspaces to erase past its cursor, Firefox takes them in one turn too.
+        Field forwarding                = named;
+        forwarding.sendsNoKeys          = false;
+        ngosen::test::AppQuirks reports = firefox;
+        reports.dropsForwardedKeys      = false;
+        reports.reportsCursorPastEdit   = true;
+        for (const bool locks : {false, true}) {
+            reports.locksOn     = locks;
+            const auto    twice = keysOf("nguwxs tieengs ");
+            FakeResources joinedResources;
+            ngosen::test::captureLog(true);
+            const auto joinedRun   = ngosen::test::typeInAppTraced(joinedResources, forwarding, reports, twice, std::vector<int>(twice.size(), 150));
+            const auto joinedLines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            const std::string name = std::string("text after the cursor in Firefox that takes backspaces") + (locks ? ", locks on" : "");
+            check(joinedRun.text == "ngứ tiếng chào", name + ": the words type right", joinedRun.text);
+            check(countHaving(joinedLines, "Join the deletion and the commit") >= 2, name + ": the edits go out joined", join(joinedLines));
+            check(countHaving(joinedLines, "Path changed to backspaces") >= 1, name + ": an edit past the cursor uses backspaces", join(joinedLines));
+            check(countHaving(joinedLines, "method=forwarded backspaces wait=copy") == 0, name + ": no wait for a copy that stays wrong", join(joinedLines));
+        }
+
+        FakeResources markResources;
+        markResources.mutableOptions().backspaceRemovesTone = true;
+        reports.locksOn                                     = false;
+        const std::vector<uint32_t> markKeys                = {'l', 'a', 's', ngosen::key::BackSpace, ' '};
+        const auto                  markRun                 = ngosen::test::typeInAppTraced(markResources, forwarding, reports, markKeys, std::vector<int>(markKeys.size(), 150));
+        check(markRun.text == "la chào", "text after the cursor in Firefox that takes backspaces: Backspace removes the tone mark", markRun.text);
+
+        ngosen::test::AppQuirks sameWord = reports;
+        sameWord.textAfterCursor         = " ngư dân";
+        const auto    sameKeys           = keysOf("nguwx");
+        FakeResources sameResources;
+        const auto    sameRun = ngosen::test::typeInAppTraced(sameResources, forwarding, sameWord, sameKeys, std::vector<int>(sameKeys.size(), 150));
+        check(sameRun.text == "ngữ ngư dân", "the same word after the cursor in Firefox: the tone still lands", sameRun.text);
+
+        // A letter typed after the cursor went past can still be on its way when the tone comes.
+        ngosen::test::AppQuirks late = reports;
+        late.showsCommitAfterMs      = 40;
+        late.textAfterCursor         = "a chào";
+        const auto    lateKeys       = keysOf("nguwas");
+        FakeResources lateResources;
+        const auto    lateRun = ngosen::test::typeInAppTraced(lateResources, forwarding, late, lateKeys, std::vector<int>(lateKeys.size(), 40));
+        check(lateRun.text == "ngứaa chào", "a slow page in Firefox: the tone waits for the letter before it", lateRun.text);
+
+        ngosen::test::AppQuirks sameLetter = late;
+        sameLetter.textAfterCursor         = "ư chào";
+        const auto    sameLetterKeys       = keysOf("nguwx");
+        FakeResources sameLetterResources;
+        const auto    sameLetterRun = ngosen::test::typeInAppTraced(sameLetterResources, forwarding, sameLetter, sameLetterKeys, {150, 150, 150, 40, 500});
+        check(sameLetterRun.text == "ngữư chào", "the same letter after the cursor in Firefox: the tone waits for the commit", sameLetterRun.text);
+
+        // A cursor as far past as the whole commit is no sign when the commit is longer than the deletion.
+        ngosen::test::AppQuirks longer = reports;
+        longer.textAfterCursor         = "oán chào";
+        const auto    longerKeys       = keysOf("ofsaf");
+        FakeResources longerResources;
+        const auto    longerRun = ngosen::test::typeInAppTraced(longerResources, forwarding, longer, longerKeys, std::vector<int>(longerKeys.size(), 150));
+        check(longerRun.text == "oàoán chào", "a longer commit in Firefox: the text after the cursor stays", longerRun.text);
+
+        // A Backspace pressed while an edit is held apart would be lost, so a cursor left past must not lengthen that.
+        const std::vector<uint32_t> heldKeys = {'h', 'o', 'f', 's', 'a', ngosen::key::BackSpace};
+        FakeResources               heldResources;
+        heldResources.mutableOptions().backspaceRemovesTone = true;
+        const auto heldRun                                  = ngosen::test::typeInAppTraced(heldResources, forwarding, reports, heldKeys, {150, 60, 60, 60, 60, 500});
+        check(heldRun.text == "hoachào", "a cursor left past in Firefox: the next Backspace still removes the tone", heldRun.text);
 
         // Other apps take the two in one turn, so the word shows no gap.
         ngosen::test::AppQuirks chromium = firefox;
@@ -12449,6 +12640,9 @@ int main() {
     testGameErasingOncePerFrame();
     testPacedKeysStopAtFocusLoss();
     testKeysDuringWineReplacement();
+    testCursorAheadOfTextIsNotADroppedDeletion();
+    testCursorFollowingTheCommitKeepsTheWord();
+    testCursorPastOnlyErasesInFirefox();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

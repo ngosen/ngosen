@@ -117,9 +117,11 @@ namespace ngosen {
     // last deletion and commit of a turn.
     bool keepsLastEditPerTurn(const Field& field);
 
-    // Within GNOME Shell's turn limit, whether a deletion and its commit can go out together. Firefox and
-    // its forks then leave the cursor one past the real one, and nothing they report shows it.
+    // Within GNOME Shell's turn limit, whether a deletion and its commit can go out together.
     bool takesJoinedEdit(const Field& field);
+
+    // Firefox and its forks can keep their cursor past such an edit, and would delete from there.
+    bool leavesCursorPastJoinedEdit(const Field& field);
 
     bool namesNoApp(const Field& field);
 

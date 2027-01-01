@@ -688,7 +688,7 @@ namespace ngosen {
 
     bool TypingState::removeToneMark(ngosen::KeyPress& keyEvent) {
         const std::string untoned = withoutToneMark(oldPreBuffer_);
-        if (untoned == oldPreBuffer_ || !canSendBackspaces() || cursorStaysPast())
+        if (untoned == oldPreBuffer_ || !canSendBackspaces() || cursorPastBlocksEdit())
             return false;
 
         std::string deletedPart;

@@ -75,6 +75,8 @@ namespace ngosen {
                     now.groups.insert(*own);
             now.groups[foreground.group] = {foreground, useOf(names)};
         }
+        for (const auto& path : multiplexers_)
+            lastRead_.erase(path);
         seen_     = std::move(seen);
         upToDate_ = true;
     }

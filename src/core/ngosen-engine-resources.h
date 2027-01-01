@@ -151,6 +151,33 @@ namespace ngosen {
             if (typedTerminalUse() == TerminalUse::Unsure)
                 forgetTypedTerminalUse();
         }
+        // The program typed in, by the name to keep it in English with, or nothing when that is not sure. Reads all
+        // of /proc at once, so for a menu and not for a key.
+        struct ProgramTyped {
+            std::string name;
+            bool        english = false;
+        };
+        std::optional<ProgramTyped> programTyped() {
+            constexpr uint64_t LongestUs = 1000000;
+            closeReadsAfterKey();
+            forgetTypedTerminalUse();
+            if (!lookAtTerminalPrograms(LongestUs))
+                return std::nullopt;
+            const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); });
+            if (!now)
+                return std::nullopt;
+            for (const auto& name : now->programs)
+                if (englishPrograms_.count(name) != 0)
+                    return ProgramTyped{name, true};
+            // The one the user started; the others are its own.
+            const auto leader = std::find(now->processes.begin(), now->processes.end(), now->group);
+            if (leader == now->processes.end())
+                return std::nullopt;
+            return ProgramTyped{now->programs.at(static_cast<size_t>(leader - now->processes.begin()))};
+        }
+        const std::set<std::string>& englishPrograms() const {
+            return englishPrograms_;
+        }
         bool hasEnglishPrograms() const {
             return !englishPrograms_.empty();
         }
@@ -175,9 +202,8 @@ namespace ngosen {
             programSearch_.reset();
         }
         // Reads all of /proc, so a bit at a time between keys. True when done.
-        bool lookAtTerminalPrograms() {
-            constexpr uint64_t AtOnceUs = 2000;
-            const auto         programs = terminalPrograms(monotonicUs() + AtOnceUs);
+        bool lookAtTerminalPrograms(uint64_t atOnceUs = 2000) {
+            const auto programs = terminalPrograms(monotonicUs() + atOnceUs);
             if (programs)
                 typedTerminal_.setPrograms(*programs);
             return programs.has_value();

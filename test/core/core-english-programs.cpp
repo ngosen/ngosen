@@ -178,7 +178,7 @@ namespace {
         at("{f}vim\n{m}dd{w}ivieetj {E}dd", "vim\nddiviệt dd", "insert mode in vim, which is not named, after a pause");
         at("{f}vim\ndddd", "vim\ndddd", "vim, which is not named, as the first command");
         at("ww\nvim\n{m}dddd", "ww\nvim\ndddd", "vim, which is not named, from a shell kept in English", {.english = {"bash"}});
-        at("{e}wwvim\n{u}ddaays ", "wwvim\nđấy ", "the name of vim typed in nvim");
+        at("{e}ww\nvim\n{u}ddaays ", "ww\nvim\nđấy ", "the name of vim typed in nvim");
         at("{o}d{k}d ", "dd ", "a key typed before the app reset the field");
         at("a \n{g}foo {w}x ", "a \nfoo x ", "a space on each side of a key kept as typed", {.doubleSpace = true});
         at("{f}/usr/test ", "/usr/test ", "a path as the first word");

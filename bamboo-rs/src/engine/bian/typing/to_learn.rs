@@ -202,8 +202,10 @@ impl Typing {
         if let Some(other) = &mut self.other {
             other.typing.drop_to_learn();
         }
-        if let Some(Tap::GaveBack(given)) = &mut self.tapped {
-            given.before.drop_to_learn();
+        match &mut self.tapped {
+            Some(Tap::GaveBack(given)) => given.before.drop_to_learn(),
+            Some(Tap::Ended(before)) => before.drop_to_learn(),
+            _ => {}
         }
         if let Some(early) = &mut self.early {
             early.vietnamese.drop_to_learn();

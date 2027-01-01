@@ -81,8 +81,6 @@ fn a_tap_after_a_word_gives_it_back() {
         ("uesugi^^ ", "tré trơi ", false),
         ("ues^^", "tré ", false),
         ("ues^^^nam ", "tré nam ", false),
-        // In the middle of a word kept as typed, there is nothing to change.
-        ("^uesu^gi ", "uesugi ", false),
     ]);
 }
 
@@ -131,6 +129,31 @@ fn a_tap_after_a_vietnamese_word_is_for_the_next() {
         ("max^^", "mã ", false),
         ("max^^^", "max", true),
         ("max^^^ nam ", "max nam ", false),
+    ]);
+}
+
+#[test]
+fn a_tap_in_a_word_kept_as_typed_ends_it_there() {
+    check(&[
+        ("^bian^", "bian", false),
+        ("^bian^ vvtj", "bian việt ", false),
+        ("^bian^, vvtj", "bian, việt ", false),
+        // What comes next is a word of its own.
+        ("^bian^vvtj", "bianviệt ", false),
+        ("^bian^vvtj nam ", "bianviệt nam ", false),
+        ("kkg ^bian^ nam ", "không bian nam ", false),
+        ("cos^bian^ nam ", "có bian nam ", false),
+        ("ues^ugi^ nam ", "uesugi nam ", false),
+        // One more tap goes on with it.
+        ("^bian^^", "bian", true),
+        ("^bian^^ca ", "bianca ", false),
+        ("^bian^^^ vvtj", "bian việt ", false),
+        ("cos^bian^^ca ", "có bianca ", false),
+        // Erased into, it goes on as any word kept as typed.
+        ("^bian^<n vvtj", "bian việt ", false),
+        ("^bian^ <ca vvtj", "bianca việt ", false),
+        ("^bian^<<<<vvtj", "việt ", false),
+        ("kkg ^bian^<<<<<vvtj", "khôngviệt ", false),
     ]);
 }
 

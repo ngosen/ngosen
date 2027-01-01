@@ -21,8 +21,8 @@ from Common Crawl, whose [terms of use](https://commoncrawl.org/terms-of-use) ap
   by its counts: `english-after-english.txt`, `english-over-syllables.txt`, `english-sure.txt` and
   `names-over-syllables.txt` in `bamboo-rs/src/engine`
 - `bamboo-rs/src/engine/bian`: the counts of Tim Sen ordered `next-keys.tsv` and picked
-  `missing-tones.txt`, the English words, `vietnamese-first.tsv`, `first-capital.tsv`,
-  `after-english.tsv` and `capitals.tsv`; `unlisted-english.weights` was learnt from its forum and
+  `missing-tones.txt`, the English words, `vietnamese-first.tsv`,
+  `rarely-english.tsv`, `first-capital.tsv`, `after-english.tsv` and `capitals.tsv`; `unlisted-english.weights` was learnt from its forum and
   technology pages; `shortcuts.tsv` and `phrases.tsv` were picked by hand from
   counts in its forum and dialogue pages
 - `misc/capital-shares.tsv`, from Tim Sen too

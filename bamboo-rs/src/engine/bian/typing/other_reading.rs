@@ -60,7 +60,8 @@ impl Typing {
             let typed = run[first..].iter().map(|word| word.typed.as_str());
             let keys: String = typed.chain([self.keys.as_str()]).collect();
             let given = run[first..].iter().any(|word| word.given);
-            (keys.len() > 1 && !given && rules.may_be_english(&keys)).then_some((first, keys))
+            let offers = rules.may_be_english(&keys) && !rules.is_rarely_english(&keys);
+            (keys.len() > 1 && !given && offers).then_some((first, keys))
         })?;
         let mut other = self.clone();
         other.end_english(Some(c), first, &keys, None);

@@ -23,6 +23,8 @@ pub(super) struct EnglishLists {
     /// English words Vietnamese text types more often, except right after another English word, with
     /// the levels where that is so.
     pub(super) after_english: Words<&'static str>,
+    /// English words whose keys are nearly always Vietnamese, with the levels where that is so.
+    pub(super) rarely_english: Words<&'static str>,
     /// Words that go the other way with a first capital (`fan`, but Phan), with the levels where
     /// that spelling is English.
     pub(super) first_capital: Words<&'static str>,
@@ -57,6 +59,8 @@ macro_rules! lists_in {
                 .filter_map(|(word, levels)| Some((word, levels.split_once('\t')?)))
                 .collect(),
             after_english: pairs(include_str!(concat!($directory, "after-english.tsv"))).collect(),
+            rarely_english: pairs(include_str!(concat!($directory, "rarely-english.tsv")))
+                .collect(),
             first_capital: pairs(include_str!(concat!($directory, "first-capital.tsv"))).collect(),
             not_early: include_str!(concat!($directory, "not-early.txt"))
                 .lines()

@@ -145,7 +145,7 @@ namespace ngosen {
             if (!std::exchange(inEnglishProgram_, true)) {
                 NGOSEN_INFO("English program in the terminal, keep the keys as typed");
                 commitBuffer();
-                leaveVim();
+                keepVimInEnglish();
             }
             slashWord_ = false;
             ResetEngine(engine);
@@ -161,8 +161,12 @@ namespace ngosen {
             // A shell kept in English still starts Vim; a program in it that reads "vim" does not.
             if (engine_->typedInShell())
                 noteShellKey(keyEvent, sym);
-            else
-                leaveVim();
+            else {
+                // Started from a shell kept in English too.
+                if (vimAuto_)
+                    keepVimInEnglish();
+                followVimInEnglish(keyEvent, sym);
+            }
             return true;
         }
         // Vim's own keys go on as typed anyway, and tell when text follows.

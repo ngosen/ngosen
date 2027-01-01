@@ -44,7 +44,7 @@ namespace {
     // Each of these goes to another terminal, or changes what runs in the first one:
     // {e} the shortcut to a tab with nvim, {o} to one with opencode, {s} to one with bash, {f} focus leaves and comes
     // back, {a} or comes to a window with opencode, {u} a click no one tells of leads to opencode, {p} a new pane with nvim opens and has the keys, {x} nvim becomes opencode, {m} vim starts, {n} nvim starts in the first terminal and {q} ends, {g} git runs there and {c} opens nvim for it, which {d}
-    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field, {j} is Down, read by tmux alone.
+    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field, {j} is Down, read by tmux alone, {z} nvim goes to English from the menu and {y} back.
     std::string typed(const std::string& keys, Setup& setup, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
@@ -115,6 +115,11 @@ namespace {
                         at                      = "6";
                         continue;
                     case 'k': state.appReset(); continue;
+                    case 'z': resources.setEnglishPrograms({"nvim"}); continue;
+                    case 'y':
+                        resources.setEnglishPrograms({});
+                        state.takeVietnameseAgain("nvim");
+                        continue;
                     case 'u': at = "3"; continue;
                     case 'x': run(9, {"opencode", "opencode"}, {9, 10}); continue;
                     case 'm': run(9, {"vim"}, {9}); continue;
@@ -193,6 +198,18 @@ namespace {
         at("{e}jj{i}x{o}{v}ddaays ", "jjxđấy ", "from nvim to opencode while in English");
     }
 
+    void testVimAfterEnglish() {
+        const Setup none{.english = {}};
+        at("nvim\n{n}{z}dd{y}{E}obanf banf ", "nvim\nddobàn bàn ", "nvim takes Vietnamese again in normal mode", none);
+        at("nvim\n{n}{z}ddibanf{y}banf ", "nvim\nddibanfbàn ", "nvim takes Vietnamese again in insert mode", none);
+        at("nvim\n{n}{z}ddix{E}{y}obanf banf ", "nvim\nddixobàn bàn ", "Escape typed while in English", none);
+        at("nvim\n{n}dd{z}dd:w\n{y}obanf banf ", "nvim\ndddd:w\nobàn bàn ", "a command line while in English", none);
+        at("nvim\n{n}{z}dd{y}{E}obanf banf ", "nvim\nddobàn bàn ", "nvim takes Vietnamese again in Preedit", {.mode = ngosen::Mode::Preedit, .english = {}});
+        at("nvim\n{n}dd{E}{y}obanf banf ", "nvim\nddobàn bàn ", "nvim started from a shell kept in English", {.english = {"bash", "nvim"}});
+        at("nvim\n{n}dd{E}obanf banf ZZ{q}ibanf ", "nvim\nddobàn bàn ZZibanf ", "no menu", none);
+        at("nvim\n{n}{z}dd{y}{E}ZZ{q}nvim\n{n}ibanf banf ", "nvim\nddZZnvim\nibàn bàn ", "the next nvim after that", none);
+    }
+
     void testMultiplexer() {
         for (const int gap : {45, 80})
             at("{e}wdd{t}vieetj nam ", "wddoviệt nam ", "a command of tmux is no part of the word", {.alsoRead = {"mux"}}, gap);
@@ -260,6 +277,7 @@ int main() {
     testProgramTyped();
     testFirstKeys();
     testStartAndEnd();
+    testVimAfterEnglish();
     testMultiplexer();
     testNeverKnown();
     testOtherMethods();

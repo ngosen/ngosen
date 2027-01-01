@@ -40,6 +40,49 @@ namespace ngosen {
         vimLine_.clear();
     }
 
+    void TypingState::keepVimInEnglish() {
+        const VimKeyReader reader = vimReader_;
+        if (vimOn())
+            vimInEnglish_ = vimState_;
+        leaveVim();
+        vimReader_ = reader;
+    }
+
+    // Only so that it is known once Vim takes Vietnamese again; every key goes on as it is.
+    void TypingState::followVimInEnglish(const KeyPress& keyEvent, uint32_t currentSym) {
+        const bool ctrl  = (keyEvent.states() & modifier::Ctrl) != 0U;
+        const bool enter = key::isEnter(currentSym);
+        if (currentSym == key::Escape || (ctrl && (currentSym == key::bracketleft || currentSym == key::c)) || (enter && vimInEnglish_ == VimState::CommandLine)) {
+            vimInEnglish_ = VimState::Normal;
+            vimReader_.reset();
+            return;
+        }
+        if (vimInEnglish_ != VimState::Normal)
+            return;
+        const std::string text = host_->keyText(currentSym);
+        if (text.size() != 1 || !typesText(keyEvent, currentSym)) {
+            vimReader_.reset();
+            return;
+        }
+        switch (vimReader_.feed(text[0])) {
+            case VimStep::Insert:
+            case VimStep::Unknown: vimInEnglish_ = VimState::Insert; break;
+            case VimStep::CommandLine: vimInEnglish_ = VimState::CommandLine; break;
+            case VimStep::Quit: // the next one starts in normal mode
+            case VimStep::Pending: break;
+        }
+    }
+
+    void TypingState::takeVietnameseAgain(const std::string& program) {
+        if (!isVim(program))
+            return;
+        enterVimNormalMode();
+        vimAuto_  = !vimKeys_;
+        vimState_ = vimInEnglish_;
+        if (vimState_ == VimState::CommandLine)
+            vimLine_ = ":";
+    }
+
     void TypingState::noteVimSpecialKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!vimOn())
             return;

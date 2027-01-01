@@ -1588,6 +1588,20 @@ namespace ngosen {
 
         // Everything sent to the app goes through here, so the typing logic does not call fcitx5 directly.
         std::unique_ptr<ngosen::Host> host_;
+
+        // English programs in a terminal (ngosen-state-program.cpp).
+        void                           followTerminalKey(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        void                           followTypedProgram(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        bool                           keepProgramKey(ngosen::KeyPress& keyEvent, uint32_t sym);
+        bool                           takeUpKeysBeforeProgram(ngosen::KeyPress& keyEvent, uint32_t sym);
+        ngosen::TypedProgram           typedProgram_ = ngosen::TypedProgram::Unknown;
+        std::string                    programTerminal_;   ///< Where typedProgram_ is
+        std::vector<KeyEntry>          keysBeforeProgram_; ///< Of this word, typed before the program was known
+        int                            keysWhileUnknown_ = 0;
+        uint64_t                       programKeyAtUs_   = 0;
+        uint64_t                       programEnterAtUs_ = 0;
+        bool                           inEnglishProgram_ = false; ///< The last key went to one
+        std::unique_ptr<ngosen::Timer> typedTerminalTimer_;
     };
 
 } // namespace ngosen

@@ -1468,6 +1468,8 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
+        if (keepProgramKey(keyEvent, currentSym))
+            return;
         if (handleLatexKey(keyEvent, currentSym) || handleSymbolMacro(keyEvent, currentSym))
             return;
         // Before the doubled keys, so -- stays as typed in a path.

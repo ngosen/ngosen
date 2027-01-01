@@ -546,6 +546,8 @@ namespace fcitx {
         loadAppRules();
         vimAppsPath_ = configDir + "/ngosen-vim-apps.conf";
         loadVimApps();
+        englishProgramsPath_ = configDir + "/ngosen-english-programs.conf";
+        loadEnglishPrograms();
         latexAppsPath_ = configDir + "/ngosen-latex-apps.conf";
         loadLatexApps();
         webTerminalAppsPath_ = configDir + "/ngosen-web-terminal-apps.conf";
@@ -807,6 +809,7 @@ namespace fcitx {
             ShorthandKeepIn(chatShorthand_.handle(), keptShorthandFile().c_str());
         loadAppRules();
         loadVimApps();
+        loadEnglishPrograms();
         loadLatexApps();
         loadWebTerminalApps();
         loadTeencodeApps();
@@ -1884,6 +1887,16 @@ namespace fcitx {
     void NgoSenEngine::loadVimApps() {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
         readAppList(vimAppsPath_, vimApps_);
+    }
+
+    // Programs in a terminal, one per line, by the name of their executable.
+    void NgoSenEngine::loadEnglishPrograms() {
+        std::ifstream         file(englishProgramsPath_);
+        std::set<std::string> names;
+        for (std::string line; std::getline(file, line);)
+            if (!line.empty() && line[0] != '#')
+                names.insert(line);
+        setEnglishPrograms(std::move(names));
     }
 
     // A file of its own, so the app rules file stays readable by versions without Vim mode.

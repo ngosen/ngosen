@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
 
-use super::{BambooEngine, offered};
+use super::{BambooEngine, Learning, offered};
 use crate::spelling::VietnameseSpelling;
 use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
@@ -660,6 +660,15 @@ impl BambooEngine {
         (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
     }
 
+    /// The table and what the user taught that fix words on a command line; None stops it.
+    pub(crate) fn set_shell_fixing(
+        &mut self,
+        with: Option<(Arc<Mutex<timsen::Dictionary>>, Arc<Learning>)>,
+    ) {
+        (self.shell_fixing, self.shell_learning) = with.unzip();
+        self.shell_context.clear();
+    }
+
     /// The word keys typed in the wrong order or one key too many made of `shown`, on a command
     /// line: only one the table is sure of and whose marks the keys typed (`lmaf` for làm). `tahy`
     /// stays, as thấy needs a mark no key typed.
@@ -671,16 +680,29 @@ impl BambooEngine {
         if self.private_field
             || self.output_charset != "Unicode"
             || self.taken_back.as_deref() == Some(shown)
-            || self.glued
+            || self.line_end.may_join()
             || !self.may_be_corrected(shown)
             || super::SHELL_COMMANDS.contains(&lower.as_str())
             // Replaying keys other than letters commits part of them early, which the fix would drop.
             || keys.len() > LONGEST
-            || !keys.bytes().all(|b| b.is_ascii_lowercase())
+            || keys.starts_with(|c: char| c.is_ascii_digit())
+            || !(keys.bytes()).all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() && self.is_vni())
         {
             return None;
         }
-        let near = self.words_of(swapped_or_stray(&keys));
+        let mut slips = swapped_or_stray(&keys);
+        let letters = keys.bytes().filter(u8::is_ascii_lowercase).count();
+        if letters < keys.len() {
+            // Two letters and a number are mostly a name (`ob3`).
+            if letters < 3 {
+                return None;
+            }
+            // Leaving a letter out or moving a digit makes a word of names such as `box3` and
+            // `lich52`.
+            let digit = |b: u8| b.is_ascii_digit().then_some(b);
+            slips.retain(|(slip, _)| slip.bytes().map(digit).eq(keys.bytes().map(digit)));
+        }
+        let near = self.words_of(slips);
         let nearby: Vec<Nearby> = (near.iter())
             .map(|w| Nearby {
                 word: &w.word,

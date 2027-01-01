@@ -1114,6 +1114,44 @@ fn shell_fixing_engine(on: bool) -> BambooEngine {
 }
 
 #[test]
+fn a_command_line_keeps_the_end_of_a_file_name() {
+    let field = |on_command_line: bool, keys: &str| {
+        let mut e = shell_fixing_engine(on_command_line);
+        e.in_shell = on_command_line;
+        let mut text = String::new();
+        for c in keys.chars() {
+            if c == '\u{8}' {
+                assert!(e.process_key_event(KEY_BACKSPACE, 0));
+                continue;
+            }
+            let took = e.process_key_event(c as u32, 0);
+            text += &e.pull_commit();
+            if !took {
+                text.push(c);
+            }
+        }
+        text
+    };
+    for name in [
+        "foo.ko ", "foo/ko ", "./ko ", "foo-ko ", "foo_ko ", "-ko ", "a:ko ", "x=ko ",
+    ] {
+        assert_eq!(field(true, name), name);
+    }
+    assert_eq!(field(true, "foo.hcaof "), "foo.hcaof ");
+    assert_eq!(field(true, "foo.a\u{8}ko "), "foo.ko ", "typed over");
+    for (keys, want) in [
+        ("foo. ko ", "foo. không "),
+        ("foo.a ko ", "foo.a không "),
+        ("\"ko ", "\"không "),
+        ("(ko ", "(không "),
+        ("ok,ko ", "ok,không "),
+    ] {
+        assert_eq!(field(true, keys), want, "{keys}");
+    }
+    assert_eq!(field(false, "foo.ko "), "foo.không ", "text for people");
+}
+
+#[test]
 fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
     let committed = |on: bool, keys: &str| {
         let mut e = shell_fixing_engine(on);

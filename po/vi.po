@@ -345,6 +345,12 @@ msgstr "Vim mode: bật"
 msgid "Vim mode: off"
 msgstr "Vim mode: tắt"
 
+msgid "Turn off Vietnamese in {}"
+msgstr "Tắt tiếng Việt trong {}"
+
+msgid "Type Vietnamese in {} again"
+msgstr "Gõ lại tiếng Việt trong {}"
+
 msgid "Show LaTeX symbols"
 msgstr "Hiển thị Ký hiệu LaTeX"
 

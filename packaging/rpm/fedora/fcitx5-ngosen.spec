@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.5
+Version:        1.23.6
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -113,6 +113,12 @@ else
 fi
 
 %changelog
+* Fri Jan 01 2027 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.6-1
+- Gõ Sen in web boxes such as Facebook, in Chrome on GNOME: tone marks no longer make the letters flicker at every word, at most at the first mark in the box (#1798)
+- Terminals: the mode menu can turn Vietnamese off for one program, such as nvim; the shell and other programs in the window keep it (#1811, #1812, #1816)
+- Terminals, with chat abbreviations and slip fixes on: a file name that ends like an abbreviation, such as foo.ko, stays as typed (#1806)
+- Terminals, with chat abbreviations and slip fixes on: VNI also gets two swapped letters fixed in a word with a mark, kha1ch hnag2 gives khách hàng (#1808)
+
 * Thu Dec 31 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.5-1
 - Telex: barre.com in an address bar and barre.txt on a command line stay as typed; 1.23.4 dropped an r (#1794)
 - Terminals on GNOME: after typing in another app such as Chrome, a word erased back to can be changed again, banf b, two BackSpaces and s give bán (#1796)

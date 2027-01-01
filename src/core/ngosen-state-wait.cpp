@@ -846,6 +846,15 @@ namespace ngosen {
     constexpr uint64_t SuggestionStepUs = 100000;
     // Longer than a busy app takes to report a cursor key.
     constexpr uint64_t CaretKeyReportUs = 1000000;
+    // Longer than an editor on a busy desktop takes to step its caret back, shorter than between two typed letters.
+    constexpr uint64_t CaretStaysUs = 60000;
+
+    static bool        endsNewText(const std::u32string& before, const std::u32string& after, size_t cursor) {
+        if (after.size() <= before.size())
+            return false;
+        const auto same = static_cast<size_t>(std::mismatch(before.begin(), before.end(), after.begin()).first - before.begin());
+        return cursor == same + after.size() - before.size() && after.substr(cursor) == before.substr(same);
+    }
 
     // Our own edits only touch the text before the cursor, even while their report is still on the way.
     bool TypingState::textAfterCursorChanged(const Surrounding& s) const {
@@ -1017,9 +1026,16 @@ namespace ngosen {
         // repeat that until the next key. A busy app shows the letter itself late, so the step back can
         // come well after the key but still right after the letter.
         if (hasLastSurrounding_ && !sameText) {
-            textShownAtUs_    = now;
-            caretSteppedBack_ = false;
-            caretStepBackDue_ = sinceFocus_.stepsCaretBack;
+            if (!sinceFocus_.steppedBack && now - textShownAtUs_ > CaretStaysUs) {
+                sinceFocus_.caretStays  = true;
+                sinceFocus_.mayStepBack = false;
+            }
+            // Only a caret right behind new text can show that it stays: a letter gone is half of an edit, and a
+            // busy app can report the letter and the step together.
+            sinceFocus_.steppedBack = !endsNewText(previous, current, s.cursor());
+            textShownAtUs_          = now;
+            caretSteppedBack_       = false;
+            caretStepBackDue_       = sinceFocus_.stepsCaretBack || sinceFocus_.mayStepBack;
         }
         const bool caretSettling = jumped && s.cursor() == s.anchor() && s.cursor() + 1 == lastSurroundingCursor_ &&
             (sinceInputUs < SuggestionStepUs || now - textShownAtUs_ < SuggestionStepUs || caretSteppedBack_);
@@ -1027,7 +1043,12 @@ namespace ngosen {
         if (caretSettling) {
             // A busy app reports a Left key late, so only a step back long after one is the app's own,
             // and so is none that our own deletion explains.
-            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!echo && now - caretKeyAtUs_ > CaretKeyReportUs);
+            const bool own = !echo && now - caretKeyAtUs_ > CaretKeyReportUs;
+            // Facebook shows our Backspace as a step back first, but leaves the caret alone after typed letters.
+            const bool maybeBackspace  = surr_wait_.pending && !surr_wait_.deletionShown;
+            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (own && !maybeBackspace);
+            sinceFocus_.mayStepBack    = sinceFocus_.mayStepBack || (own && maybeBackspace && !sinceFocus_.caretStays);
+            sinceFocus_.steppedBack    = true;
             caretStepBackDue_          = false;
         }
         // A spreadsheet reports a click on another cell only as that cell's text with the cursor at its start.

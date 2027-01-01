@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <iterator>
 #include <utility>
 
 namespace ngosen {
@@ -40,6 +41,7 @@ namespace ngosen {
         fd_            = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
         lastCollectUs_ = nowUs;
         watched_.clear();
+        readSinceTaken_.clear();
         field_    = field;
         complete_ = fd_ >= 0;
         if (!complete_)
@@ -69,10 +71,34 @@ namespace ngosen {
                 Watched& terminal = found->second;
                 if ((event.mask & IN_IGNORED) != 0U)
                     watched_.erase(found);
-                else if ((event.mask & IN_ACCESS) != 0U)
+                else if ((event.mask & IN_ACCESS) != 0U) {
+                    readSinceTaken_.insert(terminal.path);
                     terminal = {terminal.path, afterPause ? std::nullopt : std::make_optional(nowUs), afterPause ? nowUs + UnsureUs : 0};
+                }
             }
         }
+    }
+
+    std::set<std::string> TerminalReadWatch::takeReads(uint64_t nowUs) {
+        collect(nowUs);
+        auto read = std::exchange(readSinceTaken_, {});
+        return complete_ ? read : std::set<std::string>();
+    }
+
+    bool TerminalReadWatch::watchNew(const std::vector<TerminalRead>& terminals, uint64_t nowUs) {
+        collect(nowUs);
+        bool anyNew = false;
+        for (const auto& terminal : terminals) {
+            // The same number again when it is watched already, but another for a new terminal at a closed one's path.
+            const int id = inotify_add_watch(fd_, terminal.path.c_str(), IN_ACCESS);
+            if (id < 0 || watched_.count(id) != 0)
+                continue;
+            for (auto old = watched_.begin(); old != watched_.end();)
+                old = old->second.path == terminal.path ? watched_.erase(old) : std::next(old);
+            watched_[id] = {terminal.path, std::nullopt, nowUs + UnsureUs}; // its earlier reads went unnoticed
+            anyNew       = true;
+        }
+        return anyNew;
     }
 
     std::optional<std::vector<TerminalRead>> TerminalReadWatch::readLately(const void* field, const std::vector<TerminalRead>& terminals, uint64_t nowUs) {

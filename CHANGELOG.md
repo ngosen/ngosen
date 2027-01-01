@@ -10,6 +10,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.23.6-1] — 01/01/2027
+Khi bỏ dấu trên Facebook bằng Chrome trên GNOME, chữ không còn nháy liên tục. Bạn có thể tắt tiếng Việt riêng cho từng chương trình trong terminal.
+Tải ở [ngosen-1.23.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.6-1).
+
+### Thêm
+
+- Menu `` ` `` trong terminal có thêm mục **Tắt tiếng Việt trong nvim** (`p`), theo tên chương trình đang gõ. Chương trình khác và dấu nhắc lệnh trong cùng cửa sổ vẫn gõ tiếng Việt. (#1811, #1812, #1816)
+
+### Sửa
+
+- **Gõ Sen** trong ô viết trên trang web như Facebook, mở bằng Chrome trên GNOME: bỏ dấu không còn nháy chữ liên tục, chỉ còn có thể nháy ở lần đầu trong ô. (#1798)
+- Terminal, khi bật **Cả trong terminal, kèm sửa phím gõ nhầm**: tên tệp có chữ tắt ở cuối như `foo.ko` nay giữ nguyên, trước đây ra `foo.không`. (#1806)
+- Terminal, khi bật **Cả trong terminal, kèm sửa phím gõ nhầm**: kiểu gõ VNI nay cũng sửa được hai chữ cái gõ đảo chỗ ở chữ có dấu, như `kha1ch hnag2` ra `khách hàng`. (#1808)
+
 ## [1.23.5-1] — 31/12/2026
 Giữ đúng chữ khi gõ địa chỉ như `barre.com`; xoá lùi về chữ trước trong terminal trên GNOME lại sửa tiếp được sau khi gõ ở app khác.
 Tải ở [ngosen-1.23.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.5-1).

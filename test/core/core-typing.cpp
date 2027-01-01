@@ -5736,6 +5736,34 @@ namespace {
         check(!has(alacritty, "<DEL>"), "alacritty pastes commits: never gets DEL", alacritty);
     }
 
+    // Firefox can report the text from before an edit with the cursor already moved by the commit.
+    void testCursorAheadOfTextIsNotADroppedDeletion() {
+        realMode              = ngosen::Mode::Sen;
+        Field field           = makeField("ibus", true, "firefox_firefox.desktop");
+        field.reportedProgram = "gnome-shell";
+        field.relayedByShell  = true;
+        field.appNameCurrent  = true;
+        for (const bool textChanged : {false, true}) {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, field);
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("á chào", 0);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('a'));
+            host->setSurrounding("aá chào", 1);
+            state.surroundingUpdated();
+            press(state, static_cast<uint32_t>('s'));
+            host->setSurrounding(textChanged ? "aáá chào" : "aá chào", 2);
+            state.surroundingUpdated();
+            const bool untrusted = has(resources.recorder().dump(), "\tuntrusted\t");
+            check(untrusted == textChanged,
+                  textChanged ? "the commit after a letter that stayed is a dropped deletion" : "the cursor ahead of unchanged text is no dropped deletion",
+                  untrusted ? "untrusted" : "trusted");
+        }
+    }
+
     // The log a user saves after a wrong word must show the keys, what was sent and what the app said.
     void testRecorderKeepsTheReplacement() {
         realMode = ngosen::Mode::Sen;
@@ -12470,6 +12498,7 @@ int main() {
     testGameErasingOncePerFrame();
     testPacedKeysStopAtFocusLoss();
     testKeysDuringWineReplacement();
+    testCursorAheadOfTextIsNotADroppedDeletion();
     testRecorderKeepsTheReplacement();
     testRecorderNotesFieldSwitch();
     testRecorderHidesPasswords();

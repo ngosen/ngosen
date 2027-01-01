@@ -115,6 +115,7 @@ namespace ngosen {
                                                    .added         = pending_commit_string_,
                                                    .retype        = retype,
                                                    .sentReport    = reportKey(sent),
+                                                   .sentText      = text,
                                                    .sentAfter     = sent.isValid() ? text.substr(textBeforeCursor(sent).size()) : std::string(),
                                                    .program       = host_->field().program,
                                                    .hidden        = host_->field().hidesText(),
@@ -144,6 +145,9 @@ namespace ngosen {
 
     SurroundingVerdict TypingState::judgeOpenCheck(const Surrounding& report) const {
         if (!report.isValid() || reportKey(report) == surrCheck_->sentReport)
+            return SurroundingVerdict::NoAnswer;
+        // Firefox can move its cursor over the commit before its text changes; that looks like a dropped deletion.
+        if (report.text() == surrCheck_->sentText)
             return SurroundingVerdict::NoAnswer;
         // A dropped deletion leaves the old part with the retyped text and the new part after it.
         return judgeSurroundingReport(textBeforeCursor(report), surrCheck_->prefix, surrCheck_->deleted + surrCheck_->retype, surrCheck_->added,

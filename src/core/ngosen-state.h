@@ -1070,6 +1070,7 @@ namespace ngosen {
             std::string added;
             std::string retype;     ///< committed again ahead of added
             std::string sentReport; ///< reportKey() when the deletion was sent
+            std::string sentText;   ///< the whole text then
             std::string sentAfter;  ///< the text after the cursor then
             std::string program;    ///< the app's name then
             bool        hidden        = false;

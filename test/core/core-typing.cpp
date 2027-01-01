@@ -8055,6 +8055,46 @@ namespace {
         return deleted;
     }
 
+    // A page that loads at once takes focus within 100 ms of Enter in the address bar (#1790).
+    void testPageFocusedRightAfterAddressBar() {
+        const auto refocusPaths = [](bool fromAddressBar) {
+            Field page          = makeField("ibus", true, "google-chrome");
+            page.relayedByShell = true;
+            page.appNameCurrent = true;
+            Field start         = page;
+            start.url           = fromAddressBar;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, start, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            const auto type = [&](const std::string& keys) {
+                for (const char c : keys) {
+                    app->type(static_cast<uint32_t>(c));
+                    loop.pump(100);
+                }
+            };
+            type("claude");
+            app->type(ngosen::key::Return);
+            loop.pump(50);
+            app->switchToApp(page, {}, 5);
+            loop.pump(500);
+            type("nhays chuwx ");
+            const std::string log   = resources.recorder().dump();
+            size_t            count = 0;
+            for (size_t at = log.find("field refocuses"); at != std::string::npos; at = log.find("field refocuses", at + 1))
+                ++count;
+            return app->text() + "refocuses=" + std::to_string(count);
+        };
+        auto got = refocusPaths(true);
+        check(got == "nháy chữ refocuses=0", "page focused right after the address bar: not taken for a field that refocuses", got);
+        // Cells of a spreadsheet look the same and need the backspaces.
+        got = refocusPaths(false);
+        check(got == "nháy chữ refocuses=3", "box focused right after another box of the page: still goes through backspaces", got);
+    }
+
     // A report still on its way can show the word a Backspace left while the app holds other text.
     void testLateReportAfterBackspace() {
         const Field              gnome = makeField("ibus", true);
@@ -12764,6 +12804,7 @@ int main() {
     testBothPathsInOneWord();
     testBackspacePathDuringLongCheck();
     testLateReportAfterBackspace();
+    testPageFocusedRightAfterAddressBar();
     testDroppedDeletionInLongCheck();
     testDroppedDeletionKeptAcrossFocus();
     testRelayedAppMarkEndsWithField();

@@ -5743,24 +5743,37 @@ namespace {
         field.reportedProgram = "gnome-shell";
         field.relayedByShell  = true;
         field.appNameCurrent  = true;
-        for (const bool textChanged : {false, true}) {
+
+        struct Case {
+            std::string  name, after, typed;
+            char         mark;
+            std::string  reported;
+            unsigned int cursor;
+            bool         untrusted;
+        };
+        const std::vector<Case> cases{
+            {"the cursor ahead of unchanged text is no dropped deletion", "á chào", "a", 's', "aá chào", 2, false},
+            {"the commit after a letter that stayed is a dropped deletion", "á chào", "a", 's', "aáá chào", 2, true},
+            {"the cursor past a commit before the same letter leaves the edit right", "ư chào", "ngu", 'w', "ngưư chào", 4, false},
+        };
+        for (const auto& c : cases) {
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, field);
             FakeHost*           host  = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
-            host->setSurrounding("á chào", 0);
+            host->setSurrounding(c.after, 0);
             state.surroundingUpdated();
-            press(state, static_cast<uint32_t>('a'));
-            host->setSurrounding("aá chào", 1);
-            state.surroundingUpdated();
-            press(state, static_cast<uint32_t>('s'));
-            host->setSurrounding(textChanged ? "aáá chào" : "aá chào", 2);
+            for (size_t i = 0; i < c.typed.size(); ++i) {
+                press(state, static_cast<uint32_t>(c.typed[i]));
+                host->setSurrounding(c.typed.substr(0, i + 1) + c.after, static_cast<unsigned int>(i + 1));
+                state.surroundingUpdated();
+            }
+            press(state, static_cast<uint32_t>(c.mark));
+            host->setSurrounding(c.reported, c.cursor);
             state.surroundingUpdated();
             const bool untrusted = has(resources.recorder().dump(), "\tuntrusted\t");
-            check(untrusted == textChanged,
-                  textChanged ? "the commit after a letter that stayed is a dropped deletion" : "the cursor ahead of unchanged text is no dropped deletion",
-                  untrusted ? "untrusted" : "trusted");
+            check(untrusted == c.untrusted, c.name, untrusted ? "untrusted" : "trusted");
         }
     }
 

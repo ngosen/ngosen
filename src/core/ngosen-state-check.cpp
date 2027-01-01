@@ -149,6 +149,9 @@ namespace ngosen {
         // Firefox can move its cursor over the commit before its text changes; that looks like a dropped deletion.
         if (report.text() == surrCheck_->sentText)
             return SurroundingVerdict::NoAnswer;
+        // noteCursorPast() found the whole text as the edit should leave it; the cursor there misleads.
+        if (cursorStaysPast())
+            return SurroundingVerdict::Correct;
         // A dropped deletion leaves the old part with the retyped text and the new part after it.
         return judgeSurroundingReport(textBeforeCursor(report), surrCheck_->prefix, surrCheck_->deleted + surrCheck_->retype, surrCheck_->added,
                                       static_cast<unsigned int>(keyCount_ - surrCheck_->keysAtSend));

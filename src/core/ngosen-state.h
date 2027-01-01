@@ -163,6 +163,13 @@ namespace ngosen {
         // When Vietnamese comes on, by activate() or the toggle key: shows what the keys noted above
         // read as in Vietnamese, for Enter to retype them.
         void offerRetype();
+        // The terminal program the last key went to, when that is sure.
+        std::optional<ngosen::EngineResources::ProgramTyped> programTyped();
+        // The next key goes to a program kept in English, as far as is known.
+        bool typesInEnglishProgram() const;
+        // The menu keeps that program in English, or gives it Vietnamese again.
+        void keepInEnglish(const std::string& program);
+        void takeVietnameseAgain(const std::string& program);
         // The cursor left the text noted above: focus moved or the app reset the field.
         void forgetKeysWhileOff();
         // The field now belongs to another app, so nothing typed before is Cứu chữ's to offer or undo.
@@ -349,8 +356,10 @@ namespace ngosen {
         bool                 vimAuto_  = false; ///< Vim was started from the shell in this field
         VimState             vimState_ = VimState::Insert;
         ngosen::VimKeyReader vimReader_;
-        std::string          vimTyped_;             ///< Keys let through since Escape, given to the engine if they turn out to be text
-        std::string          vimLine_;              ///< The shell line, or Vim's command line, typed so far
+        std::string          vimTyped_;                        ///< Keys let through since Escape, given to the engine if they turn out to be text
+        std::string          vimLine_;                         ///< The shell line, or Vim's command line, typed so far
+        VimState             vimInEnglish_ = VimState::Normal; ///< Where Vim is while it is kept in English
+        std::string          vimLineInEnglish_;
         bool                 vimTookKey_   = false; ///< readVimKey let the key through as a Vim command
         bool                 vimMayStay_   = false; ///< a quit command just ran, and Vim may have refused it
         bool                 vimSuspended_ = false; ///< Ctrl+Z stopped Vim; fg at the shell brings it back
@@ -1225,6 +1234,9 @@ namespace ngosen {
             bool        autofillMarked  = false;   ///< filled in text after the cursor without a key
             bool        untrusted       = false;   ///< the untrusted mark of an app GNOME Shell does not name
             bool        stepsCaretBack  = false;   ///< reported the caret one step back right after a change
+            bool        mayStepBack     = false;   ///< did so while our backspace could explain it
+            bool        steppedBack     = true;    ///< did so since the last change, or has shown no change yet
+            bool        caretStays      = false;   ///< left the caret alone after a change
             std::string lastPath;                  ///< how its last replacement deleted
             bool        checkAnswered     = false; ///< a check came out correct
             bool        copyFitted        = false; ///< a copy wait ended on a copy that fits
@@ -1409,6 +1421,9 @@ namespace ngosen {
         }
         void enterVimNormalMode();
         void leaveVim();
+        void keepVimInEnglish();
+        void followVimInEnglish(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void followVimTextInEnglish(const std::string& text);
         // Escape and the like that take Vim out of insert mode, or keys Vim reads that we cannot follow.
         void noteVimSpecialKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Follows the shell line in a field without surrounding text, to see Vim start.
@@ -1440,7 +1455,7 @@ namespace ngosen {
         // app's text less one character, if the field can take that edit.
         bool backspaceIntoKeysShownAsTyped(std::optional<std::string>& edited, std::string& deletedPart, std::string& addedPart);
         // Backspace from after lastWord_ into it: the engine takes up what is left of that word.
-        void reopenLastWord();
+        bool reopenLastWord();
         // A key's press can reach the app before the input method has the field (a sheet opening a cell
         // editor, the first key after Alt+Tab): we get only its release, and the word starts from that letter.
         void takeLetterFieldOpenedWith(const ngosen::KeyPress& keyEvent);
@@ -1585,6 +1600,22 @@ namespace ngosen {
 
         // Everything sent to the app goes through here, so the typing logic does not call fcitx5 directly.
         std::unique_ptr<ngosen::Host> host_;
+
+        // English programs in a terminal (ngosen-state-program.cpp).
+        void                           followTerminalKey(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        void                           followTypedProgram(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        bool                           keysShowTerminal() const;
+        bool                           keepProgramKey(ngosen::KeyPress& keyEvent, uint32_t sym);
+        bool                           takeUpKeysBeforeProgram(ngosen::KeyPress& keyEvent, uint32_t sym);
+        ngosen::TypedProgram           typedProgram_ = ngosen::TypedProgram::Unknown;
+        std::string                    programTerminal_;   ///< Where typedProgram_ is
+        std::vector<KeyEntry>          keysBeforeProgram_; ///< Of this word, typed before the program was known
+        int                            keysWhileUnknown_ = 0;
+        uint64_t                       programKeyAtUs_   = 0;
+        uint64_t                       programEnterAtUs_ = 0;
+        bool                           inEnglishProgram_ = false; ///< The last key went to one
+        bool                           mayOpenTerminal_  = false; ///< The last key may have, as Enter does
+        std::unique_ptr<ngosen::Timer> typedTerminalTimer_;
     };
 
 } // namespace ngosen

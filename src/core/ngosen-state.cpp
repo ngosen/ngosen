@@ -557,9 +557,7 @@ namespace ngosen {
 
     void TypingState::dropLetterForBackspace() {
         hasHistory_ = true;
-        if (oldPreBuffer_.empty() && !lastWord_.empty())
-            reopenLastWord();
-        else
+        if (!oldPreBuffer_.empty() || lastWord_.empty() || !reopenLastWord())
             EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::BackSpace, 0);
         ngosen::UniqueCPtr<char> preeditC(EnginePullPreedit(bambooEngine_.handle()));
         oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
@@ -725,18 +723,19 @@ namespace ngosen {
         return std::string(start, text.cend());
     }
 
-    void TypingState::reopenLastWord() {
+    bool TypingState::reopenLastWord() {
         // The user may have clicked elsewhere; only an app that reports its text can tell us.
         if ((!typedBeforeCursor(lastWord_, true) && !typedBeforeHiddenSpace(lastWord_)) || !ngosen::utf8::validate(lastWord_)) {
             lastWord_.clear();
-            return;
+            return false;
         }
         ngosen::utf8::eraseLastCodepoint(lastWord_);
         const std::string word = trailingWord(lastWord_);
         if (word.empty())
-            return;
+            return false;
         lastWord_.clear();
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+        return true;
     }
 
     void TypingState::notePressOrRelease(const ngosen::KeyPress& keyEvent) {
@@ -1468,6 +1467,8 @@ namespace ngosen {
         if (holdKeyBehindHeldKey(keyEvent, currentSym))
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
+            return;
+        if (keepProgramKey(keyEvent, currentSym))
             return;
         if (handleLatexKey(keyEvent, currentSym) || handleSymbolMacro(keyEvent, currentSym))
             return;
@@ -2412,6 +2413,7 @@ namespace ngosen {
             offWordKeys_.clear();
             offKeysAtReset_.clear();
             if (!keepOpenWord && !keepRun) {
+                keysBeforeProgram_.clear();
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 hasHistory_       = false;

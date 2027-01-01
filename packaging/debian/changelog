@@ -1,3 +1,12 @@
+fcitx5-ngosen (1:1.23.6-1) unstable; urgency=medium
+
+  * Gõ Sen in web boxes such as Facebook, in Chrome on GNOME: tone marks no longer make the letters flicker at every word, at most at the first mark in the box (#1798).
+  * Terminals: the mode menu can turn Vietnamese off for one program, such as nvim; the shell and other programs in the window keep it (#1811, #1812, #1816).
+  * Terminals, with chat abbreviations and slip fixes on: a file name that ends like an abbreviation, such as foo.ko, stays as typed (#1806).
+  * Terminals, with chat abbreviations and slip fixes on: VNI also gets two swapped letters fixed in a word with a mark, kha1ch hnag2 gives khách hàng (#1808).
+
+ -- Nguyen Phi <nguyenphidt@gmail.com>  Fri, 01 Jan 2027 13:30:00 +0700
+
 fcitx5-ngosen (1:1.23.5-1) unstable; urgency=medium
 
   * Telex: barre.com in an address bar and barre.txt on a command line stay as typed; 1.23.4 dropped an r (#1794).

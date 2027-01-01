@@ -260,6 +260,12 @@ msgstr ""
 msgid "Vim mode: off"
 msgstr ""
 
+msgid "Turn off Vietnamese in {}"
+msgstr ""
+
+msgid "Type Vietnamese in {} again"
+msgstr ""
+
 msgid "Show LaTeX symbols"
 msgstr ""
 

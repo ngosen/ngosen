@@ -138,6 +138,14 @@ foreach (name core_typing core_fuzz core_retype core_retone)
     set_tests_properties(${name}_record PROPERTIES LABELS "unit;core" TIMEOUT 240)
 endforeach ()
 
+add_executable(core_english_programs core-english-programs.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
+target_compile_definitions(core_english_programs PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
+    NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"
+    NGOSEN_TEST_KEEP_WORDS="${PROJECT_SOURCE_DIR}/data/keep-words.txt")
+target_link_libraries(core_english_programs PRIVATE ngosen_core)
+add_test(NAME core_english_programs COMMAND core_english_programs)
+set_tests_properties(core_english_programs PROPERTIES LABELS "unit;core" TIMEOUT 60 ENVIRONMENT "DISPLAY=")
+
 add_executable(core_latex core-latex.cpp fake-app.cpp fake-host.cpp fake-engine.cpp)
 target_compile_definitions(core_latex PRIVATE NGOSEN_TEST_DICTIONARY="${PROJECT_SOURCE_DIR}/data/dictionaries/vietnamese.cm.dict"
     NGOSEN_TEST_ENGLISH_WORDS="${PROJECT_SOURCE_DIR}/data/english-common.txt"

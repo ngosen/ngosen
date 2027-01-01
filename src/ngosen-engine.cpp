@@ -1918,10 +1918,13 @@ namespace fcitx {
 
     void NgoSenEngine::toggleProgram(InputContext* ic) {
         auto names = englishPrograms();
-        if (menuProgram_->english)
+        if (menuProgram_->english) {
             names.erase(menuProgram_->name);
-        else
+            stateFor(ic)->takeVietnameseAgain(menuProgram_->name);
+        } else {
             names.insert(menuProgram_->name);
+            stateFor(ic)->keepInEnglish(menuProgram_->name);
+        }
         setEnglishPrograms(std::move(names));
         saveEnglishPrograms();
         closeModeMenuPanel(ic, true);

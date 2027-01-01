@@ -11,6 +11,7 @@
 #include "ngosen-terminal-programs.h"
 #include "ngosen-terminal-read-watch.h"
 #include "ngosen-typed-terminal.h"
+#include "ngosen-vim.h"
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
@@ -128,6 +129,10 @@ namespace ngosen {
         }
         bool typedInShell() const {
             return typedTerminal_.inShell([this](int session) { return terminalForegroundGroup(session); });
+        }
+        bool typedInVim() const {
+            const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); });
+            return now && std::any_of(now->programs.begin(), now->programs.end(), isVim);
         }
         TypedProgram typedProgram() {
             if (const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); })) {

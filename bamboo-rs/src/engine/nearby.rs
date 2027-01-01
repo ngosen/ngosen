@@ -691,7 +691,12 @@ impl BambooEngine {
             return None;
         }
         let mut slips = swapped_or_stray(&keys);
-        if keys.contains(|c: char| c.is_ascii_digit()) {
+        let letters = keys.bytes().filter(u8::is_ascii_lowercase).count();
+        if letters < keys.len() {
+            // Two letters and a number are mostly a name (`ob3`).
+            if letters < 3 {
+                return None;
+            }
             // Leaving a letter out or moving a digit makes a word of names such as `box3` and
             // `lich52`.
             let digit = |b: u8| b.is_ascii_digit().then_some(b);

@@ -319,6 +319,9 @@ fn keys_swapped_in_vni_are_fixed_and_names_with_digits_stay() {
         // Nor is one of a number a mark meant for another place.
         ("du lich52 ", "du lich52 "),
         ("du l5ich ", "du l5ich "),
+        // Two letters and a number are mostly a name.
+        ("cat ob3 ", "cat ob3 "),
+        ("cat ob23 ", "cat ob23 "),
     ] {
         assert_eq!(field(&mut start(), keys), text, "{keys}");
     }

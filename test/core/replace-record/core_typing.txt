@@ -4308,14 +4308,14 @@ Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=copy ended=committed after 30 ms
 Replace: method=surrounding wait=copy ended=committed after 13 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 163 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
@@ -4343,6 +4343,16 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=event after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms

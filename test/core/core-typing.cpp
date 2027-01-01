@@ -10081,6 +10081,30 @@ namespace {
         const auto    sameRun = ngosen::test::typeInAppTraced(sameResources, forwarding, sameWord, sameKeys, std::vector<int>(sameKeys.size(), 150));
         check(sameRun.text == "ngữ ngư dân", "the same word after the cursor in Firefox: the tone still lands", sameRun.text);
 
+        // A letter typed after the cursor went past can still be on its way when the tone comes.
+        ngosen::test::AppQuirks late = reports;
+        late.showsCommitAfterMs      = 40;
+        late.textAfterCursor         = "a chào";
+        const auto    lateKeys       = keysOf("nguwas");
+        FakeResources lateResources;
+        const auto    lateRun = ngosen::test::typeInAppTraced(lateResources, forwarding, late, lateKeys, std::vector<int>(lateKeys.size(), 40));
+        check(lateRun.text == "ngứaa chào", "a slow page in Firefox: the tone waits for the letter before it", lateRun.text);
+
+        // A cursor as far past as the whole commit is no sign when the commit is longer than the deletion.
+        ngosen::test::AppQuirks longer = reports;
+        longer.textAfterCursor         = "oán chào";
+        const auto    longerKeys       = keysOf("ofsaf");
+        FakeResources longerResources;
+        const auto    longerRun = ngosen::test::typeInAppTraced(longerResources, forwarding, longer, longerKeys, std::vector<int>(longerKeys.size(), 150));
+        check(longerRun.text == "oàoán chào", "a longer commit in Firefox: the text after the cursor stays", longerRun.text);
+
+        // A Backspace pressed while an edit is held apart would be lost, so a cursor left past must not lengthen that.
+        const std::vector<uint32_t> heldKeys = {'h', 'o', 'f', 's', 'a', ngosen::key::BackSpace};
+        FakeResources               heldResources;
+        heldResources.mutableOptions().backspaceRemovesTone = true;
+        const auto heldRun                                  = ngosen::test::typeInAppTraced(heldResources, forwarding, reports, heldKeys, {150, 60, 60, 60, 60, 500});
+        check(heldRun.text == "hoachào", "a cursor left past in Firefox: the next Backspace still removes the tone", heldRun.text);
+
         // Other apps take the two in one turn, so the word shows no gap.
         ngosen::test::AppQuirks chromium = firefox;
         chromium.cursorStaysPastEdit     = false;

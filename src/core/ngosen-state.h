@@ -1108,6 +1108,7 @@ namespace ngosen {
         bool backspacesReachApp() const;
         bool erasesPastCursor() const;
         bool cursorPastBlocksEdit() const;
+        bool knownToShowLettersLate() const;
         bool copyShowsWordAfterCursor(const std::string& deletedPart) const;
         bool wordMissesPassedLetter(std::string& shownWord) const;
         bool passesKeyWhileCursorPast(ngosen::KeyPress& keyEvent, uint32_t sym);
@@ -1285,6 +1286,7 @@ namespace ngosen {
             std::string  text;
             unsigned int cursor  = 0;
             unsigned int deleted = 0;
+            bool         joined  = false; ///< the commit went with the deletion
         };
         std::optional<EditLeft> editLeft_;
         void                    noteEditLeft(const Surrounding& copy, int count, const std::string& committed);

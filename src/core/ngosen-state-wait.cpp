@@ -939,16 +939,19 @@ namespace ngosen {
         return isEndsWith(before, oldPreBuffer_) && !isEndsWith(now, oldPreBuffer_) && !isStartsWith(now, before) && !isStartsWith(before, now);
     }
 
-    // A page that redraws its editor after each key repeats its last report, before the next letter shows or
-    // with a letter it took while focus was away. Another field would rarely hold the same text and cursor.
-    bool TypingState::repeatsReportInWord(const Surrounding& s) const {
-        if (!hasLastSurrounding_ || s.cursor() != s.anchor() || s.cursor() != lastSurroundingCursor_ || s.text() != lastSurroundingText_)
+    // A page that redraws its editor after each key reports its text from a key or two earlier. Another field
+    // would rarely hold the text of the last report.
+    bool TypingState::reportShortOfWord(const Surrounding& s) const {
+        if (!hasLastSurrounding_ || s.cursor() != s.anchor())
             return false;
-        if (strayStillShown())
-            return true;
-        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
-        const std::u32string before = ngosen::utf8::decode(s.text()).substr(0, s.cursor());
-        for (size_t shown = std::min(word.size(), before.size()); shown > 0; --shown) {
+        const std::u32string now    = ngosen::utf8::decode(s.text());
+        const std::u32string last   = ngosen::utf8::decode(lastSurroundingText_);
+        const std::u32string before = now.substr(0, s.cursor());
+        const size_t         lastAt = std::min<size_t>(lastSurroundingCursor_, last.size());
+        if (before.compare(0, lastAt, last, 0, lastAt) != 0 || now.substr(before.size()) != last.substr(lastAt))
+            return false;
+        const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
+        for (size_t shown = std::min(word.size(), before.size() + 1) - 1; shown > before.size() - lastAt; --shown) {
             if (before.compare(before.size() - shown, shown, word, 0, shown) == 0)
                 return true;
         }
@@ -960,7 +963,11 @@ namespace ngosen {
     bool TypingState::lostWordAfterBounce(const Surrounding& s, bool settling) {
         if (!checkWordAfterBounce_ || is_deleting_.load(std::memory_order_acquire) || deferred_commit_.pending || unreportedCommitLength_ > 0)
             return false;
-        if (reportTrailsFirstWord(s) || repeatsReportInWord(s))
+        // A page can take a letter while focus is away; the next key joins it to the word.
+        if (reportTrailsFirstWord(s) || strayStillShown())
+            return false;
+        reportShortOfWord_ = !oldPreBuffer_.empty() && reportShortOfWord(s);
+        if (reportShortOfWord_)
             return false;
         checkWordAfterBounce_ = false;
         if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor())

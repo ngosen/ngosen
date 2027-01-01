@@ -6240,6 +6240,7 @@ namespace {
             std::string              reportedBefore;
             std::vector<std::string> reports;
             bool                     keepsWord;
+            int                      pauseMs = 0; // before the next key
         };
         const std::vector<BounceReports> cases = {
             {"firefox, report one letter short", "firefox", "", {"ti"}, true},
@@ -6252,6 +6253,7 @@ namespace {
             // A Draft.js box that redraws after each key repeats its last report before the next letter shows.
             {"chrome, last report repeated", "google-chrome", "ti", {"ti"}, true},
             {"chrome, last report repeated twice", "google-chrome", "ti", {"ti", "ti"}, true},
+            {"chrome, another field with the text last reported", "google-chrome", "ti", {"ti"}, false, 200},
             {"chrome, last report repeated, then another field's text", "google-chrome", "ti", {"ti", "xin chao"}, false},
             {"chrome, another field one letter short", "google-chrome", "ti", {"xin ti"}, false},
             {"chrome, word reported, then an empty field", "google-chrome", "ti", {""}, false},
@@ -6281,9 +6283,46 @@ namespace {
                 host->setSurrounding(report, static_cast<unsigned int>(report.size()));
                 state.surroundingUpdated();
             }
+            loop.pump(c.pauseMs);
             const bool taken = press(state, static_cast<uint32_t>('e'));
             check(taken == c.keepsWord, std::string("focus bounce, ") + c.label + (c.keepsWord ? ": keeps the word" : ": starts a new word"),
                   taken ? "e changed the old word" : "e went to the app as a plain key");
+        }
+    }
+
+    // A page that redraws after each key can report each letter only after the next one is typed.
+    void testReportsBehindAfterBounce() {
+        struct Step {
+            char        key; // typed before the report, 0 for none
+            const char* report;
+        };
+        const std::vector<std::pair<std::string, std::vector<Step>>> cases{
+            {"whole word repeated, next letter late", {{0, "tie"}, {'n', nullptr}, {'g', "tien"}, {0, "tieng"}}},
+            {"each letter one key late", {{'n', "tie"}, {'g', "tien"}, {0, "tieng"}}},
+            {"each letter one key late, never caught up", {{'n', "tie"}, {'g', "tien"}}},
+        };
+        for (const auto& [name, steps] : cases) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "google-chrome"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            typeTie(state, *host, loop, true);
+            loop.pump(40);
+            state.deactivate(true);
+            loop.pump(3);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const auto& step : steps) {
+                if (step.key != 0)
+                    press(state, static_cast<uint32_t>(step.key));
+                loop.pump(40);
+                if (step.report != nullptr) {
+                    host->setSurrounding(step.report, static_cast<unsigned int>(std::string(step.report).size()));
+                    state.surroundingUpdated();
+                }
+            }
+            check(press(state, static_cast<uint32_t>('s')), "focus bounce, " + name + ": keeps the word", "s went to the app as a plain key");
         }
     }
 
@@ -12728,6 +12767,7 @@ int main() {
     testSelectionIsNotStaleCopy();
     testBackspaceTakesBackHeldToneKey();
     testFocusBounce();
+    testReportsBehindAfterBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();
     testClickAfterTypingIsNotSuggestion();

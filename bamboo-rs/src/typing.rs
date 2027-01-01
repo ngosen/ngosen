@@ -614,7 +614,8 @@ impl Typing {
     /// trơi` to `uesugi`). Where the last word looks Vietnamese and is ended, or there is none, the
     /// next word stays as typed instead. A tap right after undoes that, and one more does the other.
     /// Where the last word starts is sometimes in doubt: the next taps then try the other places
-    /// before they undo it.
+    /// before they undo it. In the middle of a word kept as typed, a tap ends that word there, and
+    /// what follows is BiAn again; a tap right after goes on with it.
     ///
     /// Read `take_commit` and `take_change` and show `preedit`, as after a key. If the change cannot
     /// be applied, a second call undoes it.

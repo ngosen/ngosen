@@ -106,6 +106,7 @@ fn a_word_taken_back_erased_or_still_open_is_not_remembered() {
         "uesugi^ <<<<<<<nam ",
         // The next word kept as typed changed nothing.
         "^uesugi nam ",
+        "^uesugi^ nam ",
     ] {
         let again = then(BianLevel::Full, first, "uesugi ");
         assert_eq!(again, "tré trơi ", "{first:?}");

@@ -814,6 +814,7 @@ impl Typing {
             // With the Space taken back, the last word goes on.
             if let Some(last) = self.ended.last()
                 && last.after.is_empty()
+                && last.joined
             {
                 self.english |= last.english;
             }

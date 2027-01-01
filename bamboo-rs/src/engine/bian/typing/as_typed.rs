@@ -14,6 +14,8 @@ pub(super) enum Tap {
     TookBack,
     /// The next word was to stay as typed.
     NextWord,
+    /// The open word, kept as typed, ended where it was. Holds how things were before.
+    Ended(Box<Typing>),
 }
 
 /// A word that is as typed again.
@@ -32,7 +34,8 @@ impl Typing {
     }
 
     /// Gives the last word back as typed where a Space typed does not part it from the cursor, else
-    /// keeps the next word as typed. More taps undo that, then do the other.
+    /// keeps the next word as typed. More taps undo that, then do the other. In a word kept as typed,
+    /// ends it there.
     pub(crate) fn tap_as_typed(&mut self, rules: Rules) -> Step {
         self.kept_english = None;
         self.other = None;
@@ -56,15 +59,23 @@ impl Typing {
                     ..step
                 };
             }
+            Some(Tap::Ended(before)) => {
+                let text = before.preedit();
+                *self = *before;
+                return Step {
+                    change: Some((text, String::new())),
+                    ..done
+                };
+            }
             tapped => tapped,
         };
         if self.as_typed {
-            // Keys of a word under way have no other reading to go back to.
             if self.keys.is_empty() {
                 self.as_typed = false;
                 self.tapped = Some(Tap::NextWord);
+                return done;
             }
-            return done;
+            return self.end_as_typed();
         }
         let open = !self.keys.is_empty() || self.early.is_some();
         let gives_back = open
@@ -105,6 +116,20 @@ impl Typing {
             || unlisted::close_starts(&self.codes(), self.layout),
             |first| vec![first],
         )
+    }
+
+    /// Ends the open word as it is. Letters typed next are no part of it.
+    fn end_as_typed(&mut self) -> Step {
+        let before = self.clone();
+        let text = self.preedit();
+        self.keep_ended(Ended {
+            english: true,
+            joined: false,
+            ..Ended::new(self.keys.clone(), self.keys.clone(), false, text.clone())
+        });
+        self.space = Space::None;
+        self.tapped = Some(Tap::Ended(Box::new(before)));
+        Step::commit(text)
     }
 
     /// Opens the last word again with its keys as typed, from the first of `starts`.

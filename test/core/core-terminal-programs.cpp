@@ -333,6 +333,18 @@ namespace {
             typed.noteReads(paths);
             return typed.use(groupOf);
         };
+        {
+            ngosen::TypedTerminal inside;
+            inside.noteReads({"shell", "mux"});
+            inside.setPrograms(now);
+            check(inside.typedIn() == "shell", "a multiplexer found only after the key");
+            ngosen::TypedTerminal copyMode;
+            copyMode.noteReads({"mux"});
+            copyMode.noteReads({"mux"});
+            copyMode.noteReads({"shell", "mux"});
+            copyMode.setPrograms(now);
+            check(copyMode.typedIn() == "shell", "a multiplexer taken for the terminal typed in before it was found");
+        }
         check(read({"shell"}) == TerminalUse::Unsure, "programs not looked at yet");
         typed.setPrograms(now);
         check(typed.use(groupOf) == TerminalUse::Shell, "one key read by one terminal");

@@ -236,9 +236,28 @@ namespace {
         typed("{o}vieetj {t}{j}{j}{j}{j}{j}{j}{j}{j}{j}{j}", copyMode);
         check(std::to_string(copyMode.looks), "4", "no look at each key that tmux takes itself");
     }
+
+    void testProgramTyped() {
+        const auto name = [](const ngosen::Foreground& now, std::set<int> piped = {}, std::set<std::string> english = {}) {
+            FakeResources resources;
+            resources.programs       = {{"1", now}};
+            resources.pipedProcesses = std::move(piped);
+            resources.setEnglishPrograms(std::move(english));
+            resources.followTypedTerminal(true);
+            resources.terminalsRead = {"1"};
+            const auto typed        = resources.programTyped();
+            return !typed ? "none" : typed->name + (typed->english ? " in English" : "");
+        };
+        check(name({1, 8, {"nvim"}, {8}}), "nvim", "one program");
+        check(name({1, 8, {"git", "nvim"}, {8, 11}}), "nvim", "the editor git opened");
+        check(name({1, 8, {"claude", "node"}, {8, 11}}, {11}), "claude", "an agent and its server");
+        check(name({1, 8, {"git", "nvim"}, {8, 11}}, {}, {"git"}), "git in English", "the one kept in English is the one to switch");
+        check(name({1, 8, {"less"}, {8}}, {8}), "less", "a pager whose input is a file");
+    }
 } // namespace
 
 int main() {
+    testProgramTyped();
     testFirstKeys();
     testStartAndEnd();
     testMultiplexer();

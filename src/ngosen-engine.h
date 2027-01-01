@@ -369,6 +369,7 @@ namespace fcitx {
         uint64_t                         shortcutCallTime_ = 0;
         std::optional<bool>              shortcutAnswer_;
         std::string                      currentConfigureApp_;
+        std::optional<ProgramTyped>      menuProgram_; ///< The terminal program the open mode menu can switch
         std::unique_ptr<EventSourceTime> modePanelTimer_;
         std::unique_ptr<EventSourceTime> announceTimer_;
         std::unique_ptr<EventSourceTime> announceLearningTimer_;
@@ -528,6 +529,8 @@ namespace fcitx {
         bool                       vimModeFor(const std::string& appName) const;
         void                       loadVimApps();
         void                       loadEnglishPrograms();
+        void                       saveEnglishPrograms() const;
+        void                       toggleProgram(InputContext* ic);
         void                       saveVimApps() const;
         void                       loadWebTerminalApps();
         void                       webTerminalAppsChanged() override;
@@ -574,6 +577,7 @@ namespace fcitx {
         std::optional<bool> switchFromShortcut();
         // The toggle key in an app the menu keeps in English.
         void explainPinnedOff(InputContext* ic, const std::string& app);
+        bool explainEnglishProgram(InputContext* ic);
 
         /**
          * @brief Set application-specific mode rules

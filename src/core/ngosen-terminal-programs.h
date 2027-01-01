@@ -60,6 +60,9 @@ namespace ngosen {
     // Whether it still runs there under that name; as cheap.
     bool runsInForeground(int process, const std::string& name);
 
+    // Whether its standard input is a terminal, not a pipe or a file.
+    bool hasTerminalInput(int process);
+
     // Names as foregroundPrograms() gives them. A shell running a script or a command is not one.
     bool isShell(const std::string& name);
     bool isAgent(const std::string& name);

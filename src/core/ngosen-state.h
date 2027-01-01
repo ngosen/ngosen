@@ -163,6 +163,10 @@ namespace ngosen {
         // When Vietnamese comes on, by activate() or the toggle key: shows what the keys noted above
         // read as in Vietnamese, for Enter to retype them.
         void offerRetype();
+        // The terminal program the last key went to, when that is sure.
+        std::optional<ngosen::EngineResources::ProgramTyped> programTyped();
+        // The next key goes to a program kept in English, as far as is known.
+        bool typesInEnglishProgram() const;
         // The cursor left the text noted above: focus moved or the app reset the field.
         void forgetKeysWhileOff();
         // The field now belongs to another app, so nothing typed before is Cứu chữ's to offer or undo.
@@ -1592,6 +1596,7 @@ namespace ngosen {
         // English programs in a terminal (ngosen-state-program.cpp).
         void                           followTerminalKey(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
         void                           followTypedProgram(const ngosen::KeyPress& keyEvent, bool mayBeAnotherTerminal);
+        bool                           keysShowTerminal() const;
         bool                           keepProgramKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool                           takeUpKeysBeforeProgram(ngosen::KeyPress& keyEvent, uint32_t sym);
         ngosen::TypedProgram           typedProgram_ = ngosen::TypedProgram::Unknown;
@@ -1601,6 +1606,7 @@ namespace ngosen {
         uint64_t                       programKeyAtUs_   = 0;
         uint64_t                       programEnterAtUs_ = 0;
         bool                           inEnglishProgram_ = false; ///< The last key went to one
+        bool                           mayOpenTerminal_  = false; ///< The last key may have, as Enter does
         std::unique_ptr<ngosen::Timer> typedTerminalTimer_;
     };
 

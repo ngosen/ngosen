@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Menu `` ` `` trong terminal có thêm mục **Tắt tiếng Việt trong nvim** (`p`), theo tên chương trình đang gõ. Chương trình khác và dấu nhắc lệnh trong cùng cửa sổ vẫn gõ tiếng Việt. (#1811, #1812)
+
 ### Sửa
 
 - **Gõ Sen** trong ô viết trên trang web như Facebook, mở bằng Chrome trên GNOME: bỏ dấu không còn nháy chữ liên tục, chỉ còn có thể nháy ở lần đầu trong ô. (#1798)

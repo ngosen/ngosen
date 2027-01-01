@@ -21,14 +21,19 @@ namespace ngosen {
         constexpr uint64_t ReadUs = 50000; ///< a busy terminal still reads a key this soon
         const uint32_t     sym    = keyEvent.sym();
         const uint64_t     now    = monotonicUs();
+        const bool         types  = typesText(keyEvent, sym) || key::isBackspace(sym);
+        // tmux may have started since; its terminals have to be watched before a key is read there.
+        if (std::exchange(mayOpenTerminal_, !types) && types)
+            engine_->watchNewTerminals();
         engine_->followTypedTerminal(mayBeAnotherTerminal);
-        followTypedProgram(keyEvent, mayBeAnotherTerminal);
-        const bool types = typesText(keyEvent, sym) || key::isBackspace(sym);
+        const bool english = engine_->hasEnglishPrograms();
+        if (english)
+            followTypedProgram(keyEvent, mayBeAnotherTerminal);
         // Cursor keys start no program, and an English one is checked on at every key anyway.
         if (!types && (sym < key::Home || sym > key::End) && typedProgram_ != TypedProgram::English)
             engine_->forgetTypedTerminalUse();
         // Between keys; after Enter a command has started by then, or already ended.
-        bool look           = !engine_->knowsTypedTerminalUse();
+        bool look           = english && !engine_->knowsTypedTerminalUse();
         typedTerminalTimer_ = host_->startTimer(now + (look && types ? LookUs : ReadUs), 0, [this, look, closeAtUs = now + ReadUs](Timer& timer) mutable {
             constexpr uint64_t KeysUs = 1000; ///< for keys waiting meanwhile
             if (look && !engine_->lookAtTerminalPrograms()) {
@@ -43,6 +48,30 @@ namespace ngosen {
             timer.rearm(closeAtUs);
             return true;
         });
+    }
+
+    // Before any key in this field, or after a click, it may be another terminal than the last one.
+    bool TypingState::keysShowTerminal() const {
+        return terminalsBeforeKeys_ && !g_mouse_clicked.load(std::memory_order_acquire);
+    }
+
+    std::optional<EngineResources::ProgramTyped> TypingState::programTyped() {
+        if (!inOwnTerminal() || mode() == Mode::Off || !keysShowTerminal())
+            return std::nullopt;
+        return engine_->programTyped();
+    }
+
+    bool TypingState::typesInEnglishProgram() const {
+        if (!engine_->hasEnglishPrograms() || !inOwnTerminal() || mode() == Mode::Off)
+            return false;
+        switch (engine_->typedProgram()) {
+            case TypedProgram::Other: return false;
+            // It may have turned out only after the first key there.
+            case TypedProgram::English: return inEnglishProgram_ || keysShowTerminal();
+            case TypedProgram::Unknown: break;
+        }
+        // After a shortcut that no terminal read it may be another tab.
+        return inEnglishProgram_ && !afterShortcut_;
     }
 
     // Before the key goes on. What is known comes from the keys before it.

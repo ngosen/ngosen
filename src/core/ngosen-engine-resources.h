@@ -170,11 +170,18 @@ namespace ngosen {
                 if (englishPrograms_.count(name) != 0)
                     return ProgramTyped{name, true};
             // git waits while the editor it opened takes the keys; the servers an AI agent runs read no terminal.
-            size_t typed = now->programs.size();
-            for (size_t i = 0; i < now->programs.size() && i < now->processes.size(); ++i)
-                if (terminalIsInput(now->processes[i]) && (typed == now->programs.size() || now->processes[i] > now->processes[typed]))
+            // A pager may have its text there, so without any the one that leads the group is it.
+            std::optional<size_t> typed;
+            std::optional<size_t> leader;
+            for (size_t i = 0; i < now->programs.size() && i < now->processes.size(); ++i) {
+                if (now->processes[i] == now->group)
+                    leader = i;
+                if (terminalIsInput(now->processes[i]) && (!typed || now->processes[i] > now->processes[*typed]))
                     typed = i;
-            return typed == now->programs.size() ? std::nullopt : std::make_optional(ProgramTyped{now->programs[typed]});
+            }
+            if (!typed)
+                typed = leader;
+            return typed ? std::make_optional(ProgramTyped{now->programs[*typed]}) : std::nullopt;
         }
         const std::set<std::string>& englishPrograms() const {
             return englishPrograms_;

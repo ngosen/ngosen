@@ -252,7 +252,7 @@ namespace {
         check(name({1, 8, {"git", "nvim"}, {8, 11}}), "nvim", "the editor git opened");
         check(name({1, 8, {"claude", "node"}, {8, 11}}, {11}), "claude", "an agent and its server");
         check(name({1, 8, {"git", "nvim"}, {8, 11}}, {}, {"git"}), "git in English", "the one kept in English is the one to switch");
-        check(name({1, 8, {"less"}, {8}}, {8}), "none", "no program reads the terminal");
+        check(name({1, 8, {"less"}, {8}}, {8}), "less", "a pager whose input is a file");
     }
 } // namespace
 

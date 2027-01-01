@@ -75,10 +75,7 @@ namespace ngosen {
             if (field.frontend != "ibus")
                 return false;
             const std::string name = appName(field);
-            if (name == "org.gnome.Ptyxis" || name == "org.gnome.Console" || name == "org.gnome.Terminal")
-                return true;
-            // Konsole's Find box has the same app id but reports its text.
-            return !field.surroundingText && (name == "org.kde.konsole" || name == "kitty");
+            return name == "org.gnome.Ptyxis" || name == "org.gnome.Console" || name == "org.gnome.Terminal";
         }
 
         // Electron editors whose integrated terminal runs xterm.js without setting the terminal flag.
@@ -176,7 +173,13 @@ namespace ngosen {
         // XIM has no input purpose, so xterm is known only by name.
         if (field.frontend == "xim")
             return appName(field) == "xterm";
-        return !field.surroundingText && (isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
+        if (field.surroundingText)
+            return false;
+        // Behind GNOME Shell; their text boxes, such as Konsole's Find, report their text.
+        const std::string name = appName(field);
+        if (field.frontend == "ibus" && (name == "org.kde.konsole" || name == "kitty"))
+            return true;
+        return isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field);
     }
 
     bool takesCommitAsKeyText(const Field& field) {

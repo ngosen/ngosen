@@ -685,11 +685,24 @@ impl BambooEngine {
             || super::SHELL_COMMANDS.contains(&lower.as_str())
             // Replaying keys other than letters commits part of them early, which the fix would drop.
             || keys.len() > LONGEST
-            || !keys.bytes().all(|b| b.is_ascii_lowercase())
+            || keys.starts_with(|c: char| c.is_ascii_digit())
+            || !(keys.bytes()).all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() && self.is_vni())
         {
             return None;
         }
-        let near = self.words_of(swapped_or_stray(&keys));
+        let mut slips = swapped_or_stray(&keys);
+        let letters = keys.bytes().filter(u8::is_ascii_lowercase).count();
+        if letters < keys.len() {
+            // Two letters and a number are mostly a name (`ob3`).
+            if letters < 3 {
+                return None;
+            }
+            // Leaving a letter out or moving a digit makes a word of names such as `box3` and
+            // `lich52`.
+            let digit = |b: u8| b.is_ascii_digit().then_some(b);
+            slips.retain(|(slip, _)| slip.bytes().map(digit).eq(keys.bytes().map(digit)));
+        }
+        let near = self.words_of(slips);
         let nearby: Vec<Nearby> = (near.iter())
             .map(|w| Nearby {
                 word: &w.word,

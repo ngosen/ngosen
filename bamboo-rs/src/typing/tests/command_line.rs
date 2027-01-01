@@ -292,3 +292,44 @@ fn an_abbreviation_after_a_dot_left_of_an_erased_path_stays() {
     on_the_line(&mut t, &mut text, "ls ./ ⌫⌫ko ko ");
     assert_eq!(text, "ls .ko không ");
 }
+
+#[test]
+fn keys_swapped_in_vni_are_fixed_and_names_with_digits_stay() {
+    let dir = TempDir::new("command-line-vni");
+    let store = open(&dir.learned());
+    let settings = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    let start = || {
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        t.set_command_line_fixing(Some(&store));
+        t
+    };
+    for (keys, text) in [
+        ("xin hcao2 ", "xin chào "),
+        ("kha1ch hnag2 ", "khách hàng "),
+        ("xem danh scah1 ", "xem danh sách "),
+        // Without one of its letters each would be a word: bỏ, mí.
+        ("cat box3 ", "cat box3 "),
+        ("cat mid1 ", "cat mid1 "),
+        ("cat mpi1 ", "cat mpi1 "),
+        // A digit first is no mark: moved, it would make du lịch.
+        ("du 5lich ", "du 5lich "),
+        // Nor is one of a number a mark meant for another place.
+        ("du lich52 ", "du lich52 "),
+        ("du l5ich ", "du l5ich "),
+        // Two letters and a number are mostly a name.
+        ("cat ob3 ", "cat ob3 "),
+        ("cat ob23 ", "cat ob23 "),
+    ] {
+        assert_eq!(field(&mut start(), keys), text, "{keys}");
+    }
+
+    let mut t = start();
+    let mut text = field(&mut t, "xin hcao2 ");
+    take_back(&mut t, &mut text);
+    assert_eq!((text.as_str(), t.preedit()), ("xin ", "hcao2"));
+    type_key(&mut t, &mut text, Key::Char(' '));
+    assert_eq!(text, "xin hcao2 ", "taken back stays");
+}

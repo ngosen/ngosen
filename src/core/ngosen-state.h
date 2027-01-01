@@ -167,7 +167,8 @@ namespace ngosen {
         std::optional<ngosen::EngineResources::ProgramTyped> programTyped();
         // The next key goes to a program kept in English, as far as is known.
         bool typesInEnglishProgram() const;
-        // The menu gives that program Vietnamese again.
+        // The menu keeps that program in English, or gives it Vietnamese again.
+        void keepInEnglish(const std::string& program);
         void takeVietnameseAgain(const std::string& program);
         // The cursor left the text noted above: focus moved or the app reset the field.
         void forgetKeysWhileOff();
@@ -358,9 +359,10 @@ namespace ngosen {
         std::string          vimTyped_;                        ///< Keys let through since Escape, given to the engine if they turn out to be text
         std::string          vimLine_;                         ///< The shell line, or Vim's command line, typed so far
         VimState             vimInEnglish_ = VimState::Normal; ///< Where Vim is while it is kept in English
-        bool                 vimTookKey_   = false;            ///< readVimKey let the key through as a Vim command
-        bool                 vimMayStay_   = false;            ///< a quit command just ran, and Vim may have refused it
-        bool                 vimSuspended_ = false;            ///< Ctrl+Z stopped Vim; fg at the shell brings it back
+        std::string          vimLineInEnglish_;
+        bool                 vimTookKey_   = false; ///< readVimKey let the key through as a Vim command
+        bool                 vimMayStay_   = false; ///< a quit command just ran, and Vim may have refused it
+        bool                 vimSuspended_ = false; ///< Ctrl+Z stopped Vim; fg at the shell brings it back
 
         struct Retype {
             std::string typed;
@@ -1421,6 +1423,7 @@ namespace ngosen {
         void leaveVim();
         void keepVimInEnglish();
         void followVimInEnglish(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void followVimTextInEnglish(const std::string& text);
         // Escape and the like that take Vim out of insert mode, or keys Vim reads that we cannot follow.
         void noteVimSpecialKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Follows the shell line in a field without surrounding text, to see Vim start.

@@ -44,7 +44,7 @@ namespace {
     // Each of these goes to another terminal, or changes what runs in the first one:
     // {e} the shortcut to a tab with nvim, {o} to one with opencode, {s} to one with bash, {f} focus leaves and comes
     // back, {a} or comes to a window with opencode, {u} a click no one tells of leads to opencode, {p} a new pane with nvim opens and has the keys, {x} nvim becomes opencode, {m} vim starts, {n} nvim starts in the first terminal and {q} ends, {g} git runs there and {c} opens nvim for it, which {d}
-    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field, {j} is Down, read by tmux alone, {z} nvim goes to English from the menu and {y} back.
+    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field, {j} is Down, read by tmux alone, {z} nvim goes to English from the menu and {y} back, {Z} opencode too, {b} the shortcut back to the first terminal.
     std::string typed(const std::string& keys, Setup& setup, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
@@ -115,7 +115,17 @@ namespace {
                         at                      = "6";
                         continue;
                     case 'k': state.appReset(); continue;
-                    case 'z': resources.setEnglishPrograms({"nvim"}); continue;
+                    case 'z':
+                        resources.setEnglishPrograms({"nvim"});
+                        state.keepInEnglish("nvim");
+                        continue;
+                    case 'Z': resources.setEnglishPrograms({"nvim", "opencode"}); continue;
+                    case 'b':
+                        app->type('t' | ngosen::test::WithCtrl);
+                        resources.terminalsRead.insert(at);
+                        at = "1";
+                        loop.pump(gapMs);
+                        continue;
                     case 'y':
                         resources.setEnglishPrograms({});
                         state.takeVietnameseAgain("nvim");
@@ -207,6 +217,13 @@ namespace {
         at("nvim\n{n}{z}dd{y}{E}obanf banf ", "nvim\nddobàn bàn ", "nvim takes Vietnamese again in Preedit", {.mode = ngosen::Mode::Preedit, .english = {}});
         at("nvim\n{n}dd{E}{y}obanf banf ", "nvim\nddobàn bàn ", "nvim started from a shell kept in English", {.english = {"bash", "nvim"}});
         at("nvim\n{n}dd{E}obanf banf ZZ{q}ibanf ", "nvim\nddobàn bàn ZZibanf ", "no menu", none);
+        at("nvim\n{n}{Z}dd{o}wwiix{b}{w}j{y}dd ", "nvim\nddwwiixjdd ", "text in an English chat is not Vim's", none);
+        at("nvim\n{n}{Z}dd{o}ww{b}{w}i{w}x{y} banf ", "nvim\nddwwix bàn ", "a key before the program is known", none);
+        at("nvim\n{n}i{z}{y}banf ", "nvim\nibàn ", "off and on with no key between", none);
+        at("nvim\n{n}{z}dd/{y}tieengs ", "nvim\ndd/tiếng ", "a search begun in English", none);
+        at("nvim\n{n}{z}dd:q{y}\n{q}banf ", "nvim\ndd:q\nbàn ", "a quit begun in English", none);
+        at("nvim\n{n}{z}ddc{y}wbanf ", "nvim\nddcwbàn ", "a command begun in English", none);
+        at("nvim\n{n}{z}ddU{y}dd", "nvim\nddUdd", "a command not followed stays in normal mode", none);
         at("nvim\n{n}{z}dd{y}{E}ZZ{q}nvim\n{n}ibanf banf ", "nvim\nddZZnvim\nibàn bàn ", "the next nvim after that", none);
     }
 

@@ -147,6 +147,10 @@ namespace ngosen {
                 commitBuffer();
                 keepVimInEnglish();
             }
+            // Keys from before it was known.
+            if (engine_->typedInVim())
+                for (const KeyEntry& key : keysBeforeProgram_)
+                    followVimTextInEnglish(host_->keyText(key.sym));
             slashWord_ = false;
             ResetEngine(engine);
             oldPreBuffer_.clear();
@@ -161,7 +165,7 @@ namespace ngosen {
             // A shell kept in English still starts Vim; a program in it that reads "vim" does not.
             if (engine_->typedInShell())
                 noteShellKey(keyEvent, sym);
-            else {
+            else if (engine_->typedInVim()) {
                 // Started from a shell kept in English too.
                 if (vimAuto_)
                     keepVimInEnglish();

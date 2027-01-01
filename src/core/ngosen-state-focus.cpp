@@ -65,12 +65,6 @@ namespace ngosen {
         realMode = targetMode;
         if (bounce && std::exchange(keys_after_focus_back_, false) && !buffered_keys_.empty())
             waitForEnterShown(true);
-        // A page can take focus this soon after Enter in the address bar, and its box is another field.
-        const bool otherField = std::exchange(focusedUrl_, host_->field().url) != host_->field().url;
-        if (otherField) {
-            fieldBounces_  = 0;
-            redrawBounces_ = 0;
-        }
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
             checkWordAfterBounce_ = !oldPreBuffer_.empty();
@@ -80,7 +74,7 @@ namespace ngosen {
                 redrawBounces_ = 0;
             // Only a bounce right after a key or our own edit tells that the field redraws.
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
-            if (!otherField && (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs)) {
+            if (inWait || now - static_cast<int64_t>(lastInputAtUs_ / 1000) < RedrawWaitMs) {
                 ++fieldBounces_;
                 if (!lastKeyLeftText_)
                     ++redrawBounces_;

@@ -263,6 +263,10 @@ namespace ngosen::test {
         void select(size_t anchor, size_t cursor);
         // Leaves focus for ms and takes it back, as WPS does when it opens a window on a double click.
         void leaveFocus(int ms);
+        // GNOME Shell says what kind of field it is after focus comes in.
+        void setAddressBar(bool on) {
+            field_.url = on;
+        }
         void bounceReportingEmpty(int ms);
         // A field can lose its copy for one report or for the rest of the edit.
         void reportNoText(bool keepMissing = false);

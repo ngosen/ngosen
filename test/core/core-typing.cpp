@@ -8057,7 +8057,7 @@ namespace {
 
     // A page that loads at once takes focus within 100 ms of Enter in the address bar (#1790).
     void testPageFocusedRightAfterAddressBar() {
-        const auto refocusPaths = [](bool fromAddressBar) {
+        const auto refocusPaths = [](bool fromAddressBar, int kindLateMs, const ngosen::test::AppQuirks& quirks) {
             Field page          = makeField("ibus", true, "google-chrome");
             page.relayedByShell = true;
             page.appNameCurrent = true;
@@ -8065,7 +8065,7 @@ namespace {
             start.url           = fromAddressBar;
             FakeLoop            loop;
             FakeResources       resources;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, start, ngosen::test::AppQuirks{});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, start, quirks);
             auto*               app   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
@@ -8079,7 +8079,9 @@ namespace {
             type("claude");
             app->type(ngosen::key::Return);
             loop.pump(50);
-            app->switchToApp(page, {}, 5);
+            app->switchToApp(kindLateMs > 0 ? start : page, quirks, 5);
+            loop.pump(5 + kindLateMs);
+            app->setAddressBar(false);
             loop.pump(500);
             type("nhays chuwx ");
             const std::string log   = resources.recorder().dump();
@@ -8088,10 +8090,14 @@ namespace {
                 ++count;
             return app->text() + "refocuses=" + std::to_string(count);
         };
-        auto got = refocusPaths(true);
+        auto got = refocusPaths(true, 0, {});
         check(got == "nháy chữ refocuses=0", "page focused right after the address bar: not taken for a field that refocuses", got);
+        got = refocusPaths(true, 3, {});
+        check(got == "nháy chữ refocuses=0", "page focused right after the address bar, its kind told late: not taken for a field that refocuses", got);
+        got = refocusPaths(true, 3, {.bounceOnEditMs = 5});
+        check(got == "nháy chữ refocuses=2", "page focused right after the address bar: its own refocuses still count", got);
         // Cells of a spreadsheet look the same and need the backspaces.
-        got = refocusPaths(false);
+        got = refocusPaths(false, 0, {});
         check(got == "nháy chữ refocuses=3", "box focused right after another box of the page: still goes through backspaces", got);
     }
 

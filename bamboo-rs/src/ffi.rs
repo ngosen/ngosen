@@ -305,6 +305,12 @@ pub extern "C" fn EnginePullBianHints(engine: usize) -> *mut c_char {
     .unwrap_or(std::ptr::null_mut())
 }
 
+/// Whether the word just ended is most likely Vietnamese, so that a tap of Ctrl is for the next one.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineBianKeepsLastWord(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.bian_keeps_last_word())).unwrap_or(0)
+}
+
 /// What a tap of Ctrl keeps from being BiAn now: the word given back as typed while it is open, an empty
 /// string for one word in Telex, null for neither. The caller frees the string.
 #[unsafe(no_mangle)]

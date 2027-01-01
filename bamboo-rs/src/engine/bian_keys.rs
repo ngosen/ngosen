@@ -514,6 +514,11 @@ impl BambooEngine {
             .collect()
     }
 
+    /// Whether the word just ended is most likely Vietnamese, so that a tap is for the next one.
+    pub fn bian_keeps_last_word(&self) -> bool {
+        (self.bian_open()).is_some_and(|bian| bian.keeps_last_word(self.bian_rules()))
+    }
+
     /// Letters typed next go on with `keys`, which the front end put in the field as typed.
     pub fn go_on_as_typed(&mut self, keys: &str) {
         if let Some(bian) = self.bian.as_mut().filter(|bian| !bian.telex) {

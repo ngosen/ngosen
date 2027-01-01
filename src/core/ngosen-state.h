@@ -1595,6 +1595,8 @@ namespace ngosen {
         void                           forgetBianWordsOfOtherField();
         std::optional<LockedWord>      keptEnglish() const;
         void                           swapBianWords();
+        std::optional<LockedWord>      bianWordPassed_;        ///< The word a tap left alone, which the next tap gives back
+        uint64_t                       bianWordPassedKey_ = 0; ///< keyCount_ at that tap
         void                           goOnAsTyped(const std::string& keys);
         void                           noteBianSwap(LockedWord& word);
         void                           swapBianWordsOnceTyped();

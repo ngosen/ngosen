@@ -200,8 +200,8 @@ namespace ngosen {
         word.others.erase(word.others.begin());
     }
 
-    // The last word changes to the keys typed, and an English word back to Vietnamese; with neither, the
-    // next word is typed in Telex.
+    // The last word changes to the keys typed, and an English word back to Vietnamese. With neither, or after
+    // a word that is surely Vietnamese, the next word is typed in Telex; one more tap then changes that word.
     void TypingState::swapBianWords() {
         const uintptr_t        engine = bambooEngine_.handle();
         const UniqueCPtr<char> pulled(EnginePullBianWords(engine));
@@ -214,7 +214,17 @@ namespace ngosen {
             std::tie(word.keys, word.composed) = word.others.front();
             word.others.erase(word.others.begin());
             word.showsComposed = true;
-        } else if (const auto english = keptEnglish(); english && tapWasQuick_)
+            if (EngineBianKeepsLastWord(engine) != 0) {
+                if (!tapWasQuick_)
+                    return;
+                bianWordPassed_    = word;
+                bianWordPassedKey_ = keyCount_;
+                typeTelexWord();
+                return;
+            }
+        } else if (const auto passed = std::exchange(bianWordPassed_, {}); passed && bianWordPassedKey_ == keyCount_ && mode() == Mode::Sen && canSendBackspaces())
+            word = *passed;
+        else if (const auto english = keptEnglish(); english && tapWasQuick_)
             word = *english;
         else {
             if (tapWasQuick_)

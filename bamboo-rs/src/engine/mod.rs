@@ -455,6 +455,8 @@ pub struct BambooEngine {
     pub bian_adds_missing_tone: bool,
     /// Shows an English word of BiAn before the key that ends it.
     pub(crate) bian_shows_early: bool,
+    /// Off where only the words given back as typed are remembered.
+    pub(crate) bian_learns_words: bool,
     /// Types lý with the BiAn keys of lí, and the reverse.
     pub bian_writes_y: bool,
     pub bian_level: bian::shortcuts::BianLevel,
@@ -755,6 +757,7 @@ impl BambooEngine {
             bian_change: None,
             bian_adds_missing_tone: true,
             bian_shows_early: true,
+            bian_learns_words: true,
             bian_writes_y: false,
             bian_level: bian::shortcuts::BianLevel::default(),
             bian_layout: bian::layout::BianLayout::default(),

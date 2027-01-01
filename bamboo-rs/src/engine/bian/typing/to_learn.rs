@@ -28,6 +28,34 @@ impl Ended {
     }
 }
 
+/// The keys of the words given back in `words`, with the letters typed right after them. The last
+/// is left for later unless `sure`: more letters may come, or a tap that takes it back.
+fn given_back(words: &mut [Ended], sure: bool) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(at) = words[from..].iter().position(|word| word.given_back) {
+        let first = from + at;
+        let goes_on = |pair: &[Ended]| {
+            pair[0].after.is_empty() && pair[1].english && !pair[1].text.starts_with(' ')
+        };
+        let more = words[first..].windows(2).take_while(|pair| goes_on(pair));
+        let end = first + more.count() + 1;
+        if end == words.len() && !sure {
+            break;
+        }
+        let parts = &mut words[first..end];
+        if !parts.iter().any(|word| word.cut) {
+            let keys: String = parts.iter().map(|word| word.typed.as_str()).collect();
+            found.push(keys.to_lowercase());
+        }
+        for word in parts {
+            word.given_back = false;
+        }
+        from = end;
+    }
+    found
+}
+
 /// The runs of `words`, less those with nothing to learn. The last word is left out unless `sure`:
 /// Backspace may still change it.
 fn runs(words: &mut [Ended], sure: bool) -> Vec<Run> {
@@ -61,6 +89,25 @@ impl Typing {
             return;
         }
         self.parted = Some((std::mem::take(&mut self.ended), sure));
+    }
+
+    /// The keys of the words given back as typed and left so. Call it before `take_to_learn`.
+    pub(crate) fn take_given_back(&mut self) -> Vec<String> {
+        let parted = self.parted.as_mut();
+        let mut found = parted.map_or_else(Vec::new, |(words, sure)| given_back(words, *sure));
+        found.extend(given_back(&mut self.ended, false));
+        found
+    }
+
+    /// The keys of a word kept as typed that is to be Vietnamese again.
+    pub(crate) fn take_went_back(&mut self) -> Option<String> {
+        self.went_back.take()
+    }
+
+    /// A front end changed the word of `keys`, kept as typed, to Vietnamese. Undone by `clear`.
+    pub(crate) fn note_went_back(&mut self, keys: &str) {
+        let keys = keys.trim_matches(|c: char| !c.is_ascii_alphabetic());
+        self.went_back = Some(keys.to_lowercase());
     }
 
     /// The words to learn now: those of sentences before the open one, so there is time to put a
@@ -117,6 +164,12 @@ impl Typing {
         {
             let typed = self.keys.clone();
             self.keep_ended(Ended::new(typed, ending.keys, ending.toned, shown.clone()));
+        } else if open && self.given_back {
+            let keys = self.keys.clone();
+            self.keep_ended(Ended {
+                english: true,
+                ..Ended::new(keys.clone(), keys, false, shown.clone())
+            });
         }
         self.clear();
         shown
@@ -130,8 +183,10 @@ impl Typing {
     /// Never learns the words typed so far.
     pub(crate) fn drop_to_learn(&mut self) {
         self.parted = None;
+        self.went_back = None;
         for word in &mut self.ended {
             word.learned = true;
+            word.given_back = false;
         }
         if let Some(other) = &mut self.other {
             other.typing.drop_to_learn();

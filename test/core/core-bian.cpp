@@ -12,6 +12,7 @@
 #include "ngosen-keysym.h"
 #include "ngosen-state.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -21,6 +22,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <unistd.h>
 
 using ngosen::Field;
 using ngosen::test::AppQuirks;
@@ -376,6 +379,44 @@ namespace {
         check(typed(fixed, "test nam ", 60), "té t nam ", "nothing deletes: test");
         check(typedAt(2, fixed, "ip <<o ", 60), "io ", "nothing deletes: an English word goes on");
         check(typedAt(2, fixed, "ip <<<o ", 60), "thôi ", "nothing deletes: an English word erased");
+    }
+
+    // A word a tap gave back stays as typed in the next field, until a tap makes it Vietnamese again.
+    void testRemembersGivenBack() {
+        const auto folder = std::filesystem::temp_directory_path() / ("ngosen-core-bian-" + std::to_string(getpid()));
+        for (const auto& kind : apps()) {
+            if (kind.name == "nothing deletes")
+                continue;
+            std::filesystem::create_directories(folder);
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.learnDiacriticsInto((folder / "learned").string());
+            const Case fields[] = {{"uesugi ", "tré trơi "}, {"uesugi^^ nam ", "tré trơi nam "}, {"uesugi ", "tré trơi "}, {"ues^ugi nam ", "uesugi nam "},
+                                   {"uesugi ", "uesugi "},   {"uesugi ^^nam ", "uesugi nam "},   {"uesugi ", "uesugi "},   {"uesugi ^nam ", "tré trơi nam "},
+                                   {"uesugi ", "tré trơi "}};
+            for (const auto& c : fields)
+                check(typed(kind, c.keys, 60, resources), c.want, kind.name + ", remembering: " + c.keys);
+            std::filesystem::remove_all(folder);
+        }
+    }
+
+    // Words typed are learned in an app, and in a terminal only those a tap gave back.
+    void testLearnsWords() {
+        const auto folder   = std::filesystem::temp_directory_path() / ("ngosen-core-bian-" + std::to_string(getpid()));
+        const App  terminal = apps()[3];
+        const auto learns   = [&folder](const App& kind, const std::string& keys) {
+            std::filesystem::create_directories(folder);
+            FakeResources resources;
+            resources.mutableOptions().inputMethod = "BiAn";
+            resources.learnDiacriticsInto((folder / "learned").string());
+            typed(kind, keys, 60, resources);
+            const bool learned = resources.learnedDiacritics();
+            std::filesystem::remove_all(folder);
+            return std::string(learned ? "learned" : "nothing");
+        };
+        check(learns(apps()[0], "vvtj nam kkg\n"), "learned", "words typed in an app");
+        check(learns(terminal, "vvtj nam kkg\n"), "nothing", "words typed in a terminal");
+        check(learns(terminal, "uesugi^ nam "), "learned", "a word given back in a terminal");
     }
 
     void testEnter() {
@@ -749,6 +790,8 @@ int main() {
     testHeldBackspace();
     testEnglish();
     testKeptEnglish();
+    testRemembersGivenBack();
+    testLearnsWords();
     testAnotherField();
     testEnter();
     testHiddenInput();

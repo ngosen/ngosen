@@ -234,6 +234,11 @@ impl BambooEngine {
         (self.is_own_word(keys) || self.my_words.as_ref().is_some_and(added)) && !is_built_in(keys)
     }
 
+    /// Whether the word of `keys` was given back as typed before.
+    pub(super) fn bian_gave_back(&self, keys: &str) -> bool {
+        (self.bian_words.as_ref()).is_some_and(|words| words.learning.keeps_bian_keys(keys))
+    }
+
     /// What to type next; None while Telex has the word, and in an English one opened again.
     pub fn bian_hints(&self) -> Option<KeyHints> {
         let bian = self.bian_open().filter(|bian| !bian.in_english())?;
@@ -360,6 +365,8 @@ impl BambooEngine {
         let Some(bian) = self.bian.as_mut() else {
             return;
         };
+        let given_back = bian.take_given_back();
+        let went_back = bian.take_went_back();
         let runs = bian.take_to_learn();
         let Some(words) = &self.bian_words else {
             return;
@@ -371,7 +378,14 @@ impl BambooEngine {
             self.bian_epoch = learning.epoch();
             return;
         }
-        if runs.is_empty() || self.output_charset != "Unicode" {
+        if let Some(keys) = went_back {
+            learning.keep_bian_keys(&keys, false);
+        }
+        let rules = self.bian_rules();
+        for keys in given_back.iter().filter(|keys| rules.can_remember(keys)) {
+            learning.keep_bian_keys(keys, true);
+        }
+        if runs.is_empty() || !self.bian_learns_words || self.output_charset != "Unicode" {
             return;
         }
         let mut dictionary = words.dictionary.lock().unwrap_or_else(|e| e.into_inner());
@@ -504,6 +518,13 @@ impl BambooEngine {
     pub fn go_on_as_typed(&mut self, keys: &str) {
         if let Some(bian) = self.bian.as_mut().filter(|bian| !bian.telex) {
             bian.go_on_as_typed(keys);
+        }
+    }
+
+    /// The front end changed the word of `keys`, which BiAn kept as typed, to Vietnamese.
+    pub fn bian_went_back(&mut self, keys: &str) {
+        if let Some(bian) = self.bian.as_mut().filter(|bian| !bian.telex) {
+            bian.note_went_back(keys);
         }
     }
 

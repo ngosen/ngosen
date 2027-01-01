@@ -14,6 +14,7 @@ pub(super) const CORRECTED_AFTER: u8 = 2;
 const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
 const KEPT_HEADER: &str = "ngosen-kept 1";
 const PUT_BACK_HEADER: &str = "ngosen-put-back 1";
+const BIAN_KEYS_HEADER: &str = "ngosen-bian-keys 1";
 
 /// One of the files the lists are kept in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,10 +23,11 @@ pub enum Part {
     Corrections,
     Kept,
     PutBack,
+    BianKeys,
 }
 
 impl Part {
-    pub const ALL: [Part; 3] = [Part::Corrections, Part::Kept, Part::PutBack];
+    pub const ALL: [Part; 4] = [Part::Corrections, Part::Kept, Part::PutBack, Part::BianKeys];
 }
 
 fn header(part: Part) -> &'static str {
@@ -33,6 +35,7 @@ fn header(part: Part) -> &'static str {
         Part::Corrections => CORRECTIONS_HEADER,
         Part::Kept => KEPT_HEADER,
         Part::PutBack => PUT_BACK_HEADER,
+        Part::BianKeys => BIAN_KEYS_HEADER,
     }
 }
 
@@ -59,6 +62,8 @@ pub struct LearnedLists {
     pub kept: BTreeSet<String>,
     /// How many times each fixed word was put back as typed, short of keeping it.
     pub put_back: HashMap<String, u8>,
+    /// The words given back as typed in BiAn, in lower case: BiAn leaves their keys as they are.
+    pub bian_keys: BTreeSet<String>,
 }
 
 /// Whether a word reopened and typed over may be learned as a correction: letters only, neither
@@ -73,6 +78,7 @@ impl LearnedLists {
             Part::Corrections => self.corrections.is_empty() && self.typed_over.is_empty(),
             Part::Kept => self.kept.is_empty(),
             Part::PutBack => self.put_back.is_empty(),
+            Part::BianKeys => self.bian_keys.is_empty(),
         }
     }
 
@@ -83,6 +89,7 @@ impl LearnedLists {
             }
             Part::Kept => self.kept == other.kept,
             Part::PutBack => self.put_back == other.put_back,
+            Part::BianKeys => self.bian_keys == other.bian_keys,
         }
     }
 
@@ -94,16 +101,19 @@ impl LearnedLists {
             }
             Part::Kept => self.kept = from.kept.clone(),
             Part::PutBack => self.put_back = from.put_back.clone(),
+            Part::BianKeys => self.bian_keys = from.bian_keys.clone(),
         }
     }
 
     /// Drops the words `forgotten` picks from those kept as typed and their counts; returns
     /// whether any was kept.
     pub fn drop_kept(&mut self, forgotten: impl Fn(&str) -> bool) -> bool {
-        let before = self.kept.len();
+        let count = |lists: &Self| lists.kept.len() + lists.bian_keys.len();
+        let before = count(self);
         self.kept.retain(|word| !forgotten(word));
+        self.bian_keys.retain(|word| !forgotten(word));
         self.put_back.retain(|word, _| !forgotten(word));
-        self.kept.len() < before
+        count(self) < before
     }
 
     /// Whether `text`, a file of `part`, was written by a newer version.
@@ -121,10 +131,8 @@ impl LearnedLists {
         }
         match part {
             Part::Corrections => self.read_corrections(lines),
-            Part::Kept => {
-                let words = lines.map(str::to_lowercase).filter(|w| !w.is_empty());
-                self.kept = words.collect();
-            }
+            Part::Kept => self.kept = read_words(lines),
+            Part::BianKeys => self.bian_keys = read_words(lines),
             Part::PutBack => {
                 for line in lines {
                     let Some((word, count)) = line.split_once('\t') else {
@@ -182,6 +190,7 @@ impl LearnedLists {
                 words
             }
             Part::Kept => self.kept.iter().cloned().collect(),
+            Part::BianKeys => self.bian_keys.iter().cloned().collect(),
             Part::PutBack => {
                 let mut counts: Vec<_> = (self.put_back.iter())
                     .map(|(w, n)| format!("{w}\t{n}"))
@@ -248,13 +257,8 @@ impl LearnedLists {
         out.typed_over
             .retain(|typed, (meant, _)| corrections.get(typed) != Some(meant));
 
-        for word in base.kept.symmetric_difference(&local.kept) {
-            if local.kept.contains(word) {
-                out.kept.insert(word.clone());
-            } else {
-                out.kept.remove(word);
-            }
-        }
+        overlay_words(&mut out.kept, &base.kept, &local.kept);
+        overlay_words(&mut out.bian_keys, &base.bian_keys, &local.bian_keys);
         for word in changed(&base.put_back, &local.put_back) {
             let had = base.put_back.get(word).copied().unwrap_or(0);
             let n = local.put_back.get(word).copied().unwrap_or(0);
@@ -278,6 +282,22 @@ impl LearnedLists {
         let kept = &out.kept;
         out.put_back.retain(|word, _| !kept.contains(word));
         out
+    }
+}
+
+fn read_words<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
+    let words = lines.map(str::to_lowercase);
+    words.filter(|word| !word.is_empty()).collect()
+}
+
+/// Adds to `out` what `local` has over `base`, and takes out what it lacks.
+fn overlay_words(out: &mut BTreeSet<String>, base: &BTreeSet<String>, local: &BTreeSet<String>) {
+    for word in base.symmetric_difference(local) {
+        if local.contains(word) {
+            out.insert(word.clone());
+        } else {
+            out.remove(word);
+        }
     }
 }
 
@@ -332,6 +352,7 @@ mod tests {
     fn each_part_reads_back_what_it_wrote() {
         let mut l = lists(&[("chat", 1)]);
         l.kept.insert("di".into());
+        l.bian_keys.insert("uesugi".into());
         l.corrections.insert("cvais".into(), "cái".into());
         l.typed_over.insert("ohim".into(), ("phím".into(), 1));
         let mut back = LearnedLists::default();

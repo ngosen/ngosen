@@ -76,6 +76,7 @@ namespace ngosen {
         bambooEngine_.reset();
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
+        bianWords_    = 0;
         shorthand_    = 0;
         macros_       = engine_->macroTable();
         shellFixing_  = 0;
@@ -133,6 +134,13 @@ namespace ngosen {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
             diacritics_ = wanted;
         }
+        // BiAn changes no word by it. A terminal teaches it only the words given back with a tap.
+        const uintptr_t bianWords = mode() == ngosen::Mode::Off || !bian() ? 0 : engine_->diacritics();
+        if (bianWords != bianWords_) {
+            EngineSetDiacritics(bambooEngine_.handle(), bianWords);
+            bianWords_ = bianWords;
+        }
+        EngineSetBianLearnsWords(bambooEngine_.handle(), guessesHere() ? 1 : 0);
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
         // the engine fixes some typos alone.

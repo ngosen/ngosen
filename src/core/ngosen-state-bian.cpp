@@ -185,11 +185,12 @@ namespace ngosen {
     }
 
     void TypingState::noteBianSwap(LockedWord& word) {
+        ResetEngine(bambooEngine_.handle());
         if (!word.showsComposed) {
             goOnAsTyped(word.keys);
             return;
         }
-        ResetEngine(bambooEngine_.handle());
+        EngineBianWentBack(bambooEngine_.handle(), word.keys.c_str());
         if (word.others.empty())
             return;
         word.others.emplace_back(std::move(word.keys), std::move(word.composed));

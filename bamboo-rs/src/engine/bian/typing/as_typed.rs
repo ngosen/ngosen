@@ -126,6 +126,7 @@ impl Typing {
         self.early = None;
         self.english = true;
         self.as_typed = true;
+        self.given_back = true;
         self.tapped = Some(Tap::GaveBack(Box::new(GivenBack {
             before,
             text: text.clone(),

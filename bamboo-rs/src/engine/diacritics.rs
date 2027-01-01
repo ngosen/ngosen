@@ -476,6 +476,24 @@ impl Learning {
         self.applies() && self.lists().now.kept.contains(&word.to_lowercase())
     }
 
+    /// Keeps `keys`, in lower case, as typed in BiAn from now on, or no longer.
+    pub(crate) fn keep_bian_keys(&self, keys: &str, on: bool) {
+        if is_dry() || !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        let kept = &mut self.lists().now.bian_keys;
+        if !on {
+            kept.remove(keys);
+        } else if self.kept_after() > 0 {
+            kept.insert(keys.to_owned());
+        }
+    }
+
+    /// Whether the word of `keys`, in lower case, was given back as typed in BiAn.
+    pub(crate) fn keeps_bian_keys(&self, keys: &str) -> bool {
+        self.applies() && self.lists().now.bian_keys.contains(keys)
+    }
+
     /// Takes in a file's text in place of `part`, as the file holds it.
     #[cfg(test)]
     pub fn load(&self, part: Part, text: &str) {

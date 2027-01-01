@@ -53,6 +53,51 @@ fn a_word_given_back_stays_as_typed_the_next_time() {
 }
 
 #[test]
+fn the_last_word_counts_when_the_field_closes() {
+    let leaves: [fn(&mut Typing); 3] = [
+        |t| t.reset(),
+        |t| {
+            t.commit_word();
+            t.reset();
+        },
+        |t| {
+            t.commit_word();
+            t.message_sent();
+        },
+    ];
+    for (at, leave) in leaves.into_iter().enumerate() {
+        for first in ["uesugi^ ", "kkg uesugi^ ", "uesugi^"] {
+            // A reset with the word open tells nothing of it.
+            if at == 0 && first.ends_with('^') {
+                continue;
+            }
+            let dir = TempDir::new("bian-remembers-last");
+            let store = learns(&dir);
+            let mut t = typing(&store, BianLevel::Full);
+            after(&mut t, first);
+            leave(&mut t);
+            let mut t = typing(&store, BianLevel::Full);
+            assert_eq!(after(&mut t, "uesugi "), "uesugi ", "{at} {first:?}");
+        }
+    }
+}
+
+#[test]
+fn forgetting_covers_the_word_still_open() {
+    for first in ["uesugi^", "uesugi^ ", "uesugi^^^"] {
+        let dir = TempDir::new("bian-remembers-open");
+        let store = learns(&dir);
+        let mut t = typing(&store, BianLevel::Full);
+        after(&mut t, first);
+        store.forget().unwrap();
+        after(&mut t, "s nam ");
+        for keys in ["uesugi", "uesugis"] {
+            assert!(!store.0.learning.keeps_bian_keys(keys), "{first:?} {keys}");
+        }
+    }
+}
+
+#[test]
 fn a_word_taken_back_erased_or_still_open_is_not_remembered() {
     for first in [
         "uesugi^^ nam ",
@@ -128,6 +173,15 @@ fn a_front_end_that_swaps_on_its_own_has_it_remembered() {
     t.engine.bian_went_back("uesugi ");
     after(&mut t, "nam ");
     assert_eq!(types("uesugi "), "tré trơi ");
+    // An app may reset right after the swap, in the middle of the word.
+    t.reset();
+    t.engine.go_on_as_typed("ues");
+    t.reset();
+    assert!(!store.0.learning.keeps_bian_keys("ues"));
+    t.engine.go_on_as_typed("uesugi");
+    after(&mut t, " ");
+    t.reset();
+    assert_eq!(types("uesugi "), "uesugi ");
 }
 
 #[test]

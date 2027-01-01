@@ -4,7 +4,8 @@
 
 //! The words typed and left alone, handed over once to be learned.
 
-use super::{Ended, Rules, Typing, WORDS_REMEMBERED};
+use super::as_typed::Tap;
+use super::{Ended, Rules, Space, Typing, WORDS_REMEMBERED};
 
 /// Words in a row, None for one not known to be right.
 pub(crate) type Run = Vec<Option<String>>;
@@ -83,18 +84,26 @@ impl Typing {
     pub(super) fn part_with_words(&mut self, sure: bool) {
         // Sent, or typed on, right after the front end ended the last word.
         if self.ended.is_empty()
-            && let Some((_, parted_sure)) = &mut self.parted
+            && let Some((words, parted_sure)) = &mut self.parted
         {
             *parted_sure |= sure;
+            self.parted_given_back.extend(given_back(words, sure));
             return;
         }
-        self.parted = Some((std::mem::take(&mut self.ended), sure));
+        let mut words = std::mem::take(&mut self.ended);
+        // No tap can take the last one back now. One the front end put there may lack letters, though.
+        let whole = self.space != Space::None
+            || words
+                .last()
+                .is_some_and(|word| !word.given || !word.after.is_empty());
+        self.parted_given_back
+            .extend(given_back(&mut words, sure || whole));
+        self.parted = Some((words, sure));
     }
 
     /// The keys of the words given back as typed and left so. Call it before `take_to_learn`.
     pub(crate) fn take_given_back(&mut self) -> Vec<String> {
-        let parted = self.parted.as_mut();
-        let mut found = parted.map_or_else(Vec::new, |(words, sure)| given_back(words, *sure));
+        let mut found = std::mem::take(&mut self.parted_given_back);
         found.extend(given_back(&mut self.ended, false));
         found
     }
@@ -183,6 +192,8 @@ impl Typing {
     /// Never learns the words typed so far.
     pub(crate) fn drop_to_learn(&mut self) {
         self.parted = None;
+        self.parted_given_back.clear();
+        self.given_back = false;
         self.went_back = None;
         for word in &mut self.ended {
             word.learned = true;
@@ -190,6 +201,9 @@ impl Typing {
         }
         if let Some(other) = &mut self.other {
             other.typing.drop_to_learn();
+        }
+        if let Some(Tap::GaveBack(given)) = &mut self.tapped {
+            given.before.drop_to_learn();
         }
         if let Some(early) = &mut self.early {
             early.vietnamese.drop_to_learn();

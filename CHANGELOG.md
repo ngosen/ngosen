@@ -14,7 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - **Gõ Sen** trong Firefox trên GNOME, khi cài gói bằng tay mà chưa thiết lập sau khi cài: bỏ dấu không còn nháy chữ, và gõ nhanh giữa câu không còn sai chữ. (#1822)
 - **Gõ Sen** trong Konsole và kitty trên GNOME: bỏ dấu không còn nháy chữ. Ngó Sen vừa sửa một chữ mà bạn không muốn, bấm Backspace là trả lại chữ đã gõ. (#1823)
-- **Gõ Sen** trong Chrome trên GNOME: mở trang từ thanh địa chỉ, như Claude, rồi gõ ngay vào ô có sẵn con trỏ không còn nháy ở mọi dấu. (#0000)
+- **Gõ Sen** trong Chrome trên GNOME: mở trang từ thanh địa chỉ, như Claude, rồi gõ ngay vào ô có sẵn con trỏ không còn nháy ở mọi dấu. (#1827)
 
 ## [1.23.6-1] — 01/01/2027
 Khi bỏ dấu trên Facebook bằng Chrome trên GNOME, chữ không còn nháy liên tục. Bạn có thể tắt tiếng Việt riêng cho từng chương trình trong terminal.

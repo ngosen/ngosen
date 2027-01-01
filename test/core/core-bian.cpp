@@ -529,6 +529,54 @@ namespace {
         check(status(ngosen::Mode::Sen, [](ngosen::TypingState& state, FakeLoop&) { state.deactivate(true); }), "", "the box leaves with focus");
     }
 
+    // `^` is a tap of Ctrl, `<` is Backspace.
+    void testTapShown() {
+        const auto status = [](const std::string& keys, const Field& field, ngosen::BianHints hints = ngosen::BianHints::Off) {
+            FakeResources resources;
+            resources.mutableOptions().inputMethod     = "BiAn";
+            resources.mutableOptions().bianLevel       = 2;
+            resources.mutableOptions().bianHints       = hints;
+            resources.mutableOptions().bianHintShorter = false;
+            FakeLoop            loop;
+            auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks());
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : keys) {
+                if (c == '^') {
+                    FakeKey down(ngosen::key::Control_L);
+                    state.keyEvent(down);
+                    FakeKey up(ngosen::key::Control_L, true, ngosen::modifier::Ctrl);
+                    state.keyEvent(up);
+                    loop.pump(400);
+                    continue;
+                }
+                app->type(c == '<' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+            return app->status();
+        };
+        const Field       app    = makeField("wayland", true);
+        const std::string uesugi = "As typed: \x02uesugi\x03";
+        check(status("^", app), "Telex: next word", "a tap before a word");
+        check(status("^vie", app), "Telex: this word", "in the word a tap put in Telex");
+        check(status("^vieejt ", app), "", "the word in Telex ended");
+        check(status("^vieejt,", app), "", "the word in Telex ended by a mark");
+        check(status("uesugi^", app), uesugi, "a word given back");
+        check(status("ues^ugi", app), uesugi, "letters typed after a word given back");
+        check(status("uesugi^<i", app), uesugi, "Backspace into a word given back");
+        check(status("uesugi^ <", app), uesugi, "Backspace over the Space after it");
+        check(status("uesugi^ ", app), "", "the word given back ended");
+        check(status("uesugi^,", app), "", "the word given back ended by a mark");
+        check(status("uesugi^^", app), "", "a tap back to Vietnamese");
+        check(status("uesugi^ n", app), "", "the word after one given back");
+        check(status("^vie", app, ngosen::BianHints::Always), "Telex: this word", "the hints make way");
+        check(status("vvtj", app), "", "no tap");
+        Field secret     = app;
+        secret.sensitive = true;
+        check(status("^vie", secret), "", "a tap in a private field");
+    }
+
     void testDoubleSpacePeriod() {
         const auto type = [](int level, const std::string& keys) {
             FakeResources resources;
@@ -645,6 +693,8 @@ namespace {
         std::string           frontend = "dbus";
         std::string           app      = "gnome-terminal-server";
         int                   looks    = 0; ///< set: how often the programs were looked at
+        int                   waitMs   = 600;
+        std::string           status; ///< set: what the box shows
     };
 
     // `^` is a quick tap of Ctrl, \x01 Ctrl+E, \x02 a click, \x03 Ctrl+C, \x04 a shortcut to a tab with an agent in it, and
@@ -712,9 +762,10 @@ namespace {
             if (!atOnce)
                 loop.pump(gapMs);
         }
-        loop.pump(600);
+        loop.pump(prompt.waitMs);
         g_mouse_clicked.store(false);
-        prompt.looks = resources.looksAtPrograms;
+        prompt.looks  = resources.looksAtPrograms;
+        prompt.status = app->status();
         return app->text();
     }
 
@@ -796,6 +847,12 @@ namespace {
         at("ls\n^vvtj ", "ls\nviệt ", "Ctrl before the first key of a line");
         at("ls ^vvtj^", "ls vvtj", "Ctrl after a Vietnamese word gives it back");
 
+        for (const auto& [waitMs, want] : std::vector<std::pair<int, std::string>>{{600, "Vietnamese until Enter"}, {2500, ""}}) {
+            Prompt tapped{.waitMs = waitMs};
+            typedAtPrompt("ls ^", tapped);
+            check(tapped.status, want, "the box " + std::to_string(waitMs) + " ms after Ctrl at a prompt");
+        }
+
         Prompt prompt;
         typedAtPrompt("ls -la /tmp src docs", prompt);
         check(std::to_string(prompt.looks), "1", "programs looked at once a line");
@@ -822,6 +879,7 @@ int main() {
     testHint();
     testHintStaysAfterAppReset();
     testBoxLeaves();
+    testTapShown();
     testDoubleSpacePeriod();
     testRecentTextStaysOut();
     testPathAfterUnseenSlash();

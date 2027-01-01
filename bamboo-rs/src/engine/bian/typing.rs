@@ -619,6 +619,14 @@ impl Typing {
         });
     }
 
+    /// The word given back as typed while letters typed next still belong to it.
+    pub(crate) fn given_back_open(&self) -> Option<String> {
+        // Words read from the field are not known to be English.
+        let word = (self.run().last())
+            .filter(|word| word.given && word.english && word.after.is_empty())?;
+        (self.space == Space::None).then(|| format!("{}{}", word.text, self.keys))
+    }
+
     /// `c` is the character `key_val` types, if any.
     pub(crate) fn key(
         &mut self,

@@ -596,6 +596,15 @@ impl BambooEngine {
         }
     }
 
+    /// What a tap keeps from being BiAn now: the word given back as typed, or empty for one in Telex.
+    pub fn bian_tap(&self) -> Option<String> {
+        let bian = self.bian.as_ref()?;
+        if bian.telex {
+            return Some(String::new());
+        }
+        bian.given_back_open()
+    }
+
     /// A key of the one word typed in Telex, after which BiAn reads the keys again.
     pub(super) fn telex_word_key(&mut self, key_val: u32, state: u32) -> Option<bool> {
         self.bian.take()?;

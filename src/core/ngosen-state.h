@@ -1604,6 +1604,9 @@ namespace ngosen {
         bool                           bianBoxGoesWith(const ngosen::KeyPress& keyEvent) const;
         void                           showBianBox(const std::string& hints);
         void                           keepBianBox();
+        std::string                    bianTapText() const; ///< What the last tap of Ctrl still does, empty for nothing
+        void                           showBianTap();
+        void                           showBianTapSoon();
         void                           noteBianKey(const ngosen::KeyPress& keyEvent);
         void                           remindShorterWay();
         std::string                    bianKeysToPress(const std::string& keys) const;
@@ -1619,6 +1622,9 @@ namespace ngosen {
         bool                           vietnameseLine_ = false; ///< Ctrl asked for Vietnamese at the prompt, until Enter
         std::unique_ptr<ngosen::Timer> bianHintTimer_;
         bool                           bianBoxShown_ = false;
+        bool                           bianTapShown_ = false; ///< The box shown is that of bianTapText
+        std::unique_ptr<ngosen::Timer> vietnameseLineTimer_;
+        uint64_t                       vietnameseLineShownUntilUs_ = 0;
         std::string                    bianBoxText_;
         std::string                    bianReminder_;              ///< The shorter way of the last word, until the next one ends
         std::map<std::string, int>     bianReminded_;              ///< How often each shorter way was shown

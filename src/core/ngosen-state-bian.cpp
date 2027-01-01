@@ -182,6 +182,7 @@ namespace ngosen {
         const size_t start = keys.find_first_not_of(' ');
         if (start != std::string::npos && keys.back() != ' ')
             EngineBianGoOnAsTyped(bambooEngine_.handle(), keys.c_str() + start);
+        showBianTapSoon();
     }
 
     void TypingState::noteBianSwap(LockedWord& word) {
@@ -191,6 +192,7 @@ namespace ngosen {
             return;
         }
         EngineBianWentBack(bambooEngine_.handle(), word.keys.c_str());
+        showBianTapSoon();
         if (word.others.empty())
             return;
         word.others.emplace_back(std::move(word.keys), std::move(word.composed));
@@ -249,6 +251,7 @@ namespace ngosen {
         // Direct typing has put the open Space in the field already.
         const UniqueCPtr<char> space(EnginePullCommit(bambooEngine_.handle()));
         hideBianBox();
+        showBianTap();
         NGOSEN_INFO("Next word in Telex");
     }
 
@@ -360,6 +363,14 @@ namespace ngosen {
         vietnameseLine_ = true;
         shellLine_      = false;
         NGOSEN_INFO("Vietnamese at the prompt until Enter");
+        // Longer, it would cover the command.
+        constexpr uint64_t ShownUs  = 2000000;
+        vietnameseLineShownUntilUs_ = monotonicUs() + ShownUs;
+        showBianTap();
+        vietnameseLineTimer_ = host_->startTimer(vietnameseLineShownUntilUs_, 0, [this](Timer&) {
+            showBianTap();
+            return false;
+        });
         return true;
     }
 
@@ -386,6 +397,8 @@ namespace ngosen {
             bianBackspaceAtUs_          = monotonicUs();
         }
         // Before the key, which may put a list of its own on the panel.
+        if (bianBoxShown_ && bianTapShown_)
+            return;
         if (!bianBoxGoesWith(keyEvent)) {
             hideBianBox();
             return;
@@ -396,8 +409,41 @@ namespace ngosen {
             showBianBox({});
     }
 
+    std::string TypingState::bianTapText() const {
+        if (!bian() || !bambooEngine_ || (mode() != Mode::Sen && mode() != Mode::Preedit) || !latexRun_.empty() || host_->field().hidesText() || terminalHidesInput())
+            return {};
+        if (const UniqueCPtr<char> tap(EnginePullBianTap(bambooEngine_.handle())); tap) {
+            if (*tap.get() != 0)
+                return filled(host_->translate("As typed: {}"), bold(tap.get()));
+            return wordOpen() ? host_->translate("Telex: this word") : host_->translate("Telex: next word");
+        }
+        return vietnameseLine_ && monotonicUs() < vietnameseLineShownUntilUs_ ? host_->translate("Vietnamese until Enter") : "";
+    }
+
+    void TypingState::showBianTap() {
+        if (!bianTapText().empty())
+            showBianBox({});
+        else if (bianBoxShown_ && bianTapShown_)
+            hideBianBox();
+    }
+
+    void TypingState::showBianTapSoon() {
+        bianHintTimer_ = host_->startTimer(monotonicUs() + TapShownUs, 0, [this](Timer& timer) {
+            if (!host_->hasFocus() || g_mouse_clicked.load(std::memory_order_acquire))
+                return false;
+            if (is_deleting_.load(std::memory_order_acquire)) {
+                timer.rearm(monotonicUs() + TapShownUs);
+                return true;
+            }
+            showBianTap();
+            return false;
+        });
+    }
+
     void TypingState::showBianBox(const std::string& hints) {
-        const std::string text = bianReminder_.empty() || hints.empty() ? bianReminder_ + hints : bianReminder_ + "\n" + hints;
+        const std::string tap  = bianTapText();
+        bianTapShown_          = !tap.empty();
+        const std::string text = bianTapShown_ ? tap : bianReminder_.empty() || hints.empty() ? bianReminder_ + hints : bianReminder_ + "\n" + hints;
         if (text.empty()) {
             hideBianBox();
             return;
@@ -437,6 +483,11 @@ namespace ngosen {
     void TypingState::noteBianKey(const KeyPress& keyEvent) {
         if (bian())
             bianKeyAtUs_ = monotonicUs();
+        showBianTap();
+        if (bianBoxShown_ && bianTapShown_) {
+            bianHintTimer_.reset();
+            return;
+        }
         if (!bianBoxGoesWith(keyEvent))
             return;
         const auto& o = engine_->options();

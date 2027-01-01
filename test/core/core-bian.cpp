@@ -174,6 +174,8 @@ namespace {
                                               {1, {"mi <hf", "mình "}},
                                               {2, {"k nam ", "không nam "}},
                                               {2, {"k,", "không,"}},
+                                              {2, {"C++ nam ", "C++ nam "}},
+                                              {2, {"R&D ", "R&D "}},
                                               {2, {"y  ", "anh "}},
                                               {2, {"nam y  l ", "nam anh lên "}},
                                               {2, {"y  ,", "anh,"}},

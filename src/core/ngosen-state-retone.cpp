@@ -316,8 +316,13 @@ namespace ngosen {
             escapedInLine_ = std::exchange(searchesHistory_, false);
         else if (escapedInLine_ && (keyEvent.sym() == '/' || keyEvent.sym() == '?'))
             searchesHistory_ = true; // Enter ends the search but stays among the commands.
-        if (mode() != Mode::Sen)
+        const bool english = engine_->hasEnglishPrograms();
+        if (mode() != Mode::Sen && !(english && mode() == Mode::Preedit)) {
+            // Keys typed in English are not followed to the terminal they went to.
+            if (english)
+                terminalsBeforeKeys_.reset();
             return;
+        }
         // A shortcut or a click may have switched to another tab or pane.
         const bool afterSwitch = !terminalsBeforeKeys_ || afterShortcut_;
         const bool newTerminal = afterSwitch || g_mouse_clicked.load(std::memory_order_acquire);
@@ -331,6 +336,8 @@ namespace ngosen {
         if (!terminalsBeforeKeys_)
             terminalsBeforeKeys_ = terminals;
         engine_->watchTerminalReads(this, newTerminal ? &terminals : nullptr);
+        if (english)
+            followTerminalKey(keyEvent, newTerminal);
     }
 
     void TypingState::noteRecentText(const KeyPress& keyEvent, const std::string& wordBefore) {

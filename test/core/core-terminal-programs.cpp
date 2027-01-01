@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ngosen-clock.h"
 #include "ngosen-terminal-programs.h"
 #include "ngosen-terminal-read-watch.h"
+#include "ngosen-typed-terminal.h"
 
 #include <fcntl.h>
 #include <pty.h>
@@ -258,6 +260,8 @@ namespace {
         check(paths(both, Second).empty(), "a read before the first key does not count");
         shell.type();
         check(paths(both, Second) == shell.terminal.path + " ", "a read is noticed at once");
+        check(watch.takeReads(Second) == std::set<std::string>{shell.terminal.path}, "a read is taken after another question");
+        check(watch.takeReads(Second).empty(), "a read is taken once");
         editor.type();
         check(paths(both, Second * 2) == shell.terminal.path + " " + editor.terminal.path + " ", "both terminals read");
         watch.collect(Second * 5);
@@ -275,6 +279,15 @@ namespace {
             check(paths(withNew, Second * 10) == "unsure", "so it may a moment later");
             opened.type();
             check(paths(withNew, Second * 10) == opened.terminal.path + " ", "it is watched from then on");
+        }
+        {
+            const TypedTerminal pane;
+            auto                withPane = both;
+            withPane.push_back(pane.terminal);
+            check(watch.watchNew(withPane, Second * 10) && !watch.watchNew(withPane, Second * 10), "a terminal is new once");
+            watch.takeReads(Second * 10);
+            pane.type();
+            check(watch.takeReads(Second * 10) == std::set<std::string>{pane.terminal.path}, "a terminal opened since is watched once found");
         }
         editor.type();
         shell.type();
@@ -302,6 +315,78 @@ namespace {
         check(paths(withNew, Second * 75) == "unsure", "a terminal in place of a closed one counts as new");
         reused.type();
         check(paths(withNew, Second * 75) == reused.terminal.path + " ", "it is watched in turn");
+    }
+
+    void testTypedTerminal() {
+        using ngosen::TerminalUse;
+        ngosen::TypedTerminal typed;
+        // Each terminal has the session and the group of its number.
+        std::map<std::string, ngosen::Foreground> now     = {{"shell", {1, 1, {"bash"}}}, {"agent", {2, 2, {"claude"}}},    {"other", {3, 3, {"codex"}}},
+                                                             {"mux", {4, 4, {"tmux"}}},   {"vim", {5, 5, {"bash", "vim"}}}, {"locked", {6, 6, {""}}}};
+        const auto                                groupOf = [&](int session) {
+            for (const auto& [path, foreground] : now)
+                if (foreground.session == session)
+                    return foreground.group;
+            return 0;
+        };
+        const auto read = [&](const std::set<std::string>& paths) {
+            typed.noteReads(paths);
+            return typed.use(groupOf);
+        };
+        check(read({"shell"}) == TerminalUse::Unsure, "programs not looked at yet");
+        typed.setPrograms(now);
+        check(typed.use(groupOf) == TerminalUse::Shell, "one key read by one terminal");
+        check(read({"agent"}) == TerminalUse::Agent, "the next key read by another one alone");
+        check(read({"agent", "other"}) == TerminalUse::Agent, "read after two keys, among others");
+        check(read({"other", "agent", "shell"}) == TerminalUse::Agent, "still the one read after each key");
+        check(read({}) == TerminalUse::Unsure, "a key it did not read");
+        check(read({"agent"}) == TerminalUse::Agent, "it reads again");
+        check(read({"shell"}) == TerminalUse::Shell, "moved to a shell, first key");
+        check(read({"shell", "other"}) == TerminalUse::Shell, "moved to a shell, second key");
+        typed.forget();
+        check(typed.use(groupOf) == TerminalUse::Unsure, "forgotten");
+        check(read({"shell", "agent"}) == TerminalUse::Unsure, "two terminals at the first key");
+        check(read({"shell", "agent"}) == TerminalUse::Unsure, "the same two at the second");
+        check(read({"shell"}) == TerminalUse::Shell, "only one of them goes on");
+        typed.forget();
+        check(read({"shell", "mux"}) == TerminalUse::Shell && !typed.lastKeyStayedInMultiplexer(), "a multiplexer around it");
+        check(read({"mux"}) == TerminalUse::Unsure && typed.lastKeyStayedInMultiplexer(), "a key the multiplexer kept");
+        typed.forget();
+        check(read({"vim"}) == TerminalUse::Unsure && read({"vim"}) == TerminalUse::Unsure, "an editor in a command substitution");
+        typed.forget();
+        check(read({"locked"}) == TerminalUse::Unsure, "a program that cannot be looked into");
+        typed.forget();
+        check(read({"shell"}) == TerminalUse::Shell && typed.knowsUse(groupOf), "back at the shell");
+        typed.forgetUse();
+        check(typed.use(groupOf) == TerminalUse::Unsure && !typed.knowsUse(groupOf), "a command may have started");
+
+        typed.setPrograms(now);
+        now["shell"] = {1, 10, {"claude"}};
+        check(typed.use(groupOf) == TerminalUse::Unsure && !typed.knowsUse(groupOf), "a command started since");
+        typed.setPrograms(now);
+        check(typed.use(groupOf) == TerminalUse::Agent, "the command is looked at");
+        now["shell"] = {1, 1, {"bash"}};
+        check(typed.use(groupOf) == TerminalUse::Shell, "it ended, so its shell is back");
+        now["shell"] = {7, 7, {"bash"}};
+        check(!typed.knowsUse(groupOf), "another shell in a terminal of the same number");
+    }
+
+    void testForegroundGroup() {
+        const Terminal shell({{"bash"}});
+        const auto     read  = shell.readAt(Now);
+        const auto     found = ngosen::foregroundPrograms({read});
+        check(found.count(read.path) == 1, "the terminal is found");
+        const auto& foreground = found.at(read.path);
+        check(foreground.programs == std::vector<std::string>{"bash"} && foreground.group > 0, "its program and group");
+        check(ngosen::foregroundGroup(foreground.session) == foreground.group, "the group is the one there now");
+        check(ngosen::foregroundGroup(0) == 0, "no such session");
+        ngosen::ForegroundSearch search({read});
+        check(!search.goOn(0), "no time to look at any process");
+        check(search.goOn(std::numeric_limits<uint64_t>::max()), "the search goes on to the end");
+        check(search.found().count(read.path) == 1 && search.found().at(read.path).programs == foreground.programs, "and finds the same");
+        check(foreground.processes.size() == 1 && ngosen::runsInForeground(foreground.processes.at(0), "bash"), "its process still runs there");
+        check(!ngosen::runsInForeground(foreground.processes.at(0), "nvim"), "but not as another program");
+        check(!ngosen::runsInForeground(0, "bash"), "no such process");
     }
 
     // As fzf does; which terminal the key came from is not told.
@@ -353,6 +438,8 @@ int main() {
     testSeveralTerminals();
     testKeysReadUnedited();
     testReadsNoticed();
+    testTypedTerminal();
+    testForegroundGroup();
     testReadThroughOwnTerminal();
     testListsOwnTerminals();
     fs::remove_all(programDir);

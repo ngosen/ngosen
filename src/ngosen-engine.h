@@ -354,6 +354,7 @@ namespace fcitx {
         std::unordered_map<std::string, bool>       ctxSwitches_;
         std::string                                 appRulesPath_;
         std::string                                 vimAppsPath_;
+        std::string                                 englishProgramsPath_;
         std::string                                 latexAppsPath_;
         std::string                                 webTerminalAppsPath_;
         std::string                                 teencodeAppsPath_;
@@ -526,6 +527,7 @@ namespace fcitx {
         std::optional<std::string> appRuleName(const std::string& appName) const;
         bool                       vimModeFor(const std::string& appName) const;
         void                       loadVimApps();
+        void                       loadEnglishPrograms();
         void                       saveVimApps() const;
         void                       loadWebTerminalApps();
         void                       webTerminalAppsChanged() override;

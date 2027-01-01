@@ -30,25 +30,27 @@ namespace {
     }
 
     struct Setup {
-        std::string           method     = "Telex";
-        ngosen::Mode          mode       = ngosen::Mode::Sen;
-        std::set<std::string> english    = {"nvim"};
-        std::set<std::string> alsoRead   = {};    ///< other terminals read with every key
-        bool                  unread     = false; ///< no terminal is seen reading
-        size_t                readsAlone = 0;     ///< set: the others stop reading after this many keys
-        bool                  elsewhere  = true;  ///< nvim runs in terminal 2
-        int                   looks      = 0;     ///< set: how often the programs were looked at
+        std::string           method      = "Telex";
+        ngosen::Mode          mode        = ngosen::Mode::Sen;
+        std::set<std::string> english     = {"nvim"};
+        std::set<std::string> alsoRead    = {};    ///< other terminals read with every key
+        bool                  unread      = false; ///< no terminal is seen reading
+        size_t                readsAlone  = 0;     ///< set: the others stop reading after this many keys
+        bool                  doubleSpace = false; ///< two spaces make a period
+        bool                  elsewhere   = true;  ///< nvim runs in terminal 2
+        int                   looks       = 0;     ///< set: how often the programs were looked at
     };
 
     // Each of these goes to another terminal, or changes what runs in the first one:
     // {e} the shortcut to a tab with nvim, {o} to one with opencode, {s} to one with bash, {f} focus leaves and comes
     // back, {a} or comes to a window with opencode, {u} a click no one tells of leads to opencode, {p} a new pane with nvim opens and has the keys, {x} nvim becomes opencode, {m} vim starts, {n} nvim starts in the first terminal and {q} ends, {g} git runs there and {c} opens nvim for it, which {d}
-    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape.
+    // closes, {t} a tmux command, read by tmux alone, to the pane with opencode, {w} two seconds go by, {i} Vietnamese goes off and {v} on again, {r} on with the words typed meanwhile, {E} is Escape, {k} the app resets the field.
     std::string typed(const std::string& keys, Setup& setup, int gapMs = 80) {
         FakeLoop      loop;
         FakeResources resources;
-        resources.mutableOptions().inputMethod = setup.method;
-        resources.seesClicks                   = true;
+        resources.mutableOptions().inputMethod         = setup.method;
+        resources.mutableOptions().doubleSpaceToPeriod = setup.doubleSpace;
+        resources.seesClicks                           = true;
         resources.setEnglishPrograms(setup.english);
         const auto run = [&](int group, std::vector<std::string> programs, std::vector<int> processes) {
             resources.programs["1"] = {1, group, std::move(programs), std::move(processes)};
@@ -107,6 +109,7 @@ namespace {
                         resources.unwatched     = "6";
                         at                      = "6";
                         continue;
+                    case 'k': state.appReset(); continue;
                     case 'u': at = "3"; continue;
                     case 'x': run(9, {"opencode", "opencode"}, {9, 10}); continue;
                     case 'm': run(9, {"vim"}, {9}); continue;
@@ -174,6 +177,10 @@ namespace {
         at("{e}/ww\n{o}uwowcs gif ", "/ww\nước gì ", "a search in nvim before opencode");
         at("{f}vim\n{m}dd{w}ivieetj {E}dd", "vim\nddiviệt dd", "insert mode in vim, which is not named, after a pause");
         at("{f}vim\ndddd", "vim\ndddd", "vim, which is not named, as the first command");
+        at("ww\nvim\n{m}dddd", "ww\nvim\ndddd", "vim, which is not named, from a shell kept in English", {.english = {"bash"}});
+        at("{e}wwvim\n{u}ddaays ", "wwvim\nđấy ", "the name of vim typed in nvim");
+        at("{o}d{k}d ", "dd ", "a key typed before the app reset the field");
+        at("a \n{g}foo {w}x ", "a \nfoo x ", "a space on each side of a key kept as typed", {.doubleSpace = true});
         at("{f}/usr/test ", "/usr/test ", "a path as the first word");
         at("{i}tieengs vieetj{r}", "tiếng việt", "words typed while in English");
         at("{i}ls{e}{v}ww", "lsww", "to nvim while in English");

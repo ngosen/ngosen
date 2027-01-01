@@ -2413,6 +2413,7 @@ namespace ngosen {
             offWordKeys_.clear();
             offKeysAtReset_.clear();
             if (!keepOpenWord && !keepRun) {
+                keysBeforeProgram_.clear();
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 hasHistory_       = false;

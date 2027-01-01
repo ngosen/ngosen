@@ -124,8 +124,15 @@ namespace ngosen {
             keysBeforeProgram_.clear();
             if (typesText(keyEvent, sym))
                 keysBeforeProgram_.push_back({.sym = keyEvent.sym(), .state = keyEvent.states()});
-            hasHistory_ = false;
+            hasHistory_   = false;
+            isPrevSpace_  = false;
+            isPrevHyphen_ = false;
             keyEvent.passToApp();
+            // A shell kept in English still starts Vim; a program in it that reads "vim" does not.
+            if (engine_->typedInShell())
+                noteShellKey(keyEvent, sym);
+            else
+                leaveVim();
             return true;
         }
         // Vim's own keys go on as typed anyway, and tell when text follows.
@@ -147,6 +154,7 @@ namespace ngosen {
             keysBeforeProgram_.clear();
             EngineResetBetweenWords(engine);
         }
+        noteHeldKeyForDoubling(keyEvent, sym);
         keyEvent.passToApp();
         noteShellKey(keyEvent, sym);
         return true;

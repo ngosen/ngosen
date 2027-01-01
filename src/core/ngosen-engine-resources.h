@@ -126,6 +126,9 @@ namespace ngosen {
         bool knowsTypedTerminalUse() const {
             return typedTerminal_.knowsUse([this](int session) { return terminalForegroundGroup(session); });
         }
+        bool typedInShell() const {
+            return typedTerminal_.inShell([this](int session) { return terminalForegroundGroup(session); });
+        }
         TypedProgram typedProgram() {
             if (const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); })) {
                 bool ended = false;

@@ -93,6 +93,11 @@ namespace ngosen {
         return group ? &group->programs : nullptr;
     }
 
+    bool TypedTerminal::inShell(const GroupOf& groupOf) const {
+        const auto* group = groupNow(groupOf);
+        return group && group->use == TerminalUse::Shell;
+    }
+
     bool TypedTerminal::noneRuns(const std::set<std::string>& names, const GroupOf& groupOf) const {
         return upToDate_ && std::all_of(seen_.begin(), seen_.end(), [&](const auto& seen) {
                    const auto group = seen.second.groups.find(groupOf(seen.second.session));

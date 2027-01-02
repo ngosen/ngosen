@@ -561,7 +561,6 @@ deprive
 deprived
 dhaka
 dharma
-dia
 diabetes
 diagnosed
 diagnosis
@@ -2051,7 +2050,6 @@ stranded
 strands
 strive
 stroll
-sua
 subchannel
 subcontinent
 subdistrict

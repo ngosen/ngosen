@@ -495,11 +495,35 @@ fn a_word_in_no_list_stays_as_typed() {
         // Vietnamese words typed one right after the other.
         ("cosvvtj", "có việt "),
         ("nam hocj ", "nam học "),
-        ("ko nh stt ", "ko nh stt "),
         ("kkk ", "kkk "),
     ];
     for (keys, want) in cases {
         assert_eq!(typed(&mut engine(), keys), want, "{keys:?}");
+    }
+}
+
+#[test]
+fn vietnamese_shortened_for_chat_gives_way_to_the_word_of_its_keys() {
+    let cases = [
+        ("ko ", "kho "),
+        ("Ko ", "Kho "),
+        ("vvtj ko.", "việt kho."),
+        ("hoc ", "học "),
+        ("cac ", "các "),
+        ("ok ", "ok "),
+        ("kkk ", "kkk "),
+        ("ddk ", "đk "),
+    ];
+    for level in [
+        BianLevel::Full,
+        BianLevel::Shortcuts,
+        BianLevel::CombinedKeys,
+    ] {
+        for (keys, want) in cases {
+            let mut engine = engine();
+            engine.bian_level = level;
+            assert_eq!(typed(&mut engine, keys), want, "{level:?} {keys:?}");
+        }
     }
 }
 

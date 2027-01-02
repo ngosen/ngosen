@@ -81,7 +81,6 @@ airports
 airs
 airways
 aisle
-ak
 alaska
 alexandria
 alfonso
@@ -297,7 +296,6 @@ bavaria
 bavarian
 baxter
 bays
-bb
 bbc
 bearing
 bedroom
@@ -328,7 +326,6 @@ best
 bestowed
 bet
 beverly
-bh
 biased
 birch
 bird
@@ -348,8 +345,6 @@ bistro
 bits
 bitterness
 bliss
-bn
-boi
 bookstore
 bop
 bordeaux
@@ -458,7 +453,6 @@ bustling
 busy
 but
 byron
-cac
 cafe
 cafes
 cafeteria
@@ -890,7 +884,6 @@ darren
 dart
 darwin
 dash
-dat
 davidson
 dawson
 dec
@@ -942,7 +935,6 @@ degrees
 delivered
 delivering
 delusion
-dep
 departure
 departures
 deposed
@@ -1486,8 +1478,6 @@ gl
 gloria
 gloucester
 gloucestershire
-goc
-goi
 gordon
 gorge
 gossip
@@ -1584,7 +1574,6 @@ hast
 haste
 hastings
 hatred
-hd
 headmaster
 headquartered
 headquarters
@@ -1626,7 +1615,6 @@ herzegovina
 hesitate
 hesitation
 hesse
-het
 himself
 hip
 hire
@@ -1646,7 +1634,6 @@ history
 hit
 hix
 hm
-hoc
 hoffman
 honesty
 honored
@@ -1864,7 +1851,6 @@ kerala
 kernel
 kerr
 kerry
-ket
 kindergarten
 kirby
 kirk
@@ -1875,7 +1861,6 @@ kisses
 kissing
 kit
 km
-ko
 koi
 korea
 korean
@@ -1967,7 +1952,6 @@ listings
 lists
 lit
 lobster
-loc
 lofty
 logs
 lord
@@ -2248,9 +2232,7 @@ mosquitoes
 moss
 most
 mostly
-mot
 motorway
-muc
 munster
 mural
 murals
@@ -2306,7 +2288,6 @@ necessary
 neighboring
 neighbouring
 nelson
-nen
 nerd
 nero
 nerve
@@ -2326,12 +2307,9 @@ neutron
 neutrons
 newscast
 newscasts
-nh
 nigeria
 nigerian
-nin
 nixon
-nn
 noise
 noises
 noisy
@@ -2373,8 +2351,6 @@ numbering
 numerous
 nursery
 nut
-nv
-ny
 oasis
 oberon
 object
@@ -3022,7 +2998,6 @@ screens
 screw
 scripts
 sd
-sdt
 season
 seasons
 sec
@@ -3193,7 +3168,6 @@ strip
 strips
 strong
 structured
-stt
 stuttering
 subdivision
 subdivisions
@@ -3305,7 +3279,6 @@ systematic
 systematically
 systemic
 systems
-tac
 tailored
 tap
 target
@@ -3396,7 +3369,6 @@ texts
 textual
 texture
 textures
-th
 theorem
 theories
 therapist
@@ -3433,7 +3405,6 @@ thrown
 throws
 thru
 thrust
-ths
 thyself
 tip
 tips
@@ -3442,8 +3413,6 @@ tired
 tires
 tissue
 tissues
-tks
-tn
 tofu
 tom
 tons
@@ -3465,7 +3434,6 @@ tosh
 toss
 tossed
 tosses
-tot
 totalitarian
 toured
 touring
@@ -3606,7 +3574,6 @@ used
 using
 uttered
 utterly
-vao
 variability
 variable
 variables
@@ -3797,7 +3764,6 @@ worth
 wrap
 wraps
 wrong
-xai
 xixa
 xm
 xy

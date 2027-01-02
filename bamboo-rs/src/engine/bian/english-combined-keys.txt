@@ -475,7 +475,6 @@ deprive
 deprived
 dhaka
 dharma
-dia
 diabetes
 diagnostic
 diagonal
@@ -1740,7 +1739,6 @@ stranded
 strands
 strive
 stroll
-sua
 subchannel
 subcontinent
 subdivided

@@ -1,3 +1,13 @@
+fcitx5-ngosen (1:1.23.7-1) unstable; urgency=medium
+
+  * Chrome on GNOME: a box that redraws after each key no longer loses the mark of the word being typed, tieengs gave tiêngs (#1828).
+  * Firefox, Konsole and kitty on GNOME, and boxes focused right after the address bar in Chrome: tone marks no longer make the letters flicker (#1822, #1823, #1827).
+  * Apps that report their text late, such as Firefox: words typed fast get fixed too, and BackSpace gives back what was typed (#1833).
+  * IBus edition: BackSpace gives back a word just changed, and a tone key typed after the space goes back to its word, nguoif wddi gives người đi, in LibreOffice Writer too (#1830, #1833).
+  * Settings: the switches for showing Teencode, Vim mode and LaTeX symbols in the mode menu are back (#1831).
+
+ -- Nguyen Phi <nguyenphidt@gmail.com>  Sat, 02 Jan 2027 14:30:00 +0700
+
 fcitx5-ngosen (1:1.23.6-1) unstable; urgency=medium
 
   * Gõ Sen in web boxes such as Facebook, in Chrome on GNOME: tone marks no longer make the letters flicker at every word, at most at the first mark in the box (#1798).

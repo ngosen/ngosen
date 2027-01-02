@@ -77,8 +77,10 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   why. Thêm app… lists the apps open now (Qt: under the button; GTK: a dialog); choosing one opens its
   line, and nothing is saved until something is changed. App names come from the installed `.desktop`
   files. In GTK each app is an `AdwExpanderRow`.
-  Phím, below the apps, holds the mode menu key and the switch scope. What the mode menu shows is not
-  a setting here: searching for the old switches (Hiển thị Teencode…) leads to Thêm app….
+  Phím, below the apps, holds the mode menu key and the switch scope. Hiện thêm trong menu
+  chế độ gõ, last, has one checkbox (GTK: switch row) each for Teencode, Vim mode and LaTeX, which add
+  that item to the mode menu of every app and turn nothing on. Each hint says the item's key and what it
+  does, or why the engine leaves it out of the menu.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.

@@ -172,7 +172,6 @@ class PerAppPage(SettingsPage):
     def _add_header(self):
         self.group = Adw.PreferencesGroup(title=_("Apps with own settings"))
         self.add_button = Gtk.Button(label=_("Add app…"), valign=Gtk.Align.CENTER)
-        self.add_button.search_title = per_app_page.search_text()
         self.add_button.connect("clicked", lambda _b: self.show_offer())
         self.group.set_header_suffix(self.add_button)
         self.apps_box = Gtk.ListBox(

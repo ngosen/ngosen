@@ -309,6 +309,11 @@ namespace ngosen {
         const bool startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
+        if (ngosen::key::isBackspace(currentSym) && startsWord && reopenAfterOwnBackspace(keyEvent)) {
+            keyEvent.passToApp();
+            return;
+        }
+        committedField_.reset();
         if (ngosen::key::isBackspace(currentSym) &&
             (undoSpaceSlipInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
             return;
@@ -354,7 +359,7 @@ namespace ngosen {
                     host_->refreshPreedit();
                     repair = lineRepairFor(pulled.get());
                 }
-                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
+                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter, shownBefore ? shownBefore.get() : "");
                 const bool        repairs   = repair && committed == pulled.get();
                 if (repairs)
                     startLineRepair(std::move(*repair));
@@ -576,8 +581,7 @@ namespace ngosen {
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (undoSpaceSlipInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
-                    replaceKeysShownAsTyped(keyEvent))
+                if (undoChangeInField(keyEvent) || restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -714,7 +718,7 @@ namespace ngosen {
         return outputCharset() == "Unicode" || isPlainLetters(committed);
     }
 
-    static std::string trailingWord(const std::string& text) {
+    std::string TypingState::trailingWord(const std::string& text) {
         const std::u32string chars   = ngosen::utf8::decode(text);
         const auto           letters = static_cast<size_t>(std::find_if_not(chars.rbegin(), chars.rend(), isWordChar) - chars.rbegin());
         auto                 start   = text.cbegin();
@@ -916,20 +920,13 @@ namespace ngosen {
         // A field that reported while the word was in the preedit, and holds it, counted the preedit as text
         // (LibreOffice), so the deletion would be applied to a copy that lacks the space and has the cursor before it.
         const bool copyHoldsWord = !reportedSinceCommit && !(s == wordStartReport_) && endsBeforeCursor(s, committed, false);
-        if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
+        if (copyHoldsWord)
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
-        // LibreOffice deletes from where that cursor stood back to its own, so the space goes with the word.
-        if (copyHoldsWord) {
-            keyEvent.accept();
-            deleteBeforeCursor(length - 1);
-            showReopenedWord(word);
-            return true;
-        }
         // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
         // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
         const std::string reported = textBeforeCursor(s);
@@ -953,7 +950,7 @@ namespace ngosen {
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
-        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
+        const auto               guess     = takeGuess(engineCommit, oldPreBuffer_, fieldAfterEdits());
         const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit);
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
         ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
@@ -1245,6 +1242,9 @@ namespace ngosen {
         // A press reaches the app after anything sent before it; a release types nothing.
         if (!keyEvent.isRelease() && !keepsOnlyCommits())
             flushComposedCommit();
+        // The app got the Backspace before this key, so the change goes ahead of it.
+        if (!keyEvent.isRelease() && !keyEvent.isModifier())
+            finishLateReopen();
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && !isOwnBackspace(keyEvent.sym()))
             lockedWord_.reset();
         if (!keyEvent.isModifier())
@@ -1295,6 +1295,8 @@ namespace ngosen {
         const Surrounding beforeBackspace = typedKey && ngosen::key::isBackspace(keyEvent.sym()) ? host_->surrounding() : Surrounding();
         const bool        sendingBefore   = longCommitWait_;
         handleKey(keyEvent);
+        if (typedKey && !keyEvent.accepted())
+            sentSteps_.clear();
         // The app would take a key that goes on ahead of the rest of the text.
         if (!sendingBefore && longCommitWait_ && !keyEvent.accepted() && !keyEvent.isRelease() && !keyEvent.isModifier())
             holdKeyForLongCommit(keyEvent, keyEvent.sym(), true);
@@ -1314,8 +1316,10 @@ namespace ngosen {
             // A backspace that leaves no word being typed can end right after an older word.
             backspaceBeforeKey_ = ngosen::key::isBackspace(keyEvent.sym()) && oldPreBuffer_.empty();
             // A held Backspace is counted when it replays, after the keys typed before it.
-            const bool held = key_report_.pending && !buffered_keys_.empty() && buffered_keys_.back().heldForCopy;
-            if (ngosen::key::isBackspace(keyEvent.sym()) && !oldPreBuffer_.empty() && !held) {
+            const bool held = keyEvent.accepted() && !buffered_keys_.empty() && ngosen::key::isBackspace(buffered_keys_.back().sym);
+            // One that gave back the last word as typed is an edit of ours, which the copy will show.
+            const bool gaveBack = keyEvent.accepted() && wordBefore.empty();
+            if (ngosen::key::isBackspace(keyEvent.sym()) && !oldPreBuffer_.empty() && !held && !gaveBack) {
                 backspaceInWord_ = true;
                 // Only a Backspace the app runs itself can be missing from its copy.
                 if (!keyEvent.accepted())
@@ -1460,13 +1464,22 @@ namespace ngosen {
         // A key typed during the swap ends the word when it replays.
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && !deleting)
             lockedWord_.reset();
+        const std::string wordBefore    = lastWord_;
+        const bool        changedBefore = changedEarlierWords_;
+        const size_t      queuedBefore  = buffered_keys_.size();
         if (!ngosen::key::isBackspace(currentSym) || keyEvent.hasModifier() || (deleting && !ownBackspace)) {
             lastWord_.clear();
             changedEarlierWords_ = false;
         }
-        if (holdKeyBehindHeldKey(keyEvent, currentSym))
+        if (holdKeyBehindHeldKey(keyEvent, currentSym) || handleKeyDuringReplacement(keyEvent, currentSym)) {
+            // A key that waits ends the word only when it replays, after a Backspace that may wait before it.
+            if (buffered_keys_.size() == queuedBefore + 1 && !keyEvent.isRelease() && buffered_keys_.back().sym == currentSym) {
+                lastWord_            = wordBefore;
+                changedEarlierWords_ = changedBefore;
+            }
             return;
-        if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
+        }
+        if (passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
         if (keepProgramKey(keyEvent, currentSym))
             return;
@@ -1605,6 +1618,7 @@ namespace ngosen {
 
     void TypingState::forwardKeyTap(const KeyEntry& key) {
         flushComposedCommit();
+        sentSteps_.clear();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKeyPress(key.sym, key.state, key.code, false, time);
         if (!ngosen::takesReleaseAsPress(host_->field()))
@@ -1623,6 +1637,7 @@ namespace ngosen {
     void TypingState::forwardTap(ngosen::EditKey key) {
         // GLFW under XIM (Minecraft) drops a key press that is not newer than the last press of that key.
         flushComposedCommit();
+        sentSteps_.clear();
         const uint32_t time = lastPressTime_ + ++forwardsSincePress_;
         host_->forwardKey(key, false, time);
         if (!ngosen::takesReleaseAsPress(host_->field()))
@@ -1795,13 +1810,14 @@ namespace ngosen {
     }
 
     // Sent now, the Backspace would reach the app ahead of the edit's commit, so it follows the commit instead.
-    // After an edit that ended the word, the replay could still let it overtake. IBus only, as for the timed wait.
+    // After an edit that ended the word, the replay could still let it overtake, except where the keys wait until
+    // the edit shows. IBus only, as for the timed wait.
     bool TypingState::holdBackspaceForCopy(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         // LibreOffice takes the edit through the text, so a Backspace typed during the wait is the user's alone.
         const bool buffered =
             ngosen::buffersTypedLetters(host_->field()) && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier() && !engine_->options().backspaceRemovesTone;
         const bool held = buffered || (host_->field().frontend == "ibus" && holdsBackspace(keyEvent, currentSym));
-        if (oldPreBuffer_.empty() || !held || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
+        if ((oldPreBuffer_.empty() && !ngosen::keepsLastEditPerTurn(host_->field())) || !held || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
             return false;
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .heldForCopy = true});
         keyEvent.accept();
@@ -2517,6 +2533,9 @@ namespace ngosen {
 
     void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
+        sentSteps_.clear();
+        committedField_.reset();
+        lateReopen_.reset();
         lockedWord_.reset();
         recentText_.clear();
         if (is_deleting_.load(std::memory_order_acquire) || longCommitWait_) {

@@ -174,11 +174,11 @@ class SearchTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_the_names_of_the_removed_switches_lead_to_the_per_app_page(self):
-        for query in ("show teencode", "show vim mode", "show latex symbols"):
-            self.window.search_field.setText(query)
-            self.open_result("Show Teencode, Vim mode")
-            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", query)
+    def test_the_mode_menu_switches_are_found_on_the_per_app_page(self):
+        for name in ("Show teencode", "Show Vim mode", "Show LaTeX symbols"):
+            self.window.search_field.setText(name)
+            self.open_result(name)
+            self.assertEqual(self.window.sidebar.currentItem().text(), "Per app", name)
 
     def test_the_keys_of_the_per_app_page_open_there(self):
         for key in ("ModeMenuKey", "ToggleScope"):

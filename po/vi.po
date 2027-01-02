@@ -3524,6 +3524,31 @@ msgstr "Ngó Sen đang chạy là version cũ hơn cửa sổ này. Khởi độ
 msgid "Keeps words like zậy, đag and nhữg."
 msgstr "Giữ chữ như zậy, đag, nhữg."
 
+#: settings-gui/core/catalog.py
+msgid "Also shown in the mode menu"
+msgstr "Hiện thêm trong menu chế độ gõ"
+
+#: settings-gui/core/catalog.py
+msgid "Turns nothing on by itself. Open the menu in an app to turn one on there."
+msgstr "Chỉ thêm mục vào menu, chưa bật cho app nào. Mở menu trong app để bật cho app đó."
+
+#: settings-gui/core/catalog.py
+msgid "Key t in the menu. Keeps words like zậy, đag and nhữg."
+msgstr "Phím t trong menu. Giữ chữ như zậy, đag, nhữg."
+
+#: settings-gui/core/catalog.py
+msgid "Key v in the menu. Commands after Esc go through as typed."
+msgstr "Phím v trong menu. Lệnh sau Esc giữ nguyên như gõ."
+
+#: settings-gui/core/catalog.py
+msgid "Key l in the menu. \\alpha gives α."
+msgstr "Phím l trong menu. \\alpha ra α."
+
+#: settings-gui/core/page_status.py
+#, python-brace-format
+msgid "Not in the menu while {} is off."
+msgstr "Không hiện trong menu khi “{}” đang tắt."
+
 #: settings-gui/core/per_app_page.py
 msgid "Commands after Esc go through as typed."
 msgstr "Lệnh sau Esc giữ nguyên như gõ."
@@ -3635,10 +3660,6 @@ msgstr "Đã có trong danh sách, bấm để sửa"
 #: settings-gui/core/catalog.py
 msgid "Mode and charset"
 msgstr "Chế độ và bảng mã"
-
-#: settings-gui/core/per_app_page.py
-msgid "Show Teencode, Vim mode, LaTeX symbols"
-msgstr "Hiển thị Teencode, Vim mode, Ký hiệu LaTeX"
 
 #: settings-gui/core/system_check.py
 msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Mode and charset."

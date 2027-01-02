@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Cuối trang **Theo từng app** có lại ba công tắc **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX**: bật thì menu `` ` `` ở mọi app có thêm mục đó để chọn. Vẫn tắt sẵn. (#PRNUM)
+
 ### Sửa
 
 - **Gõ Sen** trong Firefox trên GNOME, khi cài gói bằng tay mà chưa thiết lập sau khi cài: bỏ dấu không còn nháy chữ, và gõ nhanh giữa câu không còn sai chữ. (#1822)

@@ -32,12 +32,12 @@ class SettingsModelTest(unittest.TestCase):
 
     def test_an_older_engine_does_not_set_the_default_of_a_hidden_setting(self):
         config = self.fake.get_config()
-        shown = ["ShowModeVim", "Boolean", "Show Vim mode", "True", {}]
+        shown = ["GuessInTerminals", "Boolean", "Guess in terminals too", "True", {}]
         config["metadata"][0][1].append(shown)
-        config["values"]["ShowModeVim"] = "False"
+        config["values"]["GuessInTerminals"] = "False"
         self.fake.get_config = lambda: config
         self.model.load()
-        self.assertEqual(self.model.reset_values()["ShowModeVim"], "False")
+        self.assertEqual(self.model.reset_values()["GuessInTerminals"], "False")
         self.assertFalse(self.model.is_modified_from_default())
 
     def test_a_value_set_back_to_the_saved_one_is_not_written(self):

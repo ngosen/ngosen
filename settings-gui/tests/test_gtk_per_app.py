@@ -361,9 +361,46 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         pages = [("per-app", w.per_app.page)]
         self.assertEqual(search.find(pages, "zalo"), [])
-        # Only the entry that stands in for the switches, not each app's own.
+        # Only the mode menu switch, not each app's own.
         found = search.find(pages, "Teencode")
-        self.assertEqual([row for _title, row, _page, _key in found], [w.per_app.add_button])
+        switch = w.per_app.rows["ShowModeTeencode"]
+        self.assertEqual([row for _title, row, _page, _key in found], [switch])
+
+    def test_a_mode_menu_switch_turns_nothing_on_in_an_app(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        for key in ("ShowModeTeencode", "ShowModeVim", "ShowModeLatex"):
+            with self.subTest(key=key):
+                self.assertFalse(w.per_app.rows[key].get_active())
+                w.per_app.rows[key].set_active(True)
+                self.assertEqual(fake.values[key], "True")
+        self.assertEqual(fake.sub_configs, tables())
+
+    def test_the_teencode_switch_says_when_the_menu_leaves_it_out(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        row = w.per_app.rows["ShowModeTeencode"]
+        self.assertTrue(row.get_subtitle().startswith("Key t in the menu."))
+        fake.values["AutoNonVnRestore"] = "False"
+        w._refresh_statuses()
+        self.assertEqual(
+            row.get_subtitle(), "Not in the menu while Auto Restore Invalid Words is off."
+        )
+
+    def test_an_older_ngosen_shows_no_empty_group_of_menu_switches(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        config = fake.get_config()
+        config["metadata"][0][1] = [
+            item for item in config["metadata"][0][1] if not item[0].startswith("ShowMode")
+        ]
+        fake.get_config = lambda: config
+        groups = {
+            child.get_title(): child.get_visible()
+            for child in children(self.window(fake).per_app.page)
+            if isinstance(child, Adw.PreferencesGroup)
+        }
+        self.assertFalse(groups["Also shown in the mode menu"])
+        self.assertTrue(groups["Keys"])
 
     def test_the_mode_menu_key_follows_a_change_made_elsewhere(self):
         fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave"}})

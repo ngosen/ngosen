@@ -418,6 +418,9 @@ fn a_vowel_typed_again_takes_the_hat_off_with_teencode_too() {
         ("taaa ", "taaa "),
         ("vaooo ", "vaooo "),
         ("seeef ", "sèee "),
+        ("cheeef ", "chèee "),
+        ("noooos ", "nóooo "),
+        ("chooos ", "chóoo "),
         ("eee ", "eee "),
         ("ooo ", "ooo "),
     ] {
@@ -425,5 +428,10 @@ fn a_vowel_typed_again_takes_the_hat_off_with_teencode_too() {
             let mut t = Typing::new(&settings, &Lists::new(english, KEEP));
             assert_eq!(field(&mut t, drops, keys), text, "{keys}, drops: {drops}");
         }
+    }
+    // Only kee could start an English word; where Space may change it, the letter was held.
+    for (drops, text) in [(false, "kee "), (true, "keee ")] {
+        let mut t = Typing::new(&settings, &Lists::new(english, KEEP));
+        assert_eq!(field(&mut t, drops, "keee "), text, "drops: {drops}");
     }
 }

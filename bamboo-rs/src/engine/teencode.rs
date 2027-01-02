@@ -201,7 +201,9 @@ impl BambooEngine {
         if typed_word_wins && (self.is_own_word(&keys) || learned()) {
             return None;
         }
-        if let Some(word) = self.stretched_word(&raw) {
+        if !self.held_vowel_types_english(&raw)
+            && let Some(word) = self.stretched_word(&raw)
+        {
             return Some(word);
         }
         let Some(word) = self
@@ -255,7 +257,7 @@ impl BambooEngine {
 
     /// A word with one letter held (`chaiiif` for chàiii, `nhaaa`): the word typed with that
     /// letter once, then the extra copies. A tone key typed after them still counts.
-    fn stretched_word(&self, raw: &str) -> Option<String> {
+    pub(super) fn stretched_word(&self, raw: &str) -> Option<String> {
         let keys: Vec<char> = raw.chars().collect();
         let tone_keys = self.preeditor.input_method().tone_keys();
         let (body, tone) = match keys.split_last() {
@@ -279,9 +281,6 @@ impl BambooEngine {
             return None;
         }
         let (base, copies) = body.split_at(body.len() - run + 1);
-        if self.held_key_types_english(base, held, tone) {
-            return None;
-        }
         let mut base = base.to_vec();
         base.extend(tone);
         let base_keys: String = base.iter().collect::<String>().to_lowercase();
@@ -300,11 +299,24 @@ impl BambooEngine {
 
     /// Whether the third a, e or o takes the hat off for an English word, as it does without
     /// teencode: `teee` is tee, while nhaa starts no such word and `nhaaa` stays.
-    fn held_key_types_english(&self, base: &[char], held: char, tone: Option<char>) -> bool {
-        let word = base.iter().copied().chain([held]).chain(tone);
-        base.len() > 1
-            && "aeo".contains(held.to_ascii_lowercase())
-            && (self.english_words).starts_word(&word.collect::<String>().to_lowercase())
+    fn held_vowel_types_english(&self, raw: &str) -> bool {
+        let keys: Vec<char> = raw.to_lowercase().chars().collect();
+        let Some(end) = (keys.windows(3))
+            .position(|w| "aeo".contains(w[0]) && w[0] == w[1] && w[1] == w[2])
+            .filter(|at| *at > 0)
+            .map(|at| at + 2)
+        else {
+            return false;
+        };
+        // Held on, as in `toooo`, it follows what the third one showed.
+        let rest = &keys[end + 1..];
+        if rest.iter().all(|key| *key == keys[end]) {
+            let word: String = keys[..end].iter().collect();
+            return self.english_words.starts_word(&word);
+        }
+        // A tone key more likely marks the held word, unless it spells a whole English one.
+        let word: String = keys[..end].iter().chain(rest).collect();
+        self.english_words.contains(&word)
     }
 
     /// A phrase shortened to the first letters of its first syllables (`cgái` for con gái,

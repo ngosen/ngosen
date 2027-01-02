@@ -476,6 +476,7 @@ namespace ngosen {
 
     void TypingState::deleteBeforeCursor(size_t chars) {
         flushComposedCommit();
+        sentSteps_.clear();
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-static_cast<int>(chars), static_cast<unsigned int>(chars));
     }
@@ -602,6 +603,7 @@ namespace ngosen {
     }
 
     void TypingState::startBackspaces(const ReplaceRequest& request) {
+        sentSteps_.clear();
         countBackspaces(request.copy);
         const bool undeclared     = !host_->field().surroundingText && sinceFocus_.lastPath == "surrounding";
         backspacesToUndeclaredAt_ = undeclared ? ngosen::monotonicUs() : 0;
@@ -1255,6 +1257,9 @@ namespace ngosen {
             return CopyWait::No;
         if (!sinceFocus_.seenText || backspaceInWord_)
             return CopyWait::No;
+        // A deletion sent without a commit leaves no other trace that the copy is behind.
+        if (overIbus && reportIsSentStep(surrounding) && !(fieldAfterEdits() == surrounding))
+            return copyWaitsRunOut_ < MaxCopyWaitsRunOut ? CopyWait::Yes : CopyWait::No;
         if (unreportedCommitLength_ == 0 && deletion.match != SurroundingDeletion::Match::None)
             return deletion.match == SurroundingDeletion::Match::Fresh ? CopyWait::Fits : CopyWait::No;
         // A caret report left one step back hides the word from that count, and no wait brings it back.
@@ -1371,6 +1376,7 @@ namespace ngosen {
             }
         }
         flushComposedCommit();
+        noteSentDeletion(surrounding, static_cast<size_t>(count + extraBeforeCursor));
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-(count + extraBeforeCursor), static_cast<unsigned int>(count + extraBeforeCursor));
         NGOSEN_INFO("Delete using surrounding text");
@@ -2196,6 +2202,80 @@ namespace ngosen {
         return true;
     }
 
+    void TypingState::noteSentDeletion(const Surrounding& surrounding, size_t count) {
+        sentSteps_.clear();
+        if (!unreportedOnFreshCopy_ || surrounding.cursor() != surrounding.anchor() || surrounding.cursor() < count)
+            return;
+        const std::string before = textBeforeCursor(surrounding);
+        std::string       left   = before;
+        for (size_t i = 0; i < count; ++i)
+            utf8::eraseLastCodepoint(left);
+        sentSteps_     = {before, left};
+        sentStepsTail_ = textAfterCursor(surrounding);
+    }
+
+    bool TypingState::reportIsSentStep(const Surrounding& s) const {
+        // Firefox reports a space at the end as U+00A0.
+        // An app that still reports the old text after this long may have refused the edit.
+        constexpr uint64_t EditShownUs = 300000;
+        return !sentSteps_.empty() && monotonicUs() - editSentAtUs_ < EditShownUs && s.isValid() && s.cursor() == s.anchor() && textAfterCursor(s) == sentStepsTail_ &&
+            std::any_of(sentSteps_.begin(), sentSteps_.end(), [&](const std::string& step) { return plainSpaces(step) == plainSpaces(textBeforeCursor(s)); });
+    }
+
+    Surrounding TypingState::fieldAfterEdits() const {
+        const Surrounding s = host_->surrounding();
+        if (!reportIsSentStep(s))
+            return s;
+        const auto cursor = static_cast<unsigned int>(utf8::length(sentSteps_.back()));
+        return Surrounding(sentSteps_.back() + sentStepsTail_, cursor, cursor);
+    }
+
+    // The field as it will be once the text the replay holds is in it.
+    Surrounding TypingState::fieldWithUnsent(const std::string& out) const {
+        const Surrounding s = fieldAfterEdits();
+        if (out.empty() || !s.isValid() || s.cursor() != s.anchor())
+            return s;
+        const std::string before = textBeforeCursor(s) + out;
+        const auto        cursor = static_cast<unsigned int>(utf8::length(before));
+        return Surrounding(before + textAfterCursor(s), cursor, cursor);
+    }
+
+    // Backspace right after a word Đoán dấu changed, where both keys waited for the app.
+    std::optional<bool> TypingState::takeBackInReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
+        const auto change = takeBackLastChange(fieldWithUnsent(out));
+        if (!change)
+            return std::nullopt;
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(change->shown, change->typed, deletedPart, addedPart);
+        oldPreBuffer_     = change->shown;
+        const bool folded = foldIntoReplay(out, deletedPart, addedPart);
+        if (!folded)
+            replaceDuringReplay(keys, i, out, deletedPart, addedPart);
+        oldPreBuffer_ = change->open;
+        hasHistory_   = !change->open.empty();
+        return !folded;
+    }
+
+    // GNOME Shell can deliver a forwarded Backspace after the commits that follow it. Where the field is known
+    // to take our edits through its text, the Backspace goes that way and keeps its place.
+    bool TypingState::eraseThroughTextInReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& wordBefore) {
+        const Surrounding field = fieldWithUnsent(out);
+        if (!ngosen::keepsLastEditPerTurn(host_->field()) || !reportIsSentStep(host_->surrounding()) || field.cursor() == 0)
+            return false;
+        const std::string before = textBeforeCursor(field);
+        std::string       left   = before;
+        utf8::eraseLastCodepoint(left);
+        const std::string erased = before.substr(left.size());
+        const std::string word   = wordBefore.empty() ? erased : wordBefore;
+        if (erased == "\n" || !isEndsWith(before, word))
+            return false;
+        const std::string open = std::exchange(oldPreBuffer_, word);
+        replaceDuringReplay(keys, i, out, erased, "");
+        oldPreBuffer_ = open;
+        return true;
+    }
+
     bool TypingState::replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
         backspaceBeforeKey_ = false;
         if (keys[i].actsOnField)
@@ -2232,6 +2312,9 @@ namespace ngosen {
                 out += oldPreBuffer_;
                 return false;
             }
+            if (const auto stops = takeBackInReplay(keys, i, out))
+                return *stops;
+            changedEarlierWords_ = false;
             // The Space fix still on its way can be taken back like one already shown.
             std::string       deletedPart;
             std::string       addedPart;
@@ -2276,6 +2359,8 @@ namespace ngosen {
                 NGOSEN_INFO("Delete one character using surrounding text");
                 return false;
             }
+            if (eraseThroughTextInReplay(keys, i, out, wordBefore))
+                return true;
             // Counted against the word as it is now, which keys replayed before it may have ended or reopened.
             if (!oldPreBuffer_.empty()) {
                 backspaceInWord_ = true;
@@ -2301,17 +2386,28 @@ namespace ngosen {
         }
 
         lastWord_.clear();
+        changedEarlierWords_ = false;
         if (ngosen::key::endsWord(sym))
             tellHowWordMayEnd(false, sym);
         else if (sent == ngosen::EditKey::Return)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
+        const Surrounding field = fieldWithUnsent(out);
+        if (oldPreBuffer_.empty())
+            noteTextBeforeWord(field);
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), diacritics_ != 0 && reportShows("", field) ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            const std::string committed = spelledAtWordEnd(commitF.get());
-            std::string       deletedPart;
-            std::string       addedPart;
+            // A key sent on could reach the app before the change does.
+            const bool        mayGuess  = processed && !sent;
+            const auto        guess     = mayGuess ? takeGuess(commitF.get(), oldPreBuffer_, field) : std::nullopt;
+            const std::string committed = spelledAtWordEnd(guess ? guess->text : commitF.get());
+            if (guess)
+                oldPreBuffer_ = spelledAtWordEnd(guess->before) + oldPreBuffer_;
+            std::string deletedPart;
+            std::string addedPart;
             ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, committed, deletedPart, addedPart);
             const bool replacing = !deletedPart.empty();
             // The engine ends the word on Enter without taking it, so the Enter still has to go out.
@@ -2320,6 +2416,8 @@ namespace ngosen {
             if (folded) {
                 out += owed;
             } else if (replacing && keepsWordRawWhileCursorPast()) {
+                if (guess)
+                    dropGuessRun();
                 rawWord_ = false;
                 lastWord_.clear();
                 if (sent)
@@ -2336,10 +2434,14 @@ namespace ngosen {
                 out += addedPart;
             }
             hasHistory_ = false;
-            EngineResetAfterWord(bambooEngine_.handle());
+            if (mayGuess)
+                EngineEndWord(bambooEngine_.handle());
+            else
+                EngineResetAfterWord(bambooEngine_.handle());
             oldPreBuffer_.clear();
             ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
-            rememberWord(committed, dropped.get());
+            // Undoing the last word alone would take the changed earlier words with it.
+            rememberWord(guess && !guess->before.empty() ? "" : committed, dropped.get());
             if (sent && !replacing)
                 return holdReplayedKey(keys, i, out, *sent);
             if (!replacing)

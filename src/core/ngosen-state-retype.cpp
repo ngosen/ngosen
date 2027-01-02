@@ -145,8 +145,7 @@ namespace ngosen {
     }
 
     // A report that may come late is up to date once it ends with the words typed.
-    bool TypingState::reportShows(const std::string& typed) const {
-        const Surrounding s = host_->surrounding();
+    bool TypingState::reportShows(const std::string& typed, const Surrounding& s) const {
         return host_->field().surroundingText && s.isValid() && !s.text().empty() && s.cursor() == s.anchor() && endsBeforeCursor(s, typed, false);
     }
 
@@ -156,7 +155,10 @@ namespace ngosen {
 
     // mayDropStart also accepts a field that holds only the end of typed.
     bool TypingState::typedBeforeCursor(const std::string& typed, bool mayDropStart) const {
-        const Surrounding s = host_->surrounding();
+        return typedBeforeCursor(typed, host_->surrounding(), mayDropStart);
+    }
+
+    bool TypingState::typedBeforeCursor(const std::string& typed, const Surrounding& s, bool mayDropStart) const {
         // Some apps (kitty, Konsole) declare surrounding text but always send it empty.
         if (!reportsTextInTime() || !s.isValid() || s.text().empty())
             return true;

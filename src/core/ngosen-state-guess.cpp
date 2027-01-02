@@ -14,7 +14,7 @@
 
 namespace ngosen {
 
-    std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField) {
+    std::optional<TypingState::GuessedCommit> TypingState::takeGuess(const std::string& commit, const std::string& wordInField, const Surrounding& s) {
         changedEarlierWords_ = false;
         if (diacritics_ == 0)
             return std::nullopt;
@@ -33,7 +33,7 @@ namespace ngosen {
             return std::nullopt;
         }
         GuessedCommit guess{.before = old.substr(0, old.size() - commit.size()), .text = std::string(texts.substr(old.size()))};
-        if (!fieldShowsGuessed(guess.before, wordInField)) {
+        if (!fieldShowsGuessed(guess.before, wordInField, s)) {
             NGOSEN_INFO("Guess: kept as typed, the field no longer shows the words");
             dropGuessRun();
             return std::nullopt;
@@ -44,19 +44,18 @@ namespace ngosen {
     }
 
     // The last word may change wherever the field could still show it; earlier words only where it does.
-    bool TypingState::fieldShowsGuessed(const std::string& before, const std::string& wordInField) const {
+    bool TypingState::fieldShowsGuessed(const std::string& before, const std::string& wordInField, const Surrounding& s) const {
         if (before.empty())
-            return typedBeforeCursor(wordInField) && !followsLetterInField(wordInField);
+            return typedBeforeCursor(wordInField, s) && !followsLetterInField(wordInField, s);
         const std::string words = spelledAtWordEnd(before) + wordInField;
-        return reportShows(words) && !followsLetterInField(words);
+        return reportShows(words, s) && !followsLetterInField(words, s);
     }
 
     // After Backspace into an earlier word the engine holds only the letters typed since, which the
     // field shows joined to the rest of that word.
-    bool TypingState::followsLetterInField(const std::string& typed) const {
-        const Surrounding s = host_->surrounding();
+    bool TypingState::followsLetterInField(const std::string& typed, const Surrounding& s) const {
         // A late report may still end in the preedit, or in text since erased.
-        const bool current = reportsTextInTime() || (!typed.empty() && reportShows(typed));
+        const bool current = reportsTextInTime() || (!typed.empty() && reportShows(typed, s));
         if (!current || !s.isValid() || s.cursor() != s.anchor())
             return false;
         const std::u32string before = utf8::decode(textBeforeCursor(s));
@@ -95,8 +94,8 @@ namespace ngosen {
     }
 
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.
-    std::optional<std::string> TypingState::takeBackFix() {
-        if (diacritics_ == 0 || lastWord_.empty() || (!reportShows(lastWord_) && !terminalHoldsLastWord()))
+    std::optional<std::string> TypingState::takeBackFix(const Surrounding& s) {
+        if (diacritics_ == 0 || lastWord_.empty() || (!reportShows(lastWord_, s) && !terminalHoldsLastWord()))
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineUndoFix(bambooEngine_.handle()));
         if (!shown)
@@ -115,27 +114,9 @@ namespace ngosen {
         return std::string(typed ? typed.get() : "");
     }
 
-    bool TypingState::undoFixInField(ngosen::KeyPress& keyEvent) {
-        if (!oldPreBuffer_.empty() || !canSendBackspaces())
-            return false;
-        const std::string committed = lastWord_;
-        const auto        typed     = takeBackFix();
-        if (!typed)
-            return false;
-        std::string deletedPart;
-        std::string addedPart;
-        utf8::compareAndSplitStrings(committed, *typed, deletedPart, addedPart);
-        is_deleting_.store(false, std::memory_order_release);
-        keyEvent.accept();
-        performReplacement(oldPreBuffer_, deletedPart, addedPart);
-        oldPreBuffer_ = *typed;
-        hasHistory_   = true;
-        return true;
-    }
-
     bool TypingState::undoFixInPreedit(ngosen::KeyPress& keyEvent) {
         const size_t length = utf8::length(lastWord_);
-        const auto   typed  = takeBackFix();
+        const auto   typed  = takeBackFix(host_->surrounding());
         if (!typed)
             return false;
         keyEvent.accept();
@@ -147,7 +128,7 @@ namespace ngosen {
 
     // Backspace right after a word that made Đoán dấu fix the word before it: what the field shows
     // from the fixed word to the cursor, and what was typed there.
-    std::optional<std::pair<std::string, std::string>> TypingState::takeBackEarlierFix() {
+    std::optional<std::pair<std::string, std::string>> TypingState::takeBackEarlierFix(const Surrounding& s) {
         // The engine does not see every key, such as Delete, that may come between.
         if (!std::exchange(changedEarlierWords_, false) || diacritics_ == 0)
             return std::nullopt;
@@ -156,7 +137,7 @@ namespace ngosen {
             return std::nullopt;
         const std::string fixed = spelledAtWordEnd(shown.get());
         // Taking the fix back teaches the word as typed, so not when the field shows other words.
-        if (!reportShows(fixed))
+        if (!reportShows(fixed, s))
             return std::nullopt;
         const UniqueCPtr<char> typed(EngineUndoEarlierFix(bambooEngine_.handle()));
         if (!typed)
@@ -167,23 +148,8 @@ namespace ngosen {
         return std::pair{fixed, spelledAtWordEnd(typed.get())};
     }
 
-    bool TypingState::undoEarlierFixInField(ngosen::KeyPress& keyEvent) {
-        if (!oldPreBuffer_.empty() || !canSendBackspaces())
-            return false;
-        const auto change = takeBackEarlierFix();
-        if (!change)
-            return false;
-        std::string deletedPart;
-        std::string addedPart;
-        utf8::compareAndSplitStrings(change->first, change->second, deletedPart, addedPart);
-        is_deleting_.store(false, std::memory_order_release);
-        keyEvent.accept();
-        performReplacement(change->first, deletedPart, addedPart);
-        return true;
-    }
-
     bool TypingState::undoEarlierFixInPreedit(ngosen::KeyPress& keyEvent) {
-        const auto change = takeBackEarlierFix();
+        const auto change = takeBackEarlierFix(host_->surrounding());
         if (!change)
             return false;
         std::string deletedPart;
@@ -197,7 +163,7 @@ namespace ngosen {
 
     // A key moved across a Space changes the word before it, which only a field that reports its text lets us check.
     bool TypingState::fieldShowsWordsBefore() const {
-        return diacritics_ != 0 && reportShows("");
+        return diacritics_ != 0 && reportShows("", host_->surrounding());
     }
 
     // A key passed on right after the move, as Enter, must not reach the app before the move does, and
@@ -226,7 +192,7 @@ namespace ngosen {
         std::string            deletedPart;
         std::string            addedPart;
         utf8::compareAndSplitStrings(old, moved, deletedPart, addedPart);
-        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false) || followsLetterInField(old)) {
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false) || followsLetterInField(old, s)) {
             NGOSEN_INFO("Space slip: kept as typed, the field no longer shows the word");
             EngineEditDropped(engine);
             return false;
@@ -261,7 +227,7 @@ namespace ngosen {
 
     // Backspace right after a key moved across a Space: what the field shows from the first word
     // moved to the cursor, and what was typed there.
-    std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {
+    std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip(const Surrounding& s) {
         // The engine does not see every key, such as Delete, that may come between.
         if (!changedEarlierWords_ || diacritics_ == 0 || !host_->field().surroundingText)
             return std::nullopt;
@@ -269,7 +235,6 @@ namespace ngosen {
         if (!shown)
             return std::nullopt;
         const std::string moved = spelledAtWordEnd(shown.get());
-        const Surrounding s     = host_->surrounding();
         // A slow app may not show the move yet; it still applies the edits in the order sent, though a
         // deletion through the text it counts on its old copy would then take the wrong letters.
         constexpr uint64_t MoveShownUs     = 250000;
@@ -293,27 +258,39 @@ namespace ngosen {
         return std::pair{moved, spelledAtWordEnd(std::string(texts.substr(oldSize)))};
     }
 
-    bool TypingState::undoSpaceSlipInField(ngosen::KeyPress& keyEvent) {
+    std::optional<TypingState::TakenBack> TypingState::takeBackLastChange(const Surrounding& s) {
         if (!oldPreBuffer_.empty() || !canSendBackspaces())
-            return false;
-        const auto change = takeBackSpaceSlip();
+            return std::nullopt;
+        if (const auto slip = takeBackSpaceSlip(s)) {
+            const UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+            const std::string      open = preedit ? preedit.get() : "";
+            return TakenBack{.shown = slip->first, .typed = slip->second + open, .open = open};
+        }
+        const std::string committed = lastWord_;
+        if (const auto typed = takeBackFix(s))
+            return TakenBack{.shown = committed, .typed = *typed, .open = *typed};
+        if (const auto earlier = takeBackEarlierFix(s))
+            return TakenBack{.shown = earlier->first, .typed = earlier->second, .open = ""};
+        return std::nullopt;
+    }
+
+    bool TypingState::undoChangeInField(ngosen::KeyPress& keyEvent) {
+        const auto change = takeBackLastChange(fieldAfterEdits());
         if (!change)
             return false;
-        const UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        const std::string      typing = preedit ? preedit.get() : "";
-        std::string            deletedPart;
-        std::string            addedPart;
-        utf8::compareAndSplitStrings(change->first, change->second + typing, deletedPart, addedPart);
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(change->shown, change->typed, deletedPart, addedPart);
         is_deleting_.store(false, std::memory_order_release);
         keyEvent.accept();
-        performReplacement(change->first, deletedPart, addedPart);
-        oldPreBuffer_ = typing;
-        hasHistory_   = !typing.empty();
+        performReplacement(change->shown, deletedPart, addedPart);
+        oldPreBuffer_ = change->open;
+        hasHistory_   = !change->open.empty();
         return true;
     }
 
     bool TypingState::undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent) {
-        const auto change = takeBackSpaceSlip();
+        const auto change = takeBackSpaceSlip(host_->surrounding());
         if (!change)
             return false;
         std::string deletedPart;
@@ -331,7 +308,7 @@ namespace ngosen {
     }
 
     std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken) {
-        auto guess = takeGuess(text, "");
+        auto guess = takeGuess(text, "", host_->surrounding());
         // A key the app gets would land before the replacement finishes.
         if (guess && !guess->before.empty() && !keyTaken) {
             NGOSEN_INFO("Guess: kept as typed, the key goes to the app");

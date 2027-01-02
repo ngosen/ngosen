@@ -501,6 +501,41 @@ namespace {
         }
     }
 
+    // Firefox reports an edit so late that a Space or Backspace typed meanwhile waits in the queue.
+    void testFixesByQueuedKeys() {
+        for (const int keyMs : {60, 90}) {
+            for (const int late : {40, 80}) {
+                const std::string             pace = ", a key every " + std::to_string(keyMs) + " ms, reports " + std::to_string(late) + " ms late";
+                const ngosen::test::AppQuirks quirks{
+                    .reportDelayMs = late, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true, .keepsLastEditPerTurn = true, .turnMs = 2};
+                Field firefox          = makeField("ibus", true, "firefox");
+                firefox.relayedByShell = true;
+                firefox.appNameCurrent = true;
+                const auto  type       = [&](const std::string& typed) { return typeGuessingInApp(firefox, ngosen::Mode::Sen, typed, {.quirks = quirks, .keyMs = keyMs}); };
+                std::string text       = type("truowc sddi ");
+                check(text == "trước đi ", "queued Space: the tone key goes back" + pace, text);
+                text = type("hoom nguoif wddi dau ");
+                check(isStartsWith(text, "hôm người đi "), "queued Space: the hook goes back with more words after it" + pace, text);
+                text = type("toi go phmi ");
+                check(text == "toi gõ phím ", "queued Space: the word is fixed" + pace, text);
+                text = type("toi go phmi \b");
+                check(text == "toi gõ phmi", "queued Backspace: gives back the word fixed" + pace, text);
+                text = type("nguoif wddi \b");
+                check(text == "người wddi ", "queued Backspace: puts both words back" + pace, text);
+                text = type("tieengs vieetj \b");
+                check(text == "tiếng việt", "queued Backspace: deletes after a word left alone" + pace, text);
+                text = type("toi go phmi \b\ban ");
+                check(text == "toi gõ phman ", "queued Backspace: the letters after it stay after it" + pace, text);
+                text = type("nguoif wddi \b\b");
+                check(text == "người wddi", "queued Backspace: the next one deletes" + pace, text);
+                text = type("toi go phmi \b\b\b\b");
+                check(text == "toi gõ p", "queued Backspaces: each takes one letter" + pace, text);
+                text = type("toi go phmi\n\b");
+                check(text.find("phmi") == std::string::npos, "queued Backspace: a fix stays once Enter came after it" + pace, text);
+            }
+        }
+    }
+
     // LibreOffice counts the preedit as text, so its report ends in the word before the word is committed.
     void testFixWithPreeditInReport() {
         realMode = ngosen::Mode::Preedit;
@@ -12841,6 +12876,7 @@ int main() {
     testToneKeySlipFollowsFixing();
     testFixesThroughIbus();
     testFixWithPreeditInReport();
+    testFixesByQueuedKeys();
     testMisspellingBecomesTheWordMeant();
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();

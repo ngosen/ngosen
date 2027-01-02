@@ -526,6 +526,8 @@ namespace ngosen {
         // The page moved on, so the same text later is another line.
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
+        if (!reportIsSentStep(host_->surrounding()))
+            sentSteps_.clear();
         // Another selection, even if the user comes back to the same one later.
         const Surrounding& now = host_->surrounding();
         if (askedSelection_ && (std::min(now.cursor(), now.anchor()) != askedSelection_->from || std::max(now.cursor(), now.anchor()) != askedSelection_->to))
@@ -1211,6 +1213,8 @@ namespace ngosen {
             return;
         }
         flushComposedCommit();
+        if (!sentSteps_.empty() && !text.empty())
+            sentSteps_.push_back(sentSteps_.back() + text);
         ++commitCount_;
         countCommit(text);
         // A field that rewrites what we commit never shows it; keep only the latest commits.

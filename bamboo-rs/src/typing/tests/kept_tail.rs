@@ -396,3 +396,34 @@ fn backspace_after_space_brings_back_the_word_as_shown() {
     assert_eq!(field(&mut t, true, "keee "), "kê ");
     assert_eq!(t.take_dropped_word(), "kee");
 }
+
+#[test]
+fn a_vowel_typed_again_takes_the_hat_off_with_teencode_too() {
+    let english = include_str!("../../../../data/english-common.txt");
+    let settings = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    for (keys, text) in [
+        ("teee", "tee"),
+        ("teee ", "tee "),
+        ("Seee ", "See "),
+        ("tooo ", "too "),
+        ("treee ", "tree "),
+        ("beees ", "bees "),
+        ("toooo ", "tooo "),
+        ("teee⌫", "te"),
+        // No English word starts this way, or the letter stands alone, so it is held.
+        ("nhaaa ", "nhaaa "),
+        ("taaa ", "taaa "),
+        ("vaooo ", "vaooo "),
+        ("seeef ", "sèee "),
+        ("eee ", "eee "),
+        ("ooo ", "ooo "),
+    ] {
+        for drops in [false, true] {
+            let mut t = Typing::new(&settings, &Lists::new(english, KEEP));
+            assert_eq!(field(&mut t, drops, keys), text, "{keys}, drops: {drops}");
+        }
+    }
+}

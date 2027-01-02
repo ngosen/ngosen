@@ -279,6 +279,9 @@ impl BambooEngine {
             return None;
         }
         let (base, copies) = body.split_at(body.len() - run + 1);
+        if self.held_key_types_english(base, held, tone) {
+            return None;
+        }
         let mut base = base.to_vec();
         base.extend(tone);
         let base_keys: String = base.iter().collect::<String>().to_lowercase();
@@ -293,6 +296,15 @@ impl BambooEngine {
             .is_some_and(|c| c.eq_ignore_ascii_case(&held));
         (typed.get_processed_str(OutputOptions::FULL_TEXT) == word && known && ends_held)
             .then(|| word + &copies.iter().collect::<String>())
+    }
+
+    /// Whether the third a, e or o takes the hat off for an English word, as it does without
+    /// teencode: `teee` is tee, while nhaa starts no such word and `nhaaa` stays.
+    fn held_key_types_english(&self, base: &[char], held: char, tone: Option<char>) -> bool {
+        let word = base.iter().copied().chain([held]).chain(tone);
+        base.len() > 1
+            && "aeo".contains(held.to_ascii_lowercase())
+            && (self.english_words).starts_word(&word.collect::<String>().to_lowercase())
     }
 
     /// A phrase shortened to the first letters of its first syllables (`cgái` for con gái,

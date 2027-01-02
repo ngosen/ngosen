@@ -64,6 +64,12 @@ MIN_OFFERED_SHARE = 0.01
 AFTER_ENGLISH_BY_HAND = {"ver", "Ver"}
 # Forum text has `thô` as often, chat has `ok` twice as often.
 KEPT_BY_HAND = {"ok"}
+# Vietnamese shortened for chat or typed without its marks. Telex users write these often, but BiAn is
+# short already, and here each is the code of another word: `ko` is kho and `cac` is các.
+VIETNAMESE_BY_HAND = set(
+    "ak bb bh bn hd ko ng nh nn nv ny sdt stt th ths tks tn"
+    " boi cac dat dep dia goc goi het hoc ket loc mot muc nen nin sua tac tot vao xai".split()
+)
 # Vietnamese pairs take the keys of an English word only when this many times as frequent: which codes
 # people use is a guess.
 PAIR_MARGIN = 2
@@ -151,7 +157,8 @@ def main() -> None:
     listed, first = {}, {}
     for level, name in LISTS.items():
         for word in words(lists / name):
-            listed.setdefault(word, level)
+            if word not in VIETNAMESE_BY_HAND:
+                listed.setdefault(word, level)
     pairs = Pairs(Path(sys.argv[1]) / "pairs.tsv")
     after_english = defaultdict(str)
     first_capital, differs = defaultdict(str), defaultdict(bool)
@@ -159,8 +166,12 @@ def main() -> None:
     capitals = defaultdict(lambda: {"alone": "", "after": ""})
     for level in LISTS:
         counts = Counts(Path(sys.argv[1]) / f"cap{level}.tsv")
-        known = shared | listed.keys() | {word for word in AFTER_ENGLISH_BY_HAND if word.islower()}
-        for word in counts.shown.keys() - known:
+        known = (
+            shared - VIETNAMESE_BY_HAND
+            | listed.keys()
+            | {word for word in AFTER_ENGLISH_BY_HAND if word.islower()}
+        )
+        for word in counts.shown.keys() - known - VIETNAMESE_BY_HAND:
             if (
                 len(word) <= UNLISTED_LETTERS
                 and counts.of(word, "lower", "first")[0] >= MIN_UNLISTED
@@ -228,6 +239,7 @@ def main() -> None:
                     capitals[word]["counted"] = "yes"
                 if stays:
                     capitals[word][case] += str(level)
+    first |= dict.fromkeys(VIETNAMESE_BY_HAND, 1)
     for level, name in LISTS.items():
         text = "".join(f"{word}\n" for word in sorted(listed) if listed[word] == level)
         (lists / name).write_text(text, encoding="utf-8")

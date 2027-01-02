@@ -76,7 +76,6 @@ airports
 airs
 airways
 aisle
-ak
 al
 alaska
 alexandria
@@ -222,7 +221,6 @@ battleship
 battleships
 baxter
 bays
-bb
 bbc
 before
 beforehand
@@ -250,7 +248,6 @@ best
 bestowed
 bet
 beverly
-bh
 biased
 birch
 bird
@@ -270,8 +267,6 @@ bistro
 bits
 bitterness
 bliss
-bn
-boi
 bookstore
 bop
 bordeaux
@@ -357,7 +352,6 @@ bustling
 busy
 but
 byron
-cac
 cafe
 cafes
 cafeteria
@@ -756,7 +750,6 @@ darren
 dart
 darwin
 dash
-dat
 dec
 deceased
 decision
@@ -806,7 +799,6 @@ degrees
 delivered
 delivering
 delusion
-dep
 departure
 departures
 deposed
@@ -1263,8 +1255,6 @@ gl
 gloria
 gloucester
 gloucestershire
-goc
-goi
 gordon
 gorge
 gossip
@@ -1331,7 +1321,6 @@ hast
 haste
 hastings
 hatred
-hd
 hebrew
 hem
 henri
@@ -1367,7 +1356,6 @@ herzegovina
 hesitate
 hesitation
 hesse
-het
 himself
 hip
 hire
@@ -1387,7 +1375,6 @@ history
 hit
 hix
 hm
-hoc
 hoffman
 honesty
 honored
@@ -1590,7 +1577,6 @@ kerala
 kernel
 kerr
 kerry
-ket
 kg
 kindergarten
 kirby
@@ -1602,7 +1588,6 @@ kisses
 kissing
 kit
 km
-ko
 koi
 korea
 korean
@@ -1689,7 +1674,6 @@ listings
 lists
 lit
 ll
-loc
 lofty
 logs
 lord
@@ -1957,9 +1941,7 @@ mosquitoes
 moss
 most
 mostly
-mot
 motorway
-muc
 munster
 mural
 murals
@@ -2015,7 +1997,6 @@ necessary
 neighboring
 neighbouring
 nelson
-nen
 nerd
 nero
 nerve
@@ -2035,13 +2016,9 @@ neutron
 neutrons
 newscast
 newscasts
-ng
-nh
 nigeria
 nigerian
-nin
 nixon
-nn
 noise
 noises
 noisy
@@ -2083,8 +2060,6 @@ numbering
 numerous
 nursery
 nut
-nv
-ny
 oasis
 object
 obscure
@@ -2629,7 +2604,6 @@ screens
 screw
 scripts
 sd
-sdt
 sec
 secretaries
 secured
@@ -2798,7 +2772,6 @@ strip
 strips
 strong
 structured
-stt
 stuttering
 successor
 successors
@@ -2906,7 +2879,6 @@ systematic
 systematically
 systemic
 systems
-tac
 tailored
 tap
 target
@@ -2996,7 +2968,6 @@ texts
 textual
 texture
 textures
-th
 thirty
 this
 thompson
@@ -3027,7 +2998,6 @@ thrown
 throws
 thru
 thrust
-ths
 thyself
 tip
 tips
@@ -3036,8 +3006,6 @@ tired
 tires
 tissue
 tissues
-tks
-tn
 tofu
 tom
 tons
@@ -3059,7 +3027,6 @@ tosh
 toss
 tossed
 tosses
-tot
 totalitarian
 toured
 touring
@@ -3120,7 +3087,6 @@ upstairs
 upstream
 uttered
 utterly
-vao
 variability
 variable
 variables
@@ -3306,7 +3272,6 @@ workshops
 world
 worry
 worth
-xai
 xixa
 xm
 xy

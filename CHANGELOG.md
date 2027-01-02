@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Cuối trang **Theo từng app** có lại ba công tắc **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX**: bật thì menu `` ` `` ở mọi app có thêm mục đó để chọn. Vẫn tắt sẵn. (#PRNUM)
+- Cuối trang **Theo từng app** có lại ba công tắc **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX**: bật thì menu `` ` `` ở mọi app có thêm mục đó để chọn. Vẫn tắt sẵn. (#1831)
 
 ### Sửa
 

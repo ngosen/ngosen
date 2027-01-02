@@ -939,19 +939,46 @@ namespace ngosen {
         return isEndsWith(before, oldPreBuffer_) && !isEndsWith(now, oldPreBuffer_) && !isStartsWith(now, before) && !isStartsWith(before, now);
     }
 
+    // A page that redraws its editor after each key reports its text from a key or two earlier. Another field
+    // would rarely hold the text of the last report.
+    bool TypingState::reportShortOfWord(const Surrounding& s) const {
+        if (!hasLastSurrounding_ || s.cursor() != s.anchor())
+            return false;
+        const std::u32string now    = ngosen::utf8::decode(s.text());
+        const std::u32string last   = ngosen::utf8::decode(lastSurroundingText_);
+        const std::u32string before = now.substr(0, s.cursor());
+        const size_t         lastAt = std::min<size_t>(lastSurroundingCursor_, last.size());
+        if (before.compare(0, lastAt, last, 0, lastAt) != 0 || now.substr(before.size()) != last.substr(lastAt))
+            return false;
+        const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
+        for (size_t shown = std::min(word.size(), before.size() + 1) - 1; shown > before.size() - lastAt; --shown) {
+            const size_t start = before.size() - shown;
+            // "ngang" ends as the word "nga" starts.
+            const bool insideWord = start > 0 && isWordChar(before[start - 1]);
+            if (!insideWord && before.compare(start, shown, word, 0, shown) == 0)
+                return true;
+        }
+        return false;
+    }
+
     // A quick switch to another field on the same context comes back like a bounce. The first settled
     // report after it tells which: the same field still has the word before the cursor.
     bool TypingState::lostWordAfterBounce(const Surrounding& s, bool settling) {
         if (!checkWordAfterBounce_ || is_deleting_.load(std::memory_order_acquire) || deferred_commit_.pending || unreportedCommitLength_ > 0)
             return false;
+        // A page can take a letter while focus is away; the next key joins it to the word.
+        noteStrayReport();
         if (reportTrailsFirstWord(s))
             return false;
-        checkWordAfterBounce_ = false;
-        if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor())
+        if (strayStillShown()) {
+            wordAwaitsStray_ = true;
             return false;
-        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
-        const std::u32string before = ngosen::utf8::decode(s.text()).substr(0, s.cursor());
-        return before.size() < word.size() || before.compare(before.size() - word.size(), word.size(), word) != 0;
+        }
+        const bool judges = mode() == ngosen::Mode::Sen && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && !isEndsWith(textBeforeCursor(s), oldPreBuffer_);
+        if (judges && !settling && reportShortOfWord(s))
+            return false;
+        checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        return judges && !settling;
     }
 
     // Univer's input box hands each key to its sheet and empties itself, so an empty report from such a

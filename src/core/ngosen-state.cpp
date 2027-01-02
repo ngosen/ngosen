@@ -1546,6 +1546,15 @@ namespace ngosen {
             fieldBounces_  = 0;
             redrawBounces_ = 0;
         }
+        // The doubt was about a word that has ended since.
+        if (oldPreBuffer_.empty())
+            checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        if (wordAwaitsStray_ && !strayLetter_ && !editInFlight()) {
+            NGOSEN_INFO("A letter the page took can no longer join the word, starting a new one");
+            checkWordAfterBounce_ = wordAwaitsStray_ = false;
+            needEngineReset.store(true, std::memory_order_release);
+            g_mouse_clicked.store(true, std::memory_order_release);
+        }
         // An app may send a key we let through back to us: XIM clients as is, gnome-text-editor at once
         // and marked as repeated; let it through rather than count it twice. Some frontends stamp a held
         // key's repeats with its first second. Our XTEST backspaces share one time, and XIM marks them repeats.

@@ -1842,6 +1842,8 @@ Replace: method=forwarded backspaces wait=none ended=event after 84 ms
 Replace: method=forwarded backspaces wait=none ended=event after 2 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
+Replace: method=forwarded backspaces wait=none ended=event after 28 ms
+Replace: method=forwarded backspaces wait=none ended=event after 84 ms
 Replace: method=forwarded backspaces wait=none ended=event after 61 ms
 Replace: method=forwarded backspaces wait=none ended=event after 33 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
@@ -1853,6 +1855,9 @@ Replace: method=forwarded backspaces wait=none ended=event after 104 ms
 Replace: method=forwarded backspaces wait=none ended=event after 132 ms
 Replace: method=forwarded backspaces wait=none ended=event after 28 ms
 Replace: method=forwarded backspaces wait=none ended=event after 84 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=event after 28 ms
 Replace: method=forwarded backspaces wait=none ended=event after 2 ms
 Replace: method=forwarded backspaces wait=none ended=event after 33 ms
@@ -2979,6 +2984,19 @@ Replace: method=forwarded backspaces wait=none ended=focus lost, text dropped af
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
 Replace: method=forwarded backspaces wait=copy ended=timer after 72 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 200 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms

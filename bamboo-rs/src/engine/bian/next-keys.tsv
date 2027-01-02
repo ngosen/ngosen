@@ -1,5 +1,5 @@
 	d:đ:dncj o:th:odr a:ch:ao_ u:tr:uog_ i:nh:iwgx y:∅:ypr k:kh:klg_ e:ng:enif z:d:zugj f:ph:fair j:gi:ja_ w:qu:wlcs q:k:qdts
-a	i:i:aihs o:o:ao_ u:u:aus v:iê:avns z:â:azts w:ư:awcs c:uyê:acnj a:a:aayj n:ươ:an_ q:ă:aqgr p:ơ:api_ d:ê:ads l:ô:algs b:uô:abs t:uâ:atnr e:e:ae_ h:oa:ahgs g:oă:agcs
+a	i:i:aihs o:o:ao_ u:u:aus v:iê:avns z:â:azts w:ư:awcs c:uyê:acnj a:a:aayj n:ươ:an_ q:ă:aqgr p:ơ:api_ d:ê:ads l:ô:algs b:uô:abs t:uâ:atnr e:e:ae_ h:oa:ahgs g:oă:agcs k:oe:ak_ m:uê:ams y:uy:ayf
 aa	y:y:aayj u:u:aaus o:o:aaof g:ng:aagf m:m:aamj h:nh:aahs n:n:aans i:i:aai_ p:p:aapj t:t:aats c:c:aacs k:ch:aaks
 ab	i:i:abix g:ng:abg_ t:t:abtj n:n:abnf c:c:abcj m:m:abm_
 ac	n:n:acnj t:t:acts
@@ -13,6 +13,7 @@ al	g:ng:algs i:i:alis n:n:aln_ t:t:alts c:c:alcs m:m:alm_ p:p:alpj
 am	h:nh:amhs k:ch:amks
 an	g:ng:ang_ c:c:ancs i:i:anir m:m:anmf p:p:anpj
 ao	n:n:aonj g:ng:aogs c:c:aocj i:i:aois m:m:aomf t:t:aots p:p:aops o:o:aoog_
+aoo	g:ng:aoog_
 ap	i:i:api_ t:t:aptj p:p:apps n:n:apn_ m:m:apm_
 aq	g:ng:aqgr c:c:aqcs n:n:aqns m:m:aqm_ t:t:aqtj p:p:aqps
 at	n:n:atnr
@@ -30,6 +31,7 @@ bi	h:nh:bihf k:ch:biks t:t:bits m:m:bim_ p:p:bipj u:u:biux c:c:bics n:n:binj
 bl	i:i:blis n:n:blns g:ng:blgx t:t:bltj c:c:blcs p:p:blps m:m:blm_
 bn	c:c:bncs m:m:bnms i:i:bnir g:ng:bngs u:u:bnus n:n:bnn_
 bo	g:ng:bogs n:n:bonj c:c:bocj m:m:bom_ p:p:bops t:t:botj i:i:bois o:o:boog_
+boo	g:ng:boog_
 bp	i:i:bpir t:t:bpts m:m:bpm_ n:n:bpn_ p:p:bpps
 bq	g:ng:bqgf t:t:bqts c:c:bqcs n:n:bqns p:p:bqps m:m:bqm_
 bt	g:ng:btg_
@@ -47,6 +49,7 @@ ci	y:y:ciyf h:nh:cih_ k:ch:ciks m:m:cim_ p:p:cipj n:n:cins t:t:cits u:u:ciur
 cl	g:ng:clg_ t:t:clts n:n:cln_ c:c:clcs i:i:clis m:m:clms p:p:clps
 cn	i:i:cnif c:c:cncj g:ng:cngf p:p:cnps m:m:cnmf
 co	n:n:con_ i:i:coi_ g:ng:cog_ c:c:cocs p:p:copj m:m:coms o:o:coocs t:t:cots
+coo	g:ng:coog_ c:c:coocs
 cp	m:m:cpm_ n:n:cpn_ i:i:cpir t:t:cptj
 cq	n:n:cqn_ t:t:cqts p:p:cqpj m:m:cqms g:ng:cqg_ c:c:cqcj
 cu	g:ng:cugx c:c:cucj m:m:cumj p:p:cups i:i:cuis t:t:cuts n:n:cuns
@@ -65,6 +68,7 @@ dl	g:ng:dlgj i:i:dlis c:c:dlcj t:t:dltj n:n:dlnf m:m:dlms p:p:dlps
 dm	h:nh:dmhr
 dn	c:c:dncj g:ng:dngf i:i:dnif m:m:dnmf n:n:dnnf
 do	g:ng:dogs c:c:docj i:i:doif n:n:dons m:m:dom_ o:o:doocj p:p:dopj t:t:dots
+doo	g:ng:doogf c:c:doocj
 dp	i:i:dpif n:n:dpn_ t:t:dptj m:m:dpmf p:p:dpps
 dq	c:c:dqcj t:t:dqtj g:ng:dqg_ n:n:dqns p:p:dqps m:m:dqms k:ch:dqks
 du	g:ng:dugs c:c:ducs i:i:duif n:n:dun_ t:t:duts p:p:dups m:m:dums
@@ -72,7 +76,7 @@ dv	u:u:dvuf m:m:dvmr n:n:dvnj p:p:dvpj c:c:dvcs t:t:dvtj g:ng:dvg_
 dw	g:ng:dwgs c:c:dwcs t:t:dwts
 dy	h:nh:dyhf
 dz	u:u:dzuf y:y:dzy_ t:t:dzts m:m:dzm_ p:p:dzpj g:ng:dzgs n:n:dznf
-e	n:ươ:enif a:a:eayf h:oa:ehif v:iê:evpj c:uyê:ecn_ i:i:eix l:ô:elif w:ư:ewx d:ê:edj e:e:ee_ o:o:eocj u:u:eur z:â:ezn_ b:uô:ebnf q:ă:eqns p:ơ:epf y:uy:ey_ g:oă:egcj
+e	n:ươ:enif a:a:eayf h:oa:ehif v:iê:evpj c:uyê:ecn_ i:i:eix l:ô:elif w:ư:ewx d:ê:edj e:e:ee_ o:o:eocj u:u:eur z:â:ezn_ b:uô:ebnf q:ă:eqns p:ơ:epf y:uy:ey_ g:oă:egcj k:oe:ek_ m:uê:em_ t:uâ:ety_
 ea	y:y:eayf i:i:eaif h:nh:eahf g:ng:eag_ n:n:eanf c:c:eacj o:o:eaoj k:ch:eakj t:t:eatj m:m:eamf p:p:eaps u:u:eau_
 eb	n:n:ebnf i:i:ebij
 ec	n:n:ecn_ t:t:ectj
@@ -103,6 +107,7 @@ fi	m:m:fim_ h:nh:fihf k:ch:fiks n:n:fin_ p:p:fips t:t:fits u:u:fiu_
 fl	i:i:flis g:ng:flg_ n:n:flnf c:c:flcs t:t:flts m:m:flmf p:p:flps
 fn	g:ng:fng_ c:c:fncs t:t:fntj n:n:fnns
 fo	g:ng:fogf m:m:fomr c:c:focs i:i:foi_ n:n:fonf o:o:foocs t:t:fotj
+foo	c:c:foocs
 fp	i:i:fpi_ t:t:fpts c:c:fpcs n:n:fpn_
 fq	g:ng:fqgr t:t:fqts c:c:fqcs m:m:fqm_ n:n:fqn_ p:p:fqps
 fu	c:c:fucj t:t:futs g:ng:fugj n:n:fun_ i:i:fuir m:m:fum_ p:p:fupj
@@ -118,13 +123,14 @@ gi	m:m:gim_ t:t:gitj
 gl	m:m:glmf c:c:glcs i:i:glis p:p:glpj g:ng:glgf n:n:gln_ t:t:gltj
 gn	g:ng:gng_ m:m:gnm_
 go	i:i:goij p:p:gops n:n:gonj c:c:gocs t:t:gots m:m:gom_ g:ng:gogj o:o:googf
+goo	g:ng:googf
 gp	i:i:gpij m:m:gpms n:n:gpnj t:t:gpts
 gq	p:p:gqpj g:ng:gqgs n:n:gqns t:t:gqts m:m:gqmj c:c:gqcj
 gu	i:i:guix c:c:gucj t:t:guts n:n:gunf
 gv	c:c:gvcs n:n:gvnf
 gw	i:i:gwir g:ng:gwgf
 gz	n:n:gznf y:y:gzy_ p:p:gzps t:t:gztj u:u:gzus m:m:gzmf c:c:gzcs g:ng:gzgr
-h	a:a:hai_ o:o:hoj v:iê:hvnj l:ô:hlij h:oa:hh_ p:ơ:hpn_ i:i:hihf d:ê:hdj n:ươ:hngs q:ă:hqns g:oă:hgcj z:â:hzuj w:ư:hwux c:uyê:hcnj u:u:huts y:uy:hy_ e:e:hef t:uâ:htns
+h	a:a:hai_ o:o:hoj v:iê:hvnj l:ô:hlij h:oa:hh_ p:ơ:hpn_ i:i:hihf d:ê:hdj n:ươ:hngs q:ă:hqns g:oă:hgcj z:â:hzuj w:ư:hwux c:uyê:hcnj u:u:huts y:uy:hy_ e:e:hef t:uâ:htns m:uê:hms b:uô:hbgs k:oe:hk_
 ha	i:i:hai_ g:ng:hagf y:y:hay_ h:nh:hahf n:n:hanj t:t:hats m:m:hamf o:o:haor k:ch:hakj c:c:hacj p:p:hapj u:u:hauf
 hb	g:ng:hbgs i:i:hbif
 hc	n:n:hcnj t:t:hcts h:nh:hch_
@@ -138,6 +144,7 @@ hl	i:i:hlij n:n:hln_ g:ng:hlgf m:m:hlm_ p:p:hlpj t:t:hlts c:c:hlcs
 hm	h:nh:hmh_ k:ch:hmks
 hn	g:ng:hngs c:c:hncs u:u:hnu_ i:i:hni_ m:m:hnms n:n:hnnf o:o:hno_
 ho	c:c:hocj i:i:hoir g:ng:hogr p:p:hopj n:n:honf t:t:hots m:m:homf o:o:hoocs
+hoo	c:c:hoocs
 hp	n:n:hpn_ p:p:hppj i:i:hpi_ t:t:hpts m:m:hpm_
 hq	n:n:hqns g:ng:hqgf c:c:hqcs t:t:hqts m:m:hqm_
 ht	n:n:htns y:y:htyf
@@ -146,7 +153,7 @@ hv	n:n:hvnj u:u:hvuj p:p:hvpj m:m:hvmr g:ng:hvg_ t:t:hvtj
 hw	u:u:hwux g:ng:hwg_ c:c:hwcs m:m:hwmf i:i:hwir n:n:hwnr
 hy	h:nh:hyh_ k:ch:hyks t:t:hyts
 hz	u:u:hzuj p:p:hzps n:n:hznj m:m:hzm_ t:t:hzts g:ng:hzgx c:c:hzcs y:y:hzy_
-i	w:ư:iwgx z:â:izts a:a:iaf v:iê:ivuf i:i:iinf o:o:ior e:e:ies p:ơ:ips q:ă:iqmf u:u:iu_ n:ươ:incj d:ê:idnj l:ô:ilm_ t:uâ:itnj b:uô:ibmj c:uyê:icnx m:uê:ims h:oa:ihgs
+i	w:ư:iwgx z:â:izts a:a:iaf v:iê:ivuf i:i:iinf o:o:ior e:e:ies p:ơ:ips q:ă:iqmf u:u:iu_ n:ươ:incj d:ê:idnj l:ô:ilm_ t:uâ:itnj b:uô:ibmj c:uyê:icnx m:uê:ims h:oa:ihgs k:oe:iknr g:oă:iggf y:uy:iy_
 ia	u:u:iau_ c:c:iacj h:nh:iah_ y:y:iayr n:n:ianx g:ng:iagf t:t:iatj m:m:iam_ i:i:iai_ o:o:iaof p:p:iaps k:ch:iaks
 ib	m:m:ibmj c:c:ibcs
 ic	n:n:icnx
@@ -160,6 +167,7 @@ il	m:m:ilm_ t:t:ilts i:i:ilif n:n:ilnj g:ng:ilg_
 im	k:ch:imks
 in	g:ng:ingj c:c:incj n:n:inns
 io	m:m:ioms c:c:iocs n:n:ionj i:i:ioi_ t:t:iots g:ng:iog_ o:o:ioogs p:p:iops
+ioo	g:ng:ioogs
 ip	n:n:ipn_ t:t:ipts i:i:ipi_ m:m:ipm_ p:p:ipps
 iq	m:m:iqmf c:c:iqcs n:n:iqns t:t:iqtj g:ng:iqg_ p:p:iqps
 it	n:n:itnj y:y:ityr
@@ -178,12 +186,13 @@ ji	n:n:jinf k:ch:jiks m:m:jim_ u:u:jiux
 jl	g:ng:jlgs c:c:jlcs i:i:jlis n:n:jln_ p:p:jlpj
 jn	g:ng:jngf
 jo	g:ng:jogj i:i:joir t:t:jotj n:n:jonf c:c:jocs o:o:joocs p:p:jops
+joo	c:c:joocs
 jp	i:i:jpis n:n:jpnx
 jq	t:t:jqtj c:c:jqcj g:ng:jqg_ m:m:jqm_ n:n:jqns
 ju	p:p:jups c:c:jucj m:m:jumf n:n:jun_ g:ng:jugf i:i:juis t:t:jutj
 jw	t:t:jwtj
 jz	y:y:jzys c:c:jzcs n:n:jznj t:t:jztj u:u:jzus m:m:jzms p:p:jzps
-k	l:ô:klg_ a:a:kaor i:i:ki_ h:oa:kh_ u:u:ku_ o:o:kos v:iê:kvns q:ă:kqcs z:â:kzur p:ơ:kpir c:uyê:kcns e:e:kex b:uô:kbn_ t:uâ:ktnr w:ư:kws d:ê:kd_ n:ươ:kng_ k:oe:kk_
+k	l:ô:klg_ a:a:kaor i:i:ki_ h:oa:kh_ u:u:ku_ o:o:kos v:iê:kvns q:ă:kqcs z:â:kzur p:ơ:kpir c:uyê:kcns e:e:kex b:uô:kbn_ t:uâ:ktnr w:ư:kws d:ê:kd_ n:ươ:kng_ k:oe:kk_ m:uê:km_ y:uy:kyur g:oă:kgns
 ka	o:o:kaor c:c:kacs k:ch:kaks i:i:kai_ g:ng:kags m:m:kams h:nh:kahs n:n:kans t:t:kats y:y:kay_ p:p:kaps u:u:kau_
 kb	n:n:kbn_ g:ng:kbg_ i:i:kbir
 kc	n:n:kcns t:t:kcts
@@ -205,7 +214,7 @@ kv	n:n:kvns u:u:kvu_ m:m:kvm_ p:p:kvps t:t:kvts g:ng:kvg_
 kw	g:ng:kwgj u:u:kwus c:c:kwcj m:m:kwm_
 ky	h:nh:kyh_ u:u:kyur p:p:kyps
 kz	u:u:kzur n:n:kznr m:m:kzm_ t:t:kzts c:c:kzcs g:ng:kzgs p:p:kzps y:y:kzy_
-l	a:a:laf h:oa:lhif z:â:lznf v:iê:lvn_ i:i:liys d:ê:ldn_ p:ơ:lpns n:ươ:lngj w:ư:lwcj u:u:lucs o:o:logf l:ô:llj q:ă:lqms t:uâ:lttj b:uô:lbn_ e:e:lex c:uyê:lcnj k:oe:lkts
+l	a:a:laf h:oa:lhif z:â:lznf v:iê:lvn_ i:i:liys d:ê:ldn_ p:ơ:lpns n:ươ:lngj w:ư:lwcj u:u:lucs o:o:logf l:ô:llj q:ă:lqms t:uâ:lttj b:uô:lbn_ e:e:lex c:uyê:lcnj k:oe:lkts y:uy:lyx g:oă:lgcs m:uê:lmh_
 la	i:i:laij m:m:lamf h:nh:lahx n:n:lan_ o:o:laox g:ng:lagf c:c:lacj t:t:lats p:p:lapj u:u:lau_ y:y:lay_ k:ch:laks
 lb	n:n:lbn_ g:ng:lbgf c:c:lbcj m:m:lbm_ t:t:lbts
 lc	n:n:lcnj
@@ -219,6 +228,7 @@ ll	i:i:llix g:ng:llg_ c:c:llcj n:n:llnj t:t:lltj p:p:llps m:m:llm_
 lm	h:nh:lmh_
 ln	g:ng:lngj t:t:lntj i:i:lnis c:c:lncj n:n:lnnj m:m:lnmf p:p:lnps
 lo	g:ng:logf c:c:locj t:t:lotj i:i:loix m:m:lomx n:n:lon_ o:o:loog_ p:p:lops
+loo	g:ng:loog_
 lp	n:n:lpns i:i:lpif p:p:lpps g:ng:lpg_ m:m:lpm_ t:t:lpts
 lq	g:ng:lqg_ m:m:lqms p:p:lqps n:n:lqn_ c:c:lqcs k:ch:lqks t:t:lqtj
 lt	n:n:ltnj t:t:lttj
@@ -237,6 +247,7 @@ mi	h:nh:mihf y:y:miyx m:m:mimr n:n:minj t:t:mits k:ch:mikj p:p:mips u:u:miu_
 ml	t:t:mltj i:i:mlix n:n:mln_ g:ng:mlgj c:c:mlcj m:m:mlmf p:p:mlps
 mn	i:i:mnif n:n:mnnj t:t:mntj g:ng:mngf p:p:mnps u:u:mnux
 mo	i:i:moij g:ng:mog_ n:n:mons c:c:mocj m:m:mom_ t:t:motj o:o:moocs p:p:mops
+moo	g:ng:moog_ c:c:moocs
 mp	i:i:mpis n:n:mpn_ m:m:mpms t:t:mptj
 mq	t:t:mqtj c:c:mqcj n:n:mqns g:ng:mqg_ m:m:mqms
 mu	c:c:mucj i:i:muix n:n:munj t:t:muts g:ng:mugf m:m:mums p:p:mups
@@ -253,13 +264,14 @@ ni	h:nh:nih_ t:t:nits u:u:niu_ n:n:nins k:ch:niks
 nl	i:i:nlij g:ng:nlg_ p:p:nlpj t:t:nlts n:n:nln_ m:m:nlm_ c:c:nlcs
 nn	c:c:nncs g:ng:nng_ u:u:nnus i:i:nni_ m:m:nnmf p:p:nnpj
 no	i:i:nois g:ng:nogs n:n:non_ c:c:nocs m:m:nom_ o:o:noog_ p:p:nops t:t:nots
+noo	g:ng:noog_
 np	i:i:npi_ t:t:npts m:m:npm_ p:p:npps
 nq	m:m:nqm_ g:ng:nqg_ p:p:nqps c:c:nqcj n:n:nqn_ t:t:nqts
 nu	i:i:nuis t:t:nuts g:ng:nug_ m:m:nums p:p:nups c:c:nucs n:n:nunf
 nv	m:m:nvmj n:n:nvn_ g:ng:nvgf u:u:nvuj t:t:nvts p:p:nvps
 nw	t:t:nwts c:c:nwcs g:ng:nwgs u:u:nwux
 nz	g:ng:nzg_ u:u:nzus m:m:nzms y:y:nzyf p:p:nzps c:c:nzcs n:n:nznf t:t:nzts
-o	a:a:oahf d:ê:odr i:i:oif z:â:ozys w:ư:owcj l:ô:olg_ e:e:oeo_ n:ươ:ongf v:iê:ovts u:u:our p:ơ:opif b:uô:obcj q:ă:oqgs t:uâ:ottj h:oa:ohij c:uyê:octs o:o:ooj m:uê:om_
+o	a:a:oahf d:ê:odr i:i:oif z:â:ozys w:ư:owcj l:ô:olg_ e:e:oeo_ n:ươ:ongf v:iê:ovts u:u:our p:ơ:opif b:uô:obcj q:ă:oqgs t:uâ:ottj h:oa:ohij c:uyê:octs o:o:ooj m:uê:om_ y:uy:oyr g:oă:oggs
 oa	h:nh:oahf g:ng:oags m:m:oam_ i:i:oais y:y:oay_ o:o:oaor k:ch:oakj c:c:oacs n:n:oan_ p:p:oaps u:u:oau_ t:t:oats
 ob	c:c:obcj n:n:obn_ t:t:obtj g:ng:obg_ m:m:obmj
 oc	t:t:octs n:n:ocnf
@@ -271,6 +283,7 @@ oi	k:ch:oiks t:t:oitj h:nh:oihj m:m:oims n:n:oinf u:u:oiur y:y:oiy_ c:c:oics p:p
 ol	g:ng:olg_ i:i:oli_ n:n:oln_ t:t:olts c:c:olcs m:m:olm_ p:p:olpj
 on	g:ng:ongf c:c:oncs o:o:onor m:m:onms n:n:onnf t:t:onts
 oo	i:i:oois n:n:oon_ c:c:oocs g:ng:oog_ m:m:oomr t:t:oots o:o:ooogf p:p:oops
+ooo	g:ng:ooogf
 op	i:i:opif m:m:opm_ t:t:opts n:n:opn_
 oq	g:ng:oqgs m:m:oqm_ c:c:oqcs t:t:oqts n:n:oqnf p:p:oqps
 ot	t:t:ottj n:n:otnj
@@ -286,6 +299,7 @@ pe	k:ch:peks o:o:peos t:t:pets
 pi	n:n:pin_ g:ng:pig_ h:nh:pihr p:p:pips t:t:pits
 pl	k:ch:plks n:n:pln_ t:t:plts
 po	o:o:poocj
+poo	g:ng:poogj c:c:poocj
 pp	g:ng:ppg_
 pq	c:c:pqcs g:ng:pqg_ k:ch:pqks m:m:pqm_ n:n:pqnf p:p:pqps t:t:pqts
 pu	g:ng:pugs m:m:pums n:n:punf t:t:puts
@@ -311,6 +325,7 @@ rk	n:n:rknf t:t:rktj
 rl	i:i:rlif g:ng:rlgj t:t:rlts n:n:rlnj c:c:rlcs k:ch:rlks m:m:rlm_ p:p:rlps
 rn	u:u:rnuj i:i:rnix c:c:rncs g:ng:rng_ m:m:rnmf t:t:rntj n:n:rnns
 ro	g:ng:rog_ i:i:roi_ n:n:ron_ t:t:rots m:m:romf c:c:rocs o:o:roog_ p:p:rops
+roo	g:ng:roog_
 rp	i:i:rpif t:t:rpts m:m:rpm_ n:n:rpnj p:p:rpps
 rq	g:ng:rqgf n:n:rqns c:c:rqcs m:m:rqm_ p:p:rqps t:t:rqts
 ru	t:t:ruts g:ng:rug_ n:n:run_ i:i:ruir c:c:rucs m:m:rum_ p:p:rups
@@ -318,7 +333,7 @@ rv	g:ng:rvg_ t:t:rvts c:c:rvcs m:m:rvmf p:p:rvpj u:u:rvu_
 rw	g:ng:rwgf c:c:rwcj t:t:rwts
 ry	h:nh:ryhf
 rz	t:t:rzts p:p:rzpj m:m:rzmf y:y:rzyr u:u:rzu_ n:n:rznf
-s	a:a:sau_ w:ư:swj l:ô:sls e:e:sex i:i:sih_ p:ơ:spr o:o:so_ q:ă:sqcs z:â:szn_ u:u:sug_ n:ươ:snr y:uy:sy_ b:uô:sbts h:oa:shts v:iê:svu_ t:uâ:stts d:ê:sdps c:uyê:scnx
+s	a:a:sau_ w:ư:swj l:ô:sls e:e:sex i:i:sih_ p:ơ:spr o:o:so_ q:ă:sqcs z:â:szn_ u:u:sug_ n:ươ:snr y:uy:sy_ b:uô:sbts h:oa:shts v:iê:svu_ t:uâ:stts d:ê:sdps c:uyê:scnx k:oe:sk_ m:uê:sm_
 sa	u:u:sau_ o:o:sao_ n:n:sanr g:ng:sags k:ch:saks t:t:sats i:i:sai_ h:nh:sahs y:y:say_ c:c:sacj p:p:saps m:m:sam_
 sb	t:t:sbts i:i:sbis g:ng:sbg_ n:n:sbn_
 sc	n:n:scnx
@@ -330,6 +345,7 @@ sk	n:n:sknf t:t:sktj
 sl	g:ng:slgs t:t:slts i:i:sli_ c:c:slcs n:n:slnf p:p:slps
 sn	g:ng:sngs n:n:snnf i:i:snir t:t:snts
 so	g:ng:sog_ c:c:socs i:i:soi_ t:t:sots n:n:son_ m:m:somf o:o:soocs p:p:sopj
+soo	g:ng:soog_ c:c:soocs
 sp	n:n:spn_ m:m:spms i:i:spij t:t:spts
 sq	c:c:sqcs n:n:sqnx p:p:sqps t:t:sqts m:m:sqms g:ng:sqg_ k:ch:sqks
 st	t:t:stts
@@ -338,7 +354,7 @@ sv	u:u:svu_ t:t:svts g:ng:svg_ m:m:svm_ n:n:svn_
 sw	c:c:swcs g:ng:swgf u:u:swu_ t:t:swts n:n:swnf
 sy	t:t:syts
 sz	n:n:szn_ u:u:szu_ m:m:szm_ p:p:szpj y:y:szys t:t:szts
-t	a:a:taij i:i:tihs v:iê:tvn_ w:ư:twf l:ô:tli_ z:â:tzm_ n:ươ:tng_ d:ê:tdn_ u:u:tucj p:ơ:tpis h:oa:thnf q:ă:tqg_ c:uyê:tcns o:o:to_ y:uy:ty_ b:uô:tbir t:uâ:ttnf e:e:tes
+t	a:a:taij i:i:tihs v:iê:tvn_ w:ư:twf l:ô:tli_ z:â:tzm_ n:ươ:tng_ d:ê:tdn_ u:u:tucj p:ơ:tpis h:oa:thnf q:ă:tqg_ c:uyê:tcns o:o:to_ y:uy:ty_ b:uô:tbir t:uâ:ttnf e:e:tes m:uê:tmj k:oe:tk_ g:oă:tgts
 ta	i:i:taij o:o:taoj y:y:tay_ c:c:tacs u:u:tauf m:m:tam_ n:n:tan_ g:ng:tagf p:p:tapj k:ch:taks t:t:tats h:nh:tahs
 tb	i:i:tbir g:ng:tbg_ n:n:tbn_ t:t:tbts c:c:tbcj
 tc	n:n:tcns t:t:tctj
@@ -352,6 +368,7 @@ tl	i:i:tli_ g:ng:tlgr t:t:tlts n:n:tln_ c:c:tlcj m:m:tlm_ p:p:tlps
 tm	h:nh:tmhf k:ch:tmks
 tn	g:ng:tng_ i:i:tni_ c:c:tncs m:m:tnm_ p:p:tnps t:t:tnts
 to	c:c:tocs m:m:toms i:i:toir g:ng:togf n:n:ton_ t:t:tots o:o:toog_ p:p:tops
+too	g:ng:toog_
 tp	i:i:tpis m:m:tpmr n:n:tpnj p:p:tpps
 tq	g:ng:tqg_ c:c:tqcs t:t:tqts m:m:tqms n:n:tqn_ p:p:tqps
 tt	n:n:ttnf t:t:ttts y:y:ttyf
@@ -360,7 +377,7 @@ tv	n:n:tvn_ u:u:tvur p:p:tvps g:ng:tvgs t:t:tvts m:m:tvmf c:c:tvcs
 tw	g:ng:twgf c:c:twcs u:u:twuj
 ty	p:p:typs h:nh:tyh_ n:n:tyn_ t:t:tyts
 tz	m:m:tzm_ n:n:tzns p:p:tzpj y:y:tzy_ t:t:tzts g:ng:tzgf u:u:tzus c:c:tzcs
-u	o:o:uog_ a:a:uag_ n:ươ:uncs i:i:uihf d:ê:udn_ u:u:uug_ p:ơ:upr z:â:uznj v:iê:uvnr w:ư:uwcj c:uyê:ucnf l:ô:ulg_ e:e:uer q:ă:uqgs y:uy:uy_ b:uô:ubgf t:uâ:utts h:oa:uhf
+u	o:o:uog_ a:a:uag_ n:ươ:uncs i:i:uihf d:ê:udn_ u:u:uug_ p:ơ:upr z:â:uznj v:iê:uvnr w:ư:uwcj c:uyê:ucnf l:ô:ulg_ e:e:uer q:ă:uqgs y:uy:uy_ b:uô:ubgf t:uâ:utts h:oa:uhf k:oe:uks
 ua	g:ng:uag_ i:i:uais h:nh:uah_ o:o:uao_ k:ch:uaks n:n:uanf m:m:uamj c:c:uacs t:t:uats u:u:uau_ p:p:uaps y:y:uayf
 ub	g:ng:ubgf i:i:ubif t:t:ubtj
 uc	n:n:ucnf
@@ -370,6 +387,7 @@ ui	h:nh:uihf k:ch:uiks u:u:uiuf t:t:uits
 ul	g:ng:ulg_ n:n:ulns i:i:uli_ m:m:ulmj c:c:ulcs t:t:ults
 un	g:ng:ungf c:c:uncs t:t:untj i:i:uni_ n:n:unnf
 uo	g:ng:uog_ n:n:uonf i:i:uois c:c:uocs t:t:uots m:m:uomf o:o:uoocs
+uoo	c:c:uoocs
 up	i:i:upif n:n:upn_ t:t:upts
 uq	g:ng:uqgs m:m:uqm_ c:c:uqcs n:n:uqn_ t:t:uqtj
 ut	t:t:utts n:n:utn_
@@ -387,6 +405,7 @@ vi	h:nh:vihx t:t:vitj y:y:viy_ n:n:vin_ u:u:vius k:ch:viks m:m:vimj
 vl	n:n:vlns i:i:vlij g:ng:vlgf c:c:vlcs
 vn	g:ng:vng_ t:t:vntj n:n:vnnf c:c:vncj
 vo	g:ng:vogf i:i:voi_ n:n:von_ c:c:vocs m:m:vomf t:t:votj o:o:voocj p:p:vopj
+voo	c:c:voocj
 vp	i:i:vpis t:t:vptj n:n:vpnf
 vq	n:n:vqn_ g:ng:vqgs t:t:vqtj c:c:vqcs m:m:vqmf
 vu	g:ng:vugf i:i:vui_ n:n:vunj t:t:vuts c:c:vucj
@@ -404,7 +423,7 @@ wq	g:ng:wqg_ c:c:wqcs n:n:wqns m:m:wqm_ p:p:wqps t:t:wqts
 wv	n:n:wvnf t:t:wvts
 wy	h:nh:wyhs n:n:wyn_ t:t:wyts u:u:wyus
 wz	n:n:wzn_ y:y:wzys t:t:wztj g:ng:wzgf c:c:wzcs
-x	a:a:xax e:e:xem_ t:uâ:xtts i:i:xin_ z:â:xzy_ b:uô:xbgs u:u:xug_ w:ư:xwr o:o:xog_ n:ươ:xng_ d:ê:xdps l:ô:xl_ c:uyê:xcn_ h:oa:xhy_ q:ă:xqg_ v:iê:xvn_ p:ơ:xp_ g:oă:xgns
+x	a:a:xax e:e:xem_ t:uâ:xtts i:i:xin_ z:â:xzy_ b:uô:xbgs u:u:xug_ w:ư:xwr o:o:xog_ n:ươ:xng_ d:ê:xdps l:ô:xl_ c:uyê:xcn_ h:oa:xhy_ q:ă:xqg_ v:iê:xvn_ p:ơ:xp_ g:oă:xgns k:oe:xkf y:uy:xyts m:uê:xm_
 xa	c:c:xacs y:y:xayr h:nh:xah_ o:o:xaor i:i:xaif m:m:xams k:ch:xaks n:n:xans t:t:xats g:ng:xag_ p:p:xaps u:u:xauf
 xb	g:ng:xbgs i:i:xbi_ m:m:xbmj
 xc	n:n:xcn_ t:t:xcts
@@ -418,6 +437,7 @@ xl	g:ng:xlg_ i:i:xli_ n:n:xlnj c:c:xlcs m:m:xlmr p:p:xlps t:t:xlts
 xm	h:nh:xmhf k:ch:xmkj
 xn	g:ng:xng_ c:c:xncs t:t:xnts
 xo	g:ng:xog_ m:m:xoms t:t:xots c:c:xocs i:i:xois n:n:xon_ o:o:xoog_ p:p:xopj
+xoo	g:ng:xoog_
 xp	i:i:xpi_ m:m:xpmf n:n:xpns t:t:xpts
 xq	g:ng:xqg_ m:m:xqm_ n:n:xqns c:c:xqcs t:t:xqts p:p:xqps
 xt	t:t:xtts n:n:xtn_
@@ -426,7 +446,7 @@ xv	n:n:xvn_ m:m:xvm_ t:t:xvts c:c:xvcs g:ng:xvg_ u:u:xvu_
 xw	g:ng:xwgs c:c:xwcs
 xy	h:nh:xyhf k:ch:xykj t:t:xyts
 xz	y:y:xzy_ u:u:xzus m:m:xzm_ p:p:xzps c:c:xzcs n:n:xzns
-y	a:a:yah_ p:ơ:ypr l:ô:ylg_ i:i:yis e:e:yem_ z:â:yzys v:iê:yvu_ w:ư:ywgs q:ă:yqn_ u:u:yu_ n:ươ:yncs b:uô:ybgs o:o:yo_ y:uy:yy_ h:oa:yhns d:ê:ydm_ c:uyê:ycn_ t:uâ:ytts
+y	a:a:yah_ p:ơ:ypr l:ô:ylg_ i:i:yis e:e:yem_ z:â:yzys v:iê:yvu_ w:ư:ywgs q:ă:yqn_ u:u:yu_ n:ươ:yncs b:uô:ybgs o:o:yo_ y:uy:yy_ h:oa:yhns d:ê:ydm_ c:uyê:ycn_ t:uâ:ytts m:uê:yms g:oă:ygcs k:oe:yk_
 ya	h:nh:yah_ n:n:yan_ i:i:yai_ o:o:yaos p:p:yaps m:m:yams c:c:yacs t:t:yats g:ng:yag_ k:ch:yaks u:u:yau_ y:y:yays
 yb	g:ng:ybgs n:n:ybns m:m:ybm_ t:t:ybtj
 yc	n:n:ycn_
@@ -438,6 +458,7 @@ yi	t:t:yits n:n:yin_ i:i:yii_ k:ch:yiks m:m:yim_ h:nh:yih_ c:c:yics p:p:yips u:u
 yl	g:ng:ylg_ n:n:ylnr m:m:ylm_ c:c:ylcs i:i:yli_ p:p:ylps t:t:ylts
 yn	c:c:yncs g:ng:yng_ t:t:ynts p:p:ynps m:m:ynm_ i:i:yni_ n:n:ynn_ u:u:ynu_
 yo	g:ng:yog_ c:c:yocs i:i:yoi_ m:m:yom_ n:n:yons o:o:yoog_ p:p:yops t:t:yots
+yoo	g:ng:yoog_
 yp	n:n:ypn_ i:i:ypi_ t:t:ypts m:m:ypm_ p:p:ypps
 yq	n:n:yqn_ g:ng:yqg_ t:t:yqts c:c:yqcs m:m:yqm_ p:p:yqps
 yt	t:t:ytts n:n:ytnr y:y:yty_
@@ -446,7 +467,7 @@ yv	u:u:yvu_ n:n:yvn_ m:m:yvms t:t:yvts g:ng:yvg_
 yw	g:ng:ywgs u:u:ywu_ c:c:ywcs m:m:ywmf i:i:ywi_ n:n:ywn_ t:t:ywts
 yy	h:nh:yyhf k:ch:yykj
 yz	m:m:yzm_ y:y:yzys n:n:yzns u:u:yzu_ p:p:yzps t:t:yzts c:c:yzcs g:ng:yzg_
-z	u:u:zugj a:a:zah_ z:â:zzn_ o:o:zo_ n:ươ:znis v:iê:zvnx i:i:zikj w:ư:zwj d:ê:zdx h:oa:zhh_ e:e:ze_ y:uy:zy_ l:ô:zlcs c:uyê:zcn_ q:ă:zqmj p:ơ:zpr m:uê:zmj b:uô:zbix
+z	u:u:zugj a:a:zah_ z:â:zzn_ o:o:zo_ n:ươ:znis v:iê:zvnx i:i:zikj w:ư:zwj d:ê:zdx h:oa:zhh_ e:e:ze_ y:uy:zy_ l:ô:zlcs c:uyê:zcn_ q:ă:zqmj p:ơ:zpr m:uê:zmj b:uô:zbix t:uâ:ztnx
 za	h:nh:zah_ g:ng:zagj i:i:zaif y:y:zayj m:m:zams n:n:zanf o:o:zao_ t:t:zatj c:c:zacs k:ch:zaks u:u:zaus
 zb	i:i:zbix c:c:zbcj n:n:zbn_
 zc	n:n:zcn_ t:t:zctj

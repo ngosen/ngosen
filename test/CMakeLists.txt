@@ -118,6 +118,8 @@ add_ngosen_headless_test(one_name_per_app one-name-per-app.cpp "integration;appr
 add_ngosen_headless_test(mode_menu_keys mode-menu-keys.cpp "integration;apprule")
 # Checks on the real clock that a menu left alone stays open.
 set_tests_properties(mode_menu_keys PROPERTIES TIMEOUT 60)
+add_ngosen_headless_test(mode_menu_program mode-menu-program.cpp "integration;terminal")
+target_link_libraries(mode_menu_program PRIVATE util)
 add_ngosen_headless_test(toggle_key toggle-key.cpp "integration;apprule")
 add_ngosen_headless_test(toggle_scope toggle-scope.cpp "integration;apprule")
 add_ngosen_headless_test(hidden_input hidden-input.cpp "integration;terminal")

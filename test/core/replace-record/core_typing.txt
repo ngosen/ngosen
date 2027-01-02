@@ -523,6 +523,10 @@ Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 15 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 15 ms
 Replace: method=del wait=none ended=committed after 0 ms
@@ -535,7 +539,7 @@ Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
-Replace: method=forwarded backspaces wait=copy ended=event after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
 Replace: method=forwarded backspaces wait=none ended=event after 30 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -720,7 +724,7 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=forwarded backspaces wait=copy ended=event after 28 ms
+Replace: method=surrounding wait=copy ended=committed after 13 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 50 ms
@@ -728,7 +732,7 @@ Replace: method=forwarded backspaces wait=none ended=timeout after 50 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
-Replace: method=forwarded backspaces wait=copy ended=event after 28 ms
+Replace: method=surrounding wait=copy ended=committed after 13 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -827,6 +831,498 @@ Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 30 ms
+Replace: method=surrounding wait=copy ended=committed after 62 ms
+Replace: method=surrounding wait=copy ended=committed after 62 ms
+Replace: method=surrounding wait=copy ended=committed after 30 ms
+Replace: method=surrounding wait=copy ended=committed after 30 ms
+Replace: method=surrounding wait=copy ended=committed after 62 ms
+Replace: method=surrounding wait=copy ended=committed after 30 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 36 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 4 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 6 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 108 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 82 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 42 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 82 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 82 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 82 ms
+Replace: method=surrounding wait=copy ended=committed after 4 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 92 ms
+Replace: method=surrounding wait=copy ended=committed after 74 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 54 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 72 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 54 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 68 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 62 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 72 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 54 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 68 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 72 ms
+Replace: method=surrounding wait=copy ended=committed after 34 ms
+Replace: method=surrounding wait=copy ended=committed after 56 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 50 ms
+Replace: method=surrounding wait=copy ended=committed after 20 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 112 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 112 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 86 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=copy ended=committed after 112 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 80 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 202 ms
+Replace: method=surrounding wait=copy ended=committed after 144 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 154 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 154 ms
+Replace: method=surrounding wait=copy ended=committed after 176 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 132 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 202 ms
+Replace: method=surrounding wait=copy ended=committed after 82 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 142 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 154 ms
+Replace: method=surrounding wait=copy ended=committed after 176 ms
+Replace: method=surrounding wait=copy ended=committed after 122 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 142 ms
+Replace: method=surrounding wait=copy ended=committed after 44 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=copy ended=committed after 2 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -1193,7 +1689,7 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=copy ended=committed after 350 ms
-Replace: method=forwarded backspaces wait=copy ended=timeout after 410 ms
+Replace: method=surrounding wait=copy ended=committed after 395 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -1838,6 +2334,8 @@ Replace: method=forwarded backspaces wait=none ended=event after 84 ms
 Replace: method=forwarded backspaces wait=none ended=event after 2 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
+Replace: method=forwarded backspaces wait=none ended=event after 28 ms
+Replace: method=forwarded backspaces wait=none ended=event after 84 ms
 Replace: method=forwarded backspaces wait=none ended=event after 61 ms
 Replace: method=forwarded backspaces wait=none ended=event after 33 ms
 Replace: method=forwarded backspaces wait=none ended=event after 56 ms
@@ -1849,6 +2347,9 @@ Replace: method=forwarded backspaces wait=none ended=event after 104 ms
 Replace: method=forwarded backspaces wait=none ended=event after 132 ms
 Replace: method=forwarded backspaces wait=none ended=event after 28 ms
 Replace: method=forwarded backspaces wait=none ended=event after 84 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=event after 28 ms
 Replace: method=forwarded backspaces wait=none ended=event after 2 ms
 Replace: method=forwarded backspaces wait=none ended=event after 33 ms
@@ -2565,6 +3066,7 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 4 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 4 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 20 ms
@@ -2668,6 +3170,9 @@ Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=del wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=del wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
@@ -2913,6 +3418,19 @@ Replace: method=system backspaces wait=none ended=timer after 51 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timeout after 50 ms
 Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
@@ -2953,11 +3471,24 @@ Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
 Replace: method=none wait=copy ended=focus lost, text dropped after 200 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
-Replace: method=forwarded backspaces wait=copy ended=timer after 72 ms
+Replace: method=surrounding wait=copy ended=committed after 32 ms
 Replace: method=forwarded backspaces wait=none ended=focus lost, text dropped after 16 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
 Replace: method=forwarded backspaces wait=copy ended=timer after 72 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 250 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 200 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
@@ -3165,6 +3696,8 @@ Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 60 ms
 Replace: method=surrounding wait=none ended=committed after 60 ms
 Replace: method=surrounding wait=none ended=committed after 60 ms
@@ -3198,6 +3731,31 @@ Replace: method=surrounding wait=none ended=committed after 30 ms
 Replace: method=surrounding wait=none ended=committed after 30 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 50 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 50 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 50 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 50 ms
+Replace: method=forwarded backspaces wait=copy ended=timer after 50 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
+Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
+Replace: method=forwarded backspaces wait=none ended=event after 95 ms
+Replace: method=forwarded backspaces wait=copy ended=event after 115 ms
+Replace: method=forwarded backspaces wait=copy ended=event after 115 ms
+Replace: method=forwarded backspaces wait=none ended=event after 90 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 135 ms
+Replace: method=forwarded backspaces wait=copy ended=event after 105 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=forwarded backspaces wait=none ended=event after 47 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=none ended=event after 50 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=event after 16 ms
+Replace: method=forwarded backspaces wait=none ended=event after 16 ms
 Replace: method=surrounding wait=none ended=committed after 30 ms
 Replace: method=forwarded backspaces wait=copy ended=timeout after 300 ms
 Replace: method=surrounding wait=copy ended=committed after 57 ms
@@ -4256,18 +4814,24 @@ Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
-Replace: method=surrounding wait=copy ended=committed after 40 ms
-Replace: method=surrounding wait=none ended=committed after 30 ms
-Replace: method=surrounding wait=copy ended=committed after 60 ms
-Replace: method=surrounding wait=copy ended=committed after 43 ms
+Replace: method=surrounding wait=copy ended=committed after 10 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=copy ended=committed after 30 ms
+Replace: method=surrounding wait=copy ended=committed after 13 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=copy ended=committed after 163 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 73 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 73 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
+Replace: method=surrounding wait=copy ended=committed after 73 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
@@ -4281,6 +4845,32 @@ Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=copy ended=event after 200 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timeout after 100 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
@@ -4416,6 +5006,18 @@ Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
 Replace: method=forwarded backspaces wait=none ended=key arrived after 40 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=surrounding wait=none ended=committed after 0 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 21 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 21 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
+Replace: method=forwarded backspaces wait=none ended=event after 0 ms
 Replace: method=surrounding wait=none ended=committed after 0 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms

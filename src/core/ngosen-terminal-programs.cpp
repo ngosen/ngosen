@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ngosen-terminal-programs.h"
+
+#include "ngosen-clock.h"
 #include "ngosen-pty.h"
 
 #include <dirent.h>
@@ -18,6 +20,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <iterator>
+#include <limits>
 #include <set>
 #include <sstream>
 
@@ -103,6 +106,10 @@ namespace ngosen {
             if (!dir)
                 return errno == ENOENT || errno == ESRCH ? Holds::No : Holds::Unknown;
             closedir(dir);
+            // Most programs have it as their input, and some hold hundreds of files.
+            const std::string input = linkTarget(process + "/fd/0");
+            if (input == terminal || input == "/dev/tty")
+                return Holds::Yes;
             Holds holds = Holds::No;
             forEachNumberedEntry(process + "/fd", [&](const std::string& fd) {
                 errno                    = 0;
@@ -178,36 +185,59 @@ namespace ngosen {
         return terminals;
     }
 
-    std::map<std::string, Foreground> foregroundPrograms(const std::vector<TerminalRead>& terminals) {
-        std::map<int, std::string> pathOf;
+    ForegroundSearch::ForegroundSearch(const std::vector<TerminalRead>& terminals) {
         for (const auto& terminal : terminals) {
             const unsigned minorNumber = minor(terminal.device);
             // The layout /proc/<pid>/stat uses for tty_nr.
-            pathOf[static_cast<int>((minorNumber & 0xff) | (major(terminal.device) << 8) | ((minorNumber & ~0xffU) << 12))] = terminal.path;
+            pathOf_[static_cast<int>((minorNumber & 0xff) | (major(terminal.device) << 8) | ((minorNumber & ~0xffU) << 12))] = terminal.path;
         }
-        std::map<std::string, Foreground> found;
-        forEachNumberedEntry("/proc", [&](const std::string& pid) {
-            const std::string process = "/proc/" + pid;
-            ProcessStat       stat;
-            if (!readProcessStat(process, stat) || stat.group != stat.foregroundGroup)
-                return;
-            const auto terminal = pathOf.find(stat.terminal);
-            if (terminal == pathOf.end())
-                return;
-            const Holds holds = holdsTerminal(process, terminal->second);
-            if (holds == Holds::No)
-                return;
-            Foreground& foreground = found[terminal->second];
-            foreground.session     = stat.session;
-            foreground.group       = stat.group;
-            foreground.programs.push_back(holds == Holds::Yes ? programName(process) : std::string());
-        });
-        return found;
+        forEachNumberedEntry("/proc", [&](const std::string& pid) { processes_.push_back(pid); });
+    }
+
+    bool ForegroundSearch::goOn(uint64_t untilUs) {
+        while (next_ < processes_.size() && monotonicUs() < untilUs)
+            lookAt(processes_[next_++]);
+        return next_ == processes_.size();
+    }
+
+    void ForegroundSearch::lookAt(const std::string& pid) {
+        const std::string process = "/proc/" + pid;
+        ProcessStat       stat;
+        if (!readProcessStat(process, stat) || stat.group != stat.foregroundGroup)
+            return;
+        const auto terminal = pathOf_.find(stat.terminal);
+        if (terminal == pathOf_.end())
+            return;
+        const Holds holds = holdsTerminal(process, terminal->second);
+        if (holds == Holds::No)
+            return;
+        Foreground& foreground = found_[terminal->second];
+        foreground.session     = stat.session;
+        foreground.group       = stat.group;
+        foreground.programs.push_back(holds == Holds::Yes ? programName(process) : std::string());
+        foreground.processes.push_back(std::atoi(pid.c_str()));
+    }
+
+    std::map<std::string, Foreground> foregroundPrograms(const std::vector<TerminalRead>& terminals) {
+        ForegroundSearch search(terminals);
+        search.goOn(std::numeric_limits<uint64_t>::max());
+        return search.found();
     }
 
     int foregroundGroup(int session) {
         ProcessStat stat;
         return readProcessStat("/proc/" + std::to_string(session), stat) ? stat.foregroundGroup : 0;
+    }
+
+    bool runsInForeground(int process, const std::string& name) {
+        const std::string path = "/proc/" + std::to_string(process);
+        ProcessStat       stat;
+        return readProcessStat(path, stat) && stat.group == stat.foregroundGroup && programName(path) == name;
+    }
+
+    bool hasTerminalInput(int process) {
+        const std::string input = linkTarget("/proc/" + std::to_string(process) + "/fd/0");
+        return input == "/dev/tty" || input.rfind("/dev/pts/", 0) == 0;
     }
 
     bool anyReadsKeysUnedited(const std::vector<TerminalRead>& terminals, std::time_t now, bool firstKey) {

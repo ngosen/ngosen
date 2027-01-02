@@ -15,7 +15,7 @@ from core.per_app import CHARSET, LATEX, METHOD, TEENCODE, VIM
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QApplication
+from qtpy.QtWidgets import QApplication, QFrame, QLabel
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
 from ui.components import KeyCap
@@ -665,10 +665,10 @@ class QtPageTest(PerAppTestCase):
         after = reached[len(expected) :]
         self.assertTrue(window.open_setting("ModeMenuKey"))
         self.assertIs(after[0], QApplication.focusWidget())
-        self.assertTrue(window.open_setting("ToggleScope"))
+        self.assertTrue(window.open_setting("ShowModeLatex"))
         self.assertIs(after[-1], QApplication.focusWidget())
-        # The key, its clear button, the link to the rest of its hint, and the scope.
-        self.assertEqual(len(after), 4)
+        # The key, its clear button, the link to the rest of its hint, the scope and the menu switches.
+        self.assertEqual(len(after), 7)
         self.assertIn("Learn more", after[2].text())
 
     def test_the_keys_stay_before_the_bottom_bar_after_an_undo(self):
@@ -685,9 +685,8 @@ class QtPageTest(PerAppTestCase):
             QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
             reached.append(QApplication.focusWidget())
         self.assertIn(reached.pop(), window._bottom_buttons)
-        self.assertEqual(
-            len(reached), 4, "the mode menu key, its clear button, its hint link and the scope"
-        )
+        # The mode menu key, its clear button, its hint link, the scope and the menu switches.
+        self.assertEqual(len(reached), 7)
 
     def test_the_mode_menu_key_opened_from_elsewhere_records_with_the_keyboard(self):
         window, _page = self.window(FakeDBusHandler(), show=True)
@@ -746,12 +745,55 @@ class QtPageTest(PerAppTestCase):
         left = [row["App"] for row in fake.sub_configs["app_switches"]]
         self.assertEqual(left, ["kitty"])
 
+    def menu_box(self, window, key):
+        self.assertTrue(window.open_setting(key), key)
+        return window.focusWidget()
+
+    def test_a_mode_menu_switch_turns_nothing_on_in_an_app(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, _page = self.window(fake)
+        for key in ("ShowModeTeencode", "ShowModeVim", "ShowModeLatex"):
+            with self.subTest(key=key):
+                box = self.menu_box(window, key)
+                self.assertFalse(box.isChecked())
+                box.click()
+                window.save_pending()
+                self.assertEqual(fake.values[key], "True")
+        self.assertEqual(fake.sub_configs, tables())
+
+    def test_the_teencode_switch_says_when_the_menu_leaves_it_out(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        left_out = "Not in the menu while Auto Restore Invalid Words is off."
+
+        def hints():
+            return [label.text() for label in page.findChildren(QLabel)]
+
+        self.assertNotIn(left_out, hints())
+        fake.values["AutoNonVnRestore"] = "False"
+        window._refresh_statuses()
+        self.assertIn(left_out, hints())
+
+    def test_an_older_ngosen_shows_no_empty_group_of_menu_switches(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        config = fake.get_config()
+        config["metadata"][0][1] = [
+            item for item in config["metadata"][0][1] if not item[0].startswith("ShowMode")
+        ]
+        fake.get_config = lambda: config
+        _window, page = self.window(fake)
+        texts = [label.text() for label in page.findChildren(QLabel)]
+        self.assertNotIn("Also shown in the mode menu:", texts)
+        self.assertIn("Keys:", texts)
+        # A line would part the keys from nothing.
+        self.assertFalse([f for f in page.findChildren(QFrame) if f.frameShape() == QFrame.HLine])
+
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         self.assertEqual(search.find([page], "zalo"), [])
-        # Only the entry that stands in for the switches, not each app's own.
+        # Only the mode menu switch, not each app's own.
         found = search.find([page], "Teencode")
-        self.assertEqual([target for _label, target, _page, _key in found], [page.add])
+        self.assertEqual([label for label, _target, _page, _key in found], ["Show teencode"])
         self.assertTrue(search.find([page], "Per app"))
 
     def test_defaults_follow_a_change_made_here(self):

@@ -203,6 +203,10 @@ namespace ngosen {
         return std::find(programs.begin(), programs.end(), word) != programs.end();
     }
 
+    bool isVim(std::string_view program) {
+        return program == "vi" || startsVim(program.substr(0, program.find('.')));
+    }
+
     bool quitsVim(std::string_view commandLine) {
         constexpr std::array<std::string_view, 22> commands = {"q",    "q!",   "wq",    "wq!",  "x",     "x!",    "xa",     "xa!",  "qa",  "qa!",  "wqa",
                                                                "wqa!", "quit", "quit!", "qall", "qall!", "wqall", "wqall!", "xall", "xit", "exit", "cq"};

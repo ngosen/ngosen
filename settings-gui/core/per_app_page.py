@@ -404,11 +404,6 @@ def empty_text(values):
     ).format(menu)
 
 
-def search_text():
-    """What the page is also found by: the switches the Advanced page had for these."""
-    return _("Show Teencode, Vim mode, LaTeX symbols")
-
-
 def description():
     return _("Apps not listed here use the common settings. A change takes effect at once.")
 

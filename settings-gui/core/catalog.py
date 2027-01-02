@@ -28,6 +28,7 @@ LOOK_GROUP = N_("Appearance")
 # Settings that would each be a group of one.
 OTHER_GROUP = N_("Other")
 KEYS_GROUP = N_("Keys")
+MENU_GROUP = N_("Also shown in the mode menu")
 LISTS_GROUP = N_("Dictionary and keymap")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
@@ -47,6 +48,7 @@ HIDDEN_DEFAULTS = {
     "RawWordAfterSlash": "True",
     "EnableMacroInOffMode": "True",
     "GuessInTerminals": "False",
+    # Shown again, but not described by a Ngó Sen from 1.21 to 1.23 that still runs after an update.
     "ShowModeTeencode": "False",
     "ShowModeVim": "False",
     "ShowModeLatex": "False",
@@ -137,6 +139,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.PER_APP: {
         KEYS_GROUP: ["ModeMenuKey", "ToggleScope"],
+        MENU_GROUP: ["ShowModeTeencode", "ShowModeVim", "ShowModeLatex"],
     },
     SettingsCategory.CONVERT: {
         N_("Hotkey"): ["ConvertKey"],
@@ -237,11 +240,17 @@ SUBPAGES = {
 # line of its own.
 GROUPS_WITH_NAME_LINE = {
     KEYS_GROUP,
+    MENU_GROUP,
     TYPING_KEYS,
     SHORT_TYPING_GROUP,
     LOOK_GROUP,
     LEARNING_GROUP,
     BIAN_LEARN_GROUP,
+}
+
+# A line by the group name, for what its settings have in common.
+GROUP_LINES = {
+    MENU_GROUP: N_("Turns nothing on by itself. Open the menu in an app to turn one on there."),
 }
 
 # One line under a setting, saying what the user sees.
@@ -316,6 +325,9 @@ HINTS = {
         "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English"
         " the key types as usual."
     ),
+    "ShowModeTeencode": N_("Key t in the menu. Keeps words like zậy, đag and nhữg."),
+    "ShowModeVim": N_("Key v in the menu. Commands after Esc go through as typed."),
+    "ShowModeLatex": N_("Key l in the menu. \\alpha gives α."),
     "ConvertKey": N_(
         "Select text in an app, then press this key. The text changes in place; Ctrl+Z brings it back."
     ),

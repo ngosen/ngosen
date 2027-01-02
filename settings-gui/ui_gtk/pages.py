@@ -7,6 +7,7 @@ from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     CHOICE_NAMES,
     DEPENDS,
+    GROUP_LINES,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -137,6 +138,9 @@ class SettingsPage:
         for title, keys in SETTINGS_MAP[category].items():
             # The page title already says this one.
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
+            if title in GROUP_LINES:
+                group.set_description(_(GROUP_LINES[title]))
+                group.set_visible(any(key in model.metadata for key in keys))
             if title == SHORT_TYPING_GROUP:
                 self.short_typing_group = group
                 group.set_visible(any(key in model.metadata for key in keys))
@@ -205,7 +209,7 @@ class SettingsPage:
         show_bian(self.bian_group, self.bian_note, model, self.category)
 
     def _show_method_hints(self):
-        follows = VNI_HINTS.keys() | VNI_EXAMPLES.keys() | VALUE_HINTS.keys()
+        follows = VNI_HINTS.keys() | VNI_EXAMPLES.keys() | VALUE_HINTS.keys() | {"ShowModeTeencode"}
         for key in follows & self.rows.keys():
             if key not in key_savings.KEYS:
                 hint = page_status.hint(self.model, key)

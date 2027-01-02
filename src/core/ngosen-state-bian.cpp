@@ -25,7 +25,8 @@
 namespace ngosen {
 
     namespace {
-        constexpr uint64_t       TapShownUs = 30000;
+        constexpr uint64_t       TapShownUs    = 30000;
+        constexpr uint64_t       LongestLookUs = 1000000;
 
         std::vector<std::string> split(std::string_view text, char by) {
             std::vector<std::string> parts;
@@ -267,34 +268,13 @@ namespace ngosen {
 
     // BiAn spells most commands as words (`ls` is lấy), so a prompt gets the keys as they are.
     void TypingState::followShellPrompt(const KeyPress& keyEvent, bool mayBeAnotherTerminal) {
-        if (!bian())
-            return;
-        constexpr uint64_t LookUs = 3000;
-        constexpr uint64_t ReadUs = 50000; ///< a busy terminal still reads a key this soon
-        const uint32_t     sym    = keyEvent.sym();
-        const uint64_t     now    = monotonicUs();
-        engine_->followTypedTerminal(mayBeAnotherTerminal);
-        const bool types = typesText(keyEvent, sym) || key::isBackspace(sym);
-        // Cursor keys start no program, and looking again after each would hold up the next.
-        if (!types && (sym < key::Home || sym > key::End))
-            engine_->forgetTypedTerminalUse();
+        const uint32_t sym   = keyEvent.sym();
+        const bool     types = typesText(keyEvent, sym) || key::isBackspace(sym);
         if (!types || mayBeAnotherTerminal)
             shellLine_ = false;
         const bool interrupts = (keyEvent.states() & modifier::Ctrl) != 0U && (sym == 'c' || sym == 'C');
         if (key::isEnter(sym) || interrupts || g_mouse_clicked.load(std::memory_order_acquire))
             vietnameseLine_ = false;
-        // Between keys; after Enter a command has started by then, or already ended.
-        bool look         = !engine_->knowsTypedTerminalUse();
-        shellPromptTimer_ = host_->startTimer(now + (look && types ? LookUs : ReadUs), 0, [this, look, closeAtUs = now + ReadUs](Timer& timer) mutable {
-            if (std::exchange(look, false))
-                engine_->lookAtTerminalPrograms();
-            if (monotonicUs() >= closeAtUs) {
-                engine_->closeReadsAfterKey();
-                return false;
-            }
-            timer.rearm(closeAtUs);
-            return true;
-        });
     }
 
     // The first key of a line may come before the prompt is known, and BiAn shows some as other letters.
@@ -365,7 +345,7 @@ namespace ngosen {
         if (afterShortcut_ || g_mouse_clicked.load(std::memory_order_acquire))
             return false;
         if (!engine_->knowsTypedTerminalUse())
-            engine_->lookAtTerminalPrograms();
+            engine_->lookAtTerminalPrograms(LongestLookUs);
         if (!shellLine_ && engine_->typedTerminalUse() != TerminalUse::Shell)
             return false;
         if (const auto terminal = engine_->typedTerminal())

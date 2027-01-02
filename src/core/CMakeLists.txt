@@ -10,6 +10,7 @@ add_library(ngosen_core STATIC
     ngosen-state-lines.cpp
     ngosen-state-focus.cpp
     ngosen-state-macro.cpp
+    ngosen-state-program.cpp
     ngosen-state-replace.cpp
     ngosen-state-raw.cpp
     ngosen-state-retone.cpp

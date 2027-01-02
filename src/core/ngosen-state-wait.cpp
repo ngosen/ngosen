@@ -539,6 +539,8 @@ namespace ngosen {
         // The page moved on, so the same text later is another line.
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
+        if (!reportIsSentStep(host_->surrounding()) && !lacksSentSpace(host_->surrounding()))
+            sentSteps_.clear();
         // Another selection, even if the user comes back to the same one later.
         const Surrounding& now = host_->surrounding();
         if (askedSelection_ && (std::min(now.cursor(), now.anchor()) != askedSelection_->from || std::max(now.cursor(), now.anchor()) != askedSelection_->to))
@@ -859,6 +861,15 @@ namespace ngosen {
     constexpr uint64_t SuggestionStepUs = 100000;
     // Longer than a busy app takes to report a cursor key.
     constexpr uint64_t CaretKeyReportUs = 1000000;
+    // Longer than an editor on a busy desktop takes to step its caret back, shorter than between two typed letters.
+    constexpr uint64_t CaretStaysUs = 60000;
+
+    static bool        endsNewText(const std::u32string& before, const std::u32string& after, size_t cursor) {
+        if (after.size() <= before.size())
+            return false;
+        const auto same = static_cast<size_t>(std::mismatch(before.begin(), before.end(), after.begin()).first - before.begin());
+        return cursor == same + after.size() - before.size() && after.substr(cursor) == before.substr(same);
+    }
 
     // Our own edits only touch the text before the cursor, even while their report is still on the way.
     bool TypingState::textAfterCursorChanged(const Surrounding& s) const {
@@ -872,7 +883,8 @@ namespace ngosen {
     // it. Gives the cursor after the deletion.
     std::optional<size_t> TypingState::ownDeletionCursor(const Surrounding& s) const {
         // A key since then may be the user's own BackSpace, which reports the same shape.
-        if (unreportedDeleteLength_ == 0 || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() || lastSurroundingCursor_ < unreportedDeleteLength_)
+        if ((unreportedDeleteLength_ == 0 && unreportedCommitLength_ == 0) || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() ||
+            lastSurroundingCursor_ < unreportedDeleteLength_)
             return std::nullopt;
         // CKEditor in Firefox shows the deletion with the cursor still past our commit.
         const bool   pastCommit = unreportedCommitLength_ > 0 && s.cursor() == lastSurroundingCursor_ + unreportedCommitLength_;
@@ -886,7 +898,7 @@ namespace ngosen {
         const std::u32string rest = before.substr(lastSurroundingCursor_);
         if (rest == now.substr(at))
             return at;
-        // Firefox may show the commit at once, the cursor still before it.
+        // Firefox may show the commit, at once or after the deletion, with the cursor still before it.
         const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
         const size_t         length = unreportedCommitLength_;
         if (s.cursor() != at || length == 0 || length > word.size() || now.compare(at, std::u32string::npos, word.substr(word.size() - length) + rest) != 0)
@@ -942,19 +954,46 @@ namespace ngosen {
         return isEndsWith(before, oldPreBuffer_) && !isEndsWith(now, oldPreBuffer_) && !isStartsWith(now, before) && !isStartsWith(before, now);
     }
 
+    // A page that redraws its editor after each key reports its text from a key or two earlier. Another field
+    // would rarely hold the text of the last report.
+    bool TypingState::reportShortOfWord(const Surrounding& s) const {
+        if (!hasLastSurrounding_ || s.cursor() != s.anchor())
+            return false;
+        const std::u32string now    = ngosen::utf8::decode(s.text());
+        const std::u32string last   = ngosen::utf8::decode(lastSurroundingText_);
+        const std::u32string before = now.substr(0, s.cursor());
+        const size_t         lastAt = std::min<size_t>(lastSurroundingCursor_, last.size());
+        if (before.compare(0, lastAt, last, 0, lastAt) != 0 || now.substr(before.size()) != last.substr(lastAt))
+            return false;
+        const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
+        for (size_t shown = std::min(word.size(), before.size() + 1) - 1; shown > before.size() - lastAt; --shown) {
+            const size_t start = before.size() - shown;
+            // "ngang" ends as the word "nga" starts.
+            const bool insideWord = start > 0 && isWordChar(before[start - 1]);
+            if (!insideWord && before.compare(start, shown, word, 0, shown) == 0)
+                return true;
+        }
+        return false;
+    }
+
     // A quick switch to another field on the same context comes back like a bounce. The first settled
     // report after it tells which: the same field still has the word before the cursor.
     bool TypingState::lostWordAfterBounce(const Surrounding& s, bool settling) {
         if (!checkWordAfterBounce_ || is_deleting_.load(std::memory_order_acquire) || deferred_commit_.pending || unreportedCommitLength_ > 0)
             return false;
+        // A page can take a letter while focus is away; the next key joins it to the word.
+        noteStrayReport();
         if (reportTrailsFirstWord(s))
             return false;
-        checkWordAfterBounce_ = false;
-        if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor())
+        if (strayStillShown()) {
+            wordAwaitsStray_ = true;
             return false;
-        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
-        const std::u32string before = ngosen::utf8::decode(s.text()).substr(0, s.cursor());
-        return before.size() < word.size() || before.compare(before.size() - word.size(), word.size(), word) != 0;
+        }
+        const bool judges = mode() == ngosen::Mode::Sen && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && !isEndsWith(textBeforeCursor(s), oldPreBuffer_);
+        if (judges && !settling && reportShortOfWord(s))
+            return false;
+        checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        return judges && !settling;
     }
 
     // Univer's input box hands each key to its sheet and empties itself, so an empty report from such a
@@ -1030,9 +1069,16 @@ namespace ngosen {
         // repeat that until the next key. A busy app shows the letter itself late, so the step back can
         // come well after the key but still right after the letter.
         if (hasLastSurrounding_ && !sameText) {
-            textShownAtUs_    = now;
-            caretSteppedBack_ = false;
-            caretStepBackDue_ = sinceFocus_.stepsCaretBack;
+            if (!sinceFocus_.steppedBack && now - textShownAtUs_ > CaretStaysUs) {
+                sinceFocus_.caretStays  = true;
+                sinceFocus_.mayStepBack = false;
+            }
+            // Only a caret right behind new text can show that it stays: a letter gone is half of an edit, and a
+            // busy app can report the letter and the step together.
+            sinceFocus_.steppedBack = !endsNewText(previous, current, s.cursor());
+            textShownAtUs_          = now;
+            caretSteppedBack_       = false;
+            caretStepBackDue_       = sinceFocus_.stepsCaretBack || sinceFocus_.mayStepBack;
         }
         const bool caretSettling = jumped && s.cursor() == s.anchor() && s.cursor() + 1 == lastSurroundingCursor_ &&
             (sinceInputUs < SuggestionStepUs || now - textShownAtUs_ < SuggestionStepUs || caretSteppedBack_);
@@ -1040,7 +1086,12 @@ namespace ngosen {
         if (caretSettling) {
             // A busy app reports a Left key late, so only a step back long after one is the app's own,
             // and so is none that our own deletion explains.
-            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (!echo && now - caretKeyAtUs_ > CaretKeyReportUs);
+            const bool own = !echo && now - caretKeyAtUs_ > CaretKeyReportUs;
+            // Facebook shows our Backspace as a step back first, but leaves the caret alone after typed letters.
+            const bool maybeBackspace  = surr_wait_.pending && !surr_wait_.deletionShown;
+            sinceFocus_.stepsCaretBack = sinceFocus_.stepsCaretBack || (own && !maybeBackspace);
+            sinceFocus_.mayStepBack    = sinceFocus_.mayStepBack || (own && maybeBackspace && !sinceFocus_.caretStays);
+            sinceFocus_.steppedBack    = true;
             caretStepBackDue_          = false;
         }
         // A spreadsheet reports a click on another cell only as that cell's text with the cursor at its start.
@@ -1061,11 +1112,15 @@ namespace ngosen {
         const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
         const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() &&
             ((lineOnly && ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
+        // The text showed our commit before the cursor passed it, so this is the whole edit.
+        const auto word         = ngosen::utf8::decode(oldPreBuffer_);
+        const bool passedCommit = echo && unreportedDeleteLength_ == 0 && s.cursor() > lastSurroundingCursor_ && unreportedCommitLength_ <= word.size() &&
+            current.compare(lastSurroundingCursor_, unreportedCommitLength_, word, word.size() - unreportedCommitLength_) == 0;
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;
         if (deletedTo)
             unreportedDeleteLength_ = 0;
-        else if ((jumped && !echo) || !sameText)
+        else if ((jumped && !echo) || passedCommit || !sameText)
             unreportedCommitLength_ = unreportedDeleteLength_ = 0;
         const bool keyStartedCell =
             passed_key_ && !sameText && s.text().empty() && !oldPreBuffer_.empty() && ((settling && ngosen::reportsFieldOnlyOnKey(host_->field())) || firstLetterPending);
@@ -1077,7 +1132,7 @@ namespace ngosen {
         // Keep the real caret, so the app reporting it again, or the rest of our edit, is not a move either.
         if (deletedTo) {
             lastSurroundingCursor_ = lastSurroundingAnchor_ = static_cast<unsigned int>(*deletedTo);
-        } else if (!caretSettling && !echo) {
+        } else if (!caretSettling && (!echo || passedCommit)) {
             lastSurroundingCursor_ = s.cursor();
             lastSurroundingAnchor_ = s.anchor();
         }
@@ -1177,6 +1232,8 @@ namespace ngosen {
             return;
         }
         flushComposedCommit();
+        if (!sentSteps_.empty() && !text.empty())
+            sentSteps_.push_back(sentSteps_.back() + text);
         ++commitCount_;
         bianCommitAtUs_ = ngosen::monotonicUs();
         countCommit(text);

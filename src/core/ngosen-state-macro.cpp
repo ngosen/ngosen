@@ -68,7 +68,7 @@ namespace ngosen {
         if (!pulled || *pulled.get() == 0)
             return false;
         // The Enter waits for the replacement, so the guess may still change earlier words.
-        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_, key::Return);
+        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_, host_->surrounding(), key::Return);
         const std::string expansion = spelledAtWordEnd(guess ? guess->text : pulled.get());
         const std::string inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
         if (inField == expansion)

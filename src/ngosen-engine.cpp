@@ -86,6 +86,7 @@ namespace fcitx {
     constexpr KeySym      TeencodeMenuKey = FcitxKey_t;
     constexpr KeySym      VimMenuKey      = FcitxKey_v;
     constexpr KeySym      LatexMenuKey    = FcitxKey_l;
+    constexpr KeySym      ProgramMenuKey  = FcitxKey_p;
 
     int                   modeToInt(NgoSenMode mode) {
         switch (mode) {
@@ -188,6 +189,7 @@ namespace fcitx {
             case TeencodeMenuKey:
             case VimMenuKey:
             case LatexMenuKey:
+            case ProgramMenuKey:
             case FcitxKey_Escape:
             case FcitxKey_Tab:
             case FcitxKey_ISO_Left_Tab:
@@ -568,6 +570,8 @@ namespace fcitx {
         loadAppRules();
         vimAppsPath_ = configDir + "/ngosen-vim-apps.conf";
         loadVimApps();
+        englishProgramsPath_ = configDir + "/ngosen-english-programs.conf";
+        loadEnglishPrograms();
         latexAppsPath_ = configDir + "/ngosen-latex-apps.conf";
         loadLatexApps();
         webTerminalAppsPath_ = configDir + "/ngosen-web-terminal-apps.conf";
@@ -830,6 +834,7 @@ namespace fcitx {
             ShorthandKeepIn(chatShorthand_.handle(), keptShorthandFile().c_str());
         loadAppRules();
         loadVimApps();
+        loadEnglishPrograms();
         loadLatexApps();
         loadWebTerminalApps();
         loadTeencodeApps();
@@ -1371,7 +1376,9 @@ namespace fcitx {
         }
 
         // In English the menu key types its character; ` is common in code and Markdown.
-        if (realMode != NgoSenMode::Off && !keyEvent.isRelease() && !config_.modeMenuKey->empty() && keyEvent.key().checkKeyList(*config_.modeMenuKey) &&
+        // So does it in a terminal program kept in English, unless it is a shortcut, which types nothing.
+        const auto menuKeyTypes = [&] { return !keyEvent.key().hasModifier() && stateFor(ic)->typesInEnglishProgram(); };
+        if (realMode != NgoSenMode::Off && !keyEvent.isRelease() && !config_.modeMenuKey->empty() && keyEvent.key().checkKeyList(*config_.modeMenuKey) && !menuKeyTypes() &&
             modeMenuCanDraw(instance_->currentUI(), ic->frontend(), ic->display(), ic->capabilityFlags().test(CapabilityFlag::ClientSideInputPanel))) {
             openModeMenu(ic);
             keyEvent.filterAndAccept();
@@ -1579,7 +1586,12 @@ namespace fcitx {
     void NgoSenEngine::openModeMenu(InputContext* ic) {
         NGOSEN_INFO("Mode menu key pressed");
         auto* state = stateFor(ic);
+        menuProgram_.reset();
         if (state != nullptr) {
+            menuProgram_ = state->programTyped();
+            // A name that would not come back the same from its file.
+            if (menuProgram_ && (menuProgram_->name.empty() || menuProgram_->name[0] == '#' || menuProgram_->name.find('\n') != std::string::npos))
+                menuProgram_.reset();
             state->commitBuffer();
             state->reset();
             state->hideBianBox();
@@ -1927,6 +1939,38 @@ namespace fcitx {
         readAppList(vimAppsPath_, vimApps_);
     }
 
+    // Programs in a terminal, one per line, by the name of their executable.
+    void NgoSenEngine::loadEnglishPrograms() {
+        std::ifstream         file(englishProgramsPath_);
+        std::set<std::string> names;
+        for (std::string line; std::getline(file, line);)
+            if (!line.empty() && line[0] != '#')
+                names.insert(line);
+        setEnglishPrograms(std::move(names));
+    }
+
+    void NgoSenEngine::saveEnglishPrograms() const {
+        std::string file = "# Terminal programs that get the keys as typed, one per line\n";
+        for (const auto& name : englishPrograms())
+            file += name + "\n";
+        if (!ngosen::replaceFile(englishProgramsPath_, file))
+            NGOSEN_WARN("Could not save " + englishProgramsPath_);
+    }
+
+    void NgoSenEngine::toggleProgram(InputContext* ic) {
+        auto names = englishPrograms();
+        if (menuProgram_->english) {
+            names.erase(menuProgram_->name);
+            stateFor(ic)->takeVietnameseAgain(menuProgram_->name);
+        } else {
+            names.insert(menuProgram_->name);
+            stateFor(ic)->keepInEnglish(menuProgram_->name);
+        }
+        setEnglishPrograms(std::move(names));
+        saveEnglishPrograms();
+        closeModeMenuPanel(ic, true);
+    }
+
     // A file of its own, so the app rules file stays readable by versions without Vim mode.
     void NgoSenEngine::saveVimApps() const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
@@ -2058,6 +2102,8 @@ namespace fcitx {
         const std::string app         = getProgramName(ic);
         const bool        pinnedOff   = !switchesEachApp() && findAppRule(app) == NgoSenMode::Off;
         const bool        menuWasOpen = isModeMenuOpen(ic);
+        if (!pinnedOff && explainEnglishProgram(ic))
+            return;
         if (menuWasOpen) {
             closeModeMenuPanel(ic, true);
         } else if (auto* state = stateFor(ic)) {
@@ -2090,6 +2136,24 @@ namespace fcitx {
 #endif
         if (turnOn && offerRetype)
             stateFor(ic)->offerRetype();
+    }
+
+    // As explainPinnedOff(), for a terminal program: the menu that opens can give it Vietnamese again.
+    bool NgoSenEngine::explainEnglishProgram(InputContext* ic) {
+        if (isModeMenuOpen(ic)) {
+            if (!menuProgram_ || !menuProgram_->english)
+                return false;
+            closeModeMenuPanel(ic, true);
+            return true;
+        }
+        if (!stateFor(ic)->typesInEnglishProgram() ||
+            !modeMenuCanDraw(instance_->currentUI(), ic->frontend(), ic->display(), ic->capabilityFlags().test(CapabilityFlag::ClientSideInputPanel)))
+            return false;
+        const auto program = stateFor(ic)->programTyped();
+        if (!program || !program->english)
+            return false;
+        openModeMenu(ic);
+        return true;
     }
 
     // Switching every app from here would leave this one in English anyway; the menu can change its OFF.
@@ -2320,6 +2384,10 @@ namespace fcitx {
         const bool latex = latexOnFor(currentConfigureApp_);
         if (*config_.showModeLatex || latex)
             items.push_back({NgoSenMode::Sen, latex ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), LatexMenuKey, &NgoSenEngine::toggleLatex});
+        if (menuProgram_) {
+            const std::string label = menuProgram_->english ? _("Type Vietnamese in {} again") : _("Turn off Vietnamese in {}");
+            items.push_back({NgoSenMode::Sen, stringutils::replaceAll(label, "{}", menuProgram_->name), ProgramMenuKey, &NgoSenEngine::toggleProgram});
+        }
         return items;
     }
 

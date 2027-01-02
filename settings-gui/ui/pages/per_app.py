@@ -235,7 +235,6 @@ class PerAppPage(QWidget):
         layout.addWidget(self.older)
         self.add = QPushButton(_("Add app…"))
         self.add.setCheckable(True)
-        self.add.search_text = per_app_page.search_text()
         self.add.toggled.connect(self._show_offer)
         layout.addWidget(self.add, 0, Qt.AlignLeft)
         self.offer = Lines()

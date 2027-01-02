@@ -166,6 +166,12 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_a_setting_the_window_does_not_show(self):
         self.assertIn("[Not in the window]\nGuessInTerminals: on", self.report())
 
+    def test_prints_a_hidden_setting_an_older_engine_still_describes(self):
+        item = ["GuessInTerminals", "Boolean", "Guess in terminals", "False", {}]
+        metadata = [*METADATA, ["Older", [item]]]
+        text = self.report(FakeHandler({"values": VALUES, "metadata": metadata}))
+        self.assertIn("[Not in the window]\nGuessInTerminals: on", text)
+
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
         handler = FakeHandler({"values": {**VALUES, "Mode": "OFF"}, "metadata": METADATA})
         self.assertIn("(Mode): Sen", self.report(handler))

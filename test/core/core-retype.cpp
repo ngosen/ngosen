@@ -283,6 +283,15 @@ namespace {
             .dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true, .keepsLastEditPerTurn = true, .turnMs = 3, .appliesDeletionAfterMs = 60, .textAfterCursor = " chào"};
         const std::string text = retypeInApp(field, Mode::Sen, "as", {ngosen::key::Escape}, busy);
         check(text == "á chào", "busy page: Esc leaves the retyped word while the cursor is past", text);
+
+        Field keys                   = field;
+        keys.sendsNoKeys             = false;
+        keys.program                 = "firefox_firefox.desktop";
+        keys.reportedProgram         = "gnome-shell";
+        AppQuirks takesKeys          = busy;
+        takesKeys.dropsForwardedKeys = false;
+        const std::string undone     = retypeInApp(keys, Mode::Sen, "as", {ngosen::key::Escape}, takesKeys);
+        check(undone == "as chào", "busy page: Esc takes the retype back with backspaces", undone);
     }
 
     void testRetypeInApp(const std::string& frontend, bool surroundingText, Mode mode) {

@@ -12,11 +12,13 @@ from core.catalog import (
     CHOICE_NAMES,
     CONVERT_CHARSETS,
     DEPENDS,
+    GROUP_LINES,
     GROUPS_WITH_NAME_LINE,
     HINTS,
     LEARNED_LINK,
     LEARNING_GROUP,
     LOOK_GROUP,
+    MENU_GROUP,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     MORE,
@@ -506,12 +508,14 @@ class DynamicSettingsPage(QWidget):
             self.container_layout.addWidget(form_widget)
 
             for index, (group, keys) in enumerate(SETTINGS_MAP.get(self.category, {}).items()):
+                shown = [k for k in keys if k in self.all_metadata]
+                if group == MENU_GROUP and not shown:
+                    continue
                 if index:
                     self.form.addRow(self._separator())
                 folded = starts_folded(self.category, group)
                 group_label = _(group) + ":"
                 name_line = None
-                shown = [k for k in keys if k in self.all_metadata]
                 links = WEB_LINKS.get(group, [])
                 if folded:
                     size = len(shown) + len(PAGE_LINKS.get(group, []))
@@ -531,6 +535,9 @@ class DynamicSettingsPage(QWidget):
                     beside = QWidget()
                     if group == SHORT_TYPING_GROUP:
                         beside = self._short_typing_note = mute(HintLabel(""))
+                        beside.searchable = False
+                    elif group in GROUP_LINES:
+                        beside = mute(HintLabel(_(GROUP_LINES[group])))
                         beside.searchable = False
                     self.form.addRow(name_line, beside)
                     group_label = ""
@@ -824,7 +831,8 @@ class DynamicSettingsPage(QWidget):
         layout = wrapper.layout()
         if example is not None:
             self._examples[key] = example
-        if key in VALUE_HINTS or (key in VNI_HINTS and key not in key_savings.KEYS):
+        changes = key in VNI_HINTS or key == "ShowModeTeencode"
+        if key in VALUE_HINTS or (changes and key not in key_savings.KEYS):
             self._method_hints[key] = hint
         if key in key_savings.KEYS:
             self._saving_hints[key] = hint

@@ -93,6 +93,9 @@ namespace {
         check("an app on its own IBus connection still gets keys", sendsKeys("chromium", "ibus", &drops));
         check("fcitx5's own GTK module still gets keys", sendsKeys("gnome-shell", "dbus", &drops));
         check("without a host flag apps get keys", sendsKeys("gnome-shell", "ibus", nullptr));
+        TestInputContext named(&testInstance.instance, "org.mozilla.firefox.desktop", "ibus");
+        check("an app fcitx5 names for a dropping GNOME Shell is sent no keys",
+              ngosen::FcitxHost(&named, &testInstance.instance, &drops, nullptr, nullptr, true).field().sendsNoKeys);
         drops = false;
         check("a GNOME Shell that keeps keys gets them", sendsKeys("gnome-shell", "ibus", &drops));
     }
@@ -152,7 +155,12 @@ namespace {
         for (const char* program : {"chromium_chromium.desktop", "google-chrome.desktop", "thunderbird_thunderbird.desktop", "code.desktop", "org.gnome.TextEditor.desktop"})
             check(std::string(program) + " takes a joined edit", ngosen::takesJoinedEdit(relayed(program)));
         for (const char* program : {"firefox_firefox.desktop", "firefox-esr.desktop", "org.mozilla.firefox.desktop", "zen.desktop", "app.zen_browser.zen.desktop",
-                                    "io.gitlab.librewolf-community.desktop", "gnome-shell", "gnome-shell-overview", "ctx_0x1234"})
+                                    "io.gitlab.librewolf-community.desktop"}) {
+            check(std::string(program) + " takes a joined edit", ngosen::takesJoinedEdit(relayed(program)));
+            check(std::string(program) + " can keep its cursor past it", ngosen::leavesCursorPastJoinedEdit(relayed(program)));
+        }
+        check("Chromium leaves its cursor right", !ngosen::leavesCursorPastJoinedEdit(relayed("chromium_chromium.desktop")));
+        for (const char* program : {"gnome-shell", "gnome-shell-overview", "ctx_0x1234"})
             check(std::string(program) + " keeps the edit split", !ngosen::takesJoinedEdit(relayed(program)));
         ngosen::Field stale  = relayed("chromium_chromium.desktop");
         stale.appNameCurrent = false;

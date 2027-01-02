@@ -11,6 +11,7 @@
 #include "ngosen-terminal-programs.h"
 #include "ngosen-terminal-read-watch.h"
 #include "ngosen-typed-terminal.h"
+#include "ngosen-vim.h"
 #include "ngosen-recorder.h"
 #include "ngosen-strings.h"
 
@@ -126,6 +127,76 @@ namespace ngosen {
         bool knowsTypedTerminalUse() const {
             return typedTerminal_.knowsUse([this](int session) { return terminalForegroundGroup(session); });
         }
+        bool typedInShell() const {
+            return typedTerminal_.inShell([this](int session) { return terminalForegroundGroup(session); });
+        }
+        bool typedInVim() const {
+            const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); });
+            return now && std::any_of(now->programs.begin(), now->programs.end(), isVim);
+        }
+        TypedProgram typedProgram() {
+            if (const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); })) {
+                bool ended = false;
+                for (size_t i = 0; i < now->programs.size(); ++i) {
+                    if (englishPrograms_.count(now->programs[i]) == 0)
+                        continue;
+                    if (i >= now->processes.size() || terminalProgramRuns(now->processes[i], now->programs[i]))
+                        return TypedProgram::English;
+                    ended = true;
+                }
+                if (ended)
+                    forgetTypedTerminalUse();
+            }
+            const bool none = typedTerminal_.noneRuns(englishPrograms_, [this](int session) { return terminalForegroundGroup(session); });
+            return none || (typedTerminal_.typedIn() && knowsTypedTerminalUse()) ? TypedProgram::Other : TypedProgram::Unknown;
+        }
+        // A program may start another in its own group, as git does with an editor. Shells do not, and an AI agent only
+        // after a key that is not text.
+        void expectProgramStarted() {
+            if (typedTerminalUse() == TerminalUse::Unsure)
+                forgetTypedTerminalUse();
+        }
+        // The program typed in, by the name to keep it in English with, or nothing when that is not sure. Reads all
+        // of /proc at once, so for a menu and not for a key.
+        struct ProgramTyped {
+            std::string name;
+            bool        english = false;
+        };
+        std::optional<ProgramTyped> programTyped() {
+            constexpr uint64_t LongestUs = 1000000;
+            closeReadsAfterKey();
+            forgetTypedTerminalUse();
+            if (!lookAtTerminalPrograms(LongestUs))
+                return std::nullopt;
+            const Foreground* now = typedTerminal_.programs([this](int session) { return terminalForegroundGroup(session); });
+            if (!now)
+                return std::nullopt;
+            for (const auto& name : now->programs)
+                if (englishPrograms_.count(name) != 0)
+                    return ProgramTyped{name, true};
+            // git waits while the editor it opened takes the keys; the servers an AI agent runs read no terminal.
+            // A pager may have its text there, so without any the one that leads the group is it.
+            std::optional<size_t> typed;
+            std::optional<size_t> leader;
+            for (size_t i = 0; i < now->programs.size() && i < now->processes.size(); ++i) {
+                if (now->processes[i] == now->group)
+                    leader = i;
+                if (terminalIsInput(now->processes[i]) && (!typed || now->processes[i] > now->processes[*typed]))
+                    typed = i;
+            }
+            if (!typed)
+                typed = leader;
+            return typed ? std::make_optional(ProgramTyped{now->programs[*typed]}) : std::nullopt;
+        }
+        const std::set<std::string>& englishPrograms() const {
+            return englishPrograms_;
+        }
+        bool hasEnglishPrograms() const {
+            return !englishPrograms_.empty();
+        }
+        void setEnglishPrograms(std::set<std::string> names) {
+            englishPrograms_ = std::move(names);
+        }
         std::optional<std::string> typedTerminal() const {
             return typedTerminal_.typedIn();
         }
@@ -135,16 +206,23 @@ namespace ngosen {
         bool maybeStillIn(const std::string& terminal) const {
             return typedTerminal_.maybeStillIn(terminal);
         }
+        bool lastKeyStayedInMultiplexer() const {
+            return typedTerminal_.lastKeyStayedInMultiplexer();
+        }
         void forgetTypedTerminal() {
             closeReadsAfterKey();
             typedTerminal_.forget();
         }
         void forgetTypedTerminalUse() {
             typedTerminal_.forgetUse();
+            programSearch_.reset();
         }
-        // Reads all of /proc, so not while a key waits.
-        void lookAtTerminalPrograms() {
-            typedTerminal_.setPrograms(terminalPrograms());
+        // Reads all of /proc, so a bit at a time between keys. True when done.
+        bool lookAtTerminalPrograms(uint64_t atOnceUs = 2000) {
+            const auto programs = terminalPrograms(monotonicUs() + atOnceUs);
+            if (programs)
+                typedTerminal_.setPrograms(*programs);
+            return programs.has_value();
         }
         void followTypedTerminal(bool mayBeAnother) {
             closeReadsAfterKey();
@@ -161,11 +239,32 @@ namespace ngosen {
         virtual std::set<std::string> takeTerminalReads() {
             return terminalReadWatch_.takeReads(monotonicUs());
         }
-        virtual std::map<std::string, Foreground> terminalPrograms() const {
-            return foregroundPrograms(userTerminals());
+        // None yet when there is more to look at after `untilUs`.
+        virtual std::optional<std::map<std::string, Foreground>> terminalPrograms(uint64_t untilUs) {
+            if (!programSearch_) {
+                const auto terminals = userTerminals();
+                // One opened since the last switch, as by starting tmux, is not watched yet.
+                terminalReadWatch_.watchNew(terminals, monotonicUs());
+                programSearch_.emplace(terminals);
+            }
+            if (!programSearch_->goOn(untilUs))
+                return std::nullopt;
+            auto found = programSearch_->found();
+            programSearch_.reset();
+            return found;
+        }
+        // Cheap enough for a key press. True when there are some.
+        virtual bool watchNewTerminals() {
+            return terminalReadWatch_.watchNew(userTerminals(), monotonicUs());
         }
         virtual int terminalForegroundGroup(int session) const {
             return foregroundGroup(session);
+        }
+        virtual bool terminalIsInput(int process) const {
+            return hasTerminalInput(process);
+        }
+        virtual bool terminalProgramRuns(int process, const std::string& name) const {
+            return runsInForeground(process, name);
         }
 
         // Whether a click in this field reaches us even when its app tells nothing.
@@ -263,6 +362,8 @@ namespace ngosen {
         std::vector<ConversionRest>                               conversionRests_;
         TerminalReadWatch                                         terminalReadWatch_;
         TypedTerminal                                             typedTerminal_;
+        std::optional<ForegroundSearch>                           programSearch_; ///< under way
+        std::set<std::string>                                     englishPrograms_;
         bool                                                      readsAfterKeyOpen_ = false;
     };
 

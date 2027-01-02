@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ngosen-clock.h"
 #include "ngosen-terminal-programs.h"
 #include "ngosen-terminal-read-watch.h"
 #include "ngosen-typed-terminal.h"
@@ -279,6 +280,15 @@ namespace {
             opened.type();
             check(paths(withNew, Second * 10) == opened.terminal.path + " ", "it is watched from then on");
         }
+        {
+            const TypedTerminal pane;
+            auto                withPane = both;
+            withPane.push_back(pane.terminal);
+            check(watch.watchNew(withPane, Second * 10) && !watch.watchNew(withPane, Second * 10), "a terminal is new once");
+            watch.takeReads(Second * 10);
+            pane.type();
+            check(watch.takeReads(Second * 10) == std::set<std::string>{pane.terminal.path}, "a terminal opened since is watched once found");
+        }
         editor.type();
         shell.type();
         check(paths(both, Second * 60) == "unsure", "reads during a pause may be recent or old");
@@ -323,6 +333,18 @@ namespace {
             typed.noteReads(paths);
             return typed.use(groupOf);
         };
+        {
+            ngosen::TypedTerminal inside;
+            inside.noteReads({"shell", "mux"});
+            inside.setPrograms(now);
+            check(inside.typedIn() == "shell", "a multiplexer found only after the key");
+            ngosen::TypedTerminal copyMode;
+            copyMode.noteReads({"mux"});
+            copyMode.noteReads({"mux"});
+            copyMode.noteReads({"shell", "mux"});
+            copyMode.setPrograms(now);
+            check(copyMode.typedIn() == "shell", "a multiplexer taken for the terminal typed in before it was found");
+        }
         check(read({"shell"}) == TerminalUse::Unsure, "programs not looked at yet");
         typed.setPrograms(now);
         check(typed.use(groupOf) == TerminalUse::Shell, "one key read by one terminal");
@@ -339,7 +361,8 @@ namespace {
         check(read({"shell", "agent"}) == TerminalUse::Unsure, "the same two at the second");
         check(read({"shell"}) == TerminalUse::Shell, "only one of them goes on");
         typed.forget();
-        check(read({"shell", "mux"}) == TerminalUse::Shell, "a multiplexer around it");
+        check(read({"shell", "mux"}) == TerminalUse::Shell && !typed.lastKeyStayedInMultiplexer(), "a multiplexer around it");
+        check(read({"mux"}) == TerminalUse::Unsure && typed.lastKeyStayedInMultiplexer(), "a key the multiplexer kept");
         typed.forget();
         check(read({"vim"}) == TerminalUse::Unsure && read({"vim"}) == TerminalUse::Unsure, "an editor in a command substitution");
         typed.forget();
@@ -369,6 +392,13 @@ namespace {
         check(foreground.programs == std::vector<std::string>{"bash"} && foreground.group > 0, "its program and group");
         check(ngosen::foregroundGroup(foreground.session) == foreground.group, "the group is the one there now");
         check(ngosen::foregroundGroup(0) == 0, "no such session");
+        ngosen::ForegroundSearch search({read});
+        check(!search.goOn(0), "no time to look at any process");
+        check(search.goOn(std::numeric_limits<uint64_t>::max()), "the search goes on to the end");
+        check(search.found().count(read.path) == 1 && search.found().at(read.path).programs == foreground.programs, "and finds the same");
+        check(foreground.processes.size() == 1 && ngosen::runsInForeground(foreground.processes.at(0), "bash"), "its process still runs there");
+        check(!ngosen::runsInForeground(foreground.processes.at(0), "nvim"), "but not as another program");
+        check(!ngosen::runsInForeground(0, "bash"), "no such process");
     }
 
     // As fzf does; which terminal the key came from is not told.

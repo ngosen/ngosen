@@ -14,13 +14,15 @@ namespace ngosen {
 
     void TypedTerminal::forget() {
         kept_.reset();
-        keptUnread_ = false;
+        keptUnread_      = false;
+        multiplexerRead_ = false;
         lastRead_.clear();
     }
 
     void TypedTerminal::noteReads(const std::set<std::string>& paths) {
         std::set<std::string> read;
         std::set_difference(paths.begin(), paths.end(), multiplexers_.begin(), multiplexers_.end(), std::inserter(read, read.end()));
+        multiplexerRead_ = read.size() < paths.size();
         if (kept_) {
             const bool unread = read.count(*kept_) == 0;
             if (unread && keptUnread_)
@@ -73,29 +75,54 @@ namespace ngosen {
             Seen& now   = seen[path];
             now.session = foreground.session;
             if (const auto before = seen_.find(path); before != seen_.end() && before->second.session == now.session)
-                if (const auto own = before->second.useOf.find(now.session); own != before->second.useOf.end())
-                    now.useOf.insert(*own);
-            now.useOf[foreground.group] = useOf(names);
+                if (const auto own = before->second.groups.find(now.session); own != before->second.groups.end())
+                    now.groups.insert(*own);
+            now.groups[foreground.group] = {foreground, useOf(names)};
         }
+        for (const auto& path : multiplexers_)
+            lastRead_.erase(path);
+        if (kept_ && multiplexers_.count(*kept_) != 0)
+            kept_.reset();
         seen_     = std::move(seen);
         upToDate_ = true;
     }
 
-    std::optional<TerminalUse> TypedTerminal::useNow(const GroupOf& groupOf) const {
+    const TypedTerminal::Seen::Group* TypedTerminal::groupNow(const GroupOf& groupOf) const {
         const auto path     = typedIn();
         const auto terminal = path ? seen_.find(*path) : seen_.end();
         if (terminal == seen_.end())
-            return std::nullopt;
-        const auto use = terminal->second.useOf.find(groupOf(terminal->second.session));
-        return use == terminal->second.useOf.end() ? std::nullopt : std::make_optional(use->second);
+            return nullptr;
+        const auto group = terminal->second.groups.find(groupOf(terminal->second.session));
+        return group == terminal->second.groups.end() ? nullptr : &group->second;
+    }
+
+    const Foreground* TypedTerminal::programs(const GroupOf& groupOf) const {
+        const auto* group = groupNow(groupOf);
+        return group ? &group->programs : nullptr;
+    }
+
+    bool TypedTerminal::inShell(const GroupOf& groupOf) const {
+        const auto* group = groupNow(groupOf);
+        return group && group->use == TerminalUse::Shell;
+    }
+
+    bool TypedTerminal::noneRuns(const std::set<std::string>& names, const GroupOf& groupOf) const {
+        return upToDate_ && std::all_of(seen_.begin(), seen_.end(), [&](const auto& seen) {
+                   const auto group = seen.second.groups.find(groupOf(seen.second.session));
+                   if (group == seen.second.groups.end())
+                       return false;
+                   const auto& programs = group->second.programs.programs;
+                   return std::none_of(programs.begin(), programs.end(), [&](const std::string& name) { return name.empty() || names.count(name) != 0; });
+               });
     }
 
     bool TypedTerminal::knowsUse(const GroupOf& groupOf) const {
-        return upToDate_ && (!typedIn() || useNow(groupOf));
+        return upToDate_ && (!typedIn() || groupNow(groupOf));
     }
 
     TerminalUse TypedTerminal::use(const GroupOf& groupOf) const {
-        return upToDate_ ? useNow(groupOf).value_or(TerminalUse::Unsure) : TerminalUse::Unsure;
+        const auto* group = upToDate_ ? groupNow(groupOf) : nullptr;
+        return group ? group->use : TerminalUse::Unsure;
     }
 
 } // namespace ngosen

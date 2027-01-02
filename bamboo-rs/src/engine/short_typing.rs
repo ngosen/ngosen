@@ -51,7 +51,7 @@ impl BambooEngine {
         matches!(self.preeditor.input_method().name, "Telex" | "VNI")
     }
 
-    fn is_vni(&self) -> bool {
+    pub(super) fn is_vni(&self) -> bool {
         self.preeditor.input_method().name == "VNI"
     }
 

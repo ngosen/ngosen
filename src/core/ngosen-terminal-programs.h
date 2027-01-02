@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <ctime>
 #include <map>
 #include <string>
@@ -27,6 +28,7 @@ namespace ngosen {
         int                      session = 0;
         int                      group   = 0;
         std::vector<std::string> programs;
+        std::vector<int>         processes = {}; ///< of each program
     };
 
     // The programs in the foreground of each terminal that have it open, by terminal path. One that cannot be
@@ -34,8 +36,32 @@ namespace ngosen {
     // every key press.
     std::map<std::string, Foreground> foregroundPrograms(const std::vector<TerminalRead>& terminals);
 
+    // The same a bit at a time: with many processes it takes long enough to hold up keys.
+    class ForegroundSearch {
+      public:
+        explicit ForegroundSearch(const std::vector<TerminalRead>& terminals);
+        // True once all are found. Goes on until about `untilUs` of monotonicUs().
+        bool                                     goOn(uint64_t untilUs);
+        const std::map<std::string, Foreground>& found() const {
+            return found_;
+        }
+
+      private:
+        void                              lookAt(const std::string& pid);
+
+        std::map<int, std::string>        pathOf_; ///< by tty_nr
+        std::vector<std::string>          processes_;
+        size_t                            next_ = 0;
+        std::map<std::string, Foreground> found_;
+    };
+
     // The process group in the foreground of a session's terminal now, or 0. Cheap enough for every key press.
     int foregroundGroup(int session);
+    // Whether it still runs there under that name; as cheap.
+    bool runsInForeground(int process, const std::string& name);
+
+    // Whether its standard input is a terminal, not a pipe or a file.
+    bool hasTerminalInput(int process);
 
     // Names as foregroundPrograms() gives them. A shell running a script or a command is not one.
     bool isShell(const std::string& name);

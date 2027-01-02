@@ -187,6 +187,10 @@ namespace {
             check(startsVim(line), std::string("\"") + line + "\" starts Vim", "false");
         for (const char* line : {"", "vimtutor", "echo vim", "git commit", "sudo", "nvimx", "vi phamj"})
             check(!startsVim(line), std::string("\"") + line + "\" does not start Vim", "true");
+        for (const char* program : {"vi", "nvim", "vim.basic", "vim.gtk3"})
+            check(ngosen::isVim(program), std::string(program) + " is Vim", "false");
+        for (const char* program : {"", "emacs", "vifm", ".vim"})
+            check(!ngosen::isVim(program), std::string(program) + " is not Vim", "true");
         for (const char* line : {":q", ":q!", ":wq", ":x", ":qa!", ": wq ", ":wqa!", ":xit", ":cq"})
             check(quitsVim(line), std::string("\"") + line + "\" exits Vim", "false");
         for (const char* line : {":w", "/q", "q", ":q foo", ":", ":wqx"})

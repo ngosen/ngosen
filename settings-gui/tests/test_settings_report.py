@@ -23,6 +23,7 @@ METADATA = [
             ["ToggleKey", "List|Key", "Switch Between English and Vietnamese", {}, {}],
             ["HiddenWaitMs", "Integer", "Hidden wait", "30", {}],
             ["TimeFormat", "String", "Time Format", "%H:%M", {}],
+            ["ShowModeTeencode", "Boolean", "Show teencode", "False", {}],
         ],
     ]
 ]
@@ -34,6 +35,7 @@ VALUES = {
     "HiddenWaitMs": "77",
     "TimeFormat": "%H:%M:%S",
     "ShowModeTeencode": "True",
+    "GuessInTerminals": "True",
 }
 
 LISTS = {
@@ -158,7 +160,17 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("ShowModeTeencode: on", text)
+        self.assertIn("Show teencode (ShowModeTeencode): on", text)
+        self.assertEqual(text.count("ShowModeTeencode"), 1)
+
+    def test_prints_a_setting_the_window_does_not_show(self):
+        self.assertIn("[Not in the window]\nGuessInTerminals: on", self.report())
+
+    def test_prints_a_hidden_setting_an_older_engine_still_describes(self):
+        item = ["GuessInTerminals", "Boolean", "Guess in terminals", "False", {}]
+        metadata = [*METADATA, ["Older", [item]]]
+        text = self.report(FakeHandler({"values": VALUES, "metadata": metadata}))
+        self.assertIn("[Not in the window]\nGuessInTerminals: on", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
         handler = FakeHandler({"values": {**VALUES, "Mode": "OFF"}, "metadata": METADATA})

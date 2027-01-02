@@ -397,8 +397,9 @@ impl Typing {
             Some(step) => {
                 if matches!(step, Step::Start) {
                     // The words before no longer lead to the next one.
-                    self.engine.reset();
+                    self.engine.reset_in_line();
                 }
+                self.engine.note_key_passed_on(key.key_value(), 0);
                 self.engine.next_tap = None;
                 self.engine.dropped_word.clear();
                 self.dropped = None;
@@ -406,6 +407,13 @@ impl Typing {
             }
         }
         let took = self.engine.process_key_event(key.key_value(), 0);
+        match key {
+            // The next command does not go on from this one.
+            Key::Enter => self.engine.shell_context.clear(),
+            // The field may have lost the space before, so the next letters may go on a word.
+            Key::Backspace if !took => self.engine.shell_context.clear(),
+            _ => {}
+        }
         let dropped = &self.engine.dropped_word;
         self.dropped =
             (!dropped.is_empty()).then(|| (dropped.clone(), self.engine.commit_text.clone()));
@@ -1056,6 +1064,40 @@ impl Typing {
         }
         self.engine.my_words = store.map(|store| Arc::clone(&store.0.learning));
         self.store = store.cloned();
+    }
+
+    /// For a shell's command line: with `store`, Space fixes a word typed with two keys swapped or
+    /// one too many when its marks were typed (`xin hcaof ` gives `xin chào `), and one typed over
+    /// the same way twice in a row, once the store learns. Chat abbreviations expand only at Space
+    /// and never when they are also commands. A fix comes in `take_commit`, and `take_back_word`
+    /// gives the keys back. None, the default, ends all of it. Pair it with `set_store(None)` and
+    /// `set_correcting(false)`, whose guesses are for text people read.
+    pub fn set_command_line_fixing(&mut self, store: Option<&Store>) {
+        let same = match (store, &self.engine.shell_fixing) {
+            (Some(new), Some(old)) => Arc::ptr_eq(&new.0.dictionary, old),
+            (None, None) => true,
+            _ => false,
+        };
+        // Setting it again must keep the words a slip is weighed after.
+        if same {
+            return;
+        }
+        self.engine.forget_slip_undo();
+        // What the old store fixed or saw reopened is not the new one's to forget or learn.
+        self.engine.reopened_word = None;
+        self.dropped = None;
+        self.engine.expanded_correction = false;
+        self.engine.set_in_shell(store.is_some());
+        self.engine.set_shell_fixing(store.map(|store| {
+            let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
+            (Arc::clone(dictionary), Arc::clone(learning))
+        }));
+    }
+
+    /// Whether a dot or a colon goes on an address or a file name, as in an address bar or on a
+    /// command line: `barre.com` then keeps the doubled key that `barre. ` drops. Off by default.
+    pub fn set_dot_joins_words(&mut self, on: bool) {
+        self.engine.dot_joins_words = on;
     }
 
     /// Whether words typed without marks that nothing knows count toward being learned as typed,

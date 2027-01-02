@@ -251,8 +251,7 @@ namespace ngosen {
         f.unnamedClient  = f.frontend == "ibus" && ic_->program().empty();
         // GNOME Shell tells which app has focus a moment after the focus moves.
         f.appNameCurrent = focus_in_us_ != nullptr && monotonicUs() > *focus_in_us_ + 50000;
-        // fcitx5 before 5.1.22 names every app GNOME Shell relays after the shell; fixed GNOME versions come with newer fcitx5.
-        f.sendsNoKeys = shell_drops_keys_ != nullptr && *shell_drops_keys_ && f.frontend == "ibus" && ic_->program() == "gnome-shell";
+        f.sendsNoKeys    = shell_drops_keys_ != nullptr && *shell_drops_keys_ && f.relayedByShell;
         // Keys GNOME Shell presses go to the focused window; only X11 windows need them.
         f.shellPressesKeys = shell_presses_keys_ != nullptr && *shell_presses_keys_ && f.frontend == "xim";
         // fcitx5 names the program, which is java for every Java game.

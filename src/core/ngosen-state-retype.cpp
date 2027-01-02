@@ -146,13 +146,21 @@ namespace ngosen {
         return host_->field().surroundingText && !ngosen::surroundingTextLags(host_->field());
     }
 
+    // A report that may come late is up to date once it ends with the words typed.
+    bool TypingState::reportShows(const std::string& typed, const Surrounding& s) const {
+        return host_->field().surroundingText && s.isValid() && !s.text().empty() && s.cursor() == s.anchor() && endsBeforeCursor(s, typed, false);
+    }
+
     bool TypingState::terminalHidesInput() const {
         return inOwnTerminal() && engine_->anyTerminalHidesInput();
     }
 
     // mayDropStart also accepts a field that holds only the end of typed.
     bool TypingState::typedBeforeCursor(const std::string& typed, bool mayDropStart) const {
-        const Surrounding s = host_->surrounding();
+        return typedBeforeCursor(typed, host_->surrounding(), mayDropStart);
+    }
+
+    bool TypingState::typedBeforeCursor(const std::string& typed, const Surrounding& s, bool mayDropStart) const {
         // Some apps (kitty, Konsole) declare surrounding text but always send it empty.
         if (!reportsTextInTime() || !s.isValid() || s.text().empty())
             return true;
@@ -241,7 +249,7 @@ namespace ngosen {
 
     bool TypingState::replaceRetyped(const std::string& from, const std::string& to) {
         // A deletion would start from that cursor, so the word stays as the app shows it.
-        if (cursorStaysPast()) {
+        if (cursorPastBlocksEdit()) {
             NGOSEN_INFO("Leave the word as it is" + loggedField(host_->field()) + ": the app's cursor is past its last commit");
             return false;
         }

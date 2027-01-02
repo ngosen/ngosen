@@ -1,9 +1,11 @@
-Version 1.23.6 phát hành ngày 01/01/2027. Khi bỏ dấu trên Facebook bằng Chrome trên GNOME, chữ không còn nháy liên tục. Bạn cũng có thể tắt tiếng Việt riêng cho từng chương trình trong terminal.
+Version 1.23.7 phát hành ngày 02/01/2027. Trong Chrome trên GNOME, chữ đang gõ không còn mất dấu trong các ô tự vẽ lại sau mỗi phím.
 
-- Khi dùng **Gõ Sen** trong ô nhập chữ trên các trang như Facebook, mở bằng Chrome trên GNOME, chữ chỉ có thể nháy ở lần bỏ dấu đầu tiên trong ô. (#1798)
-- Trong terminal, mở menu `` ` `` rồi bấm `p` để chọn **Tắt tiếng Việt trong nvim**. Tên mục đổi theo chương trình bạn đang gõ. Bạn vẫn gõ được tiếng Việt ở dấu nhắc lệnh và trong các chương trình khác ở cùng cửa sổ. (#1811, #1812, #1816)
-- Khi bật **Cả trong terminal, kèm sửa phím gõ nhầm**, tên tệp như `foo.ko` nay giữ nguyên. Trước đây, bộ gõ đổi thành `foo.không`. (#1806)
-- Với cùng tuỳ chọn, kiểu gõ VNI nay sửa được lỗi gõ đảo hai chữ cái trong từ có dấu. Gõ `kha1ch hnag2` sẽ ra `khách hàng`. (#1808)
+- Cuối trang **Theo từng app** có lại ba công tắc **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX**. Các công tắc mặc định tắt. Bật công tắc nào thì menu `` ` `` có thêm mục đó trong mọi app. (#1831)
+- Với **Gõ Sen** trong Chrome trên GNOME, gõ ngay vào ô có sẵn con trỏ sau khi mở trang từ thanh địa chỉ, như Claude, không còn làm chữ nháy ở mỗi lần bỏ dấu. Ô tự vẽ lại cũng không còn làm `tieengs` ra `tiêngs`. (#1827, #1828)
+- Với **Gõ Sen** trong Firefox trên GNOME, nếu bạn cài gói bằng tay và chưa thiết lập sau khi cài, bỏ dấu không còn làm chữ nháy và gõ nhanh giữa câu không còn sai chữ. (#1822)
+- Với **Gõ Sen** trong Konsole và kitty trên GNOME, bỏ dấu không còn làm chữ nháy. Bấm Backspace ngay sau khi Ngó Sen sửa một chữ để lấy lại chữ đã gõ. (#1823)
+- Bản IBus (từ version 1.16.1), khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**, sửa được dấu gõ trễ sau dấu cách, như `nguoif wddi` ra `người đi`. Bấm Backspace ngay sau khi Ngó Sen đổi một chữ để lấy lại chữ đã gõ. (#1830)
+- Khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**, gõ nhanh trong Firefox vẫn được sửa chữ và Backspace vẫn lấy lại chữ đã gõ. Bản IBus trong LibreOffice Writer sửa được dấu gõ trễ sau dấu cách cả ở chế độ gạch chân, và Backspace không còn để thừa dấu cách. (#1833)
 
 Danh sách đầy đủ và các version trước nằm trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/main/CHANGELOG.md).
 
@@ -39,20 +41,22 @@ Cài gói bằng tay trên Ubuntu 26.04 thì bật thêm [extension sửa lỗi 
 
 ## Đã test những gì
 
-Test gói 1.23.6-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
+Test gói 1.23.7-1 bằng cách gõ tự động ở chế độ Gõ Sen trên Ubuntu 26.04 (GNOME 50.1, Wayland, bật extension).
 
 **Đúng**
 
-- Trong Chrome, viết câu tiếng Việt ở ô tạo bài viết của Facebook: 42/44 lần bỏ dấu không nháy, hai lần còn lại là lần đầu của mỗi lượt gõ. Trong GNOME Terminal, Konsole, kitty và Ptyxis, gõ Telex và VNI khi bật **Cả trong terminal, kèm sửa phím gõ nhầm**. Tắt rồi bật lại tiếng Việt trong Neovim ở bốn terminal đó.
+- Mỗi nơi 21 câu Telex ở nhịp thường và nhịp rất nhanh: Firefox, thanh địa chỉ Firefox, Chrome, GNOME Text Editor, LibreOffice Writer, Ptyxis và Konsole.
+- Khi bật **Đoán dấu** và **Sửa lỗi gõ**, sửa chữ rồi bấm Backspace để lấy lại chữ đã gõ, trong Kate và thanh địa chỉ của Firefox, Chrome: 47/48 câu. Một câu trong Kate gõ ở nhịp nhanh không được sửa và giữ nguyên chữ đã gõ.
 
 **Lỗi còn lại**
 
+- Trong ô soạn thảo Froala (loại ô viết bài của voz.vn) trên Chrome, gõ rất nhanh (khoảng 45 phím mỗi giây) thì nhiều câu bị sai chữ: 22/30 câu, bằng với 1.23.6. Gõ ở nhịp thường đúng 10/10.
 - Nếu tự bật **Vim mode** cho terminal, rồi tắt và bật lại tiếng Việt ngay trong Vim, lệnh gõ sau đó có thể bị ghép dấu cho tới khi bấm Esc.
 - Khi xem `git log`, menu có thể ghi tên `git` thay vì `less`. Chương trình chạy qua SSH thì Ngó Sen không nhận ra.
 - Ở chế độ Preedit, nếu đã tắt tiếng Việt cho một chương trình, chữ đầu tiên sau khi chuyển tab terminal có thể không có dấu.
-- Trên GNOME, nếu vừa gõ ở app khác rồi sang kitty và gõ rất nhanh (khoảng 16 phím mỗi giây), xoá lùi về chữ trước để sửa dấu vẫn có thể ra `bàns`. Gõ ở nhịp thường (khoảng 11 phím mỗi giây) thì ra đúng.
+- Trên GNOME, nếu vừa gõ ở app khác rồi sang kitty và gõ rất nhanh (khoảng 16 phím mỗi giây), xoá lùi về chữ trước để sửa dấu có thể ra `bàns`.
 - Khi vừa mở cửa sổ kitty trên KDE, có thể chưa sửa tiếp được chữ đầu tiên.
 - Thanh địa chỉ Chrome và Brave trên GNOME đôi lúc thiếu chữ khoảng 0,1–0,2 giây, như ở version trước.
 - Trong Nautilus, nếu gõ dấu khi thanh địa chỉ đang hiện gợi ý, có thể bị thừa chữ, như gõ `ar` ra `aả`. Lỗi này có từ version trước.
 
-Chưa gõ thử gói này trên X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.
+Các lỗi trên, trừ Froala, là từ version trước và chưa gõ lại ở version này. Chưa gõ thử gói này trên Facebook, kitty, X11, KDE, niri, GNOME 50.4 trở lên, các distro khác và máy ARM.

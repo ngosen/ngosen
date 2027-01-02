@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use bamboo_core::ToneStyle;
 
+use super::hints::goes_on;
 use super::layout::BianLayout;
 use super::shortcuts::BianLevel;
 use super::{Spelling, code_of, shown, syllable, with_case_of, word};
@@ -236,4 +237,20 @@ fn finds_the_code_of_every_word() {
     }
     assert_eq!(code_of("việt", HOA_ON_O), Some(("vvtj".to_owned(), true)));
     assert_eq!(code_of("krông", HOA_ON_O), None);
+}
+
+#[test]
+fn the_next_keys_lead_to_every_released_word() {
+    let mut missing = BTreeMap::new();
+    for row in RELEASED.lines() {
+        let mut columns = row.split('\t');
+        let (code, word) = (columns.next().unwrap(), columns.next().unwrap());
+        let keys = &code[..code.len() - 1];
+        for (at, key) in keys.char_indices().skip(1) {
+            if !goes_on(&keys[..at], key, HOA_ON_O) {
+                missing.entry(&keys[..=at]).or_insert(word);
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{} missing: {missing:?}", missing.len());
 }

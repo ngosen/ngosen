@@ -3014,7 +3014,18 @@ impl BambooEngine {
             return None;
         }
         self.retype_keys(&unmarked.keys, false);
-        self.kept = Some(unmarked.kept);
+        let held = (self.teencode && self.auto_non_vn_restore)
+            .then(|| self.stretched_word(&unmarked.keys))
+            .flatten();
+        self.kept = match held {
+            // The next key goes on with the held word, such as its tone in `cheeef`.
+            Some(_) if !ends => None,
+            Some(word) => Some(KeptWord {
+                shown: word,
+                keys: unmarked.keys.chars().count(),
+            }),
+            None => Some(unmarked.kept),
+        };
         ends.then_some(shown)
     }
 

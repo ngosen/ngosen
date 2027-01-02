@@ -32,13 +32,24 @@ class SettingsModelTest(unittest.TestCase):
 
     def test_an_older_engine_does_not_set_the_default_of_a_hidden_setting(self):
         config = self.fake.get_config()
-        shown = ["GuessInTerminals", "Boolean", "Guess in terminals too", "True", {}]
+        shown = ["ShowModeVim", "Boolean", "Show Vim mode", "True", {}]
         config["metadata"][0][1].append(shown)
-        config["values"]["GuessInTerminals"] = "False"
+        config["values"]["ShowModeVim"] = "False"
         self.fake.get_config = lambda: config
         self.model.load()
-        self.assertEqual(self.model.reset_values()["GuessInTerminals"], "False")
+        self.assertEqual(self.model.reset_values()["ShowModeVim"], "False")
         self.assertFalse(self.model.is_modified_from_default())
+
+    def test_a_reset_turns_off_a_menu_switch_the_running_engine_does_not_describe(self):
+        config = self.fake.get_config()
+        config["metadata"][0][1] = [
+            item for item in config["metadata"][0][1] if item[0] != "ShowModeVim"
+        ]
+        config["values"]["ShowModeVim"] = "True"
+        self.fake.get_config = lambda: config
+        self.model.load()
+        self.assertTrue(self.model.is_modified_from_default())
+        self.assertEqual(self.model.reset_values()["ShowModeVim"], "False")
 
     def test_a_value_set_back_to_the_saved_one_is_not_written(self):
         self.model.set("ModeMenuKey", self.model.current["ModeMenuKey"])

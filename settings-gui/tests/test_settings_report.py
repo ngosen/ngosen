@@ -161,6 +161,7 @@ class SettingsReportTest(unittest.TestCase):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
         self.assertIn("Show teencode (ShowModeTeencode): on", text)
+        self.assertEqual(text.count("ShowModeTeencode"), 1)
 
     def test_prints_a_setting_the_window_does_not_show(self):
         self.assertIn("[Not in the window]\nGuessInTerminals: on", self.report())

@@ -83,7 +83,11 @@ def global_lines(config):
             value = _as_window_shows(key, values[key])
             lines.append(f"{label} ({key}): {_show(value, kind, enum_labels)}")
     # Only a value someone set by hand: the window no longer shows these.
-    hidden = [k for k, v in HIDDEN_DEFAULTS.items() if k in values and str(values[k]) != v]
+    hidden = [
+        k
+        for k, v in HIDDEN_DEFAULTS.items()
+        if k not in entries and k in values and str(values[k]) != v
+    ]
     if hidden:
         lines.append("[Not in the window]")
         lines += [f"{key}: {_show(values[key], 'Boolean', {})}" for key in hidden]

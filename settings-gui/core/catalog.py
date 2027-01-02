@@ -41,6 +41,10 @@ HIDDEN_DEFAULTS = {
     "RawWordAfterSlash": "True",
     "EnableMacroInOffMode": "True",
     "GuessInTerminals": "False",
+    # Shown again, but not described by a Ngó Sen from 1.21 to 1.23 that still runs after an update.
+    "ShowModeTeencode": "False",
+    "ShowModeVim": "False",
+    "ShowModeLatex": "False",
 }
 # Choices shown as one checkbox: the value it sets when ticked, and when not.
 ON_OFF_ENUMS = {"LockWordModifier": ("Ctrl", "Disabled")}

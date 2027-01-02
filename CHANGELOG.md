@@ -22,7 +22,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - **BiAn**: sau khi chạm Ctrl, một ô nhỏ cạnh con trỏ gõ chữ báo từ nào đang gõ bằng Telex hoặc được giữ nguyên, và tắt khi hết từ. Ô vẫn hiện khi bạn tắt gợi ý. (#1824)
 - **BiAn**: gõ được `C++`, `C#`, `R&D`, `km/h`, `e-mail`, `Ctrl+C`: chữ cái đứng một mình cạnh các dấu như `+ # & / -` nay giữ nguyên, trước đây `C++` ra `Con++`. (#1825)
 - **BiAn**: chạm Ctrl ngay sau một chữ Việt đúng như `việt` nay giữ nguyên chữ đó và gõ Telex cho từ kế tiếp. Muốn trả chữ về phím đã gõ thì chạm thêm lần nữa. (#1826)
-- **BiAn**: chữ viết tắt khi chat và chữ gõ thiếu dấu nay nhường chỗ cho chữ Việt có cùng phím: `ko` ra `kho`, `hoc` ra `học`. Cần đúng `ko` thì chạm Ctrl trước khi bấm Space. (#NNNN)
+- **BiAn**: chữ viết tắt khi chat và chữ gõ thiếu dấu nay nhường chỗ cho chữ Việt có cùng phím: `ko` ra `kho`, `hoc` ra `học`. Cần đúng `ko` thì chạm Ctrl trước khi bấm Space. (#1834)
 - **BiAn**: hai chữ Việt gõ liền nhau ít bị nhận nhầm thành từ tiếng Anh: `draws` nay ra `để chứ`, `costs` ra `có tới`. Cần từ tiếng Anh thì chạm Ctrl trước hoặc ngay sau khi gõ. (#1820)
 - Gõ được tiếng Việt trong cửa sổ Steam: vào trang **Kiểm tra máy**, bấm **Chỉnh Steam**, thoát hẳn Steam rồi mở lại từ menu ứng dụng. Chỉ có với Steam cài bằng gói của bản phân phối, chưa có với Flatpak và Snap. (#1782)
 - Menu khay có mục **Chỉnh riêng cho app này…**: mở thẳng trang **Theo từng app** ở app đang gõ, khỏi phải tìm trong danh sách. Mục này ẩn khi Ngó Sen chưa biết tên app. (#1802)

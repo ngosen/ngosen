@@ -6380,6 +6380,40 @@ namespace {
         check(app->text() == "tiếng ", "doubtful word: a letter shown once and gone", app->text());
     }
 
+    // Focus moves to another field during an edit that a Backspace waits behind; the Backspace does not end the word.
+    void testDoubtOutlastsQueuedBackspace() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "google-chrome"));
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        const auto          report = [&](const std::string& text) {
+            host->setSurrounding(text, static_cast<unsigned int>(text.size()));
+            state.surroundingUpdated();
+        };
+        report("");
+        std::string typed;
+        for (const char c : std::string("tieng")) {
+            press(state, static_cast<uint32_t>(c));
+            report(typed += c);
+            loop.pump(120);
+        }
+        press(state, static_cast<uint32_t>('s'));
+        loop.pump(5);
+        state.deactivate(true);
+        loop.pump(3);
+        state.activate(ngosen::Mode::Sen, true);
+        press(state, ngosen::key::BackSpace);
+        loop.pump(300);
+        report("tie");
+        loop.pump(40);
+        report("aaa");
+        check(!press(state, static_cast<uint32_t>('f')), "another field after a queued Backspace: starts a new word", "f changed the old word");
+    }
+
     struct ShortReport {
         std::string before;             // typed first
         std::string shown;              // what the page reports after the last of those letters and a bounce
@@ -12927,6 +12961,7 @@ int main() {
     testReportsBehindAfterBounce();
     testShortReportAfterBounce();
     testDoubtfulWordSettles();
+    testDoubtOutlastsQueuedBackspace();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();
     testClickAfterTypingIsNotSuggestion();

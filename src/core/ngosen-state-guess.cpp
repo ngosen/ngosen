@@ -47,16 +47,17 @@ namespace ngosen {
     bool TypingState::fieldShowsGuessed(const std::string& before, const std::string& wordInField) const {
         if (before.empty())
             return typedBeforeCursor(wordInField) && !followsLetterInField(wordInField);
-        const Surrounding s     = host_->surrounding();
         const std::string words = spelledAtWordEnd(before) + wordInField;
-        return reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor() && endsBeforeCursor(s, words, false) && !followsLetterInField(words);
+        return reportShows(words) && !followsLetterInField(words);
     }
 
     // After Backspace into an earlier word the engine holds only the letters typed since, which the
     // field shows joined to the rest of that word.
     bool TypingState::followsLetterInField(const std::string& typed) const {
         const Surrounding s = host_->surrounding();
-        if (!reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor())
+        // A late report may still end in the preedit, or in text since erased.
+        const bool current = reportsTextInTime() || (!typed.empty() && reportShows(typed));
+        if (!current || !s.isValid() || s.cursor() != s.anchor())
             return false;
         const std::u32string before = utf8::decode(textBeforeCursor(s));
         size_t               start  = utf8::decode(typed).size();
@@ -95,9 +96,7 @@ namespace ngosen {
 
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.
     std::optional<std::string> TypingState::takeBackFix() {
-        const Surrounding s          = host_->surrounding();
-        const bool        fieldShows = reportsTextInTime() && s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, lastWord_, false);
-        if (diacritics_ == 0 || lastWord_.empty() || (!fieldShows && !terminalHoldsLastWord()))
+        if (diacritics_ == 0 || lastWord_.empty() || (!reportShows(lastWord_) && !terminalHoldsLastWord()))
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineUndoFix(bambooEngine_.handle()));
         if (!shown)
@@ -150,15 +149,14 @@ namespace ngosen {
     // from the fixed word to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackEarlierFix() {
         // The engine does not see every key, such as Delete, that may come between.
-        if (!std::exchange(changedEarlierWords_, false) || diacritics_ == 0 || !reportsTextInTime())
+        if (!std::exchange(changedEarlierWords_, false) || diacritics_ == 0)
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineEarlierFixShown(bambooEngine_.handle()));
         if (!shown)
             return std::nullopt;
         const std::string fixed = spelledAtWordEnd(shown.get());
-        const Surrounding s     = host_->surrounding();
         // Taking the fix back teaches the word as typed, so not when the field shows other words.
-        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, fixed, false))
+        if (!reportShows(fixed))
             return std::nullopt;
         const UniqueCPtr<char> typed(EngineUndoEarlierFix(bambooEngine_.handle()));
         if (!typed)
@@ -197,10 +195,9 @@ namespace ngosen {
         return true;
     }
 
-    // A key moved across a Space changes the word before it, which only a field that reports its text in time lets us check.
+    // A key moved across a Space changes the word before it, which only a field that reports its text lets us check.
     bool TypingState::fieldShowsWordsBefore() const {
-        const Surrounding s = host_->surrounding();
-        return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
+        return diacritics_ != 0 && reportShows("");
     }
 
     // A key passed on right after the move, as Enter, must not reach the app before the move does, and
@@ -266,7 +263,7 @@ namespace ngosen {
     // moved to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {
         // The engine does not see every key, such as Delete, that may come between.
-        if (!changedEarlierWords_ || diacritics_ == 0 || !reportsTextInTime())
+        if (!changedEarlierWords_ || diacritics_ == 0 || !host_->field().surroundingText)
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineSpaceSlipShown(bambooEngine_.handle()));
         if (!shown)

@@ -144,6 +144,12 @@ namespace ngosen {
         return host_->field().surroundingText && !ngosen::surroundingTextLags(host_->field());
     }
 
+    // A report that may come late is up to date once it ends with the words typed.
+    bool TypingState::reportShows(const std::string& typed) const {
+        const Surrounding s = host_->surrounding();
+        return host_->field().surroundingText && s.isValid() && !s.text().empty() && s.cursor() == s.anchor() && endsBeforeCursor(s, typed, false);
+    }
+
     bool TypingState::terminalHidesInput() const {
         return inOwnTerminal() && engine_->anyTerminalHidesInput();
     }

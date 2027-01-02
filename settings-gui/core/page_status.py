@@ -135,6 +135,9 @@ def _types_vni(model):
 
 
 def hint(model, key):
+    if key == "ShowModeTeencode" and model is not None and _off(model, "AutoNonVnRestore"):
+        # The engine leaves it out of the menu then.
+        return _("Not in the menu while {} is off.").format(_name(model, "AutoNonVnRestore"))
     text = VNI_HINTS[key] if _types_vni(model) and key in VNI_HINTS else HINTS.get(key)
     return _(text) if text else ""
 

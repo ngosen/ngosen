@@ -19,6 +19,25 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Phần ghi công các nguồn dữ liệu của danh sách từ và bảng Đoán dấu nay gom về một tệp, `DATA-CREDITS.md`. (#1716)
 
+## [1.23.7-1] — 02/01/2027
+Chrome trên GNOME không còn làm mất dấu ở ô tự vẽ lại; Firefox, Konsole và kitty không còn nháy chữ. Gõ nhanh trong Firefox vẫn được sửa chữ.
+Tải ở [ngosen-1.23.7-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.7-1).
+
+### Thêm
+
+- Cuối trang **Theo từng app** có lại ba công tắc **Hiển thị Teencode**, **Hiển thị Vim mode** và **Hiển thị Ký hiệu LaTeX**: bật thì menu `` ` `` ở mọi app có thêm mục đó để chọn. Vẫn tắt sẵn. (#1831)
+
+### Sửa
+
+- **Gõ Sen** trong Firefox trên GNOME, khi cài gói bằng tay mà chưa thiết lập sau khi cài: bỏ dấu không còn nháy chữ, và gõ nhanh giữa câu không còn sai chữ. (#1822)
+- **Gõ Sen** trong Konsole và kitty trên GNOME: bỏ dấu không còn nháy chữ. Ngó Sen vừa sửa một chữ mà bạn không muốn, bấm Backspace là trả lại chữ đã gõ. (#1823)
+- **Gõ Sen** trong Chrome trên GNOME: mở trang từ thanh địa chỉ, như Claude, rồi gõ ngay vào ô có sẵn con trỏ không còn nháy ở mọi dấu. (#1827)
+- **Gõ Sen** trong Chrome trên GNOME: ô tự vẽ lại sau mỗi phím không còn làm mất dấu của chữ đang gõ, như `tieengs` ra `tiêngs`. (#1828)
+- Bản IBus, khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**: Ngó Sen vừa đổi một chữ, bấm Backspace ngay sau đó là lấy lại chữ đã gõ. (#1830)
+- Bản IBus, khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**: bấm phím dấu trễ sau dấu cách nay được đưa về đúng chữ, như `nguoif wddi` ra `người đi`. (#1830)
+- **Gõ Sen** trong app báo chữ chậm như Firefox, khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**: gõ nhanh vẫn được sửa chữ, và Backspace vẫn lấy lại được chữ đã gõ. (#1833)
+- Bản IBus, trong LibreOffice Writer, khi bật **Đoán dấu** hoặc **Sửa lỗi gõ**: bấm phím dấu trễ sau dấu cách nay được sửa cả ở chế độ gạch chân, và Backspace không còn để thừa dấu cách. (#1833)
+
 ## [1.23.6-1] — 01/01/2027
 Khi bỏ dấu trên Facebook bằng Chrome trên GNOME, chữ không còn nháy liên tục. Bạn có thể tắt tiếng Việt riêng cho từng chương trình trong terminal.
 Tải ở [ngosen-1.23.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.23.6-1).

@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.23.6
+Version:        1.23.7
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0
@@ -113,6 +113,13 @@ else
 fi
 
 %changelog
+* Sat Jan 02 2027 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.7-1
+- Chrome on GNOME: a box that redraws after each key no longer loses the mark of the word being typed, tieengs gave tiêngs (#1828)
+- Firefox, Konsole and kitty on GNOME, and boxes focused right after the address bar in Chrome: tone marks no longer make the letters flicker (#1822, #1823, #1827)
+- Apps that report their text late, such as Firefox: words typed fast get fixed too, and BackSpace gives back what was typed (#1833)
+- IBus edition: BackSpace gives back a word just changed, and a tone key typed after the space goes back to its word, nguoif wddi gives người đi, in LibreOffice Writer too (#1830, #1833)
+- Settings: the switches for showing Teencode, Vim mode and LaTeX symbols in the mode menu are back (#1831)
+
 * Fri Jan 01 2027 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.23.6-1
 - Gõ Sen in web boxes such as Facebook, in Chrome on GNOME: tone marks no longer make the letters flicker at every word, at most at the first mark in the box (#1798)
 - Terminals: the mode menu can turn Vietnamese off for one program, such as nvim; the shell and other programs in the window keep it (#1811, #1812, #1816)

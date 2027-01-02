@@ -83,7 +83,9 @@ English/Vietnamese switch key opens the menu to turn it on again. In "Gạch ch�
 coming from such a program may stay as typed.
 
 `t`, `v` and `l` are hidden on a new install. To use one, turn it on for the app on "Theo từng app" (Per app)
-in the settings window. They stay shown for people who upgraded, and an item already on in an app
+in the settings window. Or, at the bottom of that page, tick "Hiển thị Teencode", "Hiển thị Vim mode" or
+"Hiển thị Ký hiệu LaTeX" under "Hiện thêm trong menu chế độ gõ" (Also shown in the mode menu): the item then shows
+in the menu of every app, still off, and its key turns it on for that app. They stay shown for people who upgraded, and an item already on in an app
 always shows there so it can be turned off. The `t` item also needs "Giữ nguyên từ không phải tiếng Việt" (Auto restore
 invalid words) on.
 

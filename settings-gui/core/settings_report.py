@@ -73,17 +73,23 @@ def global_lines(config):
     values = config.get("values", {})
     entries = _entries(config.get("metadata"))
     lines = []
+    printed = set()
     for group, keys in _groups():
         shown = [k for k in keys if k in values and k in entries]
         if not shown:
             continue
+        printed.update(shown)
         lines.append(f"[{_(group)}]")
         for key in shown:
             label, kind, enum_labels = entries[key]
             value = _as_window_shows(key, values[key])
             lines.append(f"{label} ({key}): {_show(value, kind, enum_labels)}")
     # Only a value someone set by hand: the window no longer shows these.
-    hidden = [k for k, v in HIDDEN_DEFAULTS.items() if k in values and str(values[k]) != v]
+    hidden = [
+        k
+        for k, v in HIDDEN_DEFAULTS.items()
+        if k not in printed and k in values and str(values[k]) != v
+    ]
     if hidden:
         lines.append("[Not in the window]")
         lines += [f"{key}: {_show(values[key], 'Boolean', {})}" for key in hidden]

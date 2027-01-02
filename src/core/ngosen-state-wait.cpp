@@ -952,7 +952,10 @@ namespace ngosen {
             return false;
         const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
         for (size_t shown = std::min(word.size(), before.size() + 1) - 1; shown > before.size() - lastAt; --shown) {
-            if (before.compare(before.size() - shown, shown, word, 0, shown) == 0)
+            const size_t start = before.size() - shown;
+            // "ngang" ends as the word "nga" starts.
+            const bool insideWord = start > 0 && (before[start - 1] >= 0xC0 || std::isalnum(static_cast<int>(before[start - 1])) != 0);
+            if (!insideWord && before.compare(start, shown, word, 0, shown) == 0)
                 return true;
         }
         return false;
@@ -971,16 +974,11 @@ namespace ngosen {
             wordAwaitsStray_ = true;
             return false;
         }
-        // So soon after a key a report settles no doubt.
-        if (settling && reportShortOfWord_)
+        const bool judges = mode() == ngosen::Mode::Sen && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && !isEndsWith(textBeforeCursor(s), oldPreBuffer_);
+        if (judges && !settling && reportShortOfWord(s))
             return false;
-        reportShortOfWord_    = false;
-        checkWordAfterBounce_ = false;
-        wordAwaitsStray_      = false;
-        if (settling || mode() != ngosen::Mode::Sen || oldPreBuffer_.empty() || s.cursor() != s.anchor() || isEndsWith(textBeforeCursor(s), oldPreBuffer_))
-            return false;
-        reportShortOfWord_ = checkWordAfterBounce_ = reportShortOfWord(s);
-        return !reportShortOfWord_;
+        checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        return judges && !settling;
     }
 
     // Univer's input box hands each key to its sheet and empties itself, so an empty report from such a

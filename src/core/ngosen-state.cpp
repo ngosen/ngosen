@@ -1546,17 +1546,12 @@ namespace ngosen {
             fieldBounces_  = 0;
             redrawBounces_ = 0;
         }
-        // Kept for a word that ended since.
-        if (oldPreBuffer_.empty()) {
-            checkWordAfterBounce_ = checkWordAfterBounce_ && !reportShortOfWord_;
-            reportShortOfWord_ = wordAwaitsStray_ = false;
-        }
-        // A page shows a letter sooner than this, and nobody changes fields and types again within it.
-        constexpr uint64_t LetterShownUs = 150000;
-        const bool         neverShown    = checkWordAfterBounce_ && reportShortOfWord_ && lastInputAtUs_ - lastPressAtUs > LetterShownUs;
-        if (!editInFlight() && (neverShown || (wordAwaitsStray_ && !strayLetter_))) {
-            NGOSEN_INFO("The field does not show the word, starting a new one");
-            checkWordAfterBounce_ = reportShortOfWord_ = wordAwaitsStray_ = false;
+        // The doubt was about a word that has ended since.
+        if (oldPreBuffer_.empty())
+            checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        if (wordAwaitsStray_ && !strayLetter_ && !editInFlight()) {
+            NGOSEN_INFO("A letter the page took can no longer join the word, starting a new one");
+            checkWordAfterBounce_ = wordAwaitsStray_ = false;
             needEngineReset.store(true, std::memory_order_release);
             g_mouse_clicked.store(true, std::memory_order_release);
         }

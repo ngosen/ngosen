@@ -68,7 +68,6 @@ namespace ngosen {
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
             checkWordAfterBounce_ = !oldPreBuffer_.empty();
-            reportShortOfWord_    = false;
             wordAtBounce_         = oldPreBuffer_;
             // Tab can move to a field that never redraws after deletion.
             if (isFocusIn && lastKeyLeftText_ && !resume && ngosen::surroundingTextLags(host_->field()))

@@ -2037,8 +2037,10 @@ namespace ngosen {
         // Letters go on with the symbol run; a replayed symbol ends its word unseen by the run, and a replayed
         // Backspace may remove the Space it trusted.
         const bool letters = std::all_of(keys.begin(), keys.end(), [this](const KeyEntry& key) { return isPlainLetter(key); });
-        if (!letters)
+        if (!letters) {
             forgetTypedBreak();
+            checkWordAfterBounce_ = wordAwaitsStray_ = false;
+        }
         for (size_t i = 0; i < keys.size(); ++i) {
             if (needsParts(out)) {
                 buffered_keys_.assign(keys.begin() + static_cast<std::ptrdiff_t>(i), keys.end());

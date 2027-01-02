@@ -6264,7 +6264,6 @@ namespace {
             std::string              reportedBefore;
             std::vector<std::string> reports;
             bool                     keepsWord;
-            int                      pauseMs = 0; // before the next key
         };
         const std::vector<BounceReports> cases = {
             {"firefox, report one letter short", "firefox", "", {"ti"}, true},
@@ -6277,7 +6276,6 @@ namespace {
             // A Draft.js box that redraws after each key repeats its last report before the next letter shows.
             {"chrome, last report repeated", "google-chrome", "ti", {"ti"}, true},
             {"chrome, last report repeated twice", "google-chrome", "ti", {"ti", "ti"}, true},
-            {"chrome, another field with the text last reported", "google-chrome", "ti", {"ti"}, false, 200},
             {"chrome, last report repeated, then another field's text", "google-chrome", "ti", {"ti", "xin chao"}, false},
             {"chrome, another field one letter short", "google-chrome", "ti", {"xin ti"}, false},
             {"chrome, word reported, then an empty field", "google-chrome", "ti", {""}, false},
@@ -6307,7 +6305,6 @@ namespace {
                 host->setSurrounding(report, static_cast<unsigned int>(report.size()));
                 state.surroundingUpdated();
             }
-            loop.pump(c.pauseMs);
             const bool taken = press(state, static_cast<uint32_t>('e'));
             check(taken == c.keepsWord, std::string("focus bounce, ") + c.label + (c.keepsWord ? ": keeps the word" : ": starts a new word"),
                   taken ? "e changed the old word" : "e went to the app as a plain key");
@@ -6327,7 +6324,7 @@ namespace {
             bool              keepsWord;
         };
         const std::vector<Case> cases{
-            {"short, short again right after a key, then another field's text", {{"ti", 40, "n"}, {"ti", 5, ""}, {"xin chao ", 60, ""}}, false},
+            {"short, then the whole word right after a key", {{"ti", 40, "n"}, {"tien", 5, ""}}, true},
             {"short, short again right after a key, then the whole word", {{"ti", 40, "n"}, {"ti", 5, ""}, {"tien", 60, ""}}, true},
         };
         for (const auto& c : cases) {
@@ -6390,7 +6387,8 @@ namespace {
         bool        catchesUp = false;  // the page then reports all of it
         int         pauseMs   = 165;    // before the next key
         std::string after;              // typed then
-        int         gapMs      = 150;   // before the last of those keys, 50 before the others
+        int         gapMs      = 150;   // before the last of those keys
+        int         quickMs    = 50;    // before the others
         bool        staysShort = false; // the page reports nothing newer until all is typed
         int         delayMs    = 0;     // how late the reports of the keys after that come
     };
@@ -6427,7 +6425,7 @@ namespace {
             app->type(static_cast<uint32_t>(in.after[i]));
             if (!in.staysShort)
                 app->unfreeze();
-            loop.pump(i + 2 < in.after.size() ? 50 : in.gapMs);
+            loop.pump(i + 2 < in.after.size() ? in.quickMs : in.gapMs);
         }
         loop.pump(400);
         return app->text();
@@ -6439,8 +6437,10 @@ namespace {
             check(got == want, "short report after a bounce: " + name, got);
         };
         expect("right after the key, which tells nothing, then a pause", {.before = "tie", .shown = "ti", .reportMs = 15, .after = "e"}, "tiê");
-        expect("well after the key, then a pause: another field", {.before = "tie", .shown = "ti", .after = "e"}, "tiee");
+        expect("well after the key, then a pause", {.before = "tie", .shown = "ti", .after = "e"}, "tiê");
         expect("caught up with a word that ends as it starts", {.before = "ngang", .shown = "ngan", .catchesUp = true, .after = "a"}, "ngâng");
+        expect("then a Space and another word queued behind an edit", {.before = "tie", .shown = "ti", .pauseMs = 0, .after = "e aa", .gapMs = 200, .quickMs = 5, .delayMs = 300},
+               "tiee â");
         expect("then a Space and another word", {.before = "tien", .shown = "tie", .pauseMs = 0, .after = " aa", .gapMs = 200, .delayMs = 300}, "tien â");
         for (const int gapMs : {151, 155, 165})
             expect("a replacement still waiting (" + std::to_string(gapMs) + " ms)",

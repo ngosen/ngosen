@@ -6425,6 +6425,7 @@ namespace {
         int         quickMs    = 50;    // before the others
         bool        staysShort = false; // the page reports nothing newer until all is typed
         int         delayMs    = 0;     // how late the reports of the keys after that come
+        std::string head;               // stands in the field from the start
     };
 
     std::string typeOverShortReport(const ShortReport& in) {
@@ -6436,10 +6437,14 @@ namespace {
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
+        if (!in.head.empty()) {
+            app->focusNewFieldWith(in.head, 5);
+            loop.pump(200);
+        }
         for (size_t i = 0; i < in.before.size(); ++i) {
             const bool last = i + 1 == in.before.size();
             if (last)
-                app->freeze(in.shown, static_cast<unsigned>(in.shown.size()));
+                app->freeze(in.shown, static_cast<unsigned>(ngosen::utf8::length(in.shown)));
             app->type(static_cast<uint32_t>(in.before[i]));
             loop.pump(last ? in.reportMs - 5 : 50);
         }
@@ -6473,6 +6478,7 @@ namespace {
         expect("right after the key, which tells nothing, then a pause", {.before = "tie", .shown = "ti", .reportMs = 15, .after = "e"}, "tiê");
         expect("well after the key, then a pause", {.before = "tie", .shown = "ti", .after = "e"}, "tiê");
         expect("caught up with a word that ends as it starts", {.before = "ngang", .shown = "ngan", .catchesUp = true, .after = "a"}, "ngâng");
+        expect("a word after a curly quote", {.before = "tie", .shown = "“ti", .after = "e", .head = "“"}, "“tiê");
         expect("then a Space and another word queued behind an edit", {.before = "tie", .shown = "ti", .pauseMs = 0, .after = "e aa", .gapMs = 200, .quickMs = 5, .delayMs = 300},
                "tiee â");
         expect("then a Space and another word", {.before = "tien", .shown = "tie", .pauseMs = 0, .after = " aa", .gapMs = 200, .delayMs = 300}, "tien â");

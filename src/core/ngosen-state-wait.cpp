@@ -954,7 +954,7 @@ namespace ngosen {
         for (size_t shown = std::min(word.size(), before.size() + 1) - 1; shown > before.size() - lastAt; --shown) {
             const size_t start = before.size() - shown;
             // "ngang" ends as the word "nga" starts.
-            const bool insideWord = start > 0 && (before[start - 1] >= 0xC0 || std::isalnum(static_cast<int>(before[start - 1])) != 0);
+            const bool insideWord = start > 0 && isWordChar(before[start - 1]);
             if (!insideWord && before.compare(start, shown, word, 0, shown) == 0)
                 return true;
         }

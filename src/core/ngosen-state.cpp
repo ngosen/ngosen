@@ -309,6 +309,11 @@ namespace ngosen {
         const bool startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
+        if (ngosen::key::isBackspace(currentSym) && startsWord && reopenAfterOwnBackspace(keyEvent)) {
+            keyEvent.passToApp();
+            return;
+        }
+        committedField_.reset();
         if (ngosen::key::isBackspace(currentSym) &&
             (undoSpaceSlipInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
             return;
@@ -354,7 +359,7 @@ namespace ngosen {
                     host_->refreshPreedit();
                     repair = lineRepairFor(pulled.get());
                 }
-                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
+                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter, shownBefore ? shownBefore.get() : "");
                 const bool        repairs   = repair && committed == pulled.get();
                 if (repairs)
                     startLineRepair(std::move(*repair));
@@ -713,7 +718,7 @@ namespace ngosen {
         return outputCharset() == "Unicode" || isPlainLetters(committed);
     }
 
-    static std::string trailingWord(const std::string& text) {
+    std::string TypingState::trailingWord(const std::string& text) {
         const std::u32string chars   = ngosen::utf8::decode(text);
         const auto           letters = static_cast<size_t>(std::find_if_not(chars.rbegin(), chars.rend(), isWordChar) - chars.rbegin());
         auto                 start   = text.cbegin();
@@ -915,20 +920,13 @@ namespace ngosen {
         // A field that reported while the word was in the preedit, and holds it, counted the preedit as text
         // (LibreOffice), so the deletion would be applied to a copy that lacks the space and has the cursor before it.
         const bool copyHoldsWord = !reportedSinceCommit && !(s == wordStartReport_) && endsBeforeCursor(s, committed, false);
-        if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
+        if (copyHoldsWord)
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
-        // LibreOffice deletes from where that cursor stood back to its own, so the space goes with the word.
-        if (copyHoldsWord) {
-            keyEvent.accept();
-            deleteBeforeCursor(length - 1);
-            showReopenedWord(word);
-            return true;
-        }
         // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
         // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
         const std::string reported = textBeforeCursor(s);
@@ -1244,6 +1242,9 @@ namespace ngosen {
         // A press reaches the app after anything sent before it; a release types nothing.
         if (!keyEvent.isRelease() && !keepsOnlyCommits())
             flushComposedCommit();
+        // The app got the Backspace before this key, so the change goes ahead of it.
+        if (!keyEvent.isRelease() && !keyEvent.isModifier())
+            finishLateReopen();
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && !isOwnBackspace(keyEvent.sym()))
             lockedWord_.reset();
         if (!keyEvent.isModifier())
@@ -2533,6 +2534,8 @@ namespace ngosen {
     void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         sentSteps_.clear();
+        committedField_.reset();
+        lateReopen_.reset();
         lockedWord_.reset();
         recentText_.clear();
         if (is_deleting_.load(std::memory_order_acquire) || longCommitWait_) {

@@ -526,7 +526,7 @@ namespace ngosen {
         // The page moved on, so the same text later is another line.
         if (!(host_->surrounding() == editSentOnReport_))
             editSentOnReport_ = {};
-        if (!reportIsSentStep(host_->surrounding()))
+        if (!reportIsSentStep(host_->surrounding()) && !lacksSentSpace(host_->surrounding()))
             sentSteps_.clear();
         // Another selection, even if the user comes back to the same one later.
         const Surrounding& now = host_->surrounding();

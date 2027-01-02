@@ -2222,6 +2222,12 @@ namespace ngosen {
             std::any_of(sentSteps_.begin(), sentSteps_.end(), [&](const std::string& step) { return plainSpaces(step) == plainSpaces(textBeforeCursor(s)); });
     }
 
+    // LibreOffice leaves a space at the end of a sentence out of the text it reports.
+    bool TypingState::lacksSentSpace(const Surrounding& s) const {
+        return keepsLastEditPerTurn(host_->field()) && !sentSteps_.empty() && sentStepsTail_.empty() && s.isValid() && s.cursor() == s.anchor() && textAfterCursor(s).empty() &&
+            textBeforeCursor(s) + " " == sentSteps_.back();
+    }
+
     Surrounding TypingState::fieldAfterEdits() const {
         const Surrounding s = host_->surrounding();
         if (!reportIsSentStep(s))

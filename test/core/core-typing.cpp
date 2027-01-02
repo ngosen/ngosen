@@ -501,6 +501,97 @@ namespace {
         }
     }
 
+    // LibreOffice behind GNOME Shell: it counts the preedit as text, reports nothing once that is committed, and leaves a
+    // space at the end out of its text, so a deletion takes what is before that space.
+    std::string typeInOffice(ngosen::Mode mode, const std::string& typed, int keyMs) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
+        Field office                               = makeField("ibus", true, "soffice");
+        office.relayedByShell                      = true;
+        office.appNameCurrent                      = true;
+        auto                owned                  = std::make_unique<FakeHost>(loop, office);
+        FakeHost*           host                   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        realMode = mode;
+        std::string text;
+        std::string shown;
+        size_t      deletes = 0;
+        size_t      commits = 0;
+        const auto  report  = [&](std::string all) {
+            if (isEndsWith(all, " "))
+                all.pop_back();
+            host->setSurrounding(all, static_cast<unsigned int>(ngosen::utf8::length(all)));
+            state.surroundingUpdated();
+        };
+        const auto apply = [&] {
+            const bool deleted = deletes < host->deletes().size();
+            for (; deletes < host->deletes().size(); ++deletes) {
+                text += std::exchange(shown, "");
+                const bool spaceKept = isEndsWith(text, " ");
+                text.resize(text.size() - (spaceKept ? 1 : 0));
+                for (unsigned int i = 0; i < host->deletes()[deletes].second; ++i)
+                    ngosen::utf8::eraseLastCodepoint(text);
+                text += spaceKept ? " " : "";
+                if (mode == ngosen::Mode::Sen)
+                    report(text);
+            }
+            for (; commits < host->commits().size(); ++commits) {
+                text += host->commits()[commits];
+                shown.clear();
+                if (mode == ngosen::Mode::Sen)
+                    report(text);
+            }
+            if (deleted)
+                report(text);
+            if (shown != host->preedit()) {
+                shown = host->preedit();
+                if (!shown.empty())
+                    report(text + shown);
+            }
+        };
+        for (const char c : typed) {
+            const bool taken = press(state, c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            apply();
+            if (!taken && c == '\b')
+                ngosen::utf8::eraseLastCodepoint(text);
+            else if (!taken && c != '\b')
+                text += c;
+            if (!taken && mode == ngosen::Mode::Sen)
+                report(text);
+            for (int ms = 0; ms < keyMs; ++ms) {
+                loop.pump(1);
+                apply();
+            }
+        }
+        loop.pump(200);
+        apply();
+        return text + shown;
+    }
+
+    void testFixesInOffice() {
+        struct Case {
+            const char* typed;
+            const char* expected;
+        };
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit})
+            for (const int keyMs : {20, 60, 90}) {
+                for (const auto& c :
+                     {Case{"nguoif wddi ", "người đi "}, Case{"hoom nguoif wddi ", "hôm người đi "}, Case{"toi go phmi ", "toi gõ phím "}, Case{"toi go phmi \b", "toi gõ phmi"},
+                      Case{"toi go phmi \b\ban ", "toi gõ phman "}, Case{"nguoif wddi \b", "người wddi "}, Case{"nguoif wddi \b\b", "người wddi"}, Case{"xin chaof \b", "xin chào"},
+                      Case{"xin chaof \b\b", "xin chà"}, Case{"xin chaof \bs ", "xin cháo "}, Case{"xin chaof \b ban ", "xin chào ban "}, Case{"chaof \b", "chào"}}) {
+                    const std::string text = typeInOffice(mode, c.typed, keyMs);
+                    // Sen moved the tone key before the Space, which went to the app by itself and comes off alone.
+                    const bool spaceAlone = mode == ngosen::Mode::Sen && isStartsWith(c.typed, "nguoif wddi \b");
+                    check(spaceAlone ? isStartsWith("người đi", text) : text == c.expected,
+                          std::string(mode == ngosen::Mode::Sen ? "Sen" : "preedit") + " in LibreOffice: \"" + std::string(c.typed) + "\", a key every " + std::to_string(keyMs) +
+                              " ms",
+                          text);
+                }
+            }
+    }
+
     // Firefox reports an edit so late that a Space or Backspace typed meanwhile waits in the queue.
     void testFixesByQueuedKeys() {
         for (const int keyMs : {60, 90}) {
@@ -6900,7 +6991,7 @@ namespace {
             std::string word;
         };
         for (const auto& c : {StaleCase{"go", "go", "go"}, StaleCase{"xin go", "xin go", "go"}, StaleCase{"xin dduowngf", "xin đường", "đường"}}) {
-            // LibreOffice deletes from the copy's cursor, before the space, to its own, so asking for the word takes both.
+            // LibreOffice leaves the space out of its text, so the key takes the space and only then the word goes back.
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
@@ -6914,7 +7005,8 @@ namespace {
             press(state, ' ');
             const bool taken  = press(state, ngosen::key::BackSpace);
             const int  length = static_cast<int>(ngosen::utf8::length(c.word));
-            check(taken && host->deletes().size() == 1 && host->deletes()[0] == std::make_pair(-length, static_cast<unsigned int>(length)) && host->preedit() == c.word,
+            loop.pump(60);
+            check(!taken && host->deletes().size() == 1 && host->deletes()[0] == std::make_pair(-length, static_cast<unsigned int>(length)) && host->preedit() == c.word,
                   "preedit reopen: through GNOME Shell on a copy that holds the preedit \"" + c.shown + "\"", host->preedit());
         }
         {
@@ -12877,6 +12969,7 @@ int main() {
     testFixesThroughIbus();
     testFixWithPreeditInReport();
     testFixesByQueuedKeys();
+    testFixesInOffice();
     testMisspellingBecomesTheWordMeant();
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();

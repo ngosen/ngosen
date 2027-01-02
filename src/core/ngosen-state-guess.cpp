@@ -275,9 +275,16 @@ namespace ngosen {
     }
 
     bool TypingState::undoChangeInField(ngosen::KeyPress& keyEvent) {
-        const auto change = takeBackLastChange(fieldAfterEdits());
+        const bool hidesSpace = lacksSentSpace(host_->surrounding());
+        const auto sentLength = static_cast<unsigned int>(hidesSpace ? utf8::length(sentSteps_.back()) : 0);
+        auto       change     = takeBackLastChange(hidesSpace ? Surrounding(sentSteps_.back(), sentLength, sentLength) : fieldAfterEdits());
         if (!change)
             return false;
+        if (hidesSpace) {
+            keyEvent.passToApp();
+            reopenOnceErased(std::move(*change), false);
+            return true;
+        }
         std::string deletedPart;
         std::string addedPart;
         utf8::compareAndSplitStrings(change->shown, change->typed, deletedPart, addedPart);
@@ -307,31 +314,114 @@ namespace ngosen {
         return true;
     }
 
-    std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken) {
-        auto guess = takeGuess(text, "", host_->surrounding());
+    std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken, const std::string& shownPreedit) {
+        Surrounding field    = host_->surrounding();
+        const bool  reported = !shownPreedit.empty() && keepsLastEditPerTurn(host_->field()) && field.cursor() == field.anchor() && !(field == wordStartReport_) &&
+            endsBeforeCursor(field, shownPreedit, false);
+        std::string before = textBeforeCursor(field);
+        if (reported) {
+            before.resize(before.size() - shownPreedit.size());
+            const auto cursor = static_cast<unsigned int>(utf8::length(before));
+            field             = Surrounding(before + textAfterCursor(field), cursor, cursor);
+        }
+        auto guess = takeGuess(text, "", field);
         // A key the app gets would land before the replacement finishes.
         if (guess && !guess->before.empty() && !keyTaken) {
             NGOSEN_INFO("Guess: kept as typed, the key goes to the app");
             dropGuessRun();
             guess.reset();
         }
-        if (!guess) {
-            commit(text);
-            return text;
+        const std::string committed = guess ? guess->text : text;
+        if (reported) {
+            before.resize(before.size() - (guess ? guess->before.size() : 0));
+            before += committed;
+            const auto cursor = static_cast<unsigned int>(utf8::length(before));
+            committedField_   = Surrounding(before + textAfterCursor(field), cursor, cursor);
         }
-        if (guess->before.empty()) {
-            commit(guess->text);
-            return guess->text;
+        if (!guess || guess->before.empty()) {
+            commit(committed);
+            return committed;
         }
         std::string deletedPart;
         std::string addedPart;
         utf8::compareAndSplitStrings(guess->before, guess->text, deletedPart, addedPart);
         // At once, as Backspace into a word does here: a replacement that waits would queue the next
-        // keys, and their replay knows nothing of the preedit.
-        deleteBeforeCursor(utf8::length(deletedPart));
+        // keys, and their replay knows nothing of the preedit. An app that counts the preedit as text
+        // still holds it then.
+        deleteBeforeCursor(utf8::length(deletedPart) + (reported ? utf8::length(shownPreedit) : 0));
         commit(addedPart);
         // Undoing the last word alone would take the changed earlier words with it.
         return "";
+    }
+
+    std::optional<TypingState::TakenBack> TypingState::reopenLastWordAsTyped() {
+        const std::string committed = std::exchange(lastWord_, std::string());
+        const std::string dropped   = std::exchange(droppedWord_, std::string());
+        std::string       kept      = committed;
+        utf8::eraseLastCodepoint(kept);
+        const std::string word = dropped.empty() ? trailingWord(kept) : dropped;
+        if (word.empty())
+            return std::nullopt;
+        EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
+        const UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        const std::string      open = preedit ? preedit.get() : "";
+        return TakenBack{.shown = committed, .typed = dropped.empty() ? kept : dropped, .open = open};
+    }
+
+    // LibreOffice leaves the space at the end of a sentence out of its text, so a deletion through the text cannot
+    // take that space: the user's Backspace does, and the word changes after it.
+    bool TypingState::reopenAfterOwnBackspace(const ngosen::KeyPress& keyEvent) {
+        const auto field = std::exchange(committedField_, std::nullopt);
+        if (!field || keyEvent.hasModifier() || !keepsLastEditPerTurn(host_->field()) || !isEndsWith(textBeforeCursor(*field), " "))
+            return false;
+        const Surrounding s = host_->surrounding();
+        // After a deletion it does report, still without that space.
+        const bool lacksSpace = s.cursor() == s.anchor() && textBeforeCursor(s) + " " == textBeforeCursor(*field);
+        if (!lacksSpace && !(s == lastWordReport_))
+            return false;
+        auto change = takeBackLastChange(*field);
+        if (!change && !lastWord_.empty())
+            change = reopenLastWordAsTyped();
+        if (!change)
+            return false;
+        change->typed.resize(change->typed.size() - change->open.size());
+        reopenOnceErased(std::move(*change), true);
+        return true;
+    }
+
+    void TypingState::reopenOnceErased(TakenBack change, bool inPreedit) {
+        utf8::eraseLastCodepoint(change.shown);
+        lateReopen_ = LateReopen{.change = std::move(change), .inPreedit = inPreedit};
+        // Long enough for GNOME Shell to hand the key to the app first.
+        constexpr uint64_t KeyTakenUs = 40000;
+        replaceTimer(lateReopenTimer_, host_->startTimer(monotonicUs() + KeyTakenUs, 1000, [this](Timer&) {
+            if (host_->hasFocus())
+                finishLateReopen();
+            return false;
+        }));
+    }
+
+    void TypingState::finishLateReopen() {
+        const auto reopen = std::exchange(lateReopen_, std::nullopt);
+        if (!reopen)
+            return;
+        const auto& [shown, typed, open] = reopen->change;
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(shown, typed, deletedPart, addedPart);
+        if (!reopen->inPreedit) {
+            is_deleting_.store(false, std::memory_order_release);
+            performReplacement(shown, deletedPart, addedPart);
+            oldPreBuffer_ = open;
+            hasHistory_   = !open.empty();
+            return;
+        }
+        if (!deletedPart.empty())
+            deleteBeforeCursor(utf8::length(deletedPart));
+        if (!addedPart.empty())
+            commit(addedPart);
+        host_->showPreedit(open, false);
+        host_->refreshPreedit();
     }
 
 } // namespace ngosen

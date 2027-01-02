@@ -275,6 +275,7 @@ namespace ngosen {
         std::string                              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding                              lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        std::optional<Surrounding>               committedField_;              ///< What a field that reports the preedit as text, and not its commit, holds since
         Surrounding                              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string                              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string                              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
@@ -417,6 +418,7 @@ namespace ngosen {
         static bool        showsSpaceAtEnd(const Surrounding& s);
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
+        static std::string trailingWord(const std::string& text);
         static std::string textAfterCursor(const Surrounding& s);
         static std::string plainSpaces(std::string text);
         static bool        cursorIsBeforeAutofill(const Surrounding& s);
@@ -1513,7 +1515,18 @@ namespace ngosen {
         };
         std::optional<TakenBack> takeBackLastChange(const Surrounding& s);
         bool                     undoChangeInField(ngosen::KeyPress& keyEvent);
-        bool                     undoFixInPreedit(ngosen::KeyPress& keyEvent);
+        // A change to take back once the app has taken the Backspace asking for it.
+        struct LateReopen {
+            TakenBack change;
+            bool      inPreedit;
+        };
+        std::optional<LateReopen>      lateReopen_;
+        std::unique_ptr<ngosen::Timer> lateReopenTimer_;
+        bool                           reopenAfterOwnBackspace(const ngosen::KeyPress& keyEvent);
+        std::optional<TakenBack>       reopenLastWordAsTyped();
+        void                           reopenOnceErased(TakenBack change, bool inPreedit);
+        void                           finishLateReopen();
+        bool                           undoFixInPreedit(ngosen::KeyPress& keyEvent);
         // The change that takes back the fix the last word made Đoán dấu make to the word before it.
         std::optional<std::pair<std::string, std::string>> takeBackEarlierFix(const Surrounding& s);
         bool                                               undoEarlierFixInPreedit(ngosen::KeyPress& keyEvent);
@@ -1524,7 +1537,7 @@ namespace ngosen {
         bool                                               isAddressBar(const Surrounding& s) const;
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
-        std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
+        std::string commitGuessInPreedit(const std::string& text, bool keyTaken, const std::string& shownPreedit);
         // The engine finished a word: send what differs from the text already typed.
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook);
         // The field reports no text where the word stood, as after a click on another cell.
@@ -1584,6 +1597,7 @@ namespace ngosen {
         Surrounding         fieldAfterEdits() const;
         void                noteSentDeletion(const Surrounding& surrounding, size_t count);
         bool                reportIsSentStep(const Surrounding& s) const;
+        bool                lacksSentSpace(const Surrounding& s) const;
         Surrounding         fieldWithUnsent(const std::string& out) const;
         std::optional<bool> takeBackInReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         bool                eraseThroughTextInReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& wordBefore);

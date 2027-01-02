@@ -452,6 +452,76 @@ namespace {
         return app->text();
     }
 
+    // Through IBus the report of a key comes late. Once it shows the words typed, a fix can be taken back and a
+    // key moved across the Space; until then the words stay as they would without a report.
+    void testFixesThroughIbus() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            for (const int late : {0, 15, 40}) {
+                const std::string name = " through IBus, " + std::to_string(late) + " ms late" + (mode == ngosen::Mode::Preedit ? " (preedit)" : "");
+                const auto        type = [&](const std::string& typed) {
+                    return typeGuessingInApp(makeField("ibus", true), mode, typed, {.quirks = {.reportDelayMs = late, .reportsTextAtChange = true}, .keyMs = 60});
+                };
+                std::string text = type("toi go phmi \b ");
+                check(text == "toi gõ phmi ", "Backspace gives back the word fixed" + name, text);
+                text = type("toi go \b ");
+                check(text == "toi go ", "Backspace gives back the word that got marks" + name, text);
+                text = type("la go \b\bi ");
+                check(text == "la gi ", "the word given back can be changed" + name, text);
+                text = type("truowc sddi ");
+                check(text == "trước đi ", "Space slip: the tone key goes back" + name, text);
+                text = type("hoom nguoif wddi ");
+                check(text == "hôm người đi ", "Space slip: the hook goes back in a sentence" + name, text);
+                text = type("nguoif wddi \b");
+                check(text == "người wddi ", "Space slip: Backspace puts both words back" + name, text);
+                text = type("nguoif wddi \b\b");
+                check(text == "người wddi", "Space slip: the Backspace after that deletes" + name, text);
+            }
+            const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
+            std::string       text;
+            Field             shell = makeField("ibus", true, "gedit");
+            shell.relayedByShell    = true;
+            shell.appNameCurrent    = true;
+            for (const int keyMs : {30, 60, 120}) {
+                for (const int late : {0, 20, 60}) {
+                    const ngosen::test::AppQuirks quirks{
+                        .reportDelayMs = late, .convertsDeleteOnReportedCopy = true, .reportsTextAtChange = true, .keepsLastEditPerTurn = true, .turnMs = 2};
+                    const std::string pace = " through GNOME Shell, a key every " + std::to_string(keyMs) + " ms, reports " + std::to_string(late) + " ms late" + name;
+                    text                   = typeGuessingInApp(shell, mode, "truowc sddi ", {.quirks = quirks, .keyMs = keyMs});
+                    check(text == "trước đi " || (late > 0 && text == "truowc sddi "), "Space slip: fixed or left as typed" + pace, text);
+                    text = typeGuessingInApp(shell, mode, "toi go phmi \b", {.quirks = quirks, .keyMs = keyMs});
+                    check(text == (mode == ngosen::Mode::Preedit ? "toi gõ " : "toi gõ phmi") || (late > 0 && text == "toi gõ phím"),
+                          "a fix is taken back or only the Space goes" + pace, text);
+                    text = typeGuessingInApp(shell, mode, "nguoif wddi \b", {.quirks = quirks, .keyMs = keyMs});
+                    check(text == "người wddi " || (late > 0 && (text == "người đi" || text == "người wddi" || text == "nguoif wddi")),
+                          "Space slip: taken back or only the Space goes" + pace, text);
+                }
+            }
+            text = typeGuessingInApp(makeField("ibus", true), mode, "toi go phmi \b", {.pageAt = 12, .pageShows = "toi an com "});
+            check(text == "toi an com", "a fix is not taken back from text the app changed" + name, text);
+        }
+    }
+
+    // LibreOffice counts the preedit as text, so its report ends in the word before the word is committed.
+    void testFixWithPreeditInReport() {
+        realMode = ngosen::Mode::Preedit;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
+        auto                owned                  = std::make_unique<FakeHost>(loop, makeField("ibus", true, "soffice"));
+        FakeHost*           host                   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        for (const char c : std::string("toi go phmi ")) {
+            press(state, static_cast<uint32_t>(c));
+            std::string report;
+            for (const std::string& commit : host->commits())
+                report += commit;
+            report += host->preedit();
+            host->setSurrounding(report, static_cast<unsigned int>(ngosen::utf8::length(report)));
+        }
+        check(join(host->commits()) == "['toi ']['gõ ']['phím ']", "the last word is fixed where the report holds the preedit", join(host->commits()));
+    }
+
     void testGuessAfterFieldShowsText();
     void testGuessProbeLearnsNothing();
     void testGuessKeepsEnglishWords();
@@ -12769,6 +12839,8 @@ int main() {
     testWideFixingLeavesToneless();
     testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();
+    testFixesThroughIbus();
+    testFixWithPreeditInReport();
     testMisspellingBecomesTheWordMeant();
     testMisspellingOverSelection();
     testMisspellingLeavesOwnWordsWithoutGuessing();

@@ -115,6 +115,7 @@ namespace ngosen {
                                                    .added         = pending_commit_string_,
                                                    .retype        = retype,
                                                    .sentReport    = reportKey(sent),
+                                                   .sentText      = text,
                                                    .sentAfter     = sent.isValid() ? text.substr(textBeforeCursor(sent).size()) : std::string(),
                                                    .program       = host_->field().program,
                                                    .hidden        = host_->field().hidesText(),
@@ -145,6 +146,15 @@ namespace ngosen {
     SurroundingVerdict TypingState::judgeOpenCheck(const Surrounding& report) const {
         if (!report.isValid() || reportKey(report) == surrCheck_->sentReport)
             return SurroundingVerdict::NoAnswer;
+        // Firefox can move its cursor over the commit before its text changes; that looks like a dropped deletion.
+        if (report.text() == surrCheck_->sentText)
+            return SurroundingVerdict::NoAnswer;
+        // With the cursor moved first, a letter after the word can look like the commit still on its way.
+        if (editShowsHalf_)
+            return SurroundingVerdict::NoAnswer;
+        // noteCursorPast() found the whole text as the edit should leave it; the cursor there misleads.
+        if (cursorStaysPast())
+            return SurroundingVerdict::Correct;
         // A dropped deletion leaves the old part with the retyped text and the new part after it.
         return judgeSurroundingReport(textBeforeCursor(report), surrCheck_->prefix, surrCheck_->deleted + surrCheck_->retype, surrCheck_->added,
                                       static_cast<unsigned int>(keyCount_ - surrCheck_->keysAtSend));
@@ -493,7 +503,8 @@ namespace ngosen {
             strayLetter_.reset();
             return false;
         }
-        stray.fixed = true;
+        stray.fixed      = true;
+        wordAwaitsStray_ = false;
         // The field changes as after a typed key, so its reports are not a cursor moved by a click.
         lastInputAtUs_ = monotonicUs();
         EngineProcessKeyEvent(bambooEngine_.handle(), stray.sym, 0);

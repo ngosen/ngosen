@@ -173,7 +173,13 @@ namespace ngosen {
         // XIM has no input purpose, so xterm is known only by name.
         if (field.frontend == "xim")
             return appName(field) == "xterm";
-        return !field.surroundingText && (isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field));
+        if (field.surroundingText)
+            return false;
+        // Behind GNOME Shell; their text boxes, such as Konsole's Find, report their text.
+        const std::string name = appName(field);
+        if (field.frontend == "ibus" && (name == "org.kde.konsole" || name == "kitty"))
+            return true;
+        return isGtk4Terminal(field) || isShellRelayedTerminal(field) || isKittyOnX11(field);
     }
 
     bool takesCommitAsKeyText(const Field& field) {
@@ -273,7 +279,11 @@ namespace ngosen {
 
     // An app with no name of its own could be Firefox, as could a name left over from the window before.
     bool takesJoinedEdit(const Field& field) {
-        return field.appNameCurrent && !namesNoApp(field) && !isGnomeSearch(field) && !isStartsWith(field.program, "ctx_") && !isFirefoxFamily(appName(field));
+        return field.appNameCurrent && !namesNoApp(field) && !isGnomeSearch(field) && !isStartsWith(field.program, "ctx_");
+    }
+
+    bool leavesCursorPastJoinedEdit(const Field& field) {
+        return isFirefoxFamily(appName(field));
     }
 
     // With its extension off, GNOME Shell relays every app under its own name.
